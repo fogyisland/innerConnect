@@ -122,12 +122,16 @@ public sealed class CredentialService
     }
 
     /// <summary>
-    /// 解密单条凭据的密码并写回对象。已加载过（Password 非空）则直接返回，不重复解密。
+    /// 解密单条凭据的密码并写回对象。
+    ///
+    /// 注意这里**不能**用 Password 是否为空来判断"已解过"：
+    /// 密码解不开时 Password 一直是空，每次都重新解密纯属浪费。
+    /// 用一个独立的"是否尝试过"标记，避免同一对象反复走 DPAPI + 查库。
     /// </summary>
     /// <returns>密码是否可用。false 表示密文存在但解不开（换机器 / 硬件变更）。</returns>
     public bool EnsurePassword(CredentialEntry entry)
     {
-        if (string.IsNullOrWhiteSpace(entry.Password) && entry.Id > 0)
+        if (!entry.PasswordResolved && entry.Id > 0)
         {
             string? cipher = _database.GetCredentialCipher(entry.Id);
             ApplyPassword(entry, cipher ?? string.Empty);
@@ -147,6 +151,7 @@ public sealed class CredentialService
         entry.Password = password;
         entry.HasStoredPassword = !string.IsNullOrWhiteSpace(cipher);
         entry.IsPasswordUnavailable = !string.IsNullOrWhiteSpace(cipher) && password.Length == 0;
+        entry.PasswordResolved = true;
     }
 
     public bool Save(CredentialEntry entry, out string error)
@@ -166,7 +171,18 @@ public sealed class CredentialService
 
         try
         {
-            string cipher = Protect(entry.Password ?? string.Empty);
+            // 密码解不开时编辑框是空的，用户往往只改名称/备注就保存。
+            // 此时必须沿用库里原密文，否则会用空密码覆盖掉唯一一份密文。
+            string cipher;
+            if (entry.ShouldKeepStoredPassword())
+            {
+                cipher = _database.GetCredentialCipher(entry.Id) ?? string.Empty;
+            }
+            else
+            {
+                cipher = Protect(entry.Password ?? string.Empty);
+            }
+
             if (entry.Id > 0)
             {
                 _database.UpdateCredential(

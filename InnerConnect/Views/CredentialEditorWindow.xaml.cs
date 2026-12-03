@@ -30,6 +30,13 @@ public partial class CredentialEditorWindow : Window
         PbPassword.Password = entry.Password;
         TxtNote.Text = entry.Note;
         SelectProtocol(entry.Protocol);
+
+        // 密文解不开时密码框必然是空的，用户很容易误以为"本来就没设密码"。
+        // 明确告知：原密文会被保留，但连接时需重新输入。
+        if (entry.IsPasswordUnavailable)
+        {
+            BrokenPasswordNotice.Visibility = Visibility.Visible;
+        }
     }
 
     public CredentialEntry? Result { get; private set; }

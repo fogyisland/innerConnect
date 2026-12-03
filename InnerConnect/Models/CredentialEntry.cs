@@ -99,8 +99,30 @@ public sealed class CredentialEntry : ObservableObject
         }
     }
 
+    /// <summary>
+    /// 本期对象是否已经尝试过解密。
+    /// 不能用 Password 是否为空代替：密码解不开时它恒为空，
+    /// 会导致每次 EnsurePassword 都重复查库 + 走一遍失败的 DPAPI 调用。
+    /// </summary>
+    public bool PasswordResolved { get; set; }
+
     /// <summary>是否已保存密码。区分“本来就没设密码”和“密码解不开”。</summary>
     public bool HasPassword => !string.IsNullOrEmpty(_password);
+
+    /// <summary>
+    /// 保存时是否应沿用数据库里的原密文（而不是用当前的空密码覆盖）。
+    ///
+    /// 判据：已有记录 + 库里存过密文 + 当前明文为空 + 密码未能成功解密。
+    /// 第四项是关键——若密码解开了、用户又把框清空，那是明确的“改为无密码”操作，
+    /// 必须尊重；只有“解不开”时出现的空框才代表用户没动过它。
+    /// 不加这个区分，换机器后编辑任意一条凭据（哪怕只改备注）都会把原密文覆盖成空，
+    /// 而那通常是唯一一份密文，等于不可恢复的数据丢失。
+    /// </summary>
+    public bool ShouldKeepStoredPassword() =>
+        Id > 0
+        && HasStoredPassword
+        && IsPasswordUnavailable
+        && string.IsNullOrEmpty(Password);
 
     /// <summary>列表里显示的密码状态提示，不解密也能给出有意义的信息。</summary>
     public string StatusHint => IsPasswordUnavailable
@@ -131,6 +153,7 @@ public sealed class CredentialEntry : ObservableObject
         Protocol = Protocol,
         Note = Note,
         IsPasswordUnavailable = IsPasswordUnavailable,
-        HasStoredPassword = HasStoredPassword
+        HasStoredPassword = HasStoredPassword,
+        PasswordResolved = PasswordResolved
     };
 }
