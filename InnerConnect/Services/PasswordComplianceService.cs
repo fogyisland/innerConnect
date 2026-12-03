@@ -87,35 +87,11 @@ public sealed class PasswordComplianceService
     /// <summary>
     /// 从三种常见账号写法中剥出纯账号名，取不到时返回 null。
     ///
-    /// 原先用 account.Split('\\', '@')[0] 取第一段，对 DOMAIN\user 会拿到域名，
-    /// 导致「口令包含账号名」这条检测在最常见的 Windows 登录名格式下完全失效。
-    /// 短于 3 个字符的账号返回 null，避免 1~2 字符账号把大量正常口令误判为含账号名。
+    /// 实现统一放在 <see cref="OfflineAuditService.ExtractAccountName"/>：这份剥离逻辑
+    /// 离线分级与在线校验都要用，两处各写一份时出现过「只修了一侧」的回归。
     /// </summary>
-    internal static string? ExtractAccountName(string? account)
-    {
-        if (string.IsNullOrWhiteSpace(account))
-        {
-            return null;
-        }
-
-        string value = account.Trim();
-
-        // DOMAIN\user：账号名在后
-        int separator = value.LastIndexOf('\\');
-        if (separator >= 0)
-        {
-            value = value[(separator + 1)..];
-        }
-
-        // user@domain：账号名在前
-        int at = value.IndexOf('@');
-        if (at > 0)
-        {
-            value = value[..at];
-        }
-
-        return value.Length >= 3 ? value : null;
-    }
+    internal static string? ExtractAccountName(string? account) =>
+        OfflineAuditService.ExtractAccountName(account);
 
     /// <summary>
     /// HIBP Pwned Passwords k-Anonymity 查询。
