@@ -95,7 +95,7 @@ public sealed partial class AdAuditService
             MemberOf = GetStrings(entry, "memberOf"),
             AllowedToDelegateTo = GetStrings(entry, "msDS-AllowedToDelegateTo"),
             UserPrincipalName = GetString(entry, "userPrincipalName") ?? string.Empty,
-            WhenCreated = FileTimeToDateTime(GetLong(entry, "whenCreated"))
+            WhenCreated = GetGeneralizedTime(entry, "whenCreated")
         };
     }
 
@@ -106,10 +106,11 @@ public sealed partial class AdAuditService
         CancellationToken cancellationToken)
     {
         List<UserRecord> activeUsers = users
-            .Where(user => !user.IsDisabled && !user.IsComputer && !string.IsNullOrEmpty(user.SamAccountName))
+            .Where(user => !user.IsDisabled && !user.IsTrustAccount && !string.IsNullOrEmpty(user.SamAccountName))
             .ToList();
 
         int neverExpires = 0;
+        int passwordNotRequired = 0;
         int noPreauth = 0;
         int unconstrainedDelegation = 0;
         int constrainedDelegation = 0;
@@ -118,14 +119,18 @@ public sealed partial class AdAuditService
         int neverLoggedOn = 0;
         int pwdNeverSet = 0;
         int privilegedLike = 0;
-        int unknownLogon = 0;
 
+        List<UserRecord> passwordNotRequiredUsers = new();
         List<UserRecord> noPreauthUsers = new();
         List<UserRecord> unconstrainedUsers = new();
         List<UserRecord> staleList = new();
         List<UserRecord> neverLogonList = new();
         List<UserRecord> pwdNotSetList = new();
         List<UserRecord> privilegedList = new();
+
+        // 同一账号可能既读不到 pwdLastSet 又读不到 lastLogonTimestamp，
+        // 未知账号数按账号去重，避免一条 finding 里重复计数。
+        HashSet<string> unknownAccounts = new(StringComparer.OrdinalIgnoreCase);
 
         DateTime nowUtc = DateTime.UtcNow;
 
@@ -137,6 +142,16 @@ public sealed partial class AdAuditService
             if (!user.SmartCardRequired && (policy.PasswordNeverExpires || user.PasswordNeverExpires))
             {
                 neverExpires++;
+            }
+
+            // PASSWD_NOTREQD：账号可不设密码，空口令即可登录。智能卡账号不计入。
+            if (user.PasswordNotRequired && !user.SmartCardRequired)
+            {
+                passwordNotRequired++;
+                if (passwordNotRequiredUsers.Count < 30)
+                {
+                    passwordNotRequiredUsers.Add(user);
+                }
             }
 
             if (user.DontRequirePreauth)
@@ -185,7 +200,7 @@ public sealed partial class AdAuditService
                 if (!user.WhenCreated.HasValue)
                 {
                     // 无法判断是否为新账号，记为未知而不是直接报高风险。
-                    unknownLogon++;
+                    unknownAccounts.Add(user.SamAccountName);
                 }
                 else if ((nowUtc - user.WhenCreated.Value).TotalDays > NewAccountGraceDays)
                 {
@@ -203,7 +218,7 @@ public sealed partial class AdAuditService
             {
                 if (!user.WhenCreated.HasValue)
                 {
-                    unknownLogon++;
+                    unknownAccounts.Add(user.SamAccountName);
                 }
                 else if ((nowUtc - user.WhenCreated.Value).TotalDays > 180)
                 {
@@ -237,6 +252,19 @@ public sealed partial class AdAuditService
             });
         }
 
+        if (passwordNotRequired > 0)
+        {
+            findings.Add(new AdFinding
+            {
+                Category = "账号",
+                Title = $"{passwordNotRequired} 个启用账号标记“密码非必需”",
+                Severity = FindingSeverity.High,
+                Detail = "userAccountControl 含 PASSWD_NOTREQD (0x20)，这些账号可设置空口令。"
+                    + FormatSamples(passwordNotRequiredUsers, passwordNotRequired),
+                Recommendation = "取消该标志并强制设置强口令；服务账号改用 gMSA。智能卡账号已排除。"
+            });
+        }
+
         if (noPreauth > 0)
         {
             findings.Add(new AdFinding
@@ -245,7 +273,7 @@ public sealed partial class AdAuditService
                 Title = $"{noPreauth} 个启用账号未要求 Kerberos 预认证（AS-REP Roastable）",
                 Severity = FindingSeverity.Critical,
                 Detail = "关闭预认证的账号可被离线请求 AS-REP 并爆破，无需任何凭据。"
-                    + FormatSamples(noPreauthUsers),
+                    + FormatSamples(noPreauthUsers, noPreauth),
                 Recommendation = "为这些账号重新勾选“该账户要求 Kerberos 预认证”，除非有明确兼容性原因。"
             });
         }
@@ -259,7 +287,7 @@ public sealed partial class AdAuditService
                 Severity = FindingSeverity.Critical,
                 Detail = "userAccountControl 包含 TRUSTED_FOR_DELEGATION (0x80000)。"
                     + "此类账号可缓存任意服务的 TGT，一旦被攻破将危及整个域。"
-                    + FormatSamples(unconstrainedUsers),
+                    + FormatSamples(unconstrainedUsers, unconstrainedDelegation),
                 Recommendation = "改用约束委派（msDS-AllowedToDelegateTo）或基于资源的约束委派，并清理该标志位。"
             });
         }
@@ -298,7 +326,7 @@ public sealed partial class AdAuditService
                 Severity = FindingSeverity.Medium,
                 Detail = "adminCount=1 表示曾被加入特权组；memberOf 中含已知特权组表示当前成员资格。"
                     + "仅检查直接成员，嵌套组需人工复核。"
-                    + FormatSamples(privilegedList),
+                    + FormatSamples(privilegedList, privilegedLike),
                 Recommendation = "核对是否仍有特权需求；对已移除的账号清理 adminCount 并梳理 ACL。"
             });
         }
@@ -311,7 +339,7 @@ public sealed partial class AdAuditService
                 Title = $"{pwdNeverSet} 个账号的密码从未设置或要求下次登录更改",
                 Severity = FindingSeverity.High,
                 Detail = "pwdLastSet=0 且账号创建已超过 7 天。"
-                    + FormatSamples(pwdNotSetList),
+                    + FormatSamples(pwdNotSetList, pwdNeverSet),
                 Recommendation = "确认账号是否仍在使用；要求使用者尽快设置强口令，或由管理员重置。"
             });
         }
@@ -324,7 +352,7 @@ public sealed partial class AdAuditService
                 Title = $"{neverLoggedOn} 个账号自创建以来从未登录",
                 Severity = FindingSeverity.Medium,
                 Detail = "lastLogonTimestamp 为空且账号创建已超过 180 天。"
-                    + FormatSamples(neverLogonList),
+                    + FormatSamples(neverLogonList, neverLoggedOn),
                 Recommendation = "按流程停用或删除，纳入定期账号回收。"
             });
         }
@@ -337,16 +365,16 @@ public sealed partial class AdAuditService
                 Title = $"{staleUsers} 个启用账号超过 180 天未登录",
                 Severity = FindingSeverity.Medium,
                 Detail = "lastLogonTimestamp 是复制属性，可能有 9~14 天更新延迟，结果仅供筛选。"
-                    + FormatSamples(staleList),
+                    + FormatSamples(staleList, staleUsers),
                 Recommendation = "按流程停用或删除，并纳入定期账号回收。"
             });
         }
 
-        if (unknownLogon > 0)
+        if (unknownAccounts.Count > 0)
         {
             findings.Add(UnknownFinding(
-                "账号", $"{unknownLogon} 个账号无法判断登录历史",
-                "pwdLastSet 或 lastLogonTimestamp 为空，且 whenCreated 未返回。",
+                "账号", $"{unknownAccounts.Count} 个账号无法判断登录历史",
+                "pwdLastSet 或 lastLogonTimestamp 为空，且 whenCreated 未返回或格式无法识别。",
                 "确认查询账号具备读取这些属性的权限，或人工核查这些账号。"));
         }
     }
@@ -400,7 +428,11 @@ public sealed partial class AdAuditService
         }
     }
 
-    private static string FormatSamples(List<UserRecord> users)
+    /// <summary>
+    /// 采样展示：users 是最多 30 条的样本，totalCount 才是实际命中数。
+    /// 早期版本用 users.Count - 8 当"另有 N 个"，把样本数误报成总数。
+    /// </summary>
+    private static string FormatSamples(List<UserRecord> users, int totalCount)
     {
         if (users.Count == 0)
         {
@@ -408,7 +440,8 @@ public sealed partial class AdAuditService
         }
 
         IEnumerable<string> names = users.Take(8).Select(user => user.SamAccountName);
-        string suffix = users.Count > 8 ? $"，另有 {users.Count - 8} 个" : string.Empty;
+        int remaining = totalCount - 8;
+        string suffix = remaining > 0 ? $"，另有 {remaining} 个" : string.Empty;
         return $" 示例：{string.Join("、", names)}{suffix}。";
     }
 

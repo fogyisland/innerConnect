@@ -63,7 +63,7 @@ public sealed partial class AdAuditService
         Recommendation = recommendation
     };
 
-    private static string DifferentialNameToDns(string distinguishedName)
+    private static string DistinguishedNameToDns(string distinguishedName)
     {
         IEnumerable<string> parts = distinguishedName
             .Split(',')
@@ -190,6 +190,40 @@ public sealed partial class AdAuditService
         }
     }
 
+    /// <summary>
+    /// 解析 LDAP GeneralizedTime 字符串（whenCreated / whenChanged）。
+    /// 这类属性不是 FILETIME：AD 返回 "yyyyMMddHHmmss.0Z"，部分实现省略小数位。
+    /// 用 GetLong 读会得到 null，导致新账号宽限期判断永久失效。
+    /// </summary>
+    private static DateTime? GetGeneralizedTime(SearchResultEntry entry, string attribute) =>
+        ParseGeneralizedTime(GetString(entry, attribute));
+
+    /// <summary>把 LDAP GeneralizedTime 字符串解析成 UTC 时间。无法识别返回 null。</summary>
+    private static DateTime? ParseGeneralizedTime(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
+        string[] formats =
+        {
+            "yyyyMMddHHmmss.0Z",
+            "yyyyMMddHHmmss.fZ",
+            "yyyyMMddHHmmssZ"
+        };
+
+        if (DateTime.TryParseExact(
+                raw, formats, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out DateTime value))
+        {
+            return value;
+        }
+
+        return null;
+    }
+
     /// <summary>从 LDAP 读取到的域策略原始值，null 表示"读不到"而非"0"。</summary>
     private sealed class PolicyReading
     {
@@ -197,9 +231,20 @@ public sealed partial class AdAuditService
         public bool? ComplexityEnabled { get; set; }
         public int? HistoryLength { get; set; }
         public bool PasswordNeverExpires { get; set; }
+
+        /// <summary>maxPwdAge 是否可读。null 值要区分"读不到"和"未设置"。</summary>
+        public bool MaxAgeReadable { get; set; }
+
         public long? MaxAgeDays { get; set; }
         public int? LockoutThreshold { get; set; }
         public int? LockoutMinutes { get; set; }
+
+        /// <summary>锁定观察窗口（分钟）。与阈值配合才能真正评估在线爆破风险。</summary>
+        public int? LockoutObservationMinutes { get; set; }
+
+        /// <summary>lockoutDuration 是否可读，null 值要区分"读不到"和"直到管理员解锁"。</summary>
+        public bool LockoutDurationReadable { get; set; }
+
         public bool LockoutUntilAdmin { get; set; }
     }
 
@@ -218,11 +263,17 @@ public sealed partial class AdAuditService
         public int AdminCount { get; set; }
 
         public bool IsDisabled => (UserAccountControl & UacAccountDisabled) != 0;
-        public bool IsComputer =>
+
+        /// <summary>
+        /// 信任账户（域间/工作站/服务器信任）并非普通用户。
+        /// 计算机对象已被查询过滤 objectCategory=person 排除，这里处理的是其余信任账户。
+        /// </summary>
+        public bool IsTrustAccount =>
             (UserAccountControl & UacWorkstationTrustAccount) != 0
             || (UserAccountControl & UacServerTrustAccount) != 0
             || (UserAccountControl & UacInterdomainTrustAccount) != 0;
         public bool PasswordNeverExpires => (UserAccountControl & UacDontExpirePasswd) != 0;
+        public bool PasswordNotRequired => (UserAccountControl & UacPasswdNotRequired) != 0;
         public bool SmartCardRequired => (UserAccountControl & UacSmartCardRequired) != 0;
         public bool TrustedForDelegation => (UserAccountControl & UacTrustedForDelegation) != 0;
         public bool DontRequirePreauth => (UserAccountControl & UacDontRequirePreauth) != 0;

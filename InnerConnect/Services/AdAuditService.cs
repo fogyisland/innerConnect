@@ -83,7 +83,7 @@ public sealed partial class AdAuditService
         {
             DomainController = _options.Server,
             BaseDn = baseDn,
-            DomainName = DifferentialNameToDns(baseDn)
+            DomainName = DistinguishedNameToDns(baseDn)
         };
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -128,7 +128,13 @@ public sealed partial class AdAuditService
             throw new InvalidOperationException("请填写密码。密码只用于本次绑定，不会保存。");
         }
 
+        // 显式账号用 Basic 绑定：凭据以 base64 明文过网，必须靠 TLS 保护。
+        // 未勾选 LDAPS 时不阻断（内网场景常见），但要求调用方给出明显警告。
         connection.AuthType = AuthType.Basic;
+        if (_options.UseSsl)
+        {
+            connection.SessionOptions.SecureSocketLayer = true;
+        }
         connection.Credential = new NetworkCredential(_options.UserName, _options.Password, _options.Domain);
         try
         {
@@ -182,4 +188,10 @@ public sealed class AuditLoginOptions
     public string Password { get; set; } = string.Empty;
 
     public string Domain { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 是否走 LDAPS（LDAPS 默认 636 端口）。显式账号使用 Basic 绑定时，
+    /// 关闭它意味着凭据明文传输，仅建议在内网可信链路使用。
+    /// </summary>
+    public bool UseSsl { get; set; }
 }

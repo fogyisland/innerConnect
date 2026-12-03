@@ -42,11 +42,16 @@
                         <TextBlock Text="LDAP 端口" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
                         <TextBox x:Name="TbPort" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}"/>
                     </StackPanel>
-                    <CheckBox Grid.Column="2" Content="使用当前 Windows 账号" VerticalAlignment="Bottom"
-                              Margin="0,0,14,7" IsChecked="{Binding UseCurrentAccount}"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,14,7">
+                        <CheckBox Content="使用当前 Windows 账号" Margin="0,0,12,0"
+                                  IsChecked="{Binding UseCurrentAccount}"/>
+                        <CheckBox Content="LDAPS (TLS)" IsChecked="{Binding UseSsl}"
+                                  ToolTip="显式账号使用 Basic 绑定；不勾选时凭据会明文传输，仅限内网可信链路。"/>
+                    </StackPanel>
                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
-                        <Button x:Name="BtnRun" Content="开始体检" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
-                        <Button Content="取消" Command="{Binding CancelCommand}" Style="{StaticResource DangerButton}" Margin="0"/>
+                        <Button x:Name="BtnRun" Content="开始体检" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}"
+                                Margin="0,0,8,0" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"/>
+                        <Button Content="取消" Command="{Binding CancelCommand}" Style="{StaticResource GhostButton}" Margin="0"/>
                     </StackPanel>
                 </Grid>
 
@@ -93,7 +98,8 @@
         </Border>
 
         <!-- 发现列表 -->
-        <DataGrid Grid.Row="2" ItemsSource="{Binding Findings}">
+        <Grid Grid.Row="2">
+        <DataGrid ItemsSource="{Binding Findings}">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="级别" Binding="{Binding SeverityText}" Width="70"/>
                 <DataGridTextColumn Header="类别" Binding="{Binding Category}" Width="90"/>
@@ -102,8 +108,15 @@
                 <DataGridTextColumn Header="建议" Binding="{Binding Recommendation}" Width="300"/>
             </DataGrid.Columns>
         </DataGrid>
+        <StackPanel Style="{StaticResource EmptyState}"
+                    Visibility="{Binding Findings.Count, Converter={StaticResource CountToVisibility}}">
+            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+            <TextBlock Text="尚未执行 AD 体检" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+            <TextBlock Text="填写域控信息后点击「开始体检」" Style="{StaticResource HintText}"
+                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+        </StackPanel>
+        </Grid>
 
-        <TextBlock Grid.Row="3" Text="{Binding StatusMessage}" Margin="2,8,0,0"
-                   Foreground="{StaticResource BrushTextSecondary}" FontSize="12"/>
+        <TextBlock Grid.Row="3" Text="{Binding StatusMessage}" Style="{StaticResource StatusText}" Margin="2,8,0,0"/>
     </Grid>
 </UserControl>

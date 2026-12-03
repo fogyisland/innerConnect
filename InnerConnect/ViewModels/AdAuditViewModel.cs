@@ -22,6 +22,7 @@ public sealed class AdAuditViewModel : ObservableObject
     private string _server = string.Empty;
     private string _portText = "389";
     private bool _useCurrentAccount = true;
+    private bool _useSsl;
     private string _userName = string.Empty;
     private string _password = string.Empty;
     private string _domain = string.Empty;
@@ -57,6 +58,29 @@ public sealed class AdAuditViewModel : ObservableObject
     {
         get => _useCurrentAccount;
         set => Set(ref _useCurrentAccount, value);
+    }
+
+    public bool UseSsl
+    {
+        get => _useSsl;
+        set
+        {
+            if (!Set(ref _useSsl, value))
+            {
+                return;
+            }
+
+            // LDAPS 默认端口 636；只在用户没改过端口（389）时自动切换，
+            // 避免覆盖用户显式指定的端口。
+            if (value && PortText.Trim() == "389")
+            {
+                PortText = "636";
+            }
+            else if (!value && PortText.Trim() == "636")
+            {
+                PortText = "389";
+            }
+        }
     }
 
     public string UserName
@@ -159,7 +183,12 @@ public sealed class AdAuditViewModel : ObservableObject
         _cancellation = new CancellationTokenSource();
         IsRunning = true;
         Findings = Array.Empty<AdFinding>();
-        StatusMessage = "正在以只读方式查询域信息...";
+
+        // Basic 绑定在明文 LDAP 上会暴露凭据。不阻断，但必须让用户看见风险。
+        bool plaintextCredentials = !UseCurrentAccount && !UseSsl;
+        StatusMessage = plaintextCredentials
+            ? "警告：显式账号 + 非 LDAPS，凭据以明文传输。建议勾选 LDAPS；正在以只读方式查询..."
+            : "正在以只读方式查询域信息...";
 
         AuditLoginOptions options = new()
         {
@@ -168,7 +197,8 @@ public sealed class AdAuditViewModel : ObservableObject
             UseCurrentWindowsAccount = UseCurrentAccount,
             UserName = UserName.Trim(),
             Password = Password,
-            Domain = Domain.Trim()
+            Domain = Domain.Trim(),
+            UseSsl = UseSsl
         };
 
         try

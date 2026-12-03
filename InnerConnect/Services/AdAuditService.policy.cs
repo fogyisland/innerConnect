@@ -62,6 +62,7 @@ public sealed partial class AdAuditService
             long? maxPwdAge = GetLong(entry, "maxPwdAge");
             if (maxPwdAge.HasValue)
             {
+                reading.MaxAgeReadable = true;
                 if (maxPwdAge.Value == 0)
                 {
                     reading.PasswordNeverExpires = true;
@@ -76,6 +77,7 @@ public sealed partial class AdAuditService
             long? lockoutDuration = GetLong(entry, "lockoutDuration");
             if (lockoutDuration.HasValue)
             {
+                reading.LockoutDurationReadable = true;
                 if (lockoutDuration.Value == 0)
                 {
                     reading.LockoutUntilAdmin = true;
@@ -85,6 +87,13 @@ public sealed partial class AdAuditService
                     int minutes = (int)FileTimeToMinutes(lockoutDuration.Value);
                     reading.LockoutMinutes = minutes > 0 ? minutes : null;
                 }
+            }
+
+            long? observationWindow = GetLong(entry, "lockOutObservationWindow");
+            if (observationWindow.HasValue && observationWindow.Value != 0)
+            {
+                int minutes = (int)FileTimeToMinutes(observationWindow.Value);
+                reading.LockoutObservationMinutes = minutes > 0 ? minutes : null;
             }
 
             AddPasswordPolicyFindings(result.Findings, reading);
@@ -193,8 +202,15 @@ public sealed partial class AdAuditService
             });
         }
 
+        // 读不到不能当成"没配置"。权限不足时静默通过会给出虚假的安全结论。
+        if (!reading.MaxAgeReadable)
+        {
+            findings.Add(UnknownFinding("密码策略", "无法读取密码最长使用期",
+                "属性 maxPwdAge 未返回，无法判断是否永不过期。",
+                "确认查询账号具备读取域对象属性的权限。"));
+        }
         // P0：maxPwdAge = 0 表示永不过期，必须告警。
-        if (reading.PasswordNeverExpires)
+        else if (reading.PasswordNeverExpires)
         {
             findings.Add(new AdFinding
             {
@@ -245,7 +261,35 @@ public sealed partial class AdAuditService
             });
         }
 
-        if (reading.LockoutUntilAdmin)
+        // 阈值必须与观察窗口一起看：5 次/10 分钟与 5 次/1440 分钟的风险完全不同。
+        if (reading.LockoutThreshold is > 0)
+        {
+            if (!reading.LockoutObservationMinutes.HasValue)
+            {
+                findings.Add(UnknownFinding("锁定策略", "无法读取锁定观察窗口",
+                    "属性 lockOutObservationWindow 未返回或为 0，无法判断锁定阈值的实际防护强度。",
+                    "确认查询账号具备读取域对象属性的权限。"));
+            }
+            else if (reading.LockoutObservationMinutes.Value > 1440)
+            {
+                findings.Add(new AdFinding
+                {
+                    Category = "锁定策略",
+                    Title = $"锁定观察窗口长达 {reading.LockoutObservationMinutes.Value} 分钟",
+                    Severity = FindingSeverity.Medium,
+                    Detail = "窗口超过 1 天时，攻击者可在窗口内从容低速喷洒，锁定阈值形同虚设。",
+                    Recommendation = "将观察窗口收紧到 15~60 分钟，与锁定阈值配合评估。"
+                });
+            }
+        }
+
+        if (!reading.LockoutDurationReadable)
+        {
+            findings.Add(UnknownFinding("锁定策略", "无法读取锁定时长",
+                "属性 lockoutDuration 未返回，无法判断是否会自动解锁。",
+                "确认查询账号具备读取域对象属性的权限。"));
+        }
+        else if (reading.LockoutUntilAdmin)
         {
             findings.Add(new AdFinding
             {
