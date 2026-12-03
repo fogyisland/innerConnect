@@ -132,8 +132,6 @@ public class UiLoadTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private static bool _resourcesLoaded;
-
     /// <summary>把反射包装异常拆开，拿到真正的失败原因。</summary>
     private static string Describe(Exception exception)
     {
