@@ -75,7 +75,36 @@ public sealed class CertificateScanner
             }
 
             CertificateProbeResult probe = await ProbeAsync(target, port, cancellationToken).ConfigureAwait(false);
-            if (probe.Certificate is null)
+            try
+            {
+                EvaluateProbe(findings, target, port, probe);
+            }
+            finally
+            {
+                // X509Certificate2 持有非托管句柄。扫描目标多时若不解构，
+                // 句柄会一路累积到 GC 才释放。
+                probe.Certificate?.Dispose();
+            }
+        }
+
+        return findings;
+    }
+
+    /// <summary>
+    /// 把一次 TLS 探测结果转换为安全发现。
+    ///
+    /// 独立于网络调用，便于对异常路径（握手失败、探测未完成）做确定性验证 ——
+    /// 这些分支靠连真实服务器很难稳定复现。
+    /// </summary>
+    public static void EvaluateProbe(
+        List<SecurityFinding> findings, string target, int port, CertificateProbeResult probe)
+    {
+        if (probe.Certificate is null)
+        {
+            // 握手失败往往恰恰意味着"只支持被系统禁用的旧协议"。
+            // 这种情况下"握手失败"的排查建议（检查是否启用 TLS 安全层）是错的，
+            // 真正的原因是协议太旧 —— 由弱协议发现来说明。
+            if (probe.WeakProtocols.Count == 0)
             {
                 findings.Add(new SecurityFinding
                 {
@@ -86,21 +115,31 @@ public sealed class CertificateScanner
                     Evidence = probe.Error ?? "未知原因",
                     Recommendation = "确认该端口是否应为 TLS 服务；若为 RDP，检查是否启用了 TLS 安全层。"
                 });
-                continue;
             }
 
-            EvaluateCertificate(findings, target, port, probe);
+            // 拿不到证书也要看协议探测结果，不能提前 return。
+            AddProtocolFindings(findings, target, port, probe);
+            return;
         }
 
-        return findings;
-    }
-
-    private static void EvaluateCertificate(
-        List<SecurityFinding> findings, string target, int port, CertificateProbeResult probe)
-    {
-        X509Certificate2 certificate = probe.Certificate!;
+        X509Certificate2 certificate = probe.Certificate;
         string subject = certificate.Subject;
         string issuer = certificate.Issuer;
+
+        // 尚未生效的证书同样会导致客户端拒绝连接，但原逻辑只看 NotAfter，
+        // 一张"未来才生效"的证书会被判为完全正常——漏报。
+        if (certificate.NotBefore > DateTime.Now)
+        {
+            findings.Add(new SecurityFinding
+            {
+                Module = "证书",
+                Target = target,
+                Item = $"{port} 端口证书尚未生效",
+                Severity = SecuritySeverity.High,
+                Evidence = $"Subject={subject}，生效时间 {certificate.NotBefore:yyyy-MM-dd HH:mm}（晚于当前时间）。",
+                Recommendation = "检查主机时钟是否准确，或证书是否被错误地配置为未来生效。"
+            });
+        }
 
         if (certificate.NotAfter < DateTime.Now)
         {
@@ -127,8 +166,7 @@ public sealed class CertificateScanner
             });
         }
 
-        if (certificate.SignatureAlgorithm.FriendlyName?.Contains("sha1", StringComparison.OrdinalIgnoreCase) == true
-            || certificate.SignatureAlgorithm.Value?.Contains("1.2.840.113549.1.1.5", StringComparison.Ordinal) == true)
+        if (IsSha1Signed(certificate))
         {
             findings.Add(new SecurityFinding
             {
@@ -142,16 +180,18 @@ public sealed class CertificateScanner
         }
 
         int keySize = GetKeySize(certificate);
-        if (keySize > 0 && keySize < 2048)
+        bool keyWeak = IsWeakKeyLength(certificate, keySize);
+        if (keyWeak)
         {
             findings.Add(new SecurityFinding
             {
                 Module = "证书",
                 Target = target,
-                Item = $"{port} 端口证书密钥长度不足（{keySize} 位）",
+                Item = $"{port} 端口证书密钥强度不足（{certificate.PublicKey.Oid.FriendlyName} {keySize} 位）",
                 Severity = SecuritySeverity.Medium,
-                Evidence = $"PublicKey={certificate.PublicKey.Oid.FriendlyName}，KeySize={keySize}。",
-                Recommendation = "至少使用 RSA 2048 位或 ECDSA P-256。"
+                Evidence = $"PublicKey={certificate.PublicKey.Oid.FriendlyName}，KeySize={keySize}，"
+                    + $"最低要求：RSA 2048 位 / ECDSA 256 位。",
+                Recommendation = "RSA 至少 2048 位；ECC 至少 P-256。"
             });
         }
 
@@ -168,6 +208,20 @@ public sealed class CertificateScanner
             });
         }
 
+        AddProtocolFindings(findings, target, port, probe);
+    }
+
+    /// <summary>
+    /// 弱协议发现的生成。
+    ///
+    /// 从证书评估里拆出来，因为它在**证书缺失时同样要执行**：
+    /// 主机只支持 TLS 1.0 而系统已禁用该协议时，主握手必然失败，
+    /// 但弱协议探测仍能成功 —— 这是最该报 High 的情形，
+    /// 不能被"握手失败 → continue"顺手丢掉。
+    /// </summary>
+    private static void AddProtocolFindings(
+        List<SecurityFinding> findings, string target, int port, CertificateProbeResult probe)
+    {
         List<string> weakProtocols = probe.WeakProtocols;
         if (weakProtocols.Count > 0)
         {
@@ -181,6 +235,94 @@ public sealed class CertificateScanner
                 Recommendation = "禁用 TLS 1.0/1.1，仅保留 TLS 1.2/1.3。"
             });
         }
+
+        // 探测本身失败（超时 / 连接被拒）不等于"不支持旧协议"。
+        // 原实现两者都返回 false，报告会把"没查出来"当成"没问题"。
+        if (probe.ProtocolProbeFailed)
+        {
+            findings.Add(new SecurityFinding
+            {
+                Module = "协议",
+                Target = target,
+                Item = $"{port} 端口弱协议探测未完成",
+                Severity = SecuritySeverity.Info,
+                Evidence = "旧协议探测超时或连接被拒，无法确认是否支持 TLS 1.0/1.1。",
+                Recommendation = "该项未得出确定结论，请结合主机侧配置或手工验证。"
+            });
+        }
+    }
+
+    /// <summary>
+    /// 签名算法是否为 SHA-1。
+    ///
+    /// 只比对 RSA 的 OID（1.2.840.113549.1.1.5）会漏掉 ECDSA-SHA1（1.2.840.10045.4.1）
+    /// 和 DSA-SHA1（1.2.840.10040.4.3）。FriendlyName 在不同 Windows 语言版本上
+    /// 取值不一致，甚至可能为空，不能作为唯一依据。
+    /// </summary>
+    public static bool IsSha1Signed(X509Certificate2 certificate)
+    {
+        System.Security.Cryptography.Oid algorithm = certificate.SignatureAlgorithm;
+        return IsSha1Algorithm(algorithm.Value, algorithm.FriendlyName);
+    }
+
+    /// <summary>
+    /// SHA-1 判定的纯逻辑部分，独立于证书对象。
+    ///
+    /// .NET 已拒绝用自带 API 签发 SHA-1 证书（"SHA1 is not a known hash algorithm"），
+    /// 无法通过生成证书来覆盖这条规则，因此单测直接喂 OID。
+    /// </summary>
+    public static bool IsSha1Algorithm(string? oid, string? friendlyName)
+    {
+        // RSA-SHA1 / ECDSA-SHA1 / DSA-SHA1
+        if (oid is "1.2.840.113549.1.1.5"
+            or "1.2.840.10045.4.1"
+            or "1.2.840.10040.4.3")
+        {
+            return true;
+        }
+
+        return friendlyName is not null
+            && (friendlyName.Contains("sha1", StringComparison.OrdinalIgnoreCase)
+                || friendlyName.Contains("sha-1", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// 密钥强度是否不达标。
+    ///
+    /// **RSA 与 ECC 的位数不能直接比较**：RSA 2048 位 ≈ ECC 256 位 ≈ 112 位安全强度。
+    /// 用统一的 2048 阈值去卡 ECDSA，会把 P-256（业界推荐值）判成"密钥不足"，
+    /// 而同类发现的建议文案恰恰在推荐 P-256 —— 自己推荐的东西自己判不合格。
+    ///
+    /// 阈值取 NIST SP 800-57 的常见下限：RSA ≥ 2048，ECC ≥ 256。
+    /// 无法识别的算法（keySize = 0）不判定，避免误报。
+    /// </summary>
+    public static bool IsWeakKeyLength(X509Certificate2 certificate, int keySize)
+    {
+        if (keySize <= 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            using System.Security.Cryptography.RSA? rsa = certificate.GetRSAPublicKey();
+            if (rsa is not null)
+            {
+                return keySize < 2048;
+            }
+
+            using System.Security.Cryptography.ECDsa? ecdsa = certificate.GetECDsaPublicKey();
+            if (ecdsa is not null)
+            {
+                return keySize < 256;
+            }
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return false;
+        }
+
+        return false;
     }
 
     private static int GetKeySize(X509Certificate2 certificate)
@@ -210,6 +352,10 @@ public sealed class CertificateScanner
     private async Task<CertificateProbeResult> ProbeAsync(string host, int port, CancellationToken cancellationToken)
     {
         CertificateProbeResult result = new();
+
+        // 主握手单独包一层：它的失败不能中断后面的弱协议探测。
+        // 只支持 TLS 1.0 的主机在系统禁用旧协议后主握手必然失败，
+        // 而这种主机恰恰是最需要报告的。
         try
         {
             using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -237,25 +383,12 @@ public sealed class CertificateScanner
                 CertificateRevocationCheckMode = X509RevocationMode.NoCheck
             }, timeout.Token).ConfigureAwait(false);
             result.NegotiatedProtocol = ssl.SslProtocol.ToString();
-
-            // 逐个尝试旧协议（.NET 8 中若系统已禁用会抛异常，属正常情况）
-#pragma warning disable SYSLIB0039 // 主动探测旧 TLS 以报告风险，属预期用法
-            (SslProtocols Protocol, string Name)[] legacyProtocols =
-            {
-                (SslProtocols.Tls, "TLS 1.0"),
-                (SslProtocols.Tls11, "TLS 1.1")
-            };
-#pragma warning restore SYSLIB0039
-
-            foreach ((SslProtocols protocol, string name) in legacyProtocols)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                bool supported = await TryProtocolAsync(host, port, protocol, cancellationToken).ConfigureAwait(false);
-                if (supported)
-                {
-                    result.WeakProtocols.Add(name);
-                }
-            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // 用户点了取消。区分于超时：超时是采样失败（要报告"未完成"），
+            // 取消是用户意图（直接向上抛，不产生假发现）。
+            throw;
         }
         catch (OperationCanceledException)
         {
@@ -270,10 +403,48 @@ public sealed class CertificateScanner
             result.Error = exception.Message;
         }
 
+        // 主握手失败也继续探测旧协议：这里拿到的才是关键结论。
+        // 逐个尝试旧协议（.NET 8 中若系统已禁用会抛异常，属正常情况）
+#pragma warning disable SYSLIB0039 // 主动探测旧 TLS 以报告风险，属预期用法
+        (SslProtocols Protocol, string Name)[] legacyProtocols =
+        {
+            (SslProtocols.Tls, "TLS 1.0"),
+            (SslProtocols.Tls11, "TLS 1.1")
+        };
+#pragma warning restore SYSLIB0039
+
+        foreach ((SslProtocols protocol, string name) in legacyProtocols)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ProtocolProbeOutcome outcome =
+                await TryProtocolAsync(host, port, protocol, cancellationToken).ConfigureAwait(false);
+            if (outcome == ProtocolProbeOutcome.Supported)
+            {
+                result.WeakProtocols.Add(name);
+            }
+            else if (outcome == ProtocolProbeOutcome.Inconclusive)
+            {
+                // 超时 / 连接被拒：没查出来，不等于不支持。
+                result.ProtocolProbeFailed = true;
+            }
+        }
+
         return result;
     }
 
-    private async Task<bool> TryProtocolAsync(
+    private enum ProtocolProbeOutcome
+    {
+        /// <summary>协商成功，该协议可用。</summary>
+        Supported,
+
+        /// <summary>服务器明确拒绝该协议 —— 结论可靠。</summary>
+        NotSupported,
+
+        /// <summary>超时 / 拒绝连接 / 平台不支持 —— 未能得出结论。</summary>
+        Inconclusive
+    }
+
+    private async Task<ProtocolProbeOutcome> TryProtocolAsync(
         string host, int port, SslProtocols protocol, CancellationToken cancellationToken)
     {
         try
@@ -289,27 +460,36 @@ public sealed class CertificateScanner
                 EnabledSslProtocols = protocol,
                 CertificateRevocationCheckMode = X509RevocationMode.NoCheck
             }, timeout.Token).ConfigureAwait(false);
-            return true;
+            return ProtocolProbeOutcome.Supported;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (OperationCanceledException)
         {
-            return false;
+            return ProtocolProbeOutcome.Inconclusive;
         }
         catch (AuthenticationException)
         {
-            return false;
+            // 服务器在握手中明确拒绝，说明该协议确实不可用。
+            return ProtocolProbeOutcome.NotSupported;
         }
         catch (SocketException)
         {
-            return false;
+            return ProtocolProbeOutcome.Inconclusive;
         }
         catch (PlatformNotSupportedException)
         {
-            return false;
+            return ProtocolProbeOutcome.Inconclusive;
         }
     }
 
-    private sealed class CertificateProbeResult
+    /// <summary>
+    /// 一次 TLS 探测的结果。字段全部公开以便对异常路径做单元测试 ——
+    /// "握手失败但探测到弱协议"这类组合靠真实网络很难稳定构造。
+    /// </summary>
+    public sealed class CertificateProbeResult
     {
         public X509Certificate2? Certificate { get; set; }
 
@@ -318,6 +498,9 @@ public sealed class CertificateScanner
         public string NegotiatedProtocol { get; set; } = string.Empty;
 
         public List<string> WeakProtocols { get; } = new();
+
+        /// <summary>旧协议探测超时 / 连接被拒，未能得出结论（区别于"确认不支持"）。</summary>
+        public bool ProtocolProbeFailed { get; set; }
 
         public string? Error { get; set; }
     }
