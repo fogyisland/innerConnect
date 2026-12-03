@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="InnerConnect/InnerConnect.csproj" />
+  <Project Path="InnerConnect.Tests/InnerConnect.Tests.csproj" />
 </Solution>
