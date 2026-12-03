@@ -1,0 +1,172 @@
+# AGENTS.md
+
+给后续接手者的工程说明。README.md 面向使用者，这里记录**代码约定**与**已验证的陷阱**。
+
+## 项目速览
+
+- 技术栈：C# / .NET 8 / WPF + WinForms 混合（`UseWindowsForms` 为嵌入 RDP ActiveX 必需）
+- 架构：MVVM，无第三方 MVVM 框架，用自写的 `ObservableObject` / `RelayCommand`
+- 持久化：SQLite（`Microsoft.Data.Sqlite`），库文件在程序目录 `data/innerconnect.db`
+- 构建入口：`InnerConnect.slnx`（注意不是 `.sln`）
+
+```powershell
+dotnet build InnerConnect.slnx
+```
+
+## 目录职责
+
+| 目录 | 说明 |
+|---|---|
+| `Core/` | `ObservableObject`、`RelayCommand`、`AppEvents`（静态事件总线）、`AppServices`（服务单例容器）、`ReportDataStore`（跨模块结果暂存） |
+| `Models/` | 数据模型。`HostInfo`、`HostGroup`、`RdpSession`、`SshSession`、各类 Findings |
+| `Data/` | `DatabaseService`：建表、自动补列、全部 SQL |
+| `Services/` | 扫描、连接、AD 审计、安全检测、报告生成等业务逻辑 |
+| `ViewModels/` | 10 个功能页 + 设置页，均与主窗口同生命周期 |
+| `Views/` | 视图与各类对话框 |
+| `Themes/` | `Tokens.xaml`（色板/字体/间距）、`Controls.xaml`（全局控件样式） |
+
+## 关键约定
+
+### 1. 数据库写入必须走写锁
+
+`DatabaseService` 所有写方法都通过 `OpenWriteConnection()` 获取带写锁的连接。
+SQLite 同一时刻只允许一个写事务，`busy_timeout` 在 WAL 下的写写冲突不可靠，
+必须靠进程内 `ReaderWriterLockSlim` 串行化，否则并发会抛 `database is locked`。
+
+新增写方法时，务必沿用这个模式，不要直接 `new SqliteConnection`。
+
+### 2. 表结构变更走 EnsureSchema
+
+`DatabaseService.EnsureSchema()` 里有「列名 → 定义」的清单。
+新增列时同时更新两处：建表 SQL 与这个清单。清单里的列会按需 `ALTER TABLE` 补上，
+保证从任意历史版本升级都能直接打开，无需手工迁移脚本。
+
+读取可能缺失的列用 `GetInt` / `ReadNullableInt`，它们对列不存在做了容错。
+
+### 3. RDP 分辨率：连接时定死，靠 SmartSizing 缩放
+
+远端桌面**在连接时**就设为屏幕物理分辨率（`Screen.PrimaryScreen.Bounds`），
+之后不再动态调整。原因：多数服务器拒绝会话中改分辨率
+（`UpdateSessionDisplaySettings` 返回 `E_FAIL`）。
+
+窗口大小变化完全交给 `AdvancedSettings.SmartSizing = true` 等比缩放。
+全屏时容器≈屏幕，缩放比接近 1:1，画质无损。
+
+### 4. 取 AdvancedSettings 必须通过 client.AdvancedSettings
+
+**已验证的陷阱**：OCX 对象本身**不是** `IMsRdpClientAdvancedSettings`。
+
+```csharp
+// 错误：永远返回 null，导致 SmartSizing / 超时 / 重定向全部静默失效
+if (ocx is IMsRdpClientAdvancedSettings settings) { ... }
+
+// 正确：走 client.AdvancedSettings，且它返回旧接口，需再转一次
+private IMsRdpClientAdvancedSettings? GetAdvancedSettings(IMsRdpClient client)
+```
+
+### 5. 全屏由宿主接管，不要用 ActiveX 原生全屏
+
+不能让 `client.FullScreen = true`：它会脱离 `WindowsFormsHost` 自建顶层窗口，
+在高 DPI / 多屏下会跑屏、被遮挡、退出后画面空白。
+
+正确做法由 `MainWindow.EnterRemoteFullScreen` 接管：无边框最大化 + 隐藏外围 UI
++ 折叠标签头（`HeaderPanel`），RDP 控件始终留在原窗口内。
+Esc 退出用**系统级键盘钩子**实现，因为 ActiveX 会吞掉 WPF 的键盘事件。
+
+### 6. ListBoxItem 模板不要显式绑定 Content
+
+**已验证的陷阱**：给 `ContentPresenter` 显式绑 `Content` 会让 `DisplayMemberPath` 失效，
+列表退化成显示对象的类型名。
+
+```xml
+<!-- 错误：DisplayMemberPath 失效 -->
+<ContentPresenter Content="{TemplateBinding Content}"
+                  ContentTemplate="{TemplateBinding ContentTemplate}"/>
+
+<!-- 正确：默认 ContentPresenter 会自动套用 DisplayMemberPath 或 ItemTemplate -->
+<ContentPresenter/>
+```
+
+注意：UIA 读取 `ListItem.Current.Name` 拿到的是 `ToString()`，看到类型名**不代表**界面显示错误，请以截图为准。
+
+### 7. 多级分组：主机只挂叶子
+
+`HostGroup.BuildTree()` 把平铺列表组装成前序排列的树，并计算 `Depth`（缩进层级）、
+`HasChildren`、`TotalHostCount`（含子孙的汇总）。
+
+- 主机挂载判断统一用叶子规则：`!group.HasChildren`
+- 右键「加入分组」只列叶子分组（`AssignableGroups`）
+- 编辑主机时，若主机当前所在分组已变成父分组，仍要把它保留在下拉选项里，
+  否则保存会清空归属
+- 汇总数量计算**必须按 `Depth` 降序**（自底向上），普通逆序会因深层节点未赋值而算成 0
+
+### 8. 扫描收录规则
+
+`NetworkScannerService.ProbeHostAsync` 只在 22 / 3389 / 23 至少一个可达时返回结果。
+仅 Ping 通不算——这类主机连不上、也判断不出系统，收录只会污染列表。
+
+`HostInfo.DiscoveredByScan` 区分来源：扫描发现的条目在端口全关后从列表隐藏；
+人工新增 / 导入的不受限制。
+
+### 9. CIDR 解析的位运算陷阱
+
+**已验证的陷阱**：C# 的 `uint` 移位会按位宽取模，`0xFFFFFFFFu >> 32` 实际等于 `>> 0`。
+
+```csharp
+// 错误：/32 时广播地址算成 255.255.255.255，循环 42 亿次直接卡死
+uint broadcast = networkValue | (0xFFFFFFFFu >> prefixLength);
+
+// 正确：/32 单独处理，/31 单独处理
+```
+
+`CidrParser` 已处理，改动时务必保留这些分支。
+
+### 10. 规模限制
+
+| 项目 | 上限 | 位置 |
+|---|---|---|
+| 单个 CIDR 展开地址数 | 65536 | `CidrParser.MaxAddressesPerCidr` |
+| 端口扫描对象数 | 65536 | `PortScanViewModel.MaxExpandTargets` |
+| 扫描组合数（目标×端口） | 500000 | `PortScanViewModel` |
+| 组合数触发二次确认 | 1000 | `PortScanViewModel.LargeScanThreshold` |
+
+### 11. 密码控件必须双向同步
+
+WPF 的 `PasswordBox.Password` 不是依赖属性，不能直接绑定。
+约定：视图在 `PasswordChanged` 里写入 ViewModel，ViewModel 通过事件通知视图清空。
+
+参见 `SecurityScanView`、`AdAuditView`、`PasswordComplianceView` 的 `PasswordCleared` 事件模式。
+
+### 12. 编码兼容
+
+CSV 导入统一用 `TargetListParser.ReadAllLines()`，它会自动判别
+UTF-8 / UTF-8 BOM / UTF-16 / GBK（Excel 中文默认）。不要直接用 `File.ReadAllLines`。
+
+导出 CSV 一律用 `new UTF8Encoding(true)` 写 BOM，否则 Excel 打开中文乱码。
+
+## 安全边界（README 已声明，代码中也应保持）
+
+- 凭据：DPAPI + 机器指纹加密。换机后旧密文无法解密，必须**明确提示重新录入**，
+  不能静默返回空密码（`CredentialEntry.IsPasswordUnavailable`）
+- 程序锁：界面门禁，不是数据库加密，代码注释里要如实说明
+- 命令审计：只记命令文本，不记输出
+- 连接审计：只记元数据，不记口令
+- 离线审计导入：只保留强度特征，明文不落盘、不上屏、不进模型
+
+## 调试
+
+RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
+记录每次的容器尺寸、DPI、请求的桌面分辨率，排查时先看这个文件。
+
+## 测试现状
+
+项目**没有**单元测试工程。功能验证靠临时的控制台测试程序（放在项目外，不提交）。
+改动涉及数据层或解析逻辑时，建议写一次性验证程序覆盖边界情况再收尾。
+
+## 验证清单（提交前）
+
+```powershell
+dotnet build InnerConnect.slnx   # 必须 0 警告 0 错误
+```
+
+启动程序，确认十页均可正常切换、无启动异常。
