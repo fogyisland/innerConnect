@@ -158,6 +158,21 @@ FILETIME 整数只适用于 `pwdLastSet` / `lastLogonTimestamp` / `maxPwdAge` / 
 不能当成「值为 0 / 未设置」，否则权限不足时会给出虚假的安全结论。
 显式账号用 Basic 绑定时凭据明文过网，UI 提供 LDAPS 开关并在未勾选时给出警告。
 
+**这条约定适用于所有 AD 服务**（`AdAuditService` 与 `AdPasswordAuditService`）。
+两个服务都曾把「读不到」当成「值为 0」：前者把 `lockoutThreshold` 读不到当成未配置，
+后者把 `lockoutDuration` 读不到当成「锁定至管理员解锁」而误报账号仍在锁定中。
+凡是带「是否 / 是否已」语义的属性，都要能区分读不到与 0。
+
+### 13.1 AD 服务实例的生命周期
+
+`AdPasswordAuditService` 在每次读策略 / 读账号 / 验证时都会 `new` 一个实例，
+所以**跨操作需要保留的状态不能放在实例字段上**。
+它的「会话级去重」曾因此完全失效——用户连续点几次就能把账号推到锁定阈值。
+去重集合改为 `private static readonly`，并提供 `ResetAttemptedAccounts()` 供测试与显式重置。
+
+同理，LDAP 分页控件必须 `request.Controls.Add(page)`，
+否则服务端只返回第一页（`AdAuditService` 正确，`AdPasswordAuditService` 曾遗漏）。
+
 ## 安全边界（README 已声明，代码中也应保持）
 
 - 凭据：DPAPI + 机器指纹加密。换机后旧密文无法解密，必须**明确提示重新录入**，
