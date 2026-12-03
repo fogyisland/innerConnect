@@ -23,6 +23,26 @@ public sealed partial class DatabaseService
 {
     public void Initialize()
     {
+        EnsureSchemaReady();
+
+        using SqliteConnection connection = OpenConnection();
+
+        // WAL 让扫描写入与界面读取可以并行，显著减少 "database is locked"。
+        // 但网络盘 / 只读目录上设置 WAL 会失败，因此这里必须容错：
+        // 拿不到 WAL 只是性能差一点，不应该让程序无法启动。
+        TryEnableWal(connection);
+    }
+
+    /// <summary>
+    /// 确保表结构可用：建表 + 补齐历史版本缺失的列。
+    ///
+    /// 构造 DatabaseService 时就会调用，因此任何使用方（主程序、测试、
+    /// 未来的迁移工具）拿到的都是一个结构完整的库，不必记得先调 Initialize()。
+    /// 以前补列只挂在 Initialize() 里，一旦有路径绕过它，旧库就会因缺列而报错
+    /// （实测报 "no such column: g.ParentId"）。
+    /// </summary>
+    private void EnsureSchemaReady()
+    {
         using SqliteConnection connection = OpenConnection();
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText = """
@@ -98,11 +118,6 @@ public sealed partial class DatabaseService
             CREATE INDEX IF NOT EXISTS IX_ConnectionLogs_ConnectedAt ON ConnectionLogs(ConnectedAt DESC);
             """;
         indexCommand.ExecuteNonQuery();
-
-        // WAL 让扫描写入与界面读取可以并行，显著减少 "database is locked"。
-        // 但网络盘 / 只读目录上设置 WAL 会失败，因此这里必须容错：
-        // 拿不到 WAL 只是性能差一点，不应该让程序无法启动。
-        TryEnableWal(connection);
     }
 
     private static void TryEnableWal(SqliteConnection connection)

@@ -53,6 +53,10 @@ public sealed partial class DatabaseService
 
         // Default Timeout 让并发写入等待而不是立刻抛 “database is locked”。
         _connectionString = $"Data Source={_databasePath};Default Timeout=15";
+
+        // 立刻把表结构补齐（建表 + 补列）。旧库里可能缺列，
+        // 不先补好会让任何读取该表的代码直接报 "no such column"。
+        EnsureSchemaReady();
     }
 
     private static void TryMigrateFromLegacyLocation(string newFolder)
