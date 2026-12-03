@@ -195,7 +195,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，126 个用例）。覆盖：
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，152 个用例）。覆盖：
 
 - CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
 - 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
@@ -209,6 +209,8 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 - 登录审计：事件查询必须把时间条件写进 XPath（UTC + Z 后缀），不能读完再过滤
 - 证书与协议：ECDSA P-256 不算弱密钥、证书未生效/已过期、三种 SHA-1 OID、
   握手失败但探测到弱协议时不得降级、探测超时须单独报「未完成」
+- 暴露面：SMB2 签名在偏移 4、请求包 StructureSize 在偏移 68、ERROR 响应不被当协商响应、
+  SNMP 响应按 BER 逐层解析、截断报文不误判、编排器取消语义
 - 对话框加载：凭据编辑、程序锁三种模式、解锁窗口的 XAML 运行时解析
 - 界面运行时加载：11 个视图逐个实例化 + 布局，验证 StaticResource 能解析、绑定路径有效
 - 表格布局：末列是否被设成星号宽度、星号列是否落在末尾、按钮列最小宽度、日期选择器宽度
@@ -322,6 +324,40 @@ Loaded += (_, _) => this.Dispatcher.BeginInvoke(
   三态用 `ProtocolProbeOutcome`（Supported / NotSupported / Inconclusive）。
 - **用户取消不要吞**：`catch (OperationCanceledException)` 要加
   `when (!cancellationToken.IsCancellationRequested)`，否则用户点停止会被记成「连接超时」假发现。
+
+### 13.5 暴露面检测：协议偏移写错会让整段检测静默失效
+
+`ExposureScanner` 直接构造原始报文判断 SMB / SNMP / 中间件状态。这类错误不会抛异常，
+表现是"某条发现永远不出现"，用户会以为查过了。
+
+- **SMB2 签名在偏移 4，不在偏移 0**：前 4 字节是 NetBIOS 会话服务头（类型 0x00 + 3 字节长度），
+  `0xFE 'S' 'M' 'B'` 从偏移 4 开始。判断 `response[0] == 0xFE` 对任何真实响应都为假，
+  SMB2 分支从未执行 —— 这是本项目最隐蔽的一次失效。
+- **SMB2 NEGOTIATE 请求的 StructureSize 从绝对偏移 68 起算**（4 NetBIOS + 64 头部），
+  写进头部区域会让服务器返回 `STATUS_INVALID_PARAMETER(0xC000000D)`。
+- **协商体字段偏移**：`+0 StructureSize(65)`、`+2 SecurityMode`、`+4 DialectRevision`。
+  ERROR Response 的 StructureSize 是 9，且长度同为 76 字节，**必须校验 StructureSize 与 Status**，
+  只靠长度或签名分不开。
+- **SNMP 的 PDU 位置不能靠 `2 + response[1]` 算**：`response[1]` 是外层 SEQUENCE 的
+  总长度，`2 + 长度` 必然指向报文末尾，判定恒为 false。要按 BER 逐层跳过
+  version / community，再检查 PDU 类型（GetResponse = 0xA2）。
+- **BER 长度 ≥128 必须用长格式**（`0x81 <len>` / `0x82 <len_hi> <len_lo>`），
+  只写单字节会让报文直接损坏。
+- **单次 `ReadAsync` 不保证读完**：SMB2 协商响应可达 453 字节，一次读取只能拿到开头。
+
+> 这里的方法论教训：静态读代码能发现"看着不对"，但判断不了最终影响方向。
+> 本次一度断定"ERROR 响应当协商响应 → 误报 High"，实际跑测试才发现
+> 真相比这更糟（整段检测从未运行）。**要在结论里写"会导致 X"，就先让测试跑出那个 X。**
+
+### 13.6 安全模块编排：单模块失败不能中断整轮
+
+`SecurityScanRunner` 逐个运行 5 个模块。各扫描器内部已对单主机异常兜底
+（说明"一台失败不影响其他"是有意设计），编排器这一层若让异常冒出去，
+后面几个模块根本不会执行，用户只看到"检测到一半就停了"且没有任何提示。
+
+约定：单个模块抛非取消异常时，产出一条 **Info 级「模块未能完成」**，
+Evidence 写异常信息，Recommendation 明确"不应据此认为相关项安全"。
+`OperationCanceledException` 且 `cancellationToken.IsCancellationRequested` 时必须向上抛。
 
 ## 验证清单（提交前）
 
