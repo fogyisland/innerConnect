@@ -35,23 +35,51 @@ public sealed class SettingsService
 
     public void Load()
     {
+        // 数据库中的 JSON 可能被手工改坏。启动阶段不能因为一段坏 JSON 就让整个程序起不来，
+        // 解析失败时回落到默认值，并把可用配置写回。
         string? generalJson = _database.GetSetting(GeneralKey);
-        Current = string.IsNullOrWhiteSpace(generalJson)
-            ? new AppSettings()
-            : JsonSerializer.Deserialize<AppSettings>(generalJson, JsonOptions) ?? new AppSettings();
+        Current = Deserialize<AppSettings>(generalJson) ?? new AppSettings();
 
         Tools.Clear();
         string? toolsJson = _database.GetSetting(ToolsKey);
-        if (!string.IsNullOrWhiteSpace(toolsJson))
+        List<CustomTool>? tools = Deserialize<List<CustomTool>>(toolsJson);
+        if (tools is not null)
         {
-            List<CustomTool>? tools = JsonSerializer.Deserialize<List<CustomTool>>(toolsJson, JsonOptions);
-            if (tools is not null)
+            foreach (CustomTool tool in tools)
             {
-                foreach (CustomTool tool in tools)
-                {
-                    Tools.Add(tool);
-                }
+                Tools.Add(tool);
             }
+        }
+
+        // 数据库里的 JSON 可能是旧版本写的、也可能被手工改过。
+        // 异常值直接进运行环境会让超时/并发/分页全部失控（例如并发 0 导致扫描永久挂起），
+        // 因此读取后先夹紧到合法区间，并把修正结果回写，避免每次启动都要重新纠正。
+        //
+        // 注意：这里只回写 General，不能调用 Save()。Save() 会同时写过 Tools，
+        // 而 Tools 刚加载完、可能有旧格式项，不该在"修正设置"这一步顺带重写。
+        if (Clamp(Current))
+        {
+            System.Diagnostics.Debug.WriteLine("设置值超出合法范围，已自动修正为默认值。");
+            _database.SetSetting(GeneralKey, JsonSerializer.Serialize(Current, JsonOptions));
+        }
+    }
+
+    private static T? Deserialize<T>(string? json) where T : class
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<T>(json, JsonOptions);
+        }
+        catch (JsonException exception)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"设置反序列化失败（{typeof(T).Name}），将使用默认值：{exception.Message}");
+            return null;
         }
     }
 
@@ -164,6 +192,41 @@ public sealed class SettingsService
             default:
                 return null;
         }
+    }
+
+    /// <summary>
+    /// 把越界值夹紧到合法区间（越界则回落到默认值）。
+    /// 与 <see cref="Validate"/> 的区别：Validate 用于「用户提交」，要明确报错；
+    /// 这里用于「加载历史数据」，目标是不阻断启动。
+    /// </summary>
+    /// <returns>是否发生了修正。</returns>
+    private static bool Clamp(AppSettings settings)
+    {
+        AppSettings defaults = new();
+        bool changed = false;
+
+        changed |= ClampInt(settings.PingTimeoutMs, 50, 10000, defaults.PingTimeoutMs, value => settings.PingTimeoutMs = value);
+        changed |= ClampInt(settings.PortTimeoutMs, 50, 10000, defaults.PortTimeoutMs, value => settings.PortTimeoutMs = value);
+        changed |= ClampInt(settings.DnsTimeoutMs, 100, 30000, defaults.DnsTimeoutMs, value => settings.DnsTimeoutMs = value);
+        changed |= ClampInt(settings.MaxConcurrency, 1, 512, defaults.MaxConcurrency, value => settings.MaxConcurrency = value);
+        changed |= ClampInt(settings.PageSize, 5, 500, defaults.PageSize, value => settings.PageSize = value);
+        changed |= ClampInt(settings.RdpPort, 1, 65535, defaults.RdpPort, value => settings.RdpPort = value);
+        changed |= ClampInt(settings.SshPort, 1, 65535, defaults.SshPort, value => settings.SshPort = value);
+        changed |= ClampInt(settings.TelnetPort, 1, 65535, defaults.TelnetPort, value => settings.TelnetPort = value);
+        changed |= ClampInt(settings.AutoLockMinutes, 0, 1440, defaults.AutoLockMinutes, value => settings.AutoLockMinutes = value);
+
+        return changed;
+    }
+
+    private static bool ClampInt(int value, int min, int max, int fallback, Action<int> assign)
+    {
+        if (value >= min && value <= max)
+        {
+            return false;
+        }
+
+        assign(fallback);
+        return true;
     }
 
     private static void Validate(AppSettings settings)

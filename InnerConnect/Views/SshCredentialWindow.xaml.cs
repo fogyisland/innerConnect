@@ -33,22 +33,14 @@ public partial class SshCredentialWindow : Window
         CmbSavedCredential.Items.Add(CustomOption);
         foreach (CredentialEntry entry in _savedCredentials)
         {
-            CmbSavedCredential.Items.Add(entry.DisplayWithStatus);
+            // 未解密时 IsPasswordUnavailable 恒为 false，文案按"是否存过密码"区分。
+            CmbSavedCredential.Items.Add(entry.HasStoredPassword
+                ? entry.Display
+                : entry.Display + "  （未保存密码）");
         }
 
-        // 优先选中第一条"密码可用"的凭据。
-        int initialIndex = 0;
-        int usable = _savedCredentials.FindIndex(item => !item.IsPasswordUnavailable);
-        if (usable >= 0)
-        {
-            initialIndex = usable + 1;
-        }
-        else if (_savedCredentials.Count > 0)
-        {
-            initialIndex = 1;
-        }
-
-        CmbSavedCredential.SelectedIndex = initialIndex;
+        // 选中的凭据在 ApplySelectedCredential 里才解密，解不开时会在同一次里给出提示。
+        CmbSavedCredential.SelectedIndex = _savedCredentials.Count > 0 ? 1 : 0;
         ApplySelectedCredential();
         FocusPasswordIfNeeded();
     }
@@ -69,7 +61,7 @@ public partial class SshCredentialWindow : Window
     {
         if (PbPassword.Password.Length > 0
             && _selectedEntry is not null
-            && _selectedEntry.IsPasswordUnavailable
+            && (_selectedEntry.IsPasswordUnavailable || !_selectedEntry.HasPassword)
             && TbPasswordWarning.Visibility == Visibility.Visible)
         {
             TbPasswordWarning.Text = "输入密码后点击“连接”，密码会保存到这条凭据。";
@@ -91,25 +83,34 @@ public partial class SshCredentialWindow : Window
 
         CredentialEntry entry = _savedCredentials[index - 1];
         _selectedEntry = entry;
+
+        // 列表加载时不解密；选中这一刻才解密（EnsurePassword 内部对已加载的条目不再重复解密）。
+        AppServices.Credentials.EnsurePassword(entry);
+
         TbUserName.Text = entry.UserName;
         PbPassword.Password = entry.Password;
 
-        TbPasswordWarning.Visibility = entry.IsPasswordUnavailable
+        bool needsPassword = entry.IsPasswordUnavailable
+            || (entry.HasStoredPassword && !entry.HasPassword);
+
+        TbPasswordWarning.Visibility = needsPassword
             ? Visibility.Visible
             : Visibility.Collapsed;
         TbPasswordWarning.Text = entry.IsPasswordUnavailable
             ? "该凭据的密码无法解密（多为换机器或更换硬件），请重新输入密码。"
             : string.Empty;
 
-        ChkRememberPassword.Visibility = entry.IsPasswordUnavailable
+        ChkRememberPassword.Visibility = needsPassword
             ? Visibility.Visible
             : Visibility.Collapsed;
-        ChkRememberPassword.IsChecked = entry.IsPasswordUnavailable;
+        ChkRememberPassword.IsChecked = needsPassword;
     }
 
     private void FocusPasswordIfNeeded()
     {
-        if (_selectedEntry is not null && _selectedEntry.IsPasswordUnavailable)
+        if (_selectedEntry is not null
+            && (_selectedEntry.IsPasswordUnavailable
+                || (_selectedEntry.HasStoredPassword && !_selectedEntry.HasPassword)))
         {
             PbPassword.Focus();
         }

@@ -77,14 +77,22 @@ public sealed class CredentialService
         }
     }
 
-    public List<CredentialEntry> GetAll()
+    /// <summary>
+    /// 读取全部凭据。
+    ///
+    /// 默认**不解密**密码：凭据列表、下拉框只需要名称/账号/协议，
+    /// 把每条密文都解一遍（DPAPI 调用 + 明文进内存）纯属浪费，
+    /// 也让明文在内存里停留的时间无谓变长。
+    /// 需要密码（选中某条凭据准备连接、打开编辑框）时再调用 <see cref="EnsurePassword"/>。
+    /// </summary>
+    /// <param name="includePasswords">true 时立即解密全部密码（旧行为，慎用）。</param>
+    public List<CredentialEntry> GetAll(bool includePasswords = false)
     {
         List<CredentialEntry> entries = new();
         foreach ((int id, string name, string userName, string domain, string cipher, string protocol, string note)
                  in _database.GetCredentials())
         {
-            string password = Unprotect(cipher);
-            entries.Add(new CredentialEntry
+            CredentialEntry entry = new()
             {
                 Id = id,
                 Name = name,
@@ -92,14 +100,53 @@ public sealed class CredentialService
                 Domain = domain,
                 Protocol = protocol,
                 Note = note,
-                Password = password,
-                // 密文非空但解不开：多为换了机器 / 换过硬件 / 历史数据来自其他环境。
-                // 明确标记出来，让界面提示重新录入，而不是静默显示空密码。
-                IsPasswordUnavailable = !string.IsNullOrWhiteSpace(cipher) && password.Length == 0
-            });
+                Password = string.Empty
+            };
+
+            if (includePasswords)
+            {
+                ApplyPassword(entry, cipher);
+            }
+            else
+            {
+                // 不解密时先只标记"库里是否存过密码"，
+                // 是否解得开要等真正解密后才能确定（见 IsPasswordUnavailable 的说明）。
+                entry.HasStoredPassword = !string.IsNullOrWhiteSpace(cipher);
+                entry.IsPasswordUnavailable = false;
+            }
+
+            entries.Add(entry);
         }
 
         return entries;
+    }
+
+    /// <summary>
+    /// 解密单条凭据的密码并写回对象。已加载过（Password 非空）则直接返回，不重复解密。
+    /// </summary>
+    /// <returns>密码是否可用。false 表示密文存在但解不开（换机器 / 硬件变更）。</returns>
+    public bool EnsurePassword(CredentialEntry entry)
+    {
+        if (string.IsNullOrWhiteSpace(entry.Password) && entry.Id > 0)
+        {
+            string? cipher = _database.GetCredentialCipher(entry.Id);
+            ApplyPassword(entry, cipher ?? string.Empty);
+        }
+
+        return !entry.IsPasswordUnavailable;
+    }
+
+    /// <summary>
+    /// 解密并把结果（含"解不开"状态）写回对象。
+    /// 密文非空但解不开：多为换了机器 / 换过硬件 / 历史数据来自其他环境。
+    /// 明确标记出来，让界面提示重新录入，而不是静默显示空密码。
+    /// </summary>
+    private void ApplyPassword(CredentialEntry entry, string cipher)
+    {
+        string password = Unprotect(cipher);
+        entry.Password = password;
+        entry.HasStoredPassword = !string.IsNullOrWhiteSpace(cipher);
+        entry.IsPasswordUnavailable = !string.IsNullOrWhiteSpace(cipher) && password.Length == 0;
     }
 
     public bool Save(CredentialEntry entry, out string error)

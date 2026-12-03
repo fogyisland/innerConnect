@@ -5,7 +5,8 @@ namespace InnerConnect.Models;
 
 /// <summary>
 /// 一条远程连接凭据。
-/// 密码字段以 Windows DPAPI（当前用户范围）加密后存入数据库，明文只在内存中短暂存在。
+/// 密码字段以 Windows DPAPI（LocalMachine + 机器指纹熵）加密后存入数据库，
+/// 明文只在内存中短暂存在；列表场景默认不预解密，按需调用 CredentialService.EnsurePassword。
 /// </summary>
 public sealed class CredentialEntry : ObservableObject
 {
@@ -16,6 +17,8 @@ public sealed class CredentialEntry : ObservableObject
     private string _password = string.Empty;
     private string _protocol = "RDP";
     private string _note = string.Empty;
+    private bool _hasStoredPassword;
+    private bool _isPasswordUnavailable;
 
     public int Id
     {
@@ -65,11 +68,48 @@ public sealed class CredentialEntry : ObservableObject
     /// <summary>
     /// 密文存在但无法解密（换机器 / 硬件变更 / 历史数据来自其他环境）。
     /// 此时 Password 为空，界面必须提示重新录入，不能当作“空密码”直接拿去连接。
+    /// 注意：未调用 EnsurePassword 时该值不代表最终结论。
     /// </summary>
-    public bool IsPasswordUnavailable { get; set; }
+    public bool IsPasswordUnavailable
+    {
+        get => _isPasswordUnavailable;
+        set
+        {
+            if (Set(ref _isPasswordUnavailable, value))
+            {
+                OnPropertyChanged(nameof(DisplayWithStatus));
+                OnPropertyChanged(nameof(StatusHint));
+            }
+        }
+    }
+
+    /// <summary>
+    /// 数据库中是否存有密码密文。用于不解密时判断“本来就没设密码”还是“存过但还没解密”，
+    /// 因此界面可以据此决定要不要提示用户输入。
+    /// </summary>
+    public bool HasStoredPassword
+    {
+        get => _hasStoredPassword;
+        set
+        {
+            if (Set(ref _hasStoredPassword, value))
+            {
+                OnPropertyChanged(nameof(StatusHint));
+            }
+        }
+    }
 
     /// <summary>是否已保存密码。区分“本来就没设密码”和“密码解不开”。</summary>
     public bool HasPassword => !string.IsNullOrEmpty(_password);
+
+    /// <summary>列表里显示的密码状态提示，不解密也能给出有意义的信息。</summary>
+    public string StatusHint => IsPasswordUnavailable
+        ? "⚠ 密码需重新录入"
+        : HasPassword
+            ? "已保存"
+            : HasStoredPassword
+                ? "已保存（点击查看时解密）"
+                : "无密码";
 
     /// <summary>界面展示用，不含密码。</summary>
     public string Display => string.IsNullOrWhiteSpace(Domain)
@@ -90,6 +130,7 @@ public sealed class CredentialEntry : ObservableObject
         Password = Password,
         Protocol = Protocol,
         Note = Note,
-        IsPasswordUnavailable = IsPasswordUnavailable
+        IsPasswordUnavailable = IsPasswordUnavailable,
+        HasStoredPassword = HasStoredPassword
     };
 }

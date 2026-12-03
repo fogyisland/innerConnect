@@ -31,6 +31,13 @@ public sealed class ScanOutcome<T>
 /// </summary>
 public sealed class NetworkScannerService
 {
+    /// <summary>
+    /// 进度上报的最小间隔。扫描 6 万地址时每条都 Report 会产生数万次 UI 调度，
+    /// 界面线程忙于刷新进度条，反而看不到结果。按时间和百分比双重节流：
+    /// 时间到了、或已跨过 1% 的台阶，才真正上报一次。
+    /// </summary>
+    private static readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(120);
+
     private readonly SettingsService _settings;
 
     public NetworkScannerService(SettingsService settings)
@@ -39,8 +46,44 @@ public sealed class NetworkScannerService
     }
 
     /// <summary>
-    /// 逐主机探测：先 Ping；Ping 不通时检测 22/3389 端口。Ping 通时也检测端口以填充状态标志。
-    /// 只有 Ping 通或至少有一个端口开放时才返回结果。
+    /// 进度节流器：time gate + 百分比台阶。最终一条由调用方强制上报，保证 100% 不会丢。
+    /// 并发调用来自多个线程，因此内部用锁串行化。
+    /// </summary>
+    private sealed class ProgressThrottle
+    {
+        private readonly object _gate = new();
+        private long _lastTicks;
+        private int _lastPercent = -1;
+
+        public bool ShouldReport(int completed, int total)
+        {
+            int percent = total <= 0 ? 100 : (int)(completed * 100L / total);
+
+            lock (_gate)
+            {
+                long now = Environment.TickCount64;
+                bool timeReached = now - _lastTicks >= ProgressInterval.TotalMilliseconds;
+                bool stepReached = percent != _lastPercent;
+
+                // 两个条件任一满足就上报：时间到了保证慢速扫描也有反馈，
+                // 百分比跨台阶保证快速扫描的进度跟得上。上限被"最多 100 个台阶"
+                // 和"每 120ms 一次"双重约束，不会产生海量刷新。
+                if (timeReached || stepReached)
+                {
+                    _lastTicks = now;
+                    _lastPercent = percent;
+                    return true;
+                }
+
+                return false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 逐主机探测：先 Ping（用于填充在线状态与反解主机名），再检测 22 / 3389 / 23。
+    /// 收录规则只看端口：三个端口至少一个可达才返回结果，仅 Ping 通不收录
+    /// （这类主机连不上、也判断不出系统，收录只会污染列表）。
     /// </summary>
     public async Task<ScanOutcome<HostInfo>> ScanHostsAsync(
         IEnumerable<string> hosts,
@@ -54,6 +97,7 @@ public sealed class NetworkScannerService
         int scanned = 0;
         int foundCount = 0;
         bool canceled = false;
+        ProgressThrottle throttle = new();
 
         ParallelOptions options = new()
         {
@@ -95,20 +139,35 @@ public sealed class NetworkScannerService
                 }
 
                 int completed = Interlocked.Increment(ref scanned);
-                progress.Report(new ScanProgress
+                if (throttle.ShouldReport(completed, targets.Count))
                 {
-                    Total = targets.Count,
-                    Scanned = completed,
-                    Found = foundCount,
-                    Current = target,
-                    Message = $"已扫描 {completed}/{targets.Count}，发现 {foundCount} 台"
-                });
+                    progress.Report(new ScanProgress
+                    {
+                        Total = targets.Count,
+                        Scanned = completed,
+                        Found = foundCount,
+                        Current = target,
+                        Message = $"已扫描 {completed}/{targets.Count}，发现 {foundCount} 台"
+                    });
+                }
             }).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             canceled = true;
         }
+
+        // 收尾上报一次：节流可能吞掉最后几条，缺了这一条进度条会停在 99% 之前。
+        progress.Report(new ScanProgress
+        {
+            Total = targets.Count,
+            Scanned = scanned,
+            Found = foundCount,
+            Current = string.Empty,
+            Message = canceled
+                ? $"已停止，共扫描 {scanned}/{targets.Count}，发现 {foundCount} 台"
+                : $"扫描完成，共 {targets.Count} 个目标，发现 {foundCount} 台"
+        });
 
         return new ScanOutcome<HostInfo>
         {
@@ -149,6 +208,7 @@ public sealed class NetworkScannerService
         int scanned = 0;
         int foundCount = 0;
         bool canceled = false;
+        ProgressThrottle throttle = new();
 
         ParallelOptions options = new()
         {
@@ -177,20 +237,34 @@ public sealed class NetworkScannerService
                 }
 
                 int completed = Interlocked.Increment(ref scanned);
-                progress.Report(new ScanProgress
+                if (throttle.ShouldReport(completed, total))
                 {
-                    Total = total,
-                    Scanned = completed,
-                    Found = foundCount,
-                    Current = $"{pair.Host}:{pair.Port}",
-                    Message = $"已检测 {completed}/{total}，开放 {foundCount} 个端口"
-                });
+                    progress.Report(new ScanProgress
+                    {
+                        Total = total,
+                        Scanned = completed,
+                        Found = foundCount,
+                        Current = $"{pair.Host}:{pair.Port}",
+                        Message = $"已检测 {completed}/{total}，开放 {foundCount} 个端口"
+                    });
+                }
             }).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             canceled = true;
         }
+
+        progress.Report(new ScanProgress
+        {
+            Total = total,
+            Scanned = scanned,
+            Found = foundCount,
+            Current = string.Empty,
+            Message = canceled
+                ? $"已停止，共检测 {scanned}/{total}，开放 {foundCount} 个端口"
+                : $"扫描完成，共 {total} 项，开放 {foundCount} 个端口"
+        });
 
         return new ScanOutcome<PortScanResult>
         {
@@ -214,9 +288,10 @@ public sealed class NetworkScannerService
         Task<bool> rdpTask = IsPortOpenAsync(target, 3389, _settings.Current.PortTimeoutMs, cancellationToken);
         Task<bool> telnetTask = IsPortOpenAsync(target, 23, _settings.Current.PortTimeoutMs, cancellationToken);
         await Task.WhenAll(sshTask, rdpTask, telnetTask).ConfigureAwait(false);
-        bool port22Open = sshTask.Result;
-        bool port3389Open = rdpTask.Result;
-        bool port23Open = telnetTask.Result;
+        // Task.WhenAll 已完成后取 Result 不会阻塞，这里只是从已结束的任务里读值。
+        bool port22Open = await sshTask.ConfigureAwait(false);
+        bool port3389Open = await rdpTask.ConfigureAwait(false);
+        bool port23Open = await telnetTask.ConfigureAwait(false);
 
         // 关键：只有 22 / 3389 / 23 至少一个可达才收录。
         // 仅 ping 通但三个端口全不通的主机，既连不上、也判断不出系统，

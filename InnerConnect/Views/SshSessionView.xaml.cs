@@ -95,9 +95,21 @@ public sealed partial class SshSessionView : UserControl
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (!_started && _pending is not null)
+        // async void 是 WPF 事件处理器的签名要求，但它抛出的异常无法被上层 await 捕获，
+        // 会直接冲到 UI 线程导致进程退出。StartAsync 内部已有 try-catch，这里再兜一层，
+        // 防止将来 StartAsync 调整时漏掉异常处理。
+        try
         {
-            await StartAsync();
+            if (!_started && _pending is not null)
+            {
+                await StartAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine("SSH 会话启动失败：" + exception.Message);
+            StatusChanged?.Invoke("连接失败：" + exception.Message);
+            ConnectionStateChanged?.Invoke(false);
         }
     }
 

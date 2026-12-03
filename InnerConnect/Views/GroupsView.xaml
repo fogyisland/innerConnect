@@ -230,16 +230,18 @@
                             <DataGridTextColumn Header="密码" Width="120">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="●●●●●●●●"/>
+                                        <!--
+                                            列表默认不解密密码（见 CredentialService.GetAll），
+                                            因此这里不能用 HasPassword / IsPasswordUnavailable 判断，
+                                            否则所有条目都会显示成"（空）"。统一用 StatusHint：
+                                            无密码 / 已保存 / 需重新录入（仅在已解密后才会出现）。
+                                        -->
+                                        <Setter Property="Text" Value="{Binding StatusHint}"/>
+                                        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsPasswordUnavailable}" Value="True">
-                                                <Setter Property="Text" Value="需重新录入"/>
                                                 <Setter Property="Foreground" Value="{StaticResource BrushDanger}"/>
                                                 <Setter Property="FontWeight" Value="SemiBold"/>
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding HasPassword}" Value="False">
-                                                <Setter Property="Text" Value="（空）"/>
-                                                <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>

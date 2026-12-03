@@ -13,7 +13,9 @@ Release/
 *.log
 
 # ===== 运行时数据（含用户主机清单与凭据，切勿提交）=====
-data/
+# 数据库在程序输出目录 bin/**/data/ 下。
+# 不能写成裸 data/：Git 在 Windows 上大小写不敏感，会连源码目录 InnerConnect/Data/ 一起忽略。
+**/bin/**/data/
 *.db
 *.db-shm
 *.db-wal
@@ -29,3 +31,6 @@ TestResults/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# ===== 本地工具数据（非项目源码）=====
+.workbuddy-ai/
