@@ -13,14 +13,14 @@
         </Grid.RowDefinitions>
 
         <!-- 快速连接（可折叠） -->
-        <Border x:Name="QuickConnectCard" Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="12">
+        <Border x:Name="QuickConnectCard" Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12">
             <StackPanel>
                 <ToggleButton x:Name="TgQuick" IsChecked="True" Cursor="Hand"
                               HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
                               Padding="4,2" MinHeight="24"
                               ToolTip="展开/收起快速连接面板">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock x:Name="QuickArrow" Text="▾" FontSize="12" Margin="0,0,6,0"
+                        <TextBlock x:Name="QuickArrow" Text="▼" FontSize="11" Margin="0,0,6,0"
                                    Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
                         <TextBlock Text="快速连接" Style="{StaticResource SectionTitle}"/>
                         <TextBlock Text="凭证由目标工具或会话现场输入，程序不保存账号密码"
@@ -51,7 +51,7 @@
                     <Button x:Name="BtnConnectEmbedded" Grid.Column="3" Content="内置 RDP" Command="{Binding ConnectEmbeddedCommand}"
                             Style="{StaticResource PrimaryButton}" Margin="0,17,8,0"/>
                     <Button x:Name="BtnConnectEmbeddedSsh" Grid.Column="4" Content="内置 SSH" Command="{Binding ConnectEmbeddedSshCommand}"
-                            Style="{StaticResource PrimaryButton}" Margin="0,17,8,0"/>
+                            Style="{StaticResource SuccessButton}" Margin="0,17,8,0"/>
                     <Button Grid.Column="5" Content="外部工具" Command="{Binding ConnectCommand}"
                             Style="{StaticResource BaseButton}" Margin="0,17,0,0"
                             ToolTip="调用系统 mstsc / ssh / telnet，由外部程序现场输入凭证"/>
@@ -60,14 +60,14 @@
         </Border>
 
         <!-- 筛选（可折叠） -->
-        <Border x:Name="FilterCard" Grid.Row="1" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,10">
+        <Border x:Name="FilterCard" Grid.Row="1" Style="{StaticResource DenseCard}">
             <StackPanel>
                 <ToggleButton x:Name="TgFilter" IsChecked="False" Cursor="Hand"
                               HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
                               Padding="4,2" MinHeight="24"
                               ToolTip="展开/收起筛选与刷新面板">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock x:Name="FilterArrow" Text="▸" FontSize="12" Margin="0,0,6,0"
+                        <TextBlock x:Name="FilterArrow" Text="▶" FontSize="11" Margin="0,0,6,0"
                                    Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
                         <TextBlock Text="筛选与刷新" Style="{StaticResource HintText}"
                                    FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -88,7 +88,7 @@
         </Border>
 
         <!-- 会话区 -->
-        <Border x:Name="SessionAreaCard" Grid.Row="2" Style="{StaticResource Card}" Padding="10" Margin="0,0,0,10">
+        <Border x:Name="SessionAreaCard" Grid.Row="2" Style="{StaticResource DenseCard}">
             <TabControl x:Name="RemoteInnerTabs" Background="Transparent" BorderThickness="0" Padding="0"
                         SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}">
                 <TabItem Header="主机清单">
@@ -121,8 +121,8 @@
                                 <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="150"/>
                                 <DataGridTextColumn Header="系统" Binding="{Binding SystemType}" Width="85"/>
                                 <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="80"/>
-                                <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="105"/>
-                                <DataGridTemplateColumn Header="连接" Width="230">
+                                <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="*"/>
+                                <DataGridTemplateColumn Header="连接" Width="180">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal">
@@ -243,7 +243,7 @@
                                                   VerticalAlignment="Center"
                                                   ToolTip="隐藏上方的“快速连接”和“筛选与刷新”，把纵向空间全部留给远程画面">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock x:Name="FocusArrow" Text="▴" FontSize="11" Margin="0,0,4,0"
+                                            <TextBlock x:Name="FocusArrow" Text="▲" FontSize="10" Margin="0,0,4,0"
                                                        Foreground="{StaticResource BrushTextSecondary}"
                                                        VerticalAlignment="Center"/>
                                             <TextBlock x:Name="FocusLabel" Text="专注模式"

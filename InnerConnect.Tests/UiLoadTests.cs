@@ -16,6 +16,19 @@ using Size = System.Windows.Size;
 namespace InnerConnect.Tests;
 
 /// <summary>
+/// UI 加载测试独占的 collection。
+///
+/// 它会在 STA 线程上创建 WPF Application 并常驻 Dispatcher，与其他测试类并行执行时会产生竞争，
+/// 实测把全量套件从 3 秒拖到近 4 分钟（逐类单独跑都只需几十毫秒）。
+/// 放进独立 collection 后，它与其它 collection 仍可并行，但内部串行。
+/// </summary>
+[CollectionDefinition(UiCollection.Name, DisableParallelization = true)]
+public class UiCollection
+{
+    public const string Name = "UI 加载测试";
+}
+
+/// <summary>
 /// 界面运行时加载测试。
 ///
 /// XAML 编译期不校验两件事：
@@ -31,6 +44,7 @@ namespace InnerConnect.Tests;
 /// - WPF 的 Application 与 Dispatcher 都有线程亲和性且会阻止进程退出，
 ///   所以整个测试类共用一条 STA 线程，并在类终结时显式关闭 Application。
 /// </summary>
+[Collection(UiCollection.Name)]
 public class UiLoadTests : IDisposable
 {
     private static readonly string[] ViewTypes =

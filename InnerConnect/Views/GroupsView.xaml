@@ -11,7 +11,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- 左侧分组面板 -->
-        <Border Grid.Column="0" Style="{StaticResource Card}" Padding="12" Margin="0,0,12,0">
+        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -30,7 +30,7 @@
                         <TextBox x:Name="TbGroupFilter" Height="28" Padding="24,0,6,0"
                                  Text="{Binding GroupFilter, UpdateSourceTrigger=PropertyChanged}"
                                  ToolTip="输入 2 个及以上字符筛选分组"/>
-                        <TextBlock Text="⌕" FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center"
+                        <TextBlock Text="🔍" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"
                                    Foreground="{StaticResource BrushTextSecondary}"
                                    IsHitTestVisible="False"/>
                     </Grid>
@@ -48,7 +48,7 @@
                 </ListBox>
                 <StackPanel Grid.Row="2" Margin="0,10,0,0">
                     <Button Content="全部主机" Command="{Binding ShowAllGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
-                    <Button x:Name="BtnAddGroup" Content="新增一级分组" Command="{Binding AddGroupCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
+                    <Button x:Name="BtnAddGroup" Content="新增一级分组" Command="{Binding AddGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
                     <Button x:Name="BtnAddSubGroup" Content="新增子分组" Command="{Binding AddSubGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"
                             ToolTip="在选中的分组下新建下一级分组（如：公司 → 业务 → 系统）"/>
                     <Button Content="重命名" Command="{Binding RenameGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
@@ -64,13 +64,21 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
+            <!-- 页头 -->
+            <StackPanel Grid.Row="0" Margin="2,0,0,10">
+                <TextBlock Text="主机清单" Style="{StaticResource PageTitle}"/>
+                <TextBlock Text="按分组组织资产，支持批量连接与合规跟踪"
+                           Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+            </StackPanel>
+
             <!-- 操作栏 -->
-            <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
+            <Border Grid.Row="1" Style="{StaticResource DenseCard}">
                 <WrapPanel>
                     <Button x:Name="BtnAddHost" Content="新增服务器" Command="{Binding AddHostCommand}" Style="{StaticResource PrimaryButton}"/>
                     <Button Content="编辑" Command="{Binding EditHostCommand}"/>
@@ -87,7 +95,7 @@
             </Border>
 
             <!-- 筛选栏 -->
-            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
+            <Border Grid.Row="2" Style="{StaticResource DenseCard}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -115,7 +123,7 @@
             </Border>
 
             <!-- 主机表 -->
-            <DataGrid x:Name="DgHosts" Grid.Row="2" ItemsSource="{Binding CurrentPageHosts}" SelectedItem="{Binding SelectedHost}"
+            <DataGrid x:Name="DgHosts" Grid.Row="3" ItemsSource="{Binding CurrentPageHosts}" SelectedItem="{Binding SelectedHost}"
                       MouseDoubleClick="DgHosts_MouseDoubleClick">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
@@ -173,7 +181,7 @@
             </DataGrid>
 
             <!-- 分页 -->
-            <Border Grid.Row="3" Style="{StaticResource Card}" Padding="12,8" Margin="0,10,0,0">
+            <Border Grid.Row="4" Style="{StaticResource DenseCard}" Margin="0,10,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -191,8 +199,7 @@
                 </Grid>
             </Border>
 
-            <TextBlock Grid.Row="4" Text="{Binding StatusMessage}" Margin="2,8,0,0"
-                       Foreground="{StaticResource BrushTextSecondary}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Style="{StaticResource StatusText}" Margin="2,8,0,0"/>
         </Grid>
 
         <!-- 凭据管理抽屉 -->
@@ -220,8 +227,7 @@
                         <Button Content="删除" Command="{Binding DeleteCredentialCommand}" Style="{StaticResource DangerButton}"/>
                         <Button Content="关闭" Command="{Binding HideCredentialPanelCommand}" Margin="0"/>
                     </StackPanel>
-                    <DataGrid Grid.Row="2" ItemsSource="{Binding Credentials}" SelectedItem="{Binding SelectedCredential}"
-                              ColumnHeaderHeight="30" RowHeight="30">
+                    <DataGrid Grid.Row="2" ItemsSource="{Binding Credentials}" SelectedItem="{Binding SelectedCredential}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="130"/>
                             <DataGridTextColumn Header="协议" Binding="{Binding Protocol}" Width="70"/>

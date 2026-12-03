@@ -92,8 +92,7 @@
                             <TextBlock Text="{Binding LockStatusText}" VerticalAlignment="Center"
                                        Foreground="{StaticResource BrushTextSecondary}" FontSize="12"
                                        Margin="0,0,14,0"/>
-                            <Button Content="设置/修改密码" Command="{Binding SetLockCommand}"
-                                    Style="{StaticResource PrimaryButton}"/>
+                            <Button Content="设置/修改密码" Command="{Binding SetLockCommand}"/>
                             <Button Content="关闭程序锁" Command="{Binding DisableLockCommand}"
                                     Style="{StaticResource DangerButton}" Margin="0"/>
                         </StackPanel>

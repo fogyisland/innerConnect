@@ -54,7 +54,7 @@ public partial class RemoteView : UserControl
         QuickConnectCard.Visibility = focused ? Visibility.Collapsed : Visibility.Visible;
         FilterCard.Visibility = focused ? Visibility.Collapsed : Visibility.Visible;
 
-        FocusArrow.Text = focused ? "▾" : "▴";
+        FocusArrow.Text = focused ? "▼" : "▲";
         FocusLabel.Text = focused ? "退出专注模式（显示上方栏）" : "专注模式（隐藏上方栏）";
         TgFocusMode.ToolTip = focused
             ? "恢复显示“快速连接”和“筛选与刷新”"
@@ -218,7 +218,7 @@ public partial class RemoteView : UserControl
     private static void SetPanel(FrameworkElement panel, TextBlock arrow, bool expanded)
     {
         panel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        arrow.Text = expanded ? "▾" : "▸";
+        arrow.Text = expanded ? "▼" : "▶";
     }
 
     private void BtnRdpFullScreen_Click(object sender, RoutedEventArgs e)

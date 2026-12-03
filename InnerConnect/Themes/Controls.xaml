@@ -282,7 +282,7 @@
         <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
         <Setter Property="Padding" Value="10,0"/>
-        <Setter Property="Height" Value="34"/>
+        <Setter Property="Height" Value="32"/>
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
@@ -309,7 +309,7 @@
     </Style>
 
     <Style x:Key="GridRow" TargetType="DataGridRow">
-        <Setter Property="Height" Value="34"/>
+        <Setter Property="Height" Value="32"/>
         <Setter Property="Background" Value="{StaticResource BrushCard}"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">

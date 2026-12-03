@@ -198,7 +198,11 @@ GBK 解码用的 `CodePagesEncodingProvider` 来自 WindowsDesktop 框架引用�
    否则 `{StaticResource PageMargin}` 全部解析失败（是测试环境问题，不是界面问题）。
    同时 WPF 的 Application/Dispatcher 有线程亲和性且会阻止进程退出，
    界面测试类要共用一条 STA 线程。`UseWindowsForms` 会让 `Application` / `Size` 类型名冲突，用别名消歧。
-4. **测试临时文件不要用 `Path.GetTempPath()`**：某些机器的系统临时目录会堆积数万文件，
+4. **界面测试必须独占 collection**：WPF 测试会在 STA 线程创建 Application 并常驻 Dispatcher，
+   与其它测试类并行执行时产生竞争，实测把全量套件从 3 秒拖到近 4 分钟
+   （逐类单独跑都只需几十毫秒，极易误判为"环境慢"）。
+   `UiLoadTests` 用 `[Collection(UiCollection.Name)]` + `[CollectionDefinition(..., DisableParallelization = true)]` 隔离。
+5. **测试临时文件不要用 `Path.GetTempPath()`**：某些机器的系统临时目录会堆积数万文件，
    每次新建文件都触发杀软实时扫描，实测能把一个测试类从毫秒级拖到分钟级。
    写到 `AppContext.BaseDirectory` 下的子目录（构建产出目录天然干净）。
 

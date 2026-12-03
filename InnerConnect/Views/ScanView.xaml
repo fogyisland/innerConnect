@@ -43,7 +43,7 @@
         </Border>
 
         <!-- 网段信息 -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,12">
+        <Border Grid.Row="1" Style="{StaticResource DenseCard}">
             <TextBlock Text="{Binding NetworkSummary}" Foreground="{StaticResource BrushTextSecondary}"
                        TextWrapping="Wrap" FontSize="12"/>
         </Border>
@@ -58,7 +58,7 @@
                 <DataGridCheckBoxColumn Header="22/SSH" Binding="{Binding IsPort22Open}" Width="80" IsReadOnly="True"/>
                 <DataGridCheckBoxColumn Header="3389/RDP" Binding="{Binding IsPort3389Open}" Width="90" IsReadOnly="True"/>
                 <DataGridTextColumn Header="系统类型" Binding="{Binding SystemType}" Width="100"/>
-                <DataGridTextColumn Header="最近发现" Binding="{Binding LastSeen}" Width="180"/>
+                <DataGridTextColumn Header="最近发现" Binding="{Binding LastSeen}" Width="*"/>
                 <DataGridTemplateColumn Header="连接" Width="132">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
@@ -85,7 +85,7 @@
         </Grid>
 
         <!-- 进度与状态 -->
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,10" Margin="0,12,0,0">
+        <Border Grid.Row="3" Style="{StaticResource DenseCard}" Margin="0,12,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
