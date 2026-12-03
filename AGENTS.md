@@ -195,7 +195,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，152 个用例）。覆盖：
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，206 个用例）。覆盖：
 
 - CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
 - 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
@@ -211,6 +211,10 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
   握手失败但探测到弱协议时不得降级、探测超时须单独报「未完成」
 - 暴露面：SMB2 签名在偏移 4、请求包 StructureSize 在偏移 68、ERROR 响应不被当协商响应、
   SNMP 响应按 BER 逐层解析、截断报文不误判、编排器取消语义
+- 主机基线：Windows 生命周期判定（Win10 全系已停支、同 build 的客户端/服务器分线、
+  版本内停支日期差异导致的「无法判定」）、WMI 补丁日期解析、敏感共享路径判定、
+  远程桌面四种状态（关闭 / 开启+NLA / 开启无 NLA / 读不到）
+- 资产指纹：端口探测并发执行且受并发上限约束、结果按原始端口顺序、端口全不通仍出记录
 - 对话框加载：凭据编辑、程序锁三种模式、解锁窗口的 XAML 运行时解析
 - 界面运行时加载：11 个视图逐个实例化 + 布局，验证 StaticResource 能解析、绑定路径有效
 - 表格布局：末列是否被设成星号宽度、星号列是否落在末尾、按钮列最小宽度、日期选择器宽度
@@ -358,6 +362,66 @@ Loaded += (_, _) => this.Dispatcher.BeginInvoke(
 约定：单个模块抛非取消异常时，产出一条 **Info 级「模块未能完成」**，
 Evidence 写异常信息，Recommendation 明确"不应据此认为相关项安全"。
 `OperationCanceledException` 且 `cancellationToken.IsCancellationRequested` 时必须向上抛。
+
+### 13.7 主机基线：WMI 属性名与生命周期判定
+
+**`Win32_TSGeneralSetting` 上没有 `fDenyTSConnections`**。原实现 `SELECT fDenyTSConnections
+FROM Win32_TSGeneralSetting` 会直接抛 `ManagementException: 无效查询`，异常被
+`catch (ManagementException) { Debug.WriteLine(...) }` 吞掉 —— 远程桌面检查**从未执行过**，
+报告里连一条提示都没有。这是继 SMB 之后第二个"整段检测从未运行"的模块。
+
+正确的两个来源（可互相印证）：
+
+| 项 | 来源 | 取值 |
+|---|---|---|
+| RDP 开关 | `Win32_TerminalServiceSetting.TerminalServerMode` | 0=关闭，1=启用 |
+| RDP 开关（回退） | 注册表 `HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\fDenyTSConnections` | 1=关闭 |
+| NLA | `Win32_TSGeneralSetting.UserAuthenticationRequired` | 1=已启用 |
+
+远端读注册表用 `StdRegProv.GetDWORDValue`（`\\<host>\root\default:StdRegProv`，
+`hDefKey=0x80000002`），可复用同一套 WMI 凭据。
+
+**所有版本只能用 BuildNumber 判断，不能只看 Version**：Windows 10 与 Windows 11 的
+`Version` 前两段完全相同（都是 `10.0`），必须靠 `BuildNumber` + `ProductType`
+（1=工作站，2=域控，3=服务器）区分。而同一 build 又可能横跨两条产品线：
+`17763` 既是 Windows 10 LTSC 2019 也是 Server 2019，`26100` 既是 Windows 11 24H2
+也是 Server 2025。
+
+**版本内还有停支日期差异**：Windows 11 家庭版/专业版与企业版/教育版的停支日不同
+（如 24H2 专业版 2026-10-14、企业版 2027-10-13）。当"今天"落在两个日期之间时，
+WMI 无法区分具体 SKU —— 这种情形必须报 `IsAmbiguous`「需按版本确认」并降一级，
+不能武断报已停支（会误伤仍在支持期内的企业版），也不能当作受支持（会漏报）。
+
+判定逻辑抽在 `WindowsSupportPolicy`，纯函数、可单测。新增版本只改内建表，
+不要在其他地方再写一套 `StartsWith`。
+
+### 13.8 远程 WMI 的结构性约束
+
+- **每项检查独立兜底**：`CheckFirewall` 原来只 catch `ManagementException`，
+  抛出别的异常（如 `UnauthorizedAccessException`）会让后面的 RDP 与共享检查
+  全部不执行，外层只看到"整个主机失败"。现在统一走 `RunGuarded`，
+  单项失败产出一条 Info 级「未能完成」。
+- **`ConnectionOptions.Timeout` 是操作超时，不是连接超时**；连不上的主机可能卡很久。
+- **`ManagementScope` 不实现 `IDisposable`**，不能 `using`；`ManagementObjectSearcher`
+  与 `ManagementObject` 才需要。
+- **读不存在的属性会抛 `ManagementException`**，不会静默返回 null。
+  但 `Convert.ToInt32((object?)null)` **会**静默返回 0 —— 这类写法会把"读不到"
+  变成 0 参与业务判断（旧代码 `fDenyTSConnections` 若真能读到 null 就会被判成
+  "远程桌面已启用"）。凡是要参与判断的属性，用能区分 null 的转换函数。
+
+### 13.9 扫描性能：并发数必须真的用上
+
+`SecurityScanOptions.Concurrency` 定义了却**从未被任何代码读取**，
+导致资产指纹按 12 个端口串行探测，一台不可达主机实测 24.09 秒（超时 2s × 12）。
+100 台就是 40 分钟。
+
+约定：端口级探测一律并发 + `SemaphoreSlim` 限流，且并发数取
+`AppServices.Settings.Current.MaxConcurrency`（设置页那个值）。
+结果按原始端口顺序聚合，不因并发而乱序。
+
+**单测里不要用真实网络地址做"不可达"假设**：实测访问 `192.0.2.1`
+（RFC 5737 规定不可路由）时，部分端口会被网络侧的 TCP 拦截设备接受连接，
+导致测试结果与环境强相关。把探测函数做成可注入的，用桩测并发行为。
 
 ## 验证清单（提交前）
 
