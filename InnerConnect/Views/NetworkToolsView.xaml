@@ -48,15 +48,32 @@
             </StackPanel>
         </Border>
 
-                <Grid Grid.Row="1">
+        <Grid Grid.Row="1">
             <DataGrid ItemsSource="{Binding Results}"
-                  Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="类型" Binding="{Binding Category}" Width="120"/>
-                <DataGridTextColumn Header="结果" Binding="{Binding Value}" Width="360"/>
-                <DataGridTextColumn Header="说明" Binding="{Binding Detail}" Width="*"/>
-            </DataGrid.Columns>
-        </DataGrid>
+                      Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="类型" Binding="{Binding Category}" Width="120"/>
+                    <!-- 固定宽度列在长记录（如带优先级的 MX 主机名）上仍可能截断，
+                         加 ToolTip 让用户还能看到完整内容 -->
+                    <DataGridTextColumn Header="结果" Binding="{Binding Value}" Width="360">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding Value}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <!-- 说明列要能换行：超时、过滤说明等内容较长，不换行会被裁掉看不全 -->
+                    <DataGridTextColumn Header="说明" Binding="{Binding Detail}" Width="*">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="TextWrapping" Value="Wrap"/>
+                                <Setter Property="Margin" Value="0,4"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
             <StackPanel Style="{StaticResource EmptyState}"
                         Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}}">
                 <TextBlock Style="{StaticResource EmptyStateIcon}"/>
