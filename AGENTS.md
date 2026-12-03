@@ -22,7 +22,7 @@ dotnet build InnerConnect.slnx
 | `Data/` | `DatabaseService`（partial）：`.cs` 核心/连接/辅助、`.schema.cs` 建表补列、`.hosts.cs` 主机、`.groups.cs` 分组、`.credentials.cs` 凭据、`.logs.cs` 审计、`.settings.cs` 设置 |
 | `Services/` | 扫描、连接、AD 审计、安全检测、报告生成等业务逻辑。`AdAuditService` 拆为 `.cs` 入口/连接、`.policy.cs` 密码策略、`.users.cs` 用户分析、`.helpers.cs` 域信息与工具；`AuditLoginOptions` 留在 `.cs` |
 | `ViewModels/` | 10 个功能页 + 设置页，均与主窗口同生命周期。`GroupsViewModel` 拆为 `.cs` 字段/构造、`.credentials.cs` 凭据、`.groups.cs` 分组树、`.hosts.cs` 主机分页、`.connection.cs` 连接入口 |
-| `InnerConnect.Tests/` | xUnit 单元测试（69 个用例：CIDR 边界、分组树、CSV 编码、扫描规则、Schema 迁移、AD 审计、表格列宽） |
+| `InnerConnect.Tests/` | xUnit 单元测试（81 个用例：CIDR 边界、分组树、CSV 编码、扫描规则、Schema 迁移、AD 审计、口令合规、表格列宽） |
 | `Views/` | 视图与各类对话框 |
 | `Themes/` | `Tokens.xaml`（色板/字体/间距）、`Controls.xaml`（全局控件样式） |
 
@@ -189,7 +189,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，69 个用例）。覆盖：
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，81 个用例）。覆盖：
 
 - CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
 - 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
@@ -198,6 +198,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 - `EnsureSchema` 的旧库补列、默认值、幂等（反射调用 private static 方法）
 - AD 审计：GeneralizedTime 解析、锁定观察窗口判定、时间属性读不到的 Unknown 分支、采样计数
 - AD 口令合规：去重集合必须是进程级、锁定时长读不到时的退让判定
+- 口令合规校验：账号名剥离（DOMAIN\user / user@domain）、弱模式判定与离线审计一致
 - 界面运行时加载：11 个视图逐个实例化 + 布局，验证 StaticResource 能解析、绑定路径有效
 - 表格布局：末列是否被设成星号宽度、星号列是否落在末尾、按钮列最小宽度、日期选择器宽度
 
@@ -225,6 +226,23 @@ GBK 解码用的 `CodePagesEncodingProvider` 来自 WindowsDesktop 框架引用�
 
 > 改 XAML 的纪律：批量替换后**立刻构建**。自闭合标签 `/>` 少写斜杠是高频失误，
 > 编译期报 MC3000「XML 无效」，位置号常指向下一行，不容易一眼看出是上一行的问题。
+
+### 13.2 口令判定：一套标准，不要两处各写一遍
+
+`OfflineAuditService.EvaluateStrength` 被离线审计（报告分级）和在线合规校验
+（`PasswordComplianceService`）共用，注释里明确了「保证同一套标准」。
+新增判定规则时**只改这一处**，另一个模块消费它，不要复制一份。
+
+曾经的错误形态：`PasswordComplianceService` 自己写了 `HasCommonPattern`，
+与 `OfflineAuditService.HasKeyboardRun` / `HasRepeatedChar` 并行存在，两套清单不一致
+（`abcd` 一边有一边没有），同一个口令在报告里和改密框里会给出不同结论。
+现已统一为 `OfflineAuditService.HasCommonWeakPattern`。
+
+`IsCommonPattern` 只是**标记**，不参与分级——分级永远由 `EvaluateStrength` 的评分决定。
+不要为了「标记了弱模式却评成中」再去压一级，那会制造第二套评分，两个模块立刻又漂移。
+
+账号名剥离也不能用 `account.Split('\\', '@')[0]`：对 `DOMAIN\user` 拿到的是域名，
+「口令包含账号名」在最常见的 Windows 登录名格式下会永久失效。统一走 `ExtractAccountName`。
 
 ### 14. WPF DataGrid 的星号列在 XAML 里不生效
 

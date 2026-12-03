@@ -327,10 +327,18 @@ public sealed class OfflineAuditService
         CommonWeak.Contains(password)
         || CommonWeak.Contains(password.TrimEnd('0', '1', '!', '@', '#', '.', '?'));
 
+    /// <summary>
+    /// 是否命中常见弱模式（字典词、键盘序列、重复字符）。离线分级与在线合规校验共用此判定，
+    /// 避免两处各写一套、标准不一致。
+    /// </summary>
+    public static bool HasCommonWeakPattern(string password) =>
+        IsCommonWeak(password) || HasKeyboardRun(password) || HasRepeatedChar(password);
+
     private static bool HasKeyboardRun(string password)
     {
         string lower = password.ToLowerInvariant();
-        string[] runs = { "qwerty", "asdf", "zxcv", "1234", "4321", "abcdef", "qazwsx", "1qaz2wsx" };
+        // "abcd" 覆盖 abcdef，四个字母的序列是字典口令最常见的残留形式
+        string[] runs = { "qwerty", "asdf", "zxcv", "1234", "4321", "abcd", "abcdef", "qazwsx", "1qaz2wsx" };
         return runs.Any(run => lower.Contains(run, StringComparison.Ordinal));
     }
 

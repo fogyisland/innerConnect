@@ -53,22 +53,20 @@ public sealed class PasswordComplianceService
             result.Reasons.Add("命中本地弱口令字典。");
         }
 
-        if (!string.IsNullOrEmpty(account))
+        string? accountName = ExtractAccountName(account);
+        if (accountName is not null
+            && password.Contains(accountName, StringComparison.OrdinalIgnoreCase))
         {
-            string normalized = account.Split('\\', '@')[0];
-            if (normalized.Length >= 3
-                && password.Contains(normalized, StringComparison.OrdinalIgnoreCase))
-            {
-                result.MatchesUserName = true;
-                result.Strength = (PasswordStrength)Math.Min((int)result.Strength, (int)PasswordStrength.Weak);
-                result.Reasons.Add("口令包含账号名。");
-            }
+            result.MatchesUserName = true;
+            result.Strength = (PasswordStrength)Math.Min((int)result.Strength, (int)PasswordStrength.Weak);
+            result.Reasons.Add("口令包含账号名。");
         }
 
-        if (HasCommonPattern(password))
+        // 弱模式判定统一由 OfflineAuditService 提供，避免两套标准给出矛盾结论。
+        // 这里只负责在结果上打标记，强度等级仍以 EvaluateStrength 的评分为准（同一套标准）。
+        if (OfflineAuditService.HasCommonWeakPattern(password))
         {
             result.IsCommonPattern = true;
-            result.Reasons.Add("包含常见弱模式（连续序列或重复字符）。");
         }
 
         if (checkHibp)
@@ -86,26 +84,37 @@ public sealed class PasswordComplianceService
         return result;
     }
 
-    private static bool HasCommonPattern(string password)
+    /// <summary>
+    /// 从三种常见账号写法中剥出纯账号名，取不到时返回 null。
+    ///
+    /// 原先用 account.Split('\\', '@')[0] 取第一段，对 DOMAIN\user 会拿到域名，
+    /// 导致「口令包含账号名」这条检测在最常见的 Windows 登录名格式下完全失效。
+    /// 短于 3 个字符的账号返回 null，避免 1~2 字符账号把大量正常口令误判为含账号名。
+    /// </summary>
+    internal static string? ExtractAccountName(string? account)
     {
-        string lower = password.ToLowerInvariant();
-        string[] runs = { "qwerty", "asdf", "zxcv", "1234", "abcd", "1qaz2wsx" };
-        if (runs.Any(run => lower.Contains(run, StringComparison.Ordinal)))
+        if (string.IsNullOrWhiteSpace(account))
         {
-            return true;
+            return null;
         }
 
-        int repeat = 1;
-        for (int index = 1; index < password.Length; index++)
+        string value = account.Trim();
+
+        // DOMAIN\user：账号名在后
+        int separator = value.LastIndexOf('\\');
+        if (separator >= 0)
         {
-            repeat = password[index] == password[index - 1] ? repeat + 1 : 1;
-            if (repeat >= 3)
-            {
-                return true;
-            }
+            value = value[(separator + 1)..];
         }
 
-        return false;
+        // user@domain：账号名在前
+        int at = value.IndexOf('@');
+        if (at > 0)
+        {
+            value = value[..at];
+        }
+
+        return value.Length >= 3 ? value : null;
     }
 
     /// <summary>
