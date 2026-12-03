@@ -32,7 +32,8 @@
                     <TextBox x:Name="TbInput" Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}"
                              Margin="0,0,10,0" ToolTip="域名、IP 或网址"/>
                     <Button Grid.Column="1" x:Name="BtnResolve" Content="解析 A/AAAA"
-                            Command="{Binding ResolveCommand}" Style="{StaticResource PrimaryButton}"/>
+                            Command="{Binding ResolveCommand}" Style="{StaticResource PrimaryButton}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"/>
                     <Button Grid.Column="2" x:Name="BtnReverse" Content="反向 DNS"
                             Command="{Binding ReverseCommand}"/>
                     <Button Grid.Column="3" x:Name="BtnMx" Content="MX 记录"
@@ -60,8 +61,7 @@
         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
             <Button Content="复制结果" Command="{Binding CopyCommand}"/>
             <Button Content="清空" Command="{Binding ClearCommand}"/>
-            <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
-                       Foreground="{StaticResource BrushTextSecondary}" FontSize="12" Margin="10,0,0,0"/>
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource StatusText}" Margin="10,0,0,0"/>
         </StackPanel>
     </Grid>
 </UserControl>

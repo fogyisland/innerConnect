@@ -4,6 +4,8 @@
 
     <!-- ===== 转换器 ===== -->
     <converters:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
+    <converters:InverseBoolConverter x:Key="InverseBool"/>
+    <converters:CountToVisibilityConverter x:Key="CountToVisibility"/>
     <converters:StringToVisibilityConverter x:Key="StringLengthToVisibility"/>
     <converters:MaskConverter x:Key="MaskConverter"/>
     <converters:IndexToVisibilityConverter x:Key="IndexToVisibility"/>
@@ -20,10 +22,14 @@
     <Color x:Key="ColorDanger">#B42318</Color>
     <Color x:Key="ColorDangerBg">#FFF7F6</Color>
     <Color x:Key="ColorDangerBorder">#E8BDB8</Color>
+    <Color x:Key="ColorWarningBg">#FFF7E6</Color>
+    <Color x:Key="ColorWarningBorder">#F0C36D</Color>
+    <Color x:Key="ColorWarningText">#7A4E00</Color>
 
     <Color x:Key="ColorTextPrimary">#0F172A</Color>
     <Color x:Key="ColorTextSecondary">#64748B</Color>
     <Color x:Key="ColorTextOnDark">#FFFFFF</Color>
+    <Color x:Key="ColorTextOnDarkMuted">#A9C1DE</Color>
 
     <Color x:Key="ColorCanvas">#F4F6FA</Color>
     <Color x:Key="ColorCard">#FFFFFF</Color>
@@ -33,6 +39,12 @@
     <Color x:Key="ColorSelected">#E4ECF5</Color>
     <Color x:Key="ColorHeaderBar">#1E3A5F</Color>
     <Color x:Key="ColorHeaderBarLight">#2B4E7A</Color>
+    <Color x:Key="ColorMenuBar">#172E4C</Color>
+    <Color x:Key="ColorLogoBackdrop">#0F2740</Color>
+    <Color x:Key="ColorSubtle">#F8FAFD</Color>
+    <Color x:Key="ColorRowAlt">#FCFDFF</Color>
+    <Color x:Key="ColorTerminalBackdrop">#0B1220</Color>
+    <Color x:Key="ColorOverlay">#80000000</Color>
 
     <SolidColorBrush x:Key="BrushPrimary" Color="{StaticResource ColorPrimary}"/>
     <SolidColorBrush x:Key="BrushPrimaryLight" Color="{StaticResource ColorPrimaryLight}"/>
@@ -42,10 +54,14 @@
     <SolidColorBrush x:Key="BrushDanger" Color="{StaticResource ColorDanger}"/>
     <SolidColorBrush x:Key="BrushDangerBg" Color="{StaticResource ColorDangerBg}"/>
     <SolidColorBrush x:Key="BrushDangerBorder" Color="{StaticResource ColorDangerBorder}"/>
+    <SolidColorBrush x:Key="BrushWarningBg" Color="{StaticResource ColorWarningBg}"/>
+    <SolidColorBrush x:Key="BrushWarningBorder" Color="{StaticResource ColorWarningBorder}"/>
+    <SolidColorBrush x:Key="BrushWarningText" Color="{StaticResource ColorWarningText}"/>
 
     <SolidColorBrush x:Key="BrushTextPrimary" Color="{StaticResource ColorTextPrimary}"/>
     <SolidColorBrush x:Key="BrushTextSecondary" Color="{StaticResource ColorTextSecondary}"/>
     <SolidColorBrush x:Key="BrushTextOnDark" Color="{StaticResource ColorTextOnDark}"/>
+    <SolidColorBrush x:Key="BrushTextOnDarkMuted" Color="{StaticResource ColorTextOnDarkMuted}"/>
 
     <SolidColorBrush x:Key="BrushCanvas" Color="{StaticResource ColorCanvas}"/>
     <SolidColorBrush x:Key="BrushCard" Color="{StaticResource ColorCard}"/>
@@ -54,6 +70,13 @@
     <SolidColorBrush x:Key="BrushHover" Color="{StaticResource ColorHover}"/>
     <SolidColorBrush x:Key="BrushSelected" Color="{StaticResource ColorSelected}"/>
     <SolidColorBrush x:Key="BrushHeaderBar" Color="{StaticResource ColorHeaderBar}"/>
+    <SolidColorBrush x:Key="BrushHeaderBarLight" Color="{StaticResource ColorHeaderBarLight}"/>
+    <SolidColorBrush x:Key="BrushMenuBar" Color="{StaticResource ColorMenuBar}"/>
+    <SolidColorBrush x:Key="BrushLogoBackdrop" Color="{StaticResource ColorLogoBackdrop}"/>
+    <SolidColorBrush x:Key="BrushSubtle" Color="{StaticResource ColorSubtle}"/>
+    <SolidColorBrush x:Key="BrushRowAlt" Color="{StaticResource ColorRowAlt}"/>
+    <SolidColorBrush x:Key="BrushTerminalBackdrop" Color="{StaticResource ColorTerminalBackdrop}"/>
+    <SolidColorBrush x:Key="BrushOverlay" Color="{StaticResource ColorOverlay}"/>
 
     <!-- ===== 字体 ===== -->
     <FontFamily x:Key="AppFontFamily">Segoe UI, Microsoft YaHei UI</FontFamily>

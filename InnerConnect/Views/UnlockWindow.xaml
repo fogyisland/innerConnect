@@ -8,7 +8,7 @@
         Background="Transparent" Topmost="True">
     <Grid>
         <!-- 半透明遮罩：仍能隐约看到程序界面，但不可操作 -->
-        <Rectangle Fill="#D91E3A5F"/>
+        <Rectangle Fill="{StaticResource BrushHeaderBar}" Opacity="0.85"/>
 
         <Border Background="{StaticResource BrushCard}" CornerRadius="10"
                 BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"

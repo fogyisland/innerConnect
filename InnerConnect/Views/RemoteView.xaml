@@ -17,7 +17,8 @@
             <StackPanel>
                 <ToggleButton x:Name="TgQuick" IsChecked="True" Cursor="Hand"
                               HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
-                              Padding="0">
+                              Padding="4,2" MinHeight="24"
+                              ToolTip="展开/收起快速连接面板">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="QuickArrow" Text="▾" FontSize="12" Margin="0,0,6,0"
                                    Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
@@ -63,7 +64,8 @@
             <StackPanel>
                 <ToggleButton x:Name="TgFilter" IsChecked="False" Cursor="Hand"
                               HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
-                              Padding="0">
+                              Padding="4,2" MinHeight="24"
+                              ToolTip="展开/收起筛选与刷新面板">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="FilterArrow" Text="▸" FontSize="12" Margin="0,0,6,0"
                                    Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
@@ -152,9 +154,10 @@
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <ToggleButton x:Name="TgRdpList" IsChecked="True" Width="16" Cursor="Hand"
+                            <ToggleButton x:Name="TgRdpList" IsChecked="True" Width="24" Cursor="Hand"
                                           Background="Transparent" BorderThickness="0" Padding="0"
-                                          VerticalAlignment="Stretch">
+                                          VerticalAlignment="Stretch"
+                                          ToolTip="展开/收起会话列表">
                                 <TextBlock x:Name="RdpListArrow" Text="◀" FontSize="10"
                                            Foreground="{StaticResource BrushTextSecondary}"/>
                             </ToggleButton>
@@ -205,7 +208,7 @@
                                 <RowDefinition Height="*"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <Border x:Name="RdpDisplayBorder" Grid.Row="0" Background="#0B1220" CornerRadius="6">
+                            <Border x:Name="RdpDisplayBorder" Grid.Row="0" Background="{StaticResource BrushTerminalBackdrop}" CornerRadius="6">
                                 <ContentControl x:Name="RdpViewHost" Content="{Binding SelectedSession.View}"/>
                             </Border>
 
@@ -233,10 +236,7 @@
                                                 Style="{StaticResource RowButton}" Height="26"/>
                                     </StackPanel>
 
-                                    <TextBlock Grid.Column="1" Text="{Binding SelectedSession.StatusText}"
-                                               VerticalAlignment="Center" Margin="8,0"
-                                               Foreground="{StaticResource BrushTextSecondary}" FontSize="12"
-                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding SelectedSession.StatusText}" Style="{StaticResource StatusText}" Margin="8,0"/>
 
                                     <ToggleButton x:Name="TgFocusMode" Grid.Column="2" Cursor="Hand"
                                                   Background="Transparent" BorderThickness="0" Padding="4,0"
@@ -305,7 +305,7 @@
                                 <RowDefinition Height="*"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <Border Background="#0B1220" CornerRadius="6">
+                            <Border Background="{StaticResource BrushTerminalBackdrop}" CornerRadius="6">
                                 <ContentControl Content="{Binding SelectedSshSession.View}"/>
                             </Border>
                             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">

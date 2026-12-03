@@ -46,8 +46,10 @@
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
                     <Button x:Name="BtnImportHostsCsv" Content="导入 CSV" Command="{Binding ImportHostsCsvCommand}"
                             ToolTip="支持带表头的 CSV（自动识别 IP/主机/地址列），或无表头取第一列"/>
-                    <Button Content="开始扫描" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}"/>
-                    <Button Content="停止" Command="{Binding StopCommand}" Style="{StaticResource DangerButton}"/>
+                    <Button Content="开始扫描" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}"
+                            IsEnabled="{Binding IsScanning, Converter={StaticResource InverseBool}}"/>
+                    <Button Content="停止" Command="{Binding StopCommand}" Style="{StaticResource GhostButton}"
+                            IsEnabled="{Binding IsScanning}"/>
                     <TextBlock Text="点击结果行“连接”可调用对应工具（3389→远程桌面，22→SSH，23→Telnet）"
                                Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="6,0,0,0"/>
                 </StackPanel>
@@ -59,8 +61,8 @@
                     <Border.Style>
                         <Style TargetType="Border">
                             <!-- 默认（提醒）：橙底橙框 -->
-                            <Setter Property="Background" Value="#FFF7E6"/>
-                            <Setter Property="BorderBrush" Value="#F0C36D"/>
+                            <Setter Property="Background" Value="{StaticResource BrushWarningBg}"/>
+                            <Setter Property="BorderBrush" Value="{StaticResource BrushWarningBorder}"/>
                             <Style.Triggers>
                                 <!-- 错误：红底红框 -->
                                 <DataTrigger Binding="{Binding IsScaleHintError}" Value="True">
@@ -75,7 +77,7 @@
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Text" Value="⚠"/>
-                                    <Setter Property="Foreground" Value="#7A4E00"/>
+                                    <Setter Property="Foreground" Value="{StaticResource BrushWarningText}"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsScaleHintError}" Value="True">
                                             <Setter Property="Foreground" Value="{StaticResource BrushDanger}"/>
@@ -88,7 +90,7 @@
                                    Text="{Binding ScaleHint}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="#7A4E00"/>
+                                    <Setter Property="Foreground" Value="{StaticResource BrushWarningText}"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsScaleHintError}" Value="True">
                                             <Setter Property="Foreground" Value="{StaticResource BrushDanger}"/>
@@ -102,7 +104,8 @@
             </Grid>
         </Border>
 
-        <DataGrid Grid.Row="1" ItemsSource="{Binding Results}">
+        <Grid Grid.Row="1">
+        <DataGrid ItemsSource="{Binding Results}">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="主机" Binding="{Binding IpAddress}" Width="190"/>
                 <DataGridTextColumn Header="端口" Binding="{Binding Port}" Width="90"/>
@@ -120,6 +123,14 @@
                 </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
+        <StackPanel Style="{StaticResource EmptyState}"
+                    Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}}">
+            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+            <TextBlock Text="尚未扫描到开放端口" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+            <TextBlock Text="填写目标与端口后点击「开始扫描」" Style="{StaticResource HintText}"
+                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+        </StackPanel>
+        </Grid>
 
         <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,10" Margin="0,12,0,0">
             <Grid>
@@ -129,8 +140,7 @@
                 </Grid.ColumnDefinitions>
                 <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Width="240"
                              VerticalAlignment="Center" Margin="0,0,14,0"/>
-                <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" VerticalAlignment="Center"
-                           Foreground="{StaticResource BrushTextSecondary}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" Style="{StaticResource StatusText}"/>
             </Grid>
         </Border>
     </Grid>

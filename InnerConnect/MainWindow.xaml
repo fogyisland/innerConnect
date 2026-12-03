@@ -1,4 +1,4 @@
-﻿<Window x:Class="InnerConnect.MainWindow"
+<Window x:Class="InnerConnect.MainWindow"
         x:Name="MainWindowRoot"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -41,7 +41,7 @@
                     <RowDefinition Height="60"/>
                 </Grid.RowDefinitions>
 
-                <Menu x:Name="AppMenu" Grid.Row="0" Background="#172E4C" Foreground="White"
+                <Menu x:Name="AppMenu" Grid.Row="0" Background="{StaticResource BrushMenuBar}" Foreground="White"
                       FontFamily="{StaticResource AppFontFamily}" FontSize="12" Padding="8,0">
                     <MenuItem Header="文件(_F)">
                         <MenuItem Header="导入服务器清单..." Command="{Binding Menu.ImportCommand}" InputGestureText="Ctrl+I"/>
@@ -83,8 +83,8 @@
 
                 <Grid x:Name="TitleBar" Grid.Row="1" Margin="20,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Width="36" Height="36" CornerRadius="9" Background="#0F2740"
-                                BorderBrush="#2B4E7A" BorderThickness="1" Margin="0,0,12,0"
+                        <Border Width="36" Height="36" CornerRadius="9" Background="{StaticResource BrushLogoBackdrop}"
+                                BorderBrush="{StaticResource BrushHeaderBarLight}" BorderThickness="1" Margin="0,0,12,0"
                                 ClipToBounds="True">
                             <Image Source="Assets/app-logo.png" Stretch="UniformToFill"
                                    RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -92,8 +92,8 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
                                        Foreground="White" VerticalAlignment="Center"/>
-                            <TextBlock Text="扫描 · 分组 · 远程连接 · 命令审计" FontSize="11" Foreground="#A9C1DE"
-                                       Margin="0,1,0,0"/>
+                            <TextBlock Text="资产发现 · 远程连接 · 安全体检 · 合规报告" FontSize="12" Foreground="{StaticResource BrushTextOnDarkMuted}"
+                                       Margin="0,2,0,0"/>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -104,34 +104,114 @@
         <TabControl x:Name="MainTabs" Grid.Row="1" Margin="16,12,16,8"
                     SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
                     Background="Transparent" BorderThickness="0" Padding="0">
-            <TabItem x:Name="TabScan" Header="①  终端扫描">
+            <TabItem x:Name="TabScan">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource TabBadge}">
+                                <TextBlock Text="①" Style="{StaticResource TabBadgeText}"/>
+                            </Border>
+                            <TextBlock Text="终端扫描" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
                 <views:ScanView DataContext="{Binding Scan}"/>
             </TabItem>
-            <TabItem x:Name="TabPorts" Header="②  端口扫描">
+            <TabItem x:Name="TabPorts">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource TabBadge}">
+                                <TextBlock Text="②" Style="{StaticResource TabBadgeText}"/>
+                            </Border>
+                            <TextBlock Text="端口扫描" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
                 <views:PortScanView DataContext="{Binding PortScan}"/>
             </TabItem>
-            <TabItem x:Name="TabRemote" Header="③  远程连接">
+            <TabItem x:Name="TabRemote">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource TabBadge}">
+                                <TextBlock Text="③" Style="{StaticResource TabBadgeText}"/>
+                            </Border>
+                            <TextBlock Text="远程连接" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
                 <views:RemoteView DataContext="{Binding Remote}"/>
             </TabItem>
-            <TabItem x:Name="TabGroups" Header="④  分组管理">
+            <TabItem x:Name="TabGroups">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource TabBadge}">
+                                <TextBlock Text="④" Style="{StaticResource TabBadgeText}"/>
+                            </Border>
+                            <TextBlock Text="分组管理" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
                 <views:GroupsView DataContext="{Binding Groups}"/>
             </TabItem>
-            <TabItem x:Name="TabAudit" Header="⑤  命令审计">
+            <TabItem x:Name="TabAudit">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource TabBadge}">
+                                <TextBlock Text="⑤" Style="{StaticResource TabBadgeText}"/>
+                            </Border>
+                            <TextBlock Text="命令审计" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
                 <views:AuditView DataContext="{Binding Audit}"/>
             </TabItem>
-            <TabItem x:Name="TabAdAudit" Header="⑥  AD 体检">
+            <TabItem x:Name="TabAdAudit">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource TabBadge}">
+                                <TextBlock Text="⑥" Style="{StaticResource TabBadgeText}"/>
+                            </Border>
+                            <TextBlock Text="AD 体检" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
                 <views:AdAuditView DataContext="{Binding AdAudit}"/>
             </TabItem>
-            <TabItem x:Name="TabSecurity" Header="⑦  安全检测">
+            <TabItem x:Name="TabSecurity">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource TabBadge}">
+                                <TextBlock Text="⑦" Style="{StaticResource TabBadgeText}"/>
+                            </Border>
+                            <TextBlock Text="安全检测" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
                 <views:SecurityScanView DataContext="{Binding SecurityScan}"/>
             </TabItem>
-            <TabItem x:Name="TabPassword" Header="⑧  密码与合规">
+            <TabItem x:Name="TabPassword">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource TabBadge}">
+                                <TextBlock Text="⑧" Style="{StaticResource TabBadgeText}"/>
+                            </Border>
+                            <TextBlock Text="密码与合规" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
                 <views:PasswordComplianceView DataContext="{Binding PasswordCompliance}"/>
             </TabItem>
-            <TabItem x:Name="TabReport" Header="⑨  安全报告">
+            <TabItem x:Name="TabReport">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource TabBadge}">
+                                <TextBlock Text="⑨" Style="{StaticResource TabBadgeText}"/>
+                            </Border>
+                            <TextBlock Text="安全报告" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
                 <views:ReportView DataContext="{Binding Report}"/>
             </TabItem>
-            <TabItem x:Name="TabTools" Header="⑩  网络查询">
+            <TabItem x:Name="TabTools">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource TabBadge}">
+                                <TextBlock Text="⑩" Style="{StaticResource TabBadgeText}"/>
+                            </Border>
+                            <TextBlock Text="网络查询" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
                 <views:NetworkToolsView DataContext="{Binding NetworkTools}"/>
             </TabItem>
         </TabControl>

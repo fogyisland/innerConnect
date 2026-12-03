@@ -13,7 +13,7 @@
 
         <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12">
             <StackPanel>
-                <TextBlock Text="安全评估报告" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                <TextBlock Text="安全评估报告" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
                 <TextBlock Text="汇总 AD 体检、账号口令合规与安全检测结果，生成 PDF。报告不含任何口令明文或哈希值。"
                            Style="{StaticResource HintText}" Margin="0,0,0,12"/>
                 <StackPanel Orientation="Horizontal">
@@ -40,7 +40,7 @@
             </Grid>
         </Border>
 
-        <Border Grid.Row="2" Background="#F8FAFD" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+        <Border Grid.Row="2" Background="{StaticResource BrushSubtle}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
                 CornerRadius="6" Padding="16">
             <StackPanel>
                 <TextBlock Text="报告内容结构" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>

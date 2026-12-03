@@ -15,6 +15,14 @@
         <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
     </Style>
 
+    <!-- 页标题：18px，与卡片内 SectionTitle(14) 拉开层级 -->
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
+        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+    </Style>
+
     <Style x:Key="SectionTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
         <Setter Property="FontSize" Value="14"/>
@@ -29,6 +37,15 @@
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
+    <!-- 状态栏文字：单行省略，不换行 -->
+    <Style x:Key="StatusText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
     <!-- ===================== 卡片容器 ===================== -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource BrushCard}"/>
@@ -36,6 +53,36 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
         <Setter Property="Padding" Value="{StaticResource CardPadding}"/>
+    </Style>
+
+    <!-- 紧凑卡片：工具栏/筛选栏/分页栏用，统一 12,10 内边距与 12px 下间距 -->
+    <Style x:Key="DenseCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="Margin" Value="0,0,0,12"/>
+    </Style>
+
+    <!-- 提示条：警告色三元组统一，替代散落的硬编码 #FFF7E6/#F0C36D/#7A4E00 -->
+    <Style x:Key="WarningNotice" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource BrushWarningBg}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushWarningBorder}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}"/>
+        <Setter Property="Padding" Value="10,8"/>
+    </Style>
+
+    <!-- 空状态覆盖层：配合 CountToVisibility 使用 -->
+    <Style x:Key="EmptyState" TargetType="StackPanel">
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+
+    <Style x:Key="EmptyStateIcon" TargetType="TextBlock">
+        <Setter Property="Text" Value="◌"/>
+        <Setter Property="FontSize" Value="32"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushBorder}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,0,0,8"/>
     </Style>
 
     <!-- ===================== 按钮 ===================== -->
@@ -94,7 +141,7 @@
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Background" Value="{StaticResource BrushPrimary}"/>
         <Setter Property="BorderBrush" Value="{StaticResource BrushPrimary}"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushTextOnDark}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
@@ -130,7 +177,7 @@
     <Style x:Key="RowPrimaryButton" TargetType="Button" BasedOn="{StaticResource RowButton}">
         <Setter Property="Background" Value="{StaticResource BrushAccent}"/>
         <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushTextOnDark}"/>
     </Style>
 
     <!-- ===================== 输入框 ===================== -->
@@ -231,7 +278,7 @@
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
-        <Setter Property="Background" Value="#F8FAFD"/>
+        <Setter Property="Background" Value="{StaticResource BrushSubtle}"/>
         <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
         <Setter Property="Padding" Value="10,0"/>
@@ -295,10 +342,45 @@
         <Setter Property="ColumnHeaderStyle" Value="{StaticResource GridColumnHeader}"/>
         <Setter Property="CellStyle" Value="{StaticResource GridCell}"/>
         <Setter Property="RowStyle" Value="{StaticResource GridRow}"/>
-        <Setter Property="AlternatingRowBackground" Value="#FCFDFF"/>
+        <Setter Property="AlternatingRowBackground" Value="{StaticResource BrushRowAlt}"/>
     </Style>
 
     <!-- ===================== Tab ===================== -->
+    <!-- 页签数字徽章：选中时填充主色，未选中时浅灰底 -->
+    <Style x:Key="TabBadge" TargetType="Border">
+        <Setter Property="Width" Value="18"/>
+        <Setter Property="Height" Value="18"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                <Setter Property="Background" Value="{StaticResource BrushAccent}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="TabBadgeText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource BrushTextOnDark}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="TabLabel" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
     <Style TargetType="TabItem">
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
         <Setter Property="FontSize" Value="13"/>
@@ -312,12 +394,9 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushHover}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource BrushAccent}"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
