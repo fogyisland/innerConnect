@@ -1,0 +1,326 @@
+<UserControl x:Class="InnerConnect.Views.RemoteView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="1150">
+    <Grid x:Name="RootLayout" Margin="{StaticResource PageMargin}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 快速连接（可折叠） -->
+        <Border x:Name="QuickConnectCard" Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="12">
+            <StackPanel>
+                <ToggleButton x:Name="TgQuick" IsChecked="True" Cursor="Hand"
+                              HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
+                              Padding="0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="QuickArrow" Text="▾" FontSize="12" Margin="0,0,6,0"
+                                   Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock Text="快速连接" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="凭证由目标工具或会话现场输入，程序不保存账号密码"
+                                   Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,1,0,0"/>
+                    </StackPanel>
+                </ToggleButton>
+                <Grid x:Name="QuickPanel" Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2.2*"/>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Text="地址" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <TextBox x:Name="TbAddress" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="端口" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <TextBox x:Name="TbPort" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="方式" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <ComboBox x:Name="CbKind" ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}"/>
+                    </StackPanel>
+                    <Button x:Name="BtnConnectEmbedded" Grid.Column="3" Content="内置 RDP" Command="{Binding ConnectEmbeddedCommand}"
+                            Style="{StaticResource PrimaryButton}" Margin="0,17,8,0"/>
+                    <Button x:Name="BtnConnectEmbeddedSsh" Grid.Column="4" Content="内置 SSH" Command="{Binding ConnectEmbeddedSshCommand}"
+                            Style="{StaticResource PrimaryButton}" Margin="0,17,8,0"/>
+                    <Button Grid.Column="5" Content="外部工具" Command="{Binding ConnectCommand}"
+                            Style="{StaticResource BaseButton}" Margin="0,17,0,0"
+                            ToolTip="调用系统 mstsc / ssh / telnet，由外部程序现场输入凭证"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- 筛选（可折叠） -->
+        <Border x:Name="FilterCard" Grid.Row="1" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,10">
+            <StackPanel>
+                <ToggleButton x:Name="TgFilter" IsChecked="False" Cursor="Hand"
+                              HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
+                              Padding="0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="FilterArrow" Text="▸" FontSize="12" Margin="0,0,6,0"
+                                   Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock Text="筛选与刷新" Style="{StaticResource HintText}"
+                                   FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </ToggleButton>
+                <Grid x:Name="FilterPanel" Margin="0,8,0,0" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="关键字" Style="{StaticResource HintText}" VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,0"/>
+                    <Button Grid.Column="2" Content="刷新" Command="{Binding RefreshCommand}"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- 会话区 -->
+        <Border x:Name="SessionAreaCard" Grid.Row="2" Style="{StaticResource Card}" Padding="10" Margin="0,0,0,10">
+            <TabControl x:Name="RemoteInnerTabs" Background="Transparent" BorderThickness="0" Padding="0"
+                        SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}">
+                <TabItem Header="主机清单">
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource BrushCanvas}" CornerRadius="6" Padding="6" Margin="0,0,10,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="分组（来自分组管理）" Style="{StaticResource HintText}" Margin="4,2,0,6"
+                                           FontWeight="SemiBold"/>
+                                <ListBox x:Name="RemoteGroups" Grid.Row="1" ItemsSource="{Binding Groups}"
+                                         SelectedItem="{Binding SelectedGroup}" DisplayMemberPath="Display"
+                                         BorderThickness="0" Background="Transparent"/>
+                                <Button Grid.Row="2" Content="全部主机" Command="{Binding ShowAllGroupCommand}"
+                                        Margin="0,6,0,0" HorizontalAlignment="Stretch"/>
+                            </Grid>
+                        </Border>
+                        <DataGrid Grid.Column="1" ItemsSource="{Binding Hosts}" SelectedItem="{Binding SelectedHost}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="分组" Binding="{Binding GroupName}" Width="110"/>
+                                <DataGridTextColumn Header="IP 地址" Binding="{Binding IpAddress}" Width="140"/>
+                                <DataGridTextColumn Header="别名" Binding="{Binding Alias}" Width="110"/>
+                                <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="150"/>
+                                <DataGridTextColumn Header="系统" Binding="{Binding SystemType}" Width="85"/>
+                                <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="80"/>
+                                <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="105"/>
+                                <DataGridTemplateColumn Header="连接" Width="230">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Content="外部" Style="{StaticResource RowButton}"
+                                                        Command="{Binding DataContext.ConnectHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}"/>
+                                                <Button Content="嵌入RDP" Style="{StaticResource RowPrimaryButton}"
+                                                        Command="{Binding DataContext.ConnectEmbeddedHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}"/>
+                                                <Button Content="嵌入SSH" Style="{StaticResource RowButton}"
+                                                        Command="{Binding DataContext.ConnectEmbeddedSshHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
+                <TabItem Header="RDP 会话">
+                    <Grid x:Name="RdpTabRoot" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid x:Name="RdpSessionListArea" Grid.Column="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ToggleButton x:Name="TgRdpList" IsChecked="True" Width="16" Cursor="Hand"
+                                          Background="Transparent" BorderThickness="0" Padding="0"
+                                          VerticalAlignment="Stretch">
+                                <TextBlock x:Name="RdpListArrow" Text="◀" FontSize="10"
+                                           Foreground="{StaticResource BrushTextSecondary}"/>
+                            </ToggleButton>
+                            <Border x:Name="RdpListPanel" Grid.Column="1" Width="200"
+                                    Background="{StaticResource BrushCanvas}" CornerRadius="6"
+                                    Padding="6" Margin="2,0,8,0">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding ActiveSessionHeader}" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrushSuccess}" Margin="2,0,0,4"/>
+                                        <ListBox x:Name="RdpActiveSessions" ItemsSource="{Binding ActiveSessions}"
+                                                 SelectionChanged="RdpActiveSessions_SelectionChanged"
+                                                 BorderThickness="0" Background="Transparent" Margin="0,0,0,10">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="6" Height="6" Fill="{StaticResource BrushSuccess}"
+                                                                 VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="12"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                        <TextBlock Text="{Binding ClosedSessionHeader}" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrushTextSecondary}" Margin="2,0,0,4"/>
+                                        <ListBox x:Name="RdpClosedSessions" ItemsSource="{Binding ClosedSessions}"
+                                                 SelectionChanged="RdpClosedSessions_SelectionChanged"
+                                                 BorderThickness="0" Background="Transparent"
+                                                 MouseDoubleClick="RdpClosedSessions_MouseDoubleClick"
+                                                 ToolTip="双击已断开的会话可重新连接">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="6" Height="6" Fill="{StaticResource BrushTextSecondary}"
+                                                                 VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="12"
+                                                                   Foreground="{StaticResource BrushTextSecondary}"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+                        </Grid>
+                        <Grid Grid.Column="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Border x:Name="RdpDisplayBorder" Grid.Row="0" Background="#0B1220" CornerRadius="6">
+                                <ContentControl x:Name="RdpViewHost" Content="{Binding SelectedSession.View}"/>
+                            </Border>
+
+                            <!--
+                                底部工具条：紧凑一行，紧贴画面下沿。
+                                把「专注模式」开关也并进来，省掉原来独占的一整行，
+                                让远程桌面能吃到更多垂直空间。
+                            -->
+                            <Border x:Name="RdpActionBar" Grid.Row="1" Margin="0,6,0,0"
+                                    Background="{StaticResource BrushCanvas}" CornerRadius="6"
+                                    Padding="6,4">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="BtnRdpFullScreen" Content="全屏" Click="BtnRdpFullScreen_Click"
+                                                Style="{StaticResource RowPrimaryButton}" Height="26"/>
+                                        <Button Content="断开" Command="{Binding DisconnectSessionCommand}"
+                                                Style="{StaticResource RowButton}" Height="26"/>
+                                        <Button Content="关闭会话" Command="{Binding CloseSessionCommand}"
+                                                Style="{StaticResource RowButton}" Height="26"/>
+                                    </StackPanel>
+
+                                    <TextBlock Grid.Column="1" Text="{Binding SelectedSession.StatusText}"
+                                               VerticalAlignment="Center" Margin="8,0"
+                                               Foreground="{StaticResource BrushTextSecondary}" FontSize="12"
+                                               TextTrimming="CharacterEllipsis"/>
+
+                                    <ToggleButton x:Name="TgFocusMode" Grid.Column="2" Cursor="Hand"
+                                                  Background="Transparent" BorderThickness="0" Padding="4,0"
+                                                  VerticalAlignment="Center"
+                                                  ToolTip="隐藏上方的“快速连接”和“筛选与刷新”，把纵向空间全部留给远程画面">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="FocusArrow" Text="▴" FontSize="11" Margin="0,0,4,0"
+                                                       Foreground="{StaticResource BrushTextSecondary}"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="FocusLabel" Text="专注模式"
+                                                       Style="{StaticResource HintText}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+                <TabItem x:Name="TabSshSessions" Header="SSH 会话">
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource BrushCanvas}" CornerRadius="6" Padding="6" Margin="0,0,10,0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding ActiveSshSessionHeader}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{StaticResource BrushSuccess}" Margin="2,0,0,4"/>
+                                    <ListBox x:Name="SshActiveSessions" ItemsSource="{Binding ActiveSshSessions}"
+                                             SelectionChanged="SshActiveSessions_SelectionChanged"
+                                             BorderThickness="0" Background="Transparent" Margin="0,0,0,10">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="6" Height="6" Fill="{StaticResource BrushSuccess}"
+                                                             VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <TextBlock Text="{Binding ClosedSshSessionHeader}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{StaticResource BrushTextSecondary}" Margin="2,0,0,4"/>
+                                    <ListBox x:Name="SshClosedSessions" ItemsSource="{Binding ClosedSshSessions}"
+                                             SelectionChanged="SshClosedSessions_SelectionChanged"
+                                             BorderThickness="0" Background="Transparent"
+                                             MouseDoubleClick="SshClosedSessions_MouseDoubleClick"
+                                             ToolTip="双击已断开的会话可重新连接">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="6" Height="6" Fill="{StaticResource BrushTextSecondary}"
+                                                             VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12"
+                                                               Foreground="{StaticResource BrushTextSecondary}"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                        <Grid Grid.Column="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Border Background="#0B1220" CornerRadius="6">
+                                <ContentControl Content="{Binding SelectedSshSession.View}"/>
+                            </Border>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="断开" Command="{Binding DisconnectSshSessionCommand}"/>
+                                <Button Content="关闭会话" Command="{Binding CloseSshSessionCommand}" Style="{StaticResource DangerButton}"/>
+                                <TextBlock Text="{Binding SelectedSshSession.StatusText}" VerticalAlignment="Center"
+                                           Margin="8,0,0,0" Foreground="{StaticResource BrushTextSecondary}" FontSize="12"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Border>
+
+        <TextBlock x:Name="TbStatus" Grid.Row="3" Text="{Binding StatusMessage}"
+                   Foreground="{StaticResource BrushTextSecondary}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+    </Grid>
+</UserControl>

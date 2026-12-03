@@ -1,0 +1,76 @@
+# InnerConnect 内网通联工具
+
+基于 **C# + WPF (.NET 8)** 的 Windows 桌面工具，使用 **SQLite** 本地持久化。所有凭证由目标工具现场输入，程序不保存账号密码。
+
+## 功能
+
+1. **终端扫描**：选择本机网卡（用于确定网段），自动计算 IPv4 网段；逐地址 Ping，Ping 不通时检测 22 / 3389 端口；结果自动写入数据库。
+2. **端口扫描**：指定主机（逗号/换行分隔）与端口（支持 `22,80,8000-8100`），并发检测并将 22/3389 状态回写主机记录。
+3. **远程连接**：
+   - 外部连接：`mstsc`(RDP)、`ssh`、`telnet`、自定义工具/URL。
+   - **嵌入式 RDP**：基于 `MsTscAx` ActiveX 控件，直接在程序内显示远程桌面，支持多会话标签、断开/关闭。
+   - **嵌入式 SSH**：基于 WebView2 + xterm.js + SSH.NET 的真终端，支持多会话标签；命令只记录文本，不记录输出。
+   - 密码只在内存中用于建立连接，不写入数据库或配置文件。
+4. **分组管理**：固定分组、按系统类型过滤、按过期状态过滤、分页浏览（300+ 台机器）、新增/编辑/删除服务器；**右键菜单可把服务器加入已有分组或移出分组**。
+5. **设置按钮**（窗口右上角）：配置 mstsc / telnet / ssh / cmd 的可执行文件路径或命令名、默认端口、扫描超时与并发、每页条数，以及自定义工具（`{host}`、`{port}` 占位符，可填跳转机 URL）。
+6. **过期日期**：新增/编辑服务器时可设置过期日期；列表展示并在过期时以红色标记，支持按“已过期 / 未过期 / 长期有效”筛选。
+7. **命令审计**：记录 SSH 会话中执行的命令文本（不含输出），支持按主机/用户/命令关键字和时间范围查询、CSV 导出、清理 30 天前记录。
+8. **AD 安全体检**：只读 LDAP 查询密码策略、密码永不过期、未要求预认证（AS-REP Roastable）、SPN（Kerberoastable）、adminCount、长期未登录等风险；不做任何密码猜测。
+9. **安全检测**：服务暴露面（SMB 签名/空会话、WinRM、Redis/MongoDB/Elasticsearch 未授权、SNMP 默认社团字）、证书与协议（有效期、SHA-1、密钥长度、TLS 1.0/1.1）、主机基线（补丁/防火墙/RDP/共享，WMI）、登录审计（4624/4625/4740 汇总）、资产指纹。
+10. **密码与合规**：
+    - A · 离线审计结果导入：解析 hashcat potfile 或 `账号,哈希[,明文]` CSV，只保留长度与模式特征，明文不落盘、不上屏；支持导出结论 CSV。
+    - B · 弱口令合规检查：本地强度规则 + 本地字典 + 可选 HIBP k-Anonymity（仅传 SHA-1 前 5 位）。
+    - C · 策略差距分析：AD 体检结果对标 10 条 CIS / 等保 2.0 基线，逐条给出符合/不符合与证据。
+    - 说明文档：[docs/NTDS离线审计说明.md](docs/NTDS离线审计说明.md)、[docs/弱口令字典说明.md](docs/弱口令字典说明.md)
+11. **CSV 导入**：安全检测与端口扫描均支持导入目标清单，自动识别 `IP`/`Host`/`地址`/`主机`/`目标` 等列，兼容 UTF-8、UTF-8 BOM 与 GBK（Excel 中文默认）编码。
+
+## 构建与运行
+
+```powershell
+# 需要 .NET 8 SDK（当前环境已安装 8.0.418 / 10.0.102）
+dotnet restore InnerConnect.slnx
+dotnet build InnerConnect.slnx
+dotnet run --project InnerConnect/InnerConnect.csproj
+```
+
+也可直接双击 `InnerConnect\bin\Debug\net8.0-windows\InnerConnect.exe`。
+
+发布单文件版本示例：
+
+```powershell
+dotnet publish InnerConnect/InnerConnect.csproj -c Release -r win-x64 --self-contained false
+```
+
+## 数据存储
+
+- 数据库文件：程序目录下的 `data\innerconnect.db`（首次运行自动建表，无需安装数据库服务，便于随程序整体拷贝与备份）。
+  旧版本放在 `%LocalAppData%\InnerConnect` 的数据会在首次启动时自动迁移过来。
+- 表：`Hosts`（主机）、`HostGroups`（分组）、`CommandLogs`（命令审计）、`ConnectionLogs`（连接审计）、`Credentials`（加密凭据）、`AppSettings`（键值设置）。
+- 扫描结果只更新探测字段，**不会覆盖**人工维护的别名、分组、过期日期与备注。
+- 表结构变更在 `DatabaseService.Initialize()` 中通过 `EnsureSchema()` 自动补齐缺失列并建索引，
+  从任意历史版本升级都能直接打开，无需手工执行迁移脚本。
+- SQLite 已启用 WAL 模式，扫描写入与界面读取可并行。
+
+## 使用注意
+
+- **Telnet 客户端**：Windows 默认可能未启用。若提示找不到 `telnet.exe`，请以管理员身份执行：
+  `dism /online /Enable-Feature /FeatureName:TelnetClient`，或在“设置”中指定已有 telnet 路径。
+- **SSH**：使用 Windows 10/11 内置 OpenSSH 客户端；若未安装，请在“设置”中改为自定义 ssh.exe 路径。
+- **网段大小**：/20 之类的网段会枚举 4094 个地址，扫描耗时较长；可用“停止”按钮随时取消，已扫到的结果会保留并入库。
+- **端口扫描规模**：单次组合上限 20 万项（主机数 × 端口数），超过会提示缩小范围。
+- **超时与并发**：在“设置”中按网络环境调整；默认 Ping 400ms、端口 300ms、并发 64。
+- **过期日期**：到期仅作提醒，不会阻止连接。
+
+## 项目结构
+
+```
+InnerConnect/
+  Core/          MVVM 基类、命令、事件总线、服务容器、跨模块结果暂存
+  Models/        数据模型与常量
+  Data/          SQLite 持久化（含自动补列与索引）
+  Services/      网卡/扫描/远程连接/设置/AD 审计/安全检测/报告服务
+  ViewModels/    10 个功能页 + 设置页 ViewModel
+  Views/         功能页、设置窗口、凭据/主机编辑、锁屏与解锁窗口
+  Assets/        程序图标与内置终端资源（xterm.js）
+  Themes/        色板令牌与控件样式
+```

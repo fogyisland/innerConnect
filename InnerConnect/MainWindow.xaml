@@ -1,0 +1,160 @@
+﻿<Window x:Class="InnerConnect.MainWindow"
+        x:Name="MainWindowRoot"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:InnerConnect.Views"
+        Title="{Binding Title}" MinWidth="1040" MinHeight="660"
+        Icon="Assets/app.ico"
+        Background="{StaticResource BrushCanvas}"
+        FontFamily="{StaticResource AppFontFamily}"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding Menu.RefreshAllCommand}"/>
+        <KeyBinding Key="I" Modifiers="Control" Command="{Binding Menu.ImportCommand}"/>
+        <KeyBinding Key="L" Modifiers="Control" Command="{Binding Menu.LockCommand}"/>
+        <KeyBinding Key="OemComma" Modifiers="Control" Command="{Binding Menu.OpenSettingsCommand}"/>
+        <KeyBinding Key="D1" Modifiers="Control" Command="{Binding Menu.ShowScanCommand}"/>
+        <KeyBinding Key="D2" Modifiers="Control" Command="{Binding Menu.ShowPortsCommand}"/>
+        <KeyBinding Key="D3" Modifiers="Control" Command="{Binding Menu.ShowRemoteCommand}"/>
+        <KeyBinding Key="D4" Modifiers="Control" Command="{Binding Menu.ShowGroupsCommand}"/>
+        <KeyBinding Key="D5" Modifiers="Control" Command="{Binding Menu.ShowAuditCommand}"/>
+        <KeyBinding Key="D6" Modifiers="Control" Command="{Binding Menu.ShowAdAuditCommand}"/>
+        <KeyBinding Key="D7" Modifiers="Control" Command="{Binding Menu.ShowSecurityCommand}"/>
+        <KeyBinding Key="D8" Modifiers="Control" Command="{Binding Menu.ShowPasswordCommand}"/>
+        <KeyBinding Key="D9" Modifiers="Control" Command="{Binding Menu.ShowReportCommand}"/>
+        <KeyBinding Key="D0" Modifiers="Control" Command="{Binding Menu.ShowNetworkToolsCommand}"/>
+    </Window.InputBindings>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 菜单栏 + 标题栏 -->
+        <Border x:Name="TitleBarContainer" Grid.Row="0" Background="{StaticResource BrushHeaderBar}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="60"/>
+                </Grid.RowDefinitions>
+
+                <Menu x:Name="AppMenu" Grid.Row="0" Background="#172E4C" Foreground="White"
+                      FontFamily="{StaticResource AppFontFamily}" FontSize="12" Padding="8,0">
+                    <MenuItem Header="文件(_F)">
+                        <MenuItem Header="导入服务器清单..." Command="{Binding Menu.ImportCommand}" InputGestureText="Ctrl+I"/>
+                        <Separator/>
+                        <MenuItem Header="导出为 JSON..." Command="{Binding Menu.ExportJsonCommand}"/>
+                        <MenuItem Header="导出为 CSV..." Command="{Binding Menu.ExportCsvCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="打开数据目录" Command="{Binding Menu.OpenDatabaseFolderCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="退出" Command="{Binding Menu.ExitCommand}" InputGestureText="Alt+F4"/>
+                    </MenuItem>
+                    <MenuItem Header="视图(_V)">
+                        <MenuItem Header="终端扫描" Command="{Binding Menu.ShowScanCommand}" InputGestureText="Ctrl+1"/>
+                        <MenuItem Header="端口扫描" Command="{Binding Menu.ShowPortsCommand}" InputGestureText="Ctrl+2"/>
+                        <MenuItem Header="远程连接" Command="{Binding Menu.ShowRemoteCommand}" InputGestureText="Ctrl+3"/>
+                        <MenuItem Header="分组管理" Command="{Binding Menu.ShowGroupsCommand}" InputGestureText="Ctrl+4"/>
+                        <MenuItem Header="命令审计" Command="{Binding Menu.ShowAuditCommand}" InputGestureText="Ctrl+5"/>
+                        <MenuItem Header="AD 体检" Command="{Binding Menu.ShowAdAuditCommand}" InputGestureText="Ctrl+6"/>
+                        <MenuItem Header="安全检测" Command="{Binding Menu.ShowSecurityCommand}" InputGestureText="Ctrl+7"/>
+                        <MenuItem Header="密码与合规" Command="{Binding Menu.ShowPasswordCommand}" InputGestureText="Ctrl+8"/>
+                        <MenuItem Header="安全报告" Command="{Binding Menu.ShowReportCommand}" InputGestureText="Ctrl+9"/>
+                        <MenuItem Header="网络查询" Command="{Binding Menu.ShowNetworkToolsCommand}" InputGestureText="Ctrl+0"/>
+                        <Separator/>
+                        <MenuItem Header="刷新全部数据" Command="{Binding Menu.RefreshAllCommand}" InputGestureText="F5"/>
+                    </MenuItem>
+                    <MenuItem Header="工具(_T)">
+                        <MenuItem Header="设置..." Command="{Binding Menu.OpenSettingsCommand}" InputGestureText="Ctrl+,"/>
+                        <Separator/>
+                        <MenuItem Header="锁定程序" Command="{Binding Menu.LockCommand}" InputGestureText="Ctrl+L"/>
+                    </MenuItem>
+                    <MenuItem Header="帮助(_H)">
+                        <MenuItem Header="使用说明" Command="{Binding Menu.OpenReadmeCommand}"/>
+                        <MenuItem Header="NTDS 离线审计说明" Command="{Binding Menu.OpenNtdsGuideCommand}"/>
+                        <MenuItem Header="弱口令字典说明" Command="{Binding Menu.OpenDictionaryGuideCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="关于 InnerConnect" Command="{Binding Menu.AboutCommand}"/>
+                    </MenuItem>
+                </Menu>
+
+                <Grid x:Name="TitleBar" Grid.Row="1" Margin="20,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="36" Height="36" CornerRadius="9" Background="#0F2740"
+                                BorderBrush="#2B4E7A" BorderThickness="1" Margin="0,0,12,0"
+                                ClipToBounds="True">
+                            <Image Source="Assets/app-logo.png" Stretch="UniformToFill"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="White" VerticalAlignment="Center"/>
+                            <TextBlock Text="扫描 · 分组 · 远程连接 · 命令审计" FontSize="11" Foreground="#A9C1DE"
+                                       Margin="0,1,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 主内容区 -->
+        <TabControl x:Name="MainTabs" Grid.Row="1" Margin="16,12,16,8"
+                    SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
+                    Background="Transparent" BorderThickness="0" Padding="0">
+            <TabItem x:Name="TabScan" Header="①  终端扫描">
+                <views:ScanView DataContext="{Binding Scan}"/>
+            </TabItem>
+            <TabItem x:Name="TabPorts" Header="②  端口扫描">
+                <views:PortScanView DataContext="{Binding PortScan}"/>
+            </TabItem>
+            <TabItem x:Name="TabRemote" Header="③  远程连接">
+                <views:RemoteView DataContext="{Binding Remote}"/>
+            </TabItem>
+            <TabItem x:Name="TabGroups" Header="④  分组管理">
+                <views:GroupsView DataContext="{Binding Groups}"/>
+            </TabItem>
+            <TabItem x:Name="TabAudit" Header="⑤  命令审计">
+                <views:AuditView DataContext="{Binding Audit}"/>
+            </TabItem>
+            <TabItem x:Name="TabAdAudit" Header="⑥  AD 体检">
+                <views:AdAuditView DataContext="{Binding AdAudit}"/>
+            </TabItem>
+            <TabItem x:Name="TabSecurity" Header="⑦  安全检测">
+                <views:SecurityScanView DataContext="{Binding SecurityScan}"/>
+            </TabItem>
+            <TabItem x:Name="TabPassword" Header="⑧  密码与合规">
+                <views:PasswordComplianceView DataContext="{Binding PasswordCompliance}"/>
+            </TabItem>
+            <TabItem x:Name="TabReport" Header="⑨  安全报告">
+                <views:ReportView DataContext="{Binding Report}"/>
+            </TabItem>
+            <TabItem x:Name="TabTools" Header="⑩  网络查询">
+                <views:NetworkToolsView DataContext="{Binding NetworkTools}"/>
+            </TabItem>
+        </TabControl>
+
+        <!-- 状态栏 -->
+        <Border x:Name="StatusBar" Grid.Row="2" Background="{StaticResource BrushCard}" BorderBrush="{StaticResource BrushBorder}"
+                BorderThickness="0,1,0,0" Padding="16,7">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock Text="就绪" FontSize="12" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding DatabasePath}" FontSize="12"
+                           Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"
+                           Margin="16,0" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="2" Text="InnerConnect" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

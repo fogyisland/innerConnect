@@ -1,0 +1,63 @@
+<Window x:Class="InnerConnect.Views.UnlockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Name="UnlockRoot"
+        Title="InnerConnect 已锁定" Height="420" Width="460"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
+        ShowInTaskbar="False" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" Topmost="True">
+    <Grid>
+        <!-- 半透明遮罩：仍能隐约看到程序界面，但不可操作 -->
+        <Rectangle Fill="#D91E3A5F"/>
+
+        <Border Background="{StaticResource BrushCard}" CornerRadius="10"
+                BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                Width="400" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <Grid Margin="26,22">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="34" Height="34" CornerRadius="9" Background="{StaticResource BrushPrimary}">
+                        <TextBlock Text="◈" FontSize="16" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="程序已锁定" FontSize="16" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="TbSubtitle" Text="界面暂时不可操作，请输入密码解锁"
+                                   Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 锁定状态说明：让用户知道程序仍在运行、没有任何后台操作 -->
+                <Border Grid.Row="1" Background="{StaticResource BrushSelected}" CornerRadius="6"
+                        Padding="10" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="当前状态" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{StaticResource BrushPrimary}" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="TbState" Style="{StaticResource HintText}"
+                                   Text="程序保持运行，未执行任何扫描、连接或后台任务。"/>
+                        <TextBlock x:Name="TbLockedAt" Style="{StaticResource HintText}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <PasswordBox x:Name="PbPassword" Grid.Row="2" Height="36" Margin="0,16,0,0"
+                             KeyDown="PbPassword_KeyDown"/>
+
+                <TextBlock x:Name="TbError" Grid.Row="3" Foreground="{StaticResource BrushDanger}"
+                           FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" MinHeight="18"/>
+
+                <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="解锁" Click="BtnUnlock_Click" Style="{StaticResource PrimaryButton}"
+                            MinWidth="100" IsDefault="True"/>
+                    <Button Content="退出程序" Click="BtnExit_Click" MinWidth="86" Margin="0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

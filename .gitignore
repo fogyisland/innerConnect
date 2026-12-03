@@ -1,0 +1,31 @@
+# ===== 构建产物 =====
+bin/
+obj/
+Debug/
+Release/
+*.user
+*.suo
+*.cache
+
+# ===== Visual Studio =====
+.vs/
+*.sln.docstates
+*.log
+
+# ===== 运行时数据（含用户主机清单与凭据，切勿提交）=====
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# ===== 临时与测试 =====
+TestResults/
+*.tmp
+*.bak
+[Rr]eport*.pdf
+*.csv
+
+# ===== 系统 =====
+Thumbs.db
+Desktop.ini
+.DS_Store

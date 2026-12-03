@@ -1,0 +1,9 @@
+<Window x:Class="InnerConnect.Views.SettingsWindow"
+        x:Name="SettingsWindowRoot"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:InnerConnect.Views"
+        Title="设置" Height="680" Width="900" MinHeight="480" MinWidth="720"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResize">
+    <views:SettingsView/>
+</Window>

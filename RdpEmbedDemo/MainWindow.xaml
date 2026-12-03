@@ -1,0 +1,34 @@
+<Window x:Class="RdpEmbedDemo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:RdpEmbedDemo"
+        Title="RDP 嵌窗最小示例" Height="620" Width="1000">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="主机：" VerticalAlignment="Center"/>
+            <TextBox x:Name="HostBox" Width="160" Margin="4,0,10,0"/>
+            <TextBlock Text="端口：" VerticalAlignment="Center"/>
+            <TextBox x:Name="PortBox" Width="70" Text="3389" Margin="4,0,10,0"/>
+            <TextBlock Text="mstsc：" VerticalAlignment="Center"/>
+            <TextBox x:Name="PathBox" Width="260" Text="C:\Windows\System32\mstsc.exe" Margin="4,0,10,0"/>
+            <Button x:Name="BtnConnect" Content="连接并嵌入" Click="BtnConnect_Click"/>
+            <Button x:Name="BtnDisconnect" Content="断开" Click="BtnDisconnect_Click"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="1" Text="这是独立的最小示例：输入一台可连接的 Windows 主机，点击“连接并嵌入”，观察 mstsc 是否出现在下方黑色区域内。"
+                   Foreground="#445" Margin="0,0,0,8" TextWrapping="Wrap"/>
+
+        <Border Grid.Row="2" BorderBrush="#888" BorderThickness="1" Background="#000">
+            <local:RdpHost x:Name="RdpPanel"/>
+        </Border>
+
+        <TextBlock Grid.Row="3" x:Name="StatusText" Text="尚未连接。" Margin="0,8,0,0" Foreground="#334" TextWrapping="Wrap"/>
+    </Grid>
+</Window>

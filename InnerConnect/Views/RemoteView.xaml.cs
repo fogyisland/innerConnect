@@ -1,0 +1,259 @@
+using System.Windows;
+using System.Windows.Controls;
+using InnerConnect.ViewModels;
+
+namespace InnerConnect.Views;
+
+/// <summary>
+/// 远程连接视图。快速连接与筛选栏可折叠，节省纵向空间给会话区。
+/// RDP 会话区支持向左收起会话列表、向上隐藏上方两栏，把画面尽量放大。
+/// </summary>
+public partial class RemoteView : UserControl
+{
+    public RemoteView()
+    {
+        InitializeComponent();
+
+        TgQuick.Checked += (_, _) => SetPanel(QuickPanel, QuickArrow, true);
+        TgQuick.Unchecked += (_, _) => SetPanel(QuickPanel, QuickArrow, false);
+        TgFilter.Checked += (_, _) => SetPanel(FilterPanel, FilterArrow, true);
+        TgFilter.Unchecked += (_, _) => SetPanel(FilterPanel, FilterArrow, false);
+
+        SetPanel(QuickPanel, QuickArrow, TgQuick.IsChecked == true);
+        SetPanel(FilterPanel, FilterArrow, TgFilter.IsChecked == true);
+
+        TgRdpList.Checked += (_, _) => SetSessionList(true, "");
+        TgRdpList.Unchecked += (_, _) => SetSessionList(false, "◀");
+        SetSessionList(TgRdpList.IsChecked == true, "");
+
+        TgFocusMode.Checked += (_, _) => SetFocusMode(true);
+        TgFocusMode.Unchecked += (_, _) => SetFocusMode(false);
+        SetFocusMode(TgFocusMode.IsChecked == true);
+
+        // 切到 RDP / SSH 会话页时自动进入专注模式：
+        // 上方「快速连接」「筛选与刷新」两栏只为挑选主机，
+        // 一旦开始看远程画面就不需要它们，留着会把画面高度压到只剩三分之一。
+        RemoteInnerTabs.SelectionChanged += (_, _) =>
+        {
+            if (RemoteInnerTabs.SelectedIndex != 0
+                && TgFocusMode.IsChecked != true)
+            {
+                TgFocusMode.IsChecked = true;
+            }
+        };
+    }
+
+    /// <summary>
+    /// 专注模式：隐藏“快速连接”和“筛选与刷新”两张卡片，把纵向空间让给远程画面。
+    ///
+    /// 用 Collapsed 而不是改高度：Collapsed 会同时把 Grid.Row 的高度压成 0（Auto 行），
+    /// 画面能立刻长高；若只改 Visibility.Hidden 仍会占位。
+    /// </summary>
+    private void SetFocusMode(bool focused)
+    {
+        QuickConnectCard.Visibility = focused ? Visibility.Collapsed : Visibility.Visible;
+        FilterCard.Visibility = focused ? Visibility.Collapsed : Visibility.Visible;
+
+        FocusArrow.Text = focused ? "▾" : "▴";
+        FocusLabel.Text = focused ? "退出专注模式（显示上方栏）" : "专注模式（隐藏上方栏）";
+        TgFocusMode.ToolTip = focused
+            ? "恢复显示“快速连接”和“筛选与刷新”"
+            : "隐藏上方的“快速连接”和“筛选与刷新”，把纵向空间全部留给远程画面";
+    }
+
+    private void RdpActiveSessions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (DataContext is RemoteViewModel viewModel
+            && RdpActiveSessions.SelectedItem is InnerConnect.Models.RdpSession session)
+        {
+            viewModel.SelectedSession = session;
+        }
+    }
+
+    private void RdpClosedSessions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (DataContext is RemoteViewModel viewModel
+            && RdpClosedSessions.SelectedItem is InnerConnect.Models.RdpSession session)
+        {
+            viewModel.SelectedSession = session;
+        }
+    }
+
+    private void SshActiveSessions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (DataContext is RemoteViewModel viewModel
+            && SshActiveSessions.SelectedItem is InnerConnect.Models.SshSession session)
+        {
+            viewModel.SelectedSshSession = session;
+        }
+    }
+
+    private void SshClosedSessions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (DataContext is RemoteViewModel viewModel
+            && SshClosedSessions.SelectedItem is InnerConnect.Models.SshSession session)
+        {
+            viewModel.SelectedSshSession = session;
+        }
+    }
+
+    private void RdpClosedSessions_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is RemoteViewModel viewModel && RdpClosedSessions.SelectedItem is InnerConnect.Models.RdpSession session)
+        {
+            viewModel.ReconnectRdpCommand.Execute(session);
+        }
+    }
+
+    private void SshClosedSessions_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is RemoteViewModel viewModel && SshClosedSessions.SelectedItem is InnerConnect.Models.SshSession session)
+        {
+            viewModel.ReconnectSshCommand.Execute(session);
+        }
+    }
+
+    /// <summary>
+    /// 进入真正的全屏：只保留远程画面，其余界面全部隐藏。
+    ///
+    /// 之前只让主窗口最大化，标签页、会话列表、底部按钮都还在，
+    /// 相当于"把窗口放大"而不是全屏。这里把 RemoteView 内部的
+    /// 会话列表、专注模式栏、操作按钮、内层标签头一并隐藏，
+    /// 只留 RdpDisplayBorder，再配合主窗口无边框最大化，才是全屏。
+    /// </summary>
+    public void EnterDisplayOnlyMode()
+    {
+        if (_isDisplayOnly)
+        {
+            return;
+        }
+
+        _isDisplayOnly = true;
+
+        // 1. 隐藏画面之外的界面（底部工具条含全屏/断开/关闭，全屏时也要隐藏）
+        RdpSessionListArea.Visibility = Visibility.Collapsed;
+        RdpActionBar.Visibility = Visibility.Collapsed;
+        HideInnerTabHeaders(true);
+
+        // 2. 逐层清零边距 —— 这是"包边"的真正来源。
+        //    根 Grid 的 PageMargin(16)、TabItem 内容的 8px、卡片的 Padding/Margin，
+        //    任何一层留着都会让画面四周出现一圈留白。
+        RootLayout.Margin = new Thickness(0);
+        RdpTabRoot.Margin = new Thickness(0);
+
+        SessionAreaCard.Padding = new Thickness(0);
+        SessionAreaCard.Margin = new Thickness(0);
+        SessionAreaCard.BorderThickness = new Thickness(0);
+        SessionAreaCard.CornerRadius = new CornerRadius(0);
+
+        RdpDisplayBorder.Margin = new Thickness(0);
+        RdpDisplayBorder.CornerRadius = new CornerRadius(0);
+
+        // 3. 会话区外层 Grid 也不能留间距
+        if (RdpSessionListArea.Parent is Grid outerGrid)
+        {
+            outerGrid.Margin = new Thickness(0);
+        }
+    }
+
+    /// <summary>退出全屏，恢复所有界面元素。</summary>
+    public void ExitDisplayOnlyMode()
+    {
+        if (!_isDisplayOnly)
+        {
+            return;
+        }
+
+        _isDisplayOnly = false;
+
+        RdpSessionListArea.Visibility = Visibility.Visible;
+        RdpActionBar.Visibility = Visibility.Visible;
+        HideInnerTabHeaders(false);
+
+        // 恢复边距
+        RootLayout.Margin = new Thickness(16);
+        RdpTabRoot.Margin = new Thickness(0, 8, 0, 0);
+
+        SessionAreaCard.Padding = new Thickness(10);
+        SessionAreaCard.Margin = new Thickness(0, 0, 0, 10);
+        SessionAreaCard.BorderThickness = new Thickness(1);
+        SessionAreaCard.CornerRadius = new CornerRadius(8);
+
+        RdpDisplayBorder.Margin = new Thickness(0);
+        RdpDisplayBorder.CornerRadius = new CornerRadius(6);
+
+        if (RdpSessionListArea.Parent is Grid outerGrid)
+        {
+            outerGrid.Margin = new Thickness(0);
+        }
+    }
+
+    /// <summary>显示 / 隐藏内层 TabControl 的标签头。</summary>
+    private void HideInnerTabHeaders(bool hidden)
+    {
+        if (RemoteInnerTabs.Template.FindName("HeaderPanel", RemoteInnerTabs) is FrameworkElement panel)
+        {
+            panel.Visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
+
+    private bool _isDisplayOnly;
+
+    /// <summary>请求会话视图按其容器尺寸重新校准远端分辨率。</summary>
+    public void RequestFitToContainer()
+    {
+        if (DataContext is RemoteViewModel viewModel)
+        {
+            viewModel.SelectedSession?.View.FitToContainerNow();
+        }
+    }
+
+    private void SetSessionList(bool expanded, string collapsedArrow)
+    {
+        RdpListPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        RdpListArrow.Text = expanded ? "◀" : "▶";
+        TgRdpList.ToolTip = expanded ? "收起会话列表" : "展开会话列表";
+    }
+
+    private static void SetPanel(FrameworkElement panel, TextBlock arrow, bool expanded)
+    {
+        panel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        arrow.Text = expanded ? "▾" : "▸";
+    }
+
+    private void BtnRdpFullScreen_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not RemoteViewModel viewModel || viewModel.SelectedSession is null)
+        {
+            return;
+        }
+
+        Window? owner = Window.GetWindow(this);
+        if (owner is null || owner is not MainWindow mainWindow)
+        {
+            return;
+        }
+
+        if (mainWindow.IsRemoteFullScreen)
+        {
+            ExitFullScreen();
+            return;
+        }
+
+        // 进入全屏：同时隐藏主窗口外围与本视图内的所有辅助界面，只留远程画面。
+        mainWindow.EnterRemoteFullScreen(this, EnterDisplayOnlyMode, ExitFullScreen);
+    }
+
+    /// <summary>退出全屏并恢复界面。</summary>
+    private void ExitFullScreen()
+    {
+        Window? owner = Window.GetWindow(this);
+        if (owner is MainWindow mainWindow && mainWindow.IsRemoteFullScreen)
+        {
+            mainWindow.ExitRemoteFullScreen();
+        }
+
+        ExitDisplayOnlyMode();
+        BtnRdpFullScreen.Content = "全屏";
+    }
+}

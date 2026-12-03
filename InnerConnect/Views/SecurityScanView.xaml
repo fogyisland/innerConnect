@@ -1,0 +1,117 @@
+<UserControl x:Class="InnerConnect.Views.SecurityScanView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignHeight="640" d:DesignWidth="1150">
+    <Grid Margin="{StaticResource PageMargin}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 目标与模块 -->
+        <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,14,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="安全检测" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="全部为只读探测，不做密码猜测、不写入目标"
+                                   Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,1,0,0"/>
+                    </StackPanel>
+                    <TextBlock Text="目标（逗号或换行分隔）" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                    <TextBox x:Name="TbTargets" Text="{Binding TargetsInput, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" Height="94" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="BtnLoadDb" Content="从数据库载入" Command="{Binding LoadFromDatabaseCommand}"/>
+                        <Button x:Name="BtnImportCsv" Content="导入 CSV" Command="{Binding ImportCsvCommand}"
+                                ToolTip="支持带表头的 CSV（自动识别 IP/主机/地址列），或无表头取第一列"/>
+                        <Button Content="清空结果" Command="{Binding ClearCommand}"/>
+                        <Button Content="导出 CSV" Command="{Binding ExportCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="检测模块" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+                    <WrapPanel>
+                        <CheckBox x:Name="CbExposure" Content="服务暴露面" IsChecked="{Binding CheckExposure}" Margin="0,0,16,8"/>
+                        <CheckBox x:Name="CbCert" Content="证书与协议" IsChecked="{Binding CheckCertificates}" Margin="0,0,16,8"/>
+                        <CheckBox x:Name="CbBaseline" Content="主机基线（WMI）" IsChecked="{Binding CheckBaseline}" Margin="0,0,16,8"/>
+                        <CheckBox x:Name="CbLogon" Content="登录审计（事件日志）" IsChecked="{Binding CheckLogonAudit}" Margin="0,0,16,8"/>
+                        <CheckBox x:Name="CbFingerprint" Content="资产指纹" IsChecked="{Binding CheckFingerprint}" Margin="0,0,16,8"/>
+                    </WrapPanel>
+                    <TextBlock Text="基线/登录审计需要账号权限（留空用当前账号）" Style="{StaticResource HintText}" Margin="0,4,0,8"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="账号" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                            <TextBox x:Name="TbUser" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                            <TextBlock Text="密码（不保存）" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                            <PasswordBox x:Name="PbPassword" PasswordChanged="PbPassword_OnPasswordChanged"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="域" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                            <TextBox Text="{Binding Domain, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button x:Name="BtnRun" Content="开始检测" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}"/>
+                        <Button Content="停止" Command="{Binding CancelCommand}" Style="{StaticResource DangerButton}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 汇总 -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding SummaryText}" Style="{StaticResource HintText}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="模块" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox x:Name="CbModule" Grid.Column="2" ItemsSource="{Binding ModuleFilters}"
+                          SelectedItem="{Binding ModuleFilter}" Width="130"/>
+            </Grid>
+        </Border>
+
+        <DataGrid Grid.Row="2" ItemsSource="{Binding Findings}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="级别" Binding="{Binding SeverityText}" Width="70"/>
+                <DataGridTextColumn Header="模块" Binding="{Binding Module}" Width="90"/>
+                <DataGridTextColumn Header="目标" Binding="{Binding Target}" Width="140"/>
+                <DataGridTextColumn Header="问题" Binding="{Binding Item}" Width="280"/>
+                <DataGridTextColumn Header="证据" Binding="{Binding Evidence}" Width="*"/>
+                <DataGridTextColumn Header="建议" Binding="{Binding Recommendation}" Width="280"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,8" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Width="220"
+                             VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" VerticalAlignment="Center"
+                           Foreground="{StaticResource BrushTextSecondary}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

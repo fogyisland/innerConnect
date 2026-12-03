@@ -1,0 +1,114 @@
+﻿using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Threading;
+using InnerConnect.Core;
+using InnerConnect.Views;
+
+namespace InnerConnect;
+
+/// <summary>
+/// 应用入口：初始化数据库与设置，必要时先解锁，再显示主窗口。
+/// </summary>
+public partial class App : Application
+{
+    private const string ErrorLogName = "InnerConnectStartupError.txt";
+
+    public App()
+    {
+        // 未显式创建主窗口，改为在 OnStartup 中按需创建。
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+    }
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // 全局异常兜底必须在最前面注册好，否则初始化阶段的崩溃会没有任何提示。
+        try
+        {
+            AppServices.Database.Initialize();
+            AppServices.Settings.Load();
+        }
+        catch (Exception exception)
+        {
+            WriteErrorLog(exception);
+            MessageBox.Show(
+                $"初始化失败：{exception.Message}\r\n\r\n"
+                + $"详细信息已写入：{Path.Combine(Path.GetTempPath(), ErrorLogName)}",
+                "InnerConnect", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+            return;
+        }
+
+        // 启用程序锁时先解锁；未通过则直接退出。
+        if (AppServices.AppLock.IsEnabled)
+        {
+            UnlockWindow unlock = new();
+            bool unlocked = unlock.ShowDialog() == true;
+            if (!unlocked)
+            {
+                Shutdown();
+                return;
+            }
+        }
+
+        MainWindow window = new();
+        MainWindow = window;
+        ShutdownMode = ShutdownMode.OnMainWindowClose;
+        window.Show();
+    }
+
+    /// <summary>界面线程异常：记录并提示，避免整个程序静默退出。</summary>
+    private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        WriteErrorLog(e.Exception);
+
+        MessageBoxResult choice = MessageBox.Show(
+            "程序遇到一个未处理的错误：\r\n\r\n" + e.Exception.Message
+            + "\r\n\r\n点击“确定”继续使用，点击“取消”退出程序。",
+            "InnerConnect 发生错误", MessageBoxButton.OKCancel, MessageBoxImage.Error);
+
+        // 标记为已处理，防止一次普通异常就把整个程序关掉。
+        e.Handled = true;
+        if (choice == MessageBoxResult.Cancel)
+        {
+            Application.Current.Shutdown(1);
+        }
+    }
+
+    /// <summary>后台线程异常无法恢复，但至少要留下日志，而不是无声消失。</summary>
+    private static void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        if (e.ExceptionObject is Exception exception)
+        {
+            WriteErrorLog(exception);
+        }
+    }
+
+    /// <summary>未被观察的 Task 异常：记录即可，不影响程序继续运行。</summary>
+    private static void OnUnobservedTaskException(
+        object? sender, System.Threading.Tasks.UnobservedTaskExceptionEventArgs e)
+    {
+        WriteErrorLog(e.Exception);
+        e.SetObserved();
+    }
+
+    /// <summary>写错误日志。追加而不是覆盖，避免连续异常时丢掉前面的信息。</summary>
+    private static void WriteErrorLog(Exception exception)
+    {
+        try
+        {
+            string path = Path.Combine(Path.GetTempPath(), ErrorLogName);
+            string content = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}]\r\n{exception}\r\n\r\n";
+            File.AppendAllText(path, content);
+        }
+        catch (Exception logException)
+        {
+            System.Diagnostics.Debug.WriteLine("无法写入错误日志：" + logException.Message);
+        }
+    }
+}
