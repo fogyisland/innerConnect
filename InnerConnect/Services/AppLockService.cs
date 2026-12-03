@@ -53,13 +53,26 @@ public sealed class AppLockService
 
     public bool IsEnabled => Load().Enabled;
 
-    /// <summary>设置或修改启动密码。密码长度不足时返回 false。</summary>
-    public bool SetPassword(string password, out string error)
+    /// <summary>
+    /// 设置或修改启动密码。密码长度不足时返回 false。
+    ///
+    /// 已启用锁时**必须**提供旧密码：否则程序运行期间任何能碰到这台机器的人
+    /// （用户离开工位没锁屏就是最常见的情形）都能把启动密码改成自己的，
+    /// 而「关闭程序锁」反而要求验证旧密码，两处不对称会让锁形同虚设。
+    /// </summary>
+    public bool SetPassword(string password, string? currentPassword, out string error)
     {
         error = string.Empty;
         if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
         {
             error = "启动密码至少 6 位。";
+            return false;
+        }
+
+        LockConfiguration existing = Load();
+        if (existing.Enabled && !Verify(currentPassword ?? string.Empty))
+        {
+            error = "当前启动密码不正确，无法修改。";
             return false;
         }
 
@@ -89,8 +102,15 @@ public sealed class AppLockService
         }
 
         // 配置绑定了机器指纹时，换了机器就视为无法解锁，防止拷库绕过。
-        if (!string.IsNullOrEmpty(config.MachineTag)
-            && !string.Equals(config.MachineTag, CurrentMachineTag(), StringComparison.Ordinal))
+        //
+        // 但必须先确认"当前机器能不能读出手指纹"：WMI 服务被禁用、权限受限、
+        // 组件损坏时 CurrentMachineTag() 返回空串。若这里只比较相等性，
+        // 空串必然不等于已存的标签，合法用户会被永久锁在门外——而且输对密码也没用，
+        // 因为判定根本走不到密码校验那一步。
+        //
+        // 取舍：读不到指纹时不阻挠（视为"无法判断是否换机"），
+        // 否则一次 WMI 故障就等于把用户的数据锁死；此时仍完整校验密码。
+        if (!IsMachineTagCompatible(config.MachineTag, CurrentMachineTag()))
         {
             return false;
         }
@@ -175,6 +195,23 @@ public sealed class AppLockService
         {
             System.Diagnostics.Debug.WriteLine($"WMI 查询失败（{query}）：{exception.Message}");
         }
+    }
+
+    /// <summary>
+    /// 机器指纹是否允许解锁。抽成纯函数便于测试，且把"读不到"与"不是同一台机器"分开。
+    ///
+    /// - 配置里没绑机器（历史数据/首次）：放行；
+    /// - 当前读不到指纹：放行（无法判断，不能因此锁死合法用户）；
+    /// - 两边都有值：必须一致。
+    /// </summary>
+    public static bool IsMachineTagCompatible(string? storedTag, string? currentTag)
+    {
+        if (string.IsNullOrEmpty(storedTag) || string.IsNullOrEmpty(currentTag))
+        {
+            return true;
+        }
+
+        return string.Equals(storedTag, currentTag, StringComparison.Ordinal);
     }
 
     private static byte[] DeriveKey(string password, byte[] salt, int iterations) =>

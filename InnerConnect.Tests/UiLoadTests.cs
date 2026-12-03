@@ -132,6 +132,104 @@ public class UiLoadTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>
+    /// 对话框的 XAML 同样需要运行时验证。
+    ///
+    /// 这些窗口不在主界面里，配置错了一个 StaticResource 键要等到用户真正
+    /// 点开对话框才炸——而那条路径往往只有换机器、改密码这种低频操作才会走到。
+    /// 这里逐个构造，确认初始化不抛异常。
+    /// </summary>
+    [Fact]
+    public void 各类对话框_XAML能成功加载()
+    {
+        List<string> failures = new();
+
+        StaTestContext.Current.Invoke(() =>
+        {
+            StaTestContext.Current.EnsureResourcesLoaded();
+
+            (string Name, Func<Window> Factory)[] dialogs =
+            {
+                ("凭据编辑（新建）", () => new CredentialEditorWindow(null)),
+                ("程序锁密码（首次设置）", () => new LockPasswordWindow()),
+                ("程序锁密码（修改密码）", () => new LockPasswordWindow(requireCurrent: true)),
+                ("程序锁密码（关闭锁）", () => new LockPasswordWindow(confirmMode: true)),
+                ("解锁窗口（启动锁）", () => new UnlockWindow()),
+            };
+
+            foreach ((string name, Func<Window> factory) in dialogs)
+            {
+                try
+                {
+                    Window window = factory();
+
+                    // Window 不在正常的布局树里，Measure 对它没有意义；
+                    // 但 UpdateLayout 会真正走一遍模板套用，StaticResource 解析
+                    // 失败、模板绑定路径错误都会在这里暴露。
+                    window.UpdateLayout();
+                    window.Close();
+                }
+                catch (Exception exception)
+                {
+                    failures.Add($"{name}: {Describe(exception)}");
+                }
+            }
+        });
+
+        Assert.True(
+            failures.Count == 0,
+            "以下对话框加载失败：\n" + string.Join("\n", failures));
+    }
+
+    /// <summary>
+    /// 修改密码模式必须暴露"当前密码"输入项。
+    ///
+    /// 这条约束是安全性的：已经启用锁的情况下改密码若不验证旧密码，
+    /// 任何人碰到这台机器都能把启动密码换成自己的。
+    /// </summary>
+    [Fact]
+    public void 修改密码模式_必须要求输入当前密码()
+    {
+        bool visible = false;
+
+        StaTestContext.Current.Invoke(() =>
+        {
+            StaTestContext.Current.EnsureResourcesLoaded();
+
+            LockPasswordWindow window = new(requireCurrent: true);
+            window.UpdateLayout();
+
+            FrameworkElement? panel = window.FindName("CurrentPasswordPanel") as FrameworkElement;
+            visible = panel is not null && panel.Visibility == Visibility.Visible;
+
+            window.Close();
+        });
+
+        Assert.True(visible, "修改密码模式没有显示当前密码输入项");
+    }
+
+    /// <summary>首次设置不需要当前密码，那一栏必须隐藏。</summary>
+    [Fact]
+    public void 首次设置模式_不显示当前密码输入项()
+    {
+        bool visible = true;
+
+        StaTestContext.Current.Invoke(() =>
+        {
+            StaTestContext.Current.EnsureResourcesLoaded();
+
+            LockPasswordWindow window = new();
+            window.UpdateLayout();
+
+            FrameworkElement? panel = window.FindName("CurrentPasswordPanel") as FrameworkElement;
+            visible = panel is not null && panel.Visibility == Visibility.Visible;
+
+            window.Close();
+        });
+
+        Assert.False(visible, "首次设置模式不该显示当前密码输入项");
+    }
+
     /// <summary>把反射包装异常拆开，拿到真正的失败原因。</summary>
     private static string Describe(Exception exception)
     {

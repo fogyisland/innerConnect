@@ -22,7 +22,7 @@ dotnet build InnerConnect.slnx
 | `Data/` | `DatabaseService`（partial）：`.cs` 核心/连接/辅助、`.schema.cs` 建表补列、`.hosts.cs` 主机、`.groups.cs` 分组、`.credentials.cs` 凭据、`.logs.cs` 审计、`.settings.cs` 设置 |
 | `Services/` | 扫描、连接、AD 审计、安全检测、报告生成等业务逻辑。`AdAuditService` 拆为 `.cs` 入口/连接、`.policy.cs` 密码策略、`.users.cs` 用户分析、`.helpers.cs` 域信息与工具；`AuditLoginOptions` 留在 `.cs` |
 | `ViewModels/` | 10 个功能页 + 设置页，均与主窗口同生命周期。`GroupsViewModel` 拆为 `.cs` 字段/构造、`.credentials.cs` 凭据、`.groups.cs` 分组树、`.hosts.cs` 主机分页、`.connection.cs` 连接入口 |
-| `InnerConnect.Tests/` | xUnit 单元测试（88 个用例：CIDR 边界、分组树、CSV 编码、扫描规则、Schema 迁移、AD 审计、口令合规、凭据保留、表格列宽） |
+| `InnerConnect.Tests/` | xUnit 单元测试（96 个用例：CIDR 边界、分组树、CSV 编码、扫描规则、Schema 迁移、AD 审计、口令合规、凭据保留、程序锁、表格列宽） |
 | `Views/` | 视图与各类对话框 |
 | `Themes/` | `Tokens.xaml`（色板/字体/间距）、`Controls.xaml`（全局控件样式） |
 
@@ -179,7 +179,11 @@ FILETIME 整数只适用于 `pwdLastSet` / `lastLogonTimestamp` / `maxPwdAge` / 
   不能静默返回空密码（`CredentialEntry.IsPasswordUnavailable`）。
   **编辑凭据时必须保留解不开的原密文**：`Save` 走 `ShouldKeepStoredPassword()` 判断，
   否则用户只改个备注就会用空密码覆盖掉唯一一份密文（不可恢复）
-- 程序锁：界面门禁，不是数据库加密，代码注释里要如实说明
+- 程序锁：界面门禁，不是数据库加密，代码注释里要如实说明。
+  **改密码必须验证旧密码**（`SetPassword(password, currentPassword, ...)`）：
+  已启用时若不验证，任何人碰到这台机器都能把锁换成自己的，而「关闭锁」反而要验证，两处不对称
+  **机器指纹读不到（WMI 失败）时不得拒绝解锁**：`IsMachineTagCompatible` 对空值放行，
+  否则一次 WMI 故障 = 输对密码也进不去，重启无效
 - 命令审计：只记命令文本，不记输出
 - 连接审计：只记元数据，不记口令
 - 离线审计导入：只保留强度特征，明文不落盘、不上屏、不进模型
@@ -191,7 +195,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，88 个用例）。覆盖：
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，96 个用例）。覆盖：
 
 - CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
 - 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
@@ -201,6 +205,8 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 - AD 审计：GeneralizedTime 解析、锁定观察窗口判定、时间属性读不到的 Unknown 分支、采样计数
 - AD 口令合规：去重集合必须是进程级、锁定时长读不到时的退让判定
 - 口令合规校验：账号名剥离（DOMAIN\user / user@domain）、弱模式判定与离线审计一致
+- 程序锁：机器指纹读不到时必须放行（否则一次 WMI 故障就把用户永久锁在门外）
+- 对话框加载：凭据编辑、程序锁三种模式、解锁窗口的 XAML 运行时解析
 - 界面运行时加载：11 个视图逐个实例化 + 布局，验证 StaticResource 能解析、绑定路径有效
 - 表格布局：末列是否被设成星号宽度、星号列是否落在末尾、按钮列最小宽度、日期选择器宽度
 

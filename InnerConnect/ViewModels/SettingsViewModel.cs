@@ -59,17 +59,24 @@ public sealed class SettingsViewModel : ObservableObject
 
     private void SetLock()
     {
-        LockPasswordWindow dialog = new() { Owner = Application.Current.MainWindow };
+        bool alreadyEnabled = AppServices.AppLock.IsEnabled;
+
+        // 已启用时改密码必须先验证旧密码，否则任何人碰到这台机器都能把锁换成自己的。
+        LockPasswordWindow dialog = new(requireCurrent: alreadyEnabled)
+        {
+            Owner = Application.Current.MainWindow
+        };
         if (dialog.ShowDialog() != true)
         {
             return;
         }
 
-        if (AppServices.AppLock.SetPassword(dialog.Password, out string error))
+        if (AppServices.AppLock.SetPassword(dialog.Password, dialog.CurrentPassword, out string error))
         {
             LockEnabled = true;
-            MessageBox.Show("启动密码已设置。请牢记，忘记后无法通过程序找回。", "设置成功",
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(
+                alreadyEnabled ? "启动密码已修改。请牢记，忘记后无法通过程序找回。" : "启动密码已设置。请牢记，忘记后无法通过程序找回。",
+                "设置成功", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
         {
