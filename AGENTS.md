@@ -22,7 +22,7 @@ dotnet build InnerConnect.slnx
 | `Data/` | `DatabaseService`（partial）：`.cs` 核心/连接/辅助、`.schema.cs` 建表补列、`.hosts.cs` 主机、`.groups.cs` 分组、`.credentials.cs` 凭据、`.logs.cs` 审计、`.settings.cs` 设置 |
 | `Services/` | 扫描、连接、AD 审计、安全检测、报告生成等业务逻辑。`AdAuditService` 拆为 `.cs` 入口/连接、`.policy.cs` 密码策略、`.users.cs` 用户分析、`.helpers.cs` 域信息与工具；`AuditLoginOptions` 留在 `.cs` |
 | `ViewModels/` | 10 个功能页 + 设置页，均与主窗口同生命周期。`GroupsViewModel` 拆为 `.cs` 字段/构造、`.credentials.cs` 凭据、`.groups.cs` 分组树、`.hosts.cs` 主机分页、`.connection.cs` 连接入口 |
-| `InnerConnect.Tests/` | xUnit 单元测试（96 个用例：CIDR 边界、分组树、CSV 编码、扫描规则、Schema 迁移、AD 审计、口令合规、凭据保留、程序锁、表格列宽） |
+| `InnerConnect.Tests/` | xUnit 单元测试（102 个用例：CIDR 边界、分组树、CSV 编码、扫描规则、Schema 迁移、AD 审计、口令合规、凭据保留、程序锁、登录审计查询、表格列宽） |
 | `Views/` | 视图与各类对话框 |
 | `Themes/` | `Tokens.xaml`（色板/字体/间距）、`Controls.xaml`（全局控件样式） |
 
@@ -195,7 +195,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，96 个用例）。覆盖：
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，102 个用例）。覆盖：
 
 - CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
 - 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
@@ -206,6 +206,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 - AD 口令合规：去重集合必须是进程级、锁定时长读不到时的退让判定
 - 口令合规校验：账号名剥离（DOMAIN\user / user@domain）、弱模式判定与离线审计一致
 - 程序锁：机器指纹读不到时必须放行（否则一次 WMI 故障就把用户永久锁在门外）
+- 登录审计：事件查询必须把时间条件写进 XPath（UTC + Z 后缀），不能读完再过滤
 - 对话框加载：凭据编辑、程序锁三种模式、解锁窗口的 XAML 运行时解析
 - 界面运行时加载：11 个视图逐个实例化 + 布局，验证 StaticResource 能解析、绑定路径有效
 - 表格布局：末列是否被设成星号宽度、星号列是否落在末尾、按钮列最小宽度、日期选择器宽度
@@ -251,6 +252,27 @@ GBK 解码用的 `CodePagesEncodingProvider` 来自 WindowsDesktop 框架引用�
 
 账号名剥离也不能用 `account.Split('\\', '@')[0]`：对 `DOMAIN\user` 拿到的是域名，
 「口令包含账号名」在最常见的 Windows 登录名格式下会永久失效。统一走 `ExtractAccountName`。
+
+### 13.3 事件日志查询：时间条件必须写进 XPath
+
+`EventLogReader` 按**时间从新到旧**返回记录。原登录审计的写法是先不带时间条件查询、
+读到固定条数（2 万）就停，再逐条 `if (record.TimeCreated < since) continue`。
+问题在于安全日志里 4624 每天可达上千条，2 万条上限往往只覆盖最近几小时，
+而报告的 Evidence 仍写着「统计窗口：最近 7 天」——**覆盖面是假的**。
+
+正确做法是把时间塞进 XPath，由事件日志服务在服务端裁剪：
+
+```csharp
+// 时间必须 UTC 且带 Z 后缀；写本地时间会被当成 UTC，窗口整体偏移一个时区
+string iso = sinceUtc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
+$"*[System[(EventID=4624 or EventID=4625 or EventID=4740) and TimeCreated[@SystemTime>='{iso}']]]"
+```
+
+实测对照（本机 System 日志）：无条件 171 条（跨度 9 天）→ 限定 2 小时窗口 0 条，
+确认过滤在服务端生效，不是客户端伪装。
+
+另一条：**截断必须可见**。到达读取上限时要在结论里明确标注「统计不完整」，
+否则「读到上限就停」在报告里表现为「这台主机很干净」，是彻底的反向结论。
 
 ### 14. WPF DataGrid 的星号列在 XAML 里不生效
 
