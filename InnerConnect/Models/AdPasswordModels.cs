@@ -24,6 +24,13 @@ public sealed class AdPasswordPolicy
     /// <summary>锁定时长（分钟）；0 表示锁定直到管理员手工解锁。</summary>
     public int LockoutDurationMinutes { get; set; }
 
+    /// <summary>
+    /// lockoutDuration 是否读取成功。
+    /// false 表示属性读不到（权限不足），此时 LockoutDurationMinutes 的 0 没有"永不解锁"的含义，
+    /// 不能据此判定账号已永久锁定。
+    /// </summary>
+    public bool LockoutDurationReadable { get; set; } = true;
+
     /// <summary>失败计数观察窗口（分钟）。</summary>
     public int LockoutObservationMinutes { get; set; }
 
@@ -34,9 +41,11 @@ public sealed class AdPasswordPolicy
         + $"最长使用期 {(MaxAgeDays <= 0 ? "永不过期" : MaxAgeDays + " 天")} · "
         + $"锁定 {(LockoutThreshold <= 0 ? "未启用" : LockoutThreshold + " 次 / " + DurationText)}";
 
-    private string DurationText => LockoutDurationMinutes <= 0
-        ? "锁定至管理员解锁"
-        : LockoutDurationMinutes + " 分钟";
+    private string DurationText => !LockoutDurationReadable
+        ? "锁定时长未知"
+        : LockoutDurationMinutes <= 0
+            ? "锁定至管理员解锁"
+            : LockoutDurationMinutes + " 分钟";
 }
 
 /// <summary>一次策略读取的结果，包含 PSO 权限异常信息。</summary>

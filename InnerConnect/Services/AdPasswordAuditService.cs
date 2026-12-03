@@ -32,7 +32,18 @@ public sealed class AdPasswordAuditService
     private static readonly long NeverExpiresFileTime = 0x7FFFFFFFFFFFFFFF;
 
     private readonly AuditLoginOptions _options;
-    private readonly HashSet<string> _attemptedAccounts = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 已尝试过验证的账号（进程级）。
+    ///
+    /// 必须是静态的：本服务在每次读策略/读账号/验证时都会 new 一个实例，
+    /// 集合若挂在实例上，每次操作都是空的，"失败后不再重复尝试"的保护形同虚设，
+    /// 用户连续点几次就能把 badPwdCount 推到锁定阈值。
+    /// </summary>
+    private static readonly HashSet<string> AttemptedAccounts = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>清空已尝试记录。仅供测试与"重启程序后重新验证"的显式场景使用。</summary>
+    public static void ResetAttemptedAccounts() => AttemptedAccounts.Clear();
 
     public AdPasswordAuditService(AuditLoginOptions options)
     {
@@ -80,6 +91,10 @@ public sealed class AdPasswordAuditService
             SearchScope.Subtree,
             "sAMAccountName", "userAccountControl", "pwdLastSet", "badPwdCount",
             "lockoutTime", "msDS-UserPasswordExpiryTimeComputed", "msDS-ResultantPSO");
+
+        // 必须把分页控件挂到请求上，否则服务端只返回第一页，
+        // 账号上限调到 1000 以上时会静默截断（域越大丢得越多）。
+        request.Controls.Add(page);
 
         while (accounts.Count < maxAccounts)
         {
@@ -135,7 +150,7 @@ public sealed class AdPasswordAuditService
         }
 
         string normalizedAccount = account.Trim();
-        if (_attemptedAccounts.Contains(normalizedAccount))
+        if (AttemptedAccounts.Contains(normalizedAccount))
         {
             return new PasswordVerifyResult
             {
@@ -210,7 +225,7 @@ public sealed class AdPasswordAuditService
                 policy.ComplexityEnabled);
         string strengthText = StrengthTextOf(strength);
 
-        _attemptedAccounts.Add(normalizedAccount);
+        AttemptedAccounts.Add(normalizedAccount);
 
         try
         {
@@ -371,6 +386,7 @@ public sealed class AdPasswordAuditService
 
         SearchResultEntry entry = response.Entries[0];
         int properties = GetInt(entry, "pwdProperties") ?? 0;
+        long? lockoutDuration = GetLong(entry, "lockoutDuration");
         return new AdPasswordPolicy
         {
             Name = "默认域策略",
@@ -380,7 +396,8 @@ public sealed class AdPasswordAuditService
             HistoryLength = GetInt(entry, "pwdHistoryLength") ?? 0,
             MaxAgeDays = (int)(FileTimeToDays(GetLong(entry, "maxPwdAge")) ?? 0),
             LockoutThreshold = GetInt(entry, "lockoutThreshold") ?? 0,
-            LockoutDurationMinutes = (int)(FileTimeToMinutes(GetLong(entry, "lockoutDuration")) ?? 0),
+            LockoutDurationMinutes = (int)(FileTimeToMinutes(lockoutDuration) ?? 0),
+            LockoutDurationReadable = lockoutDuration.HasValue,
             LockoutObservationMinutes = (int)(FileTimeToMinutes(GetLong(entry, "lockOutObservationWindow")) ?? 0)
         };
     }
@@ -401,6 +418,7 @@ public sealed class AdPasswordAuditService
         cancellationToken.ThrowIfCancellationRequested();
         foreach (SearchResultEntry entry in response.Entries)
         {
+            long? lockoutDuration = GetLong(entry, "msDS-LockoutDuration");
             policies.Add(new AdPasswordPolicy
             {
                 Name = GetString(entry, "cn"),
@@ -411,7 +429,8 @@ public sealed class AdPasswordAuditService
                 HistoryLength = GetInt(entry, "msDS-PasswordHistoryLength") ?? 0,
                 MaxAgeDays = (int)(FileTimeToDays(GetLong(entry, "msDS-MaximumPasswordAge")) ?? 0),
                 LockoutThreshold = GetInt(entry, "msDS-LockoutThreshold") ?? 0,
-                LockoutDurationMinutes = (int)(FileTimeToMinutes(GetLong(entry, "msDS-LockoutDuration")) ?? 0),
+                LockoutDurationMinutes = (int)(FileTimeToMinutes(lockoutDuration) ?? 0),
+                LockoutDurationReadable = lockoutDuration.HasValue,
                 LockoutObservationMinutes = (int)(FileTimeToMinutes(GetLong(entry, "msDS-LockoutObservationWindow")) ?? 0)
             });
         }
@@ -450,10 +469,17 @@ public sealed class AdPasswordAuditService
         }
 
         // pwdLastSet = 0：从未设置 或 下次登录必须更改。用计算出的到期时间区分。
-        if (pwdLastSet is null or 0)
+        // null 表示属性读不到（权限不足），不能当成 0 处理，
+        // 否则会误报「下次登录须更改密码」。读不到时交给到期时间去判断。
+        if (pwdLastSet == 0)
         {
             result.MustChangePassword = expiry is null or 0;
             result.PasswordAgeDays = 0;
+        }
+        else if (pwdLastSet is null)
+        {
+            // 读不到 pwdLastSet：只有当到期时间明确为 0 时才判定为「必须更改」。
+            result.MustChangePassword = expiry == 0;
         }
         else
         {
@@ -535,13 +561,19 @@ public sealed class AdPasswordAuditService
 
     private static bool IsStillLocked(DateTime lockedAtUtc, AdPasswordPolicy policy)
     {
+        // 锁定时长读不到时无法判断是否已自动解锁，退而用失败计数观察窗口作为上界。
+        // 直接当成"永久锁定"会误报账号仍在锁定中。
+        int durationMinutes = policy.LockoutDurationReadable
+            ? policy.LockoutDurationMinutes
+            : policy.LockoutObservationMinutes;
+
         // 锁定时长 0 表示"锁定直到管理员手工解锁"。
-        if (policy.LockoutDurationMinutes <= 0)
+        if (durationMinutes <= 0)
         {
             return true;
         }
 
-        return DateTime.UtcNow - lockedAtUtc < TimeSpan.FromMinutes(policy.LockoutDurationMinutes);
+        return DateTime.UtcNow - lockedAtUtc < TimeSpan.FromMinutes(durationMinutes);
     }
 
     private static (AccountState? State, int MatchCount) ReadAccountState(
