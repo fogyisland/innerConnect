@@ -264,6 +264,10 @@ public sealed class SecurityScanViewModel : ObservableObject
             CheckBaseline = CheckBaseline,
             CheckLogonAudit = CheckLogonAudit,
             CheckFingerprint = CheckFingerprint,
+            // 并发与超时沿用设置页的全局值：Concurrency 之前定义了却没有任何地方使用，
+            // 导致资产指纹等模块按 12 个端口串行探测，一台不可达主机要 24 秒。
+            Concurrency = Math.Max(1, AppServices.Settings.Current.MaxConcurrency),
+            TimeoutMs = Math.Max(50, AppServices.Settings.Current.PortTimeoutMs),
             UserName = UserName.Trim(),
             Password = Password,
             Domain = Domain.Trim()
