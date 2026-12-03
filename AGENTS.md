@@ -195,7 +195,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，102 个用例）。覆盖：
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，126 个用例）。覆盖：
 
 - CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
 - 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
@@ -207,6 +207,8 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 - 口令合规校验：账号名剥离（DOMAIN\user / user@domain）、弱模式判定与离线审计一致
 - 程序锁：机器指纹读不到时必须放行（否则一次 WMI 故障就把用户永久锁在门外）
 - 登录审计：事件查询必须把时间条件写进 XPath（UTC + Z 后缀），不能读完再过滤
+- 证书与协议：ECDSA P-256 不算弱密钥、证书未生效/已过期、三种 SHA-1 OID、
+  握手失败但探测到弱协议时不得降级、探测超时须单独报「未完成」
 - 对话框加载：凭据编辑、程序锁三种模式、解锁窗口的 XAML 运行时解析
 - 界面运行时加载：11 个视图逐个实例化 + 布局，验证 StaticResource 能解析、绑定路径有效
 - 表格布局：末列是否被设成星号宽度、星号列是否落在末尾、按钮列最小宽度、日期选择器宽度
@@ -299,6 +301,27 @@ Loaded += (_, _) => this.Dispatcher.BeginInvoke(
 - **星号列的初始宽度只有 `MinColumnWidth`（80）**，里面放行内按钮会被裁掉。
   含按钮的列要显式给 `MinWidth`：每个行内按钮约 56px，再加单元格左右 padding 各 10。
   参考：扫描页「连接」130（2 个按钮）、端口扫描「操作」80（1 个）、远程连接「连接」200（3 个）。
+
+### 13.4 证书与协议检查：不安全的默认方向
+
+`CertificateScanner` 的每条判定都直接影响报告给主机下"安全 / 不安全"的结论，写错不会抛异常。
+
+- **密钥位数不可跨算法比较**：RSA 2048 位 ≈ ECC 256 位 ≈ 112 位安全强度。
+  统一用 `keySize < 2048` 会把 ECDSA P-256（业界推荐值）判成"密钥不足"，
+  而同类发现的建议文案恰恰在推荐 P-256。必须按算法分设阈值（`IsWeakKeyLength`）。
+- **有效期要查两端**：只看 `NotAfter` 会漏掉"尚未生效"的证书（同样导致客户端拒绝连接）。
+- **SHA-1 判定要覆盖三个 OID**：RSA-SHA1 `1.2.840.113549.1.1.5`、
+  ECDSA-SHA1 `1.2.840.10045.4.1`、DSA-SHA1 `1.2.840.10040.4.3`。
+  `FriendlyName` 随系统语言变化且可能为空，只能作回退。
+  注意 .NET **拒绝用自带 API 签发 SHA-1 证书**，测试要对纯函数 `IsSha1Algorithm(oid, name)` 喂 OID。
+- **弱协议探测不能依赖主握手成功**：只支持 TLS 1.0 的主机在客户端禁用旧协议后主握手必然失败，
+  这时最该报 High，原实现却在 `Certificate is null` 时 `continue`，把结论降级成 Low「握手失败」。
+  探测结果处理统一走 `EvaluateProbe`，两条路径都要生成协议发现。
+- **"探测失败" ≠ "不支持"**：超时 / 连接被拒必须报 Info 级「探测未完成」，
+  否则报告把"没查出来"呈现为"没问题"（与登录审计静默截断同一类错误）。
+  三态用 `ProtocolProbeOutcome`（Supported / NotSupported / Inconclusive）。
+- **用户取消不要吞**：`catch (OperationCanceledException)` 要加
+  `when (!cancellationToken.IsCancellationRequested)`，否则用户点停止会被记成「连接超时」假发现。
 
 ## 验证清单（提交前）
 
