@@ -104,15 +104,17 @@
                         <TextBlock Text="自定义工具" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
                         <TextBlock Text="命令或地址支持 {host} 与 {port} 占位符，例如跳转机 URL。"
                                    Style="{StaticResource HintText}" Margin="0,0,0,12"/>
-                        <DataGrid ItemsSource="{Binding Tools}" SelectedItem="{Binding SelectedTool}"
-                                  Height="210" IsReadOnly="False" CanUserAddRows="False">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="130"/>
-                                <DataGridTextColumn Header="命令 / 地址" Binding="{Binding Command}" Width="*"/>
-                                <DataGridTextColumn Header="参数模板" Binding="{Binding Arguments}" Width="180"/>
-                                <DataGridCheckBoxColumn Header="启用" Binding="{Binding IsEnabled}" Width="60"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <Border Style="{StaticResource DenseCard}" Margin="0,0,0,10">
+                            <DataGrid ItemsSource="{Binding Tools}" SelectedItem="{Binding SelectedTool}"
+                                      MaxHeight="210" IsReadOnly="False" CanUserAddRows="False">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="130"/>
+                                    <DataGridTextColumn Header="命令 / 地址" Binding="{Binding Command}" Width="*"/>
+                                    <DataGridTextColumn Header="参数模板" Binding="{Binding Arguments}" Width="180"/>
+                                    <DataGridCheckBoxColumn Header="启用" Binding="{Binding IsEnabled}" Width="60"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                             <Button Content="新增工具" Command="{Binding AddToolCommand}"/>
                             <Button Content="删除工具" Command="{Binding RemoveToolCommand}" Style="{StaticResource DangerButton}"/>

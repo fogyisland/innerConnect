@@ -27,10 +27,12 @@
                         </Border>
                     </StackPanel>
                     <Grid Margin="0,0,0,8">
+                        <!-- Padding 左侧预留 24px 放搜索图标，图标叠在其上而不是挤在框外 -->
                         <TextBox x:Name="TbGroupFilter" Height="28" Padding="24,0,6,0"
                                  Text="{Binding GroupFilter, UpdateSourceTrigger=PropertyChanged}"
                                  ToolTip="输入 2 个及以上字符筛选分组"/>
-                        <TextBlock Text="🔍" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"
+                        <TextBlock Text="🔍" FontSize="11" HorizontalAlignment="Left"
+                                   Margin="7,0,0,0" VerticalAlignment="Center"
                                    Foreground="{StaticResource BrushTextSecondary}"
                                    IsHitTestVisible="False"/>
                     </Grid>

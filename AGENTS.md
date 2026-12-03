@@ -206,6 +206,9 @@ GBK 解码用的 `CodePagesEncodingProvider` 来自 WindowsDesktop 框架引用�
    每次新建文件都触发杀软实时扫描，实测能把一个测试类从毫秒级拖到分钟级。
    写到 `AppContext.BaseDirectory` 下的子目录（构建产出目录天然干净）。
 
+> 改 XAML 的纪律：批量替换后**立刻构建**。自闭合标签 `/>` 少写斜杠是高频失误，
+> 编译期报 MC3000「XML 无效」，位置号常指向下一行，不容易一眼看出是上一行的问题。
+
 ## 验证清单（提交前）
 
 ```powershell

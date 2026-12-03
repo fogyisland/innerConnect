@@ -16,6 +16,7 @@
         <Border x:Name="QuickConnectCard" Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12">
             <StackPanel>
                 <ToggleButton x:Name="TgQuick" IsChecked="True" Cursor="Hand"
+                              AutomationProperties.Name="展开或收起快速连接面板"
                               HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
                               Padding="4,2" MinHeight="24"
                               ToolTip="展开/收起快速连接面板">
@@ -63,6 +64,7 @@
         <Border x:Name="FilterCard" Grid.Row="1" Style="{StaticResource DenseCard}">
             <StackPanel>
                 <ToggleButton x:Name="TgFilter" IsChecked="False" Cursor="Hand"
+                              AutomationProperties.Name="展开或收起筛选与刷新面板"
                               HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
                               Padding="4,2" MinHeight="24"
                               ToolTip="展开/收起筛选与刷新面板">
@@ -155,6 +157,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <ToggleButton x:Name="TgRdpList" IsChecked="True" Width="24" Cursor="Hand"
+                                          AutomationProperties.Name="展开或收起会话列表"
                                           Background="Transparent" BorderThickness="0" Padding="0"
                                           VerticalAlignment="Stretch"
                                           ToolTip="展开/收起会话列表">
@@ -166,7 +169,7 @@
                                     Padding="6" Margin="2,0,8,0">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding ActiveSessionHeader}" FontSize="11" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding ActiveSessionHeader}" FontSize="12" FontWeight="SemiBold"
                                                    Foreground="{StaticResource BrushSuccess}" Margin="2,0,0,4"/>
                                         <ListBox x:Name="RdpActiveSessions" ItemsSource="{Binding ActiveSessions}"
                                                  SelectionChanged="RdpActiveSessions_SelectionChanged"
@@ -181,7 +184,7 @@
                                                 </DataTemplate>
                                             </ListBox.ItemTemplate>
                                         </ListBox>
-                                        <TextBlock Text="{Binding ClosedSessionHeader}" FontSize="11" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding ClosedSessionHeader}" FontSize="12" FontWeight="SemiBold"
                                                    Foreground="{StaticResource BrushTextSecondary}" Margin="2,0,0,4"/>
                                         <ListBox x:Name="RdpClosedSessions" ItemsSource="{Binding ClosedSessions}"
                                                  SelectionChanged="RdpClosedSessions_SelectionChanged"
@@ -229,16 +232,20 @@
 
                                     <StackPanel Orientation="Horizontal">
                                         <Button x:Name="BtnRdpFullScreen" Content="全屏" Click="BtnRdpFullScreen_Click"
-                                                Style="{StaticResource RowPrimaryButton}" Height="26"/>
+                                                Style="{StaticResource RowPrimaryButton}"
+                                                ToolTip="切换远程画面全屏（Esc 退出）"/>
                                         <Button Content="断开" Command="{Binding DisconnectSessionCommand}"
-                                                Style="{StaticResource RowButton}" Height="26"/>
+                                                Style="{StaticResource RowButton}"
+                                                ToolTip="断开当前会话，保留会话记录"/>
                                         <Button Content="关闭会话" Command="{Binding CloseSessionCommand}"
-                                                Style="{StaticResource RowButton}" Height="26"/>
+                                                Style="{StaticResource RowButton}"
+                                                ToolTip="关闭会话并从列表移除"/>
                                     </StackPanel>
 
                                     <TextBlock Grid.Column="1" Text="{Binding SelectedSession.StatusText}" Style="{StaticResource StatusText}" Margin="8,0"/>
 
                                     <ToggleButton x:Name="TgFocusMode" Grid.Column="2" Cursor="Hand"
+                                                  AutomationProperties.Name="切换专注模式"
                                                   Background="Transparent" BorderThickness="0" Padding="4,0"
                                                   VerticalAlignment="Center"
                                                   ToolTip="隐藏上方的“快速连接”和“筛选与刷新”，把纵向空间全部留给远程画面">
@@ -264,7 +271,7 @@
                         <Border Background="{StaticResource BrushCanvas}" CornerRadius="6" Padding="6" Margin="0,0,10,0">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding ActiveSshSessionHeader}" FontSize="11" FontWeight="SemiBold"
+                                    <TextBlock Text="{Binding ActiveSshSessionHeader}" FontSize="12" FontWeight="SemiBold"
                                                Foreground="{StaticResource BrushSuccess}" Margin="2,0,0,4"/>
                                     <ListBox x:Name="SshActiveSessions" ItemsSource="{Binding ActiveSshSessions}"
                                              SelectionChanged="SshActiveSessions_SelectionChanged"
@@ -279,7 +286,7 @@
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
                                     </ListBox>
-                                    <TextBlock Text="{Binding ClosedSshSessionHeader}" FontSize="11" FontWeight="SemiBold"
+                                    <TextBlock Text="{Binding ClosedSshSessionHeader}" FontSize="12" FontWeight="SemiBold"
                                                Foreground="{StaticResource BrushTextSecondary}" Margin="2,0,0,4"/>
                                     <ListBox x:Name="SshClosedSessions" ItemsSource="{Binding ClosedSshSessions}"
                                              SelectionChanged="SshClosedSessions_SelectionChanged"
@@ -309,10 +316,14 @@
                                 <ContentControl Content="{Binding SelectedSshSession.View}"/>
                             </Border>
                             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button Content="断开" Command="{Binding DisconnectSshSessionCommand}"/>
-                                <Button Content="关闭会话" Command="{Binding CloseSshSessionCommand}" Style="{StaticResource DangerButton}"/>
-                                <TextBlock Text="{Binding SelectedSshSession.StatusText}" VerticalAlignment="Center"
-                                           Margin="8,0,0,0" Foreground="{StaticResource BrushTextSecondary}" FontSize="12"/>
+                                <Button Content="断开" Command="{Binding DisconnectSshSessionCommand}"
+                                        Style="{StaticResource RowButton}"
+                                        ToolTip="断开当前会话，保留会话记录"/>
+                                <Button Content="关闭会话" Command="{Binding CloseSshSessionCommand}"
+                                        Style="{StaticResource RowButton}"
+                                        ToolTip="关闭会话并从列表移除"/>
+                                <TextBlock Text="{Binding SelectedSshSession.StatusText}" Style="{StaticResource StatusText}"
+                                           Margin="8,0,0,0"/>
                             </StackPanel>
                         </Grid>
                     </Grid>
