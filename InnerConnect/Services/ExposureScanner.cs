@@ -155,12 +155,14 @@ public sealed class ExposureScanner
 
         // 优先用 SMB2 协商：现代 Windows 默认禁用 SMB1。
         byte[]? smb2 = await SendRawAsync(target, 445, BuildSmb2Negotiate(), cancellationToken).ConfigureAwait(false);
-        if (smb2 is not null && smb2.Length >= 74 && smb2[0] == 0xFE)
+        if (smb2 is not null && IsSmb2NegotiateResponse(smb2))
         {
             // 响应结构：4 字节 NetBIOS 头 + 64 字节 SMB2 头 + 协商体
+            // 协商体按 MS-SMB2 2.2.4：
+            //   +0 StructureSize(2)  +2 SecurityMode(2)  +4 DialectRevision(2)
             int bodyOffset = 4 + 64;
-            int securityMode = (smb2[bodyOffset + 5] << 8) | smb2[bodyOffset + 4];
-            int dialect = (smb2[bodyOffset + 3] << 8) | smb2[bodyOffset + 2];
+            int securityMode = smb2[bodyOffset + 2] | (smb2[bodyOffset + 3] << 8);
+            int dialect = smb2[bodyOffset + 4] | (smb2[bodyOffset + 5] << 8);
             bool signingRequired = (securityMode & 0x0002) != 0;
 
             findings.Add(new SecurityFinding
@@ -223,6 +225,24 @@ public sealed class ExposureScanner
                 Recommendation = "启用 requirepass / ACL，绑定 127.0.0.1 或内网地址，并在边界禁止 6379。"
             });
         }
+        else if (response.Contains("NOAUTH", StringComparison.OrdinalIgnoreCase))
+        {
+            // 已启用认证，属于正常状态，不产生发现。
+        }
+        else
+        {
+            // 既不是 INFO 输出、也不是 NOAUTH：可能是别的服务占用了 6379，
+            // 或者响应被截断。不能当作"没问题"，要让用户知道这项没查清。
+            findings.Add(new SecurityFinding
+            {
+                Module = "中间件",
+                Target = target,
+                Item = "6379 端口响应无法识别为 Redis",
+                Severity = SecuritySeverity.Info,
+                Evidence = $"INFO 命令返回 {response.Length} 字符，未包含 redis_version，也未返回 NOAUTH。",
+                Recommendation = "确认该端口实际运行的服务；若确为 Redis，检查是否被 ACL 或代理拦截了 INFO 命令。"
+            });
+        }
 
         return findings;
     }
@@ -238,16 +258,17 @@ public sealed class ExposureScanner
 
         byte[] probe = { 0x3A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
         byte[]? response = await SendRawAsync(target, 27017, probe, cancellationToken).ConfigureAwait(false);
-        if (response is not null)
+        if (response is not null && response.Length > 0)
         {
             findings.Add(new SecurityFinding
             {
                 Module = "中间件",
                 Target = target,
                 Item = "MongoDB 27017 对外可达",
-                Severity = SecuritySeverity.High,
-                Evidence = "TCP/27017 可连接并返回响应；未启用认证的实例可被直接读取。",
-                Recommendation = "启用 authorization，绑定内网地址，并限制来源网段。"
+                Severity = SecuritySeverity.Medium,
+                Evidence = $"TCP/27017 可连接并返回 {response.Length} 字节响应。"
+                    + "本次探测未做认证尝试，无法确认是否已启用 authorization。",
+                Recommendation = "确认实例已启用 authorization 并绑定内网地址；如无需对外提供服务，限制来源网段。"
             });
         }
 
@@ -264,7 +285,12 @@ public sealed class ExposureScanner
         }
 
         string? response = await SendHttpAsync(target, 9200, "/", cancellationToken).ConfigureAwait(false);
-        if (response is not null && response.Contains("\"cluster_name\"", StringComparison.OrdinalIgnoreCase))
+        if (response is null)
+        {
+            return findings;
+        }
+
+        if (response.Contains("\"cluster_name\"", StringComparison.OrdinalIgnoreCase))
         {
             findings.Add(new SecurityFinding
             {
@@ -274,6 +300,25 @@ public sealed class ExposureScanner
                 Severity = SecuritySeverity.Critical,
                 Evidence = "无需认证即可读取集群信息。",
                 Recommendation = "启用 X-Pack 安全或前置反向代理认证，并限制 9200 访问来源。"
+            });
+        }
+        else if (response.Contains(" 401 ", StringComparison.Ordinal)
+            || response.Contains(" 403 ", StringComparison.Ordinal))
+        {
+            // 已启用认证，属于正常状态。
+        }
+        else
+        {
+            // 返回了 HTTP 但内容对不上（可能是别的前端 / 代理），
+            // 不要当成"已加固"，明确标出未得出结论。
+            findings.Add(new SecurityFinding
+            {
+                Module = "中间件",
+                Target = target,
+                Item = "9200 端口响应无法识别为 Elasticsearch",
+                Severity = SecuritySeverity.Info,
+                Evidence = $"GET / 返回内容未包含 cluster_name，也未返回 401/403。",
+                Recommendation = "确认该端口实际运行的服务，或手工访问 9200 核实。"
             });
         }
 
@@ -322,14 +367,40 @@ public sealed class ExposureScanner
             NetworkStream stream = client.GetStream();
             await stream.WriteAsync(payload, timeout.Token).ConfigureAwait(false);
             await stream.FlushAsync(timeout.Token).ConfigureAwait(false);
-            byte[] buffer = new byte[2048];
-            int read = await stream.ReadAsync(buffer, timeout.Token).ConfigureAwait(false);
-            if (read <= 0)
+
+            // 单次 ReadAsync 只保证"读到了若干字节"，不保证读完。
+            // SMB2 协商响应 453 字节、SMB1 响应也常超过 200 字节，
+            // 一次读取往往只能拿到前几百字节的开头，报文会被截断。
+            // 这里持续读取直到：读满缓冲区 / 对端关闭 / 超时。
+            byte[] buffer = new byte[8192];
+            int total = 0;
+            while (total < buffer.Length)
+            {
+                int read = await stream.ReadAsync(buffer.AsMemory(total), timeout.Token).ConfigureAwait(false);
+                if (read <= 0)
+                {
+                    break;
+                }
+
+                total += read;
+
+                // 已足够判断协议结构（SMB2 头 + 协商体 / SMB1 头 + 基础参数）
+                if (total >= 4 + 64 + 8)
+                {
+                    break;
+                }
+            }
+
+            if (total <= 0)
             {
                 return null;
             }
 
-            return buffer.Take(read).ToArray();
+            return buffer.Take(total).ToArray();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (OperationCanceledException)
         {
@@ -337,6 +408,11 @@ public sealed class ExposureScanner
         }
         catch (SocketException)
         {
+            return null;
+        }
+        catch (System.IO.IOException)
+        {
+            // 对端在读完响应后直接关闭是常态，不应视为失败。
             return null;
         }
     }
@@ -377,27 +453,107 @@ public sealed class ExposureScanner
         return packet;
     }
 
-    private static byte[] BuildSmb2Negotiate()
+    /// <summary>
+    /// 构造 SMB2 NEGOTIATE 请求。
+    ///
+    /// 布局（MS-SMB2 2.2.3）：4 字节 NetBIOS 头 + 64 字节 SMB2 头 + 36 字节协商体（含 1 个方言）。
+    /// 协商体的 StructureSize / DialectCount / SecurityMode 都从**绝对偏移 68** 起算，
+    /// 不是从 SMB2 头内部某处起算。原实现把 StructureSize 写在偏移 20（那是头的 Flags 区），
+    /// 服务器返回 STATUS_INVALID_PARAMETER(0xC000000D)，响应仅 76 字节。
+    /// </summary>
+    public static byte[] BuildSmb2Negotiate()
     {
-        // SMB2 NEGOTIATE：4 字节 NetBIOS 头 + 64 字节 SMB2 头 + 36 字节协商结构。DialectCount=1，仅声明 SMB 2.0.2。
-        byte[] packet = new byte[0x68];
-        packet[0] = 0x00; packet[1] = 0x00; packet[2] = 0x00; packet[3] = 0x64; // 长度 100
-        packet[4] = 0xFE; packet[5] = (byte)'S'; packet[6] = (byte)'M'; packet[7] = (byte)'B';
-        packet[8] = 0x40; // CreditCharge / ChannelSequence 高位
-        packet[9] = 0x00;
-        packet[12] = 0x01; // CreditRequest
-        // Status(0) Command(0=NEGOTIATE) Credit(1) Flags(0) NextCommand(0) MessageId(0) 均保持 0
-        packet[20] = 0x24; packet[21] = 0x00; // StructureSize = 36
-        packet[22] = 0x01; packet[23] = 0x00; // DialectCount = 1
-        packet[24] = 0x00; packet[25] = 0x00; // SecurityMode = 0
-        packet[26] = 0x00; packet[27] = 0x00; // Reserved
-        packet[28] = 0x00; packet[29] = 0x00; packet[30] = 0x00; packet[31] = 0x00; // Capabilities
-        // ClientGuid(32..47) 保持 0
-        packet[64] = 0x00; packet[65] = 0x00; packet[66] = 0x00; packet[67] = 0x00; // NegotiateContextOffset
-        packet[68] = 0x00; packet[69] = 0x00; // NegotiateContextCount
-        packet[70] = 0x00; packet[71] = 0x00; // Reserved2
-        packet[72] = 0x02; packet[73] = 0x02; // Dialect = 0x0202 (SMB 2.0.2)
+        const int HeaderOffset = 4;      // SMB2 头起点
+        const int BodyOffset = 4 + 64;   // 协商体起点 = 68
+        byte[] packet = new byte[BodyOffset + 38];
+
+        // NetBIOS 会话服务头：类型 0 + 3 字节长度（后续字节数）
+        int payloadLength = packet.Length - 4;
+        packet[0] = 0x00;
+        packet[1] = (byte)(payloadLength >> 16);
+        packet[2] = (byte)(payloadLength >> 8);
+        packet[3] = (byte)payloadLength;
+
+        // SMB2 头
+        packet[HeaderOffset + 0] = 0xFE;
+        packet[HeaderOffset + 1] = (byte)'S';
+        packet[HeaderOffset + 2] = (byte)'M';
+        packet[HeaderOffset + 3] = (byte)'B';
+        packet[HeaderOffset + 4] = 0x40;  // StructureSize = 64
+        packet[HeaderOffset + 5] = 0x00;
+        packet[HeaderOffset + 6] = 0x01;  // CreditCharge = 1
+        packet[HeaderOffset + 7] = 0x00;
+        // Status(8..11) / Command(12..13, 0=NEGOTIATE) / Credit(14..15) 保持 0
+        packet[HeaderOffset + 14] = 0x01; // Credit = 1
+        // Flags / NextCommand / MessageId / Reserved / TreeId / SessionId / Signature 保持 0
+
+        // 协商体
+        packet[BodyOffset + 0] = 0x24;    // StructureSize = 36
+        packet[BodyOffset + 1] = 0x00;
+        packet[BodyOffset + 2] = 0x01;    // DialectCount = 1
+        packet[BodyOffset + 3] = 0x00;
+        packet[BodyOffset + 4] = 0x00;    // SecurityMode = 0
+        packet[BodyOffset + 5] = 0x00;
+        // Reserved / Capabilities / ClientGuid / NegotiateContextOffset / Count 保持 0
+
+        // Dialects[0] = 0x0202 (SMB 2.0.2)
+        packet[BodyOffset + 36] = 0x02;
+        packet[BodyOffset + 37] = 0x02;
         return packet;
+    }
+
+    /// <summary>
+    /// 判断是否是有效的 SMB2 NEGOTIATE 响应。
+    ///
+    /// **签名在偏移 4，不是偏移 0**：报文前 4 字节是 NetBIOS 会话服务头
+    /// （类型 0x00 + 3 字节长度），SMB2 的 0xFE 'S' 'M' 'B' 从偏移 4 开始。
+    /// 原实现判断 `response[0] == 0xFE`，对任何真实响应都为假，
+    /// 因此 SMB2 分支从未执行过，SMB 签名检查静默失效。
+    ///
+    /// 还必须校验协商体的 StructureSize = 65。服务器拒绝请求时返回的是
+    /// SMB2 ERROR Response（MS-SMB2 2.2.2，StructureSize 固定为 9），
+    /// 长度 76 字节，仅靠长度无法与正常响应区分。
+    /// </summary>
+    public static bool IsSmb2NegotiateResponse(byte[] response)
+    {
+        if (response.Length < 4 + 64 + 6)
+        {
+            return false;
+        }
+
+        // SMB2 签名位于 NetBIOS 头之后
+        if (response[4] != 0xFE
+            || response[5] != (byte)'S'
+            || response[6] != (byte)'M'
+            || response[7] != (byte)'B')
+        {
+            return false;
+        }
+
+        int netBiosLength = (response[1] << 16) | (response[2] << 8) | response[3];
+        if (netBiosLength + 4 > response.Length)
+        {
+            return false;
+        }
+
+        // Command 必须为 NEGOTIATE(0)，Status 必须为成功
+        int command = response[4 + 12] | (response[4 + 13] << 8);
+        if (command != 0)
+        {
+            return false;
+        }
+
+        int status = response[4 + 8]
+            | (response[4 + 9] << 8)
+            | (response[4 + 10] << 16)
+            | (response[4 + 11] << 24);
+        if (status != 0)
+        {
+            return false;
+        }
+
+        int structureSize = response[4 + 64] | (response[4 + 65] << 8);
+        return structureSize == 65;
     }
 }
 
@@ -425,7 +581,13 @@ internal static class TcpProbe
     }
 }
 
-internal static class SnmpProbe
+/// <summary>
+/// SNMP 探测：只发送一次 SNMPv2c GET（sysDescr.0），仅用于判断社团字是否有效。
+///
+/// 公开类型是为了让协议解析逻辑可被单元测试直接验证 —— 拒绝连接 / 无响应等
+/// 异常路径靠真实设备无法稳定构造，而这里的 BER 解析出错只会造成静默漏报。
+/// </summary>
+public static class SnmpProbe
 {
     /// <summary>发送一次 SNMPv2c GET（sysDescr.0），仅用于判断默认社团字是否有效。</summary>
     public static async Task<bool> TryGetSysDescrAsync(
@@ -452,19 +614,104 @@ internal static class SnmpProbe
         }
     }
 
-    private static bool IsPositiveResponse(byte[] response, string community)
+    /// <summary>
+    /// 判定是否为有效的 SNMP GetResponse（PDU 类型 0xA2）。
+    ///
+    /// 原实现用 `offset = 2 + response[1]` 定位 PDU：`response[1]` 是外层 SEQUENCE 的
+    /// **总长度**，`2 + 总长度` 必然指向报文末尾或越界，因此**这条判定恒为 false** ——
+    /// 「SNMP 默认社团字可用」的发现永远不可能产生，是彻底的漏报。
+    ///
+    /// 正确做法是按 BER 逐层跳过：SEQUENCE → version(INTEGER) → community(OCTET STRING) → PDU。
+    /// </summary>
+    public static bool IsPositiveResponse(byte[] response, string community)
     {
-        // 简单校验：返回包中应出现同样长度的社团字，且 PDU 类型为 GetResponse(0xA2)。
-        byte[] communityBytes = Encoding.ASCII.GetBytes(community);
-        if (response.Length < 10 + communityBytes.Length)
+        if (response.Length < 2 || response[0] != 0x30)
         {
             return false;
         }
 
-        int offset = 2 + response[1];
-        if (offset >= response.Length || response[offset] != 0xA2)
+        int offset = 1;
+        if (!TryReadLength(response, ref offset, out _))
         {
             return false;
+        }
+
+        // version：INTEGER
+        if (offset >= response.Length || response[offset] != 0x02)
+        {
+            return false;
+        }
+
+        offset++;
+        if (!TryReadLength(response, ref offset, out int versionLength))
+        {
+            return false;
+        }
+
+        offset += versionLength;
+
+        // community：OCTET STRING，内容应与请求中的社团字一致
+        if (offset >= response.Length || response[offset] != 0x04)
+        {
+            return false;
+        }
+
+        offset++;
+        if (!TryReadLength(response, ref offset, out int communityLength))
+        {
+            return false;
+        }
+
+        if (offset + communityLength > response.Length)
+        {
+            return false;
+        }
+
+        byte[] expected = Encoding.ASCII.GetBytes(community);
+        if (communityLength != expected.Length)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < expected.Length; i++)
+        {
+            if (response[offset + i] != expected[i])
+            {
+                return false;
+            }
+        }
+
+        offset += communityLength;
+
+        // PDU 类型：GetResponse = 0xA2
+        return offset < response.Length && response[offset] == 0xA2;
+    }
+
+    /// <summary>读取 BER 长度字段（支持短格式与长格式），返回 false 表示数据不完整。</summary>
+    private static bool TryReadLength(byte[] data, ref int offset, out int length)
+    {
+        length = 0;
+        if (offset >= data.Length)
+        {
+            return false;
+        }
+
+        byte first = data[offset++];
+        if ((first & 0x80) == 0)
+        {
+            length = first;
+            return true;
+        }
+
+        int byteCount = first & 0x7F;
+        if (byteCount == 0 || byteCount > 2 || offset + byteCount > data.Length)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < byteCount; i++)
+        {
+            length = (length << 8) | data[offset++];
         }
 
         return true;
@@ -497,12 +744,31 @@ internal static class SnmpProbe
         return Wrap(0x30, Concat(version, communityField, pdu));
     }
 
+    /// <summary>
+    /// 包装一个 BER TLV。长度 ≥ 128 时用长格式，否则写单字节长度。
+    ///
+    /// 原实现只写 `(byte)content.Length`：内容超过 127 字节时，
+    /// 高位置 1 会被解析方当成"长格式"标志，报文直接损坏。
+    /// </summary>
     private static byte[] Wrap(byte tag, byte[] content)
     {
-        byte[] result = new byte[content.Length + 2];
-        result[0] = tag;
-        result[1] = (byte)content.Length;
-        content.CopyTo(result, 2);
+        byte[] header;
+        if (content.Length < 0x80)
+        {
+            header = new[] { tag, (byte)content.Length };
+        }
+        else if (content.Length <= 0xFF)
+        {
+            header = new[] { tag, (byte)0x81, (byte)content.Length };
+        }
+        else
+        {
+            header = new[] { tag, (byte)0x82, (byte)(content.Length >> 8), (byte)content.Length };
+        }
+
+        byte[] result = new byte[header.Length + content.Length];
+        header.CopyTo(result, 0);
+        content.CopyTo(result, header.Length);
         return result;
     }
 
