@@ -1,6 +1,6 @@
 # InnerConnect 内网通联工具
 
-基于 **C# + WPF (.NET 8)** 的 Windows 桌面工具，使用 **SQLite** 本地持久化。所有凭证由目标工具现场输入，程序不保存账号密码。
+基于 **C# + WPF (.NET 8)** 的 Windows 桌面工具，使用 **SQLite** 本地持久化。连接密码默认现场输入、仅存在于内存；如需保存，可显式存入「凭据管理」，由 Windows DPAPI 加密后落库。
 
 ## 功能
 
@@ -10,7 +10,7 @@
    - 外部连接：`mstsc`(RDP)、`ssh`、`telnet`、自定义工具/URL。
    - **嵌入式 RDP**：基于 `MsTscAx` ActiveX 控件，直接在程序内显示远程桌面，支持多会话标签、断开/关闭。
    - **嵌入式 SSH**：基于 WebView2 + xterm.js + SSH.NET 的真终端，支持多会话标签；命令只记录文本，不记录输出。
-   - 密码只在内存中用于建立连接，不写入数据库或配置文件。
+   - 连接时输入的密码只在内存中用于建立会话，不落盘；若需要免输入，可在「分组管理 → 凭据管理」中保存，密码经 Windows DPAPI（机器级）加密后存入本地库，换机器后旧密文无法解密，会提示重新录入。
 4. **分组管理**：**树形多级分组**（如 公司 → 业务 → 系统类型，层级不限）、按系统类型过滤、按过期状态过滤、分页浏览、新增/编辑/删除服务器；**右键菜单可把服务器加入叶子分组或移出分组**。
    - 主机只能挂在**叶子分组**（没有子分组的分组）上，父分组自动汇总所有子孙分组的数量。
    - 删除分组会级联删除其所有子孙分组，被删分组下的主机清除归属但保留主机本身。
@@ -37,11 +37,34 @@ dotnet run --project InnerConnect/InnerConnect.csproj
 
 也可直接双击 `InnerConnect\bin\Debug\net8.0-windows\InnerConnect.exe`。
 
+运行单元测试（xUnit，覆盖 CIDR 边界、分组树汇总、CSV 编码兼容、扫描收录规则）：
+
+```powershell
+dotnet test InnerConnect.Tests/InnerConnect.Tests.csproj
+```
+
 发布单文件版本示例：
 
 ```powershell
 dotnet publish InnerConnect/InnerConnect.csproj -c Release -r win-x64 --self-contained false
 ```
+
+### 发布依赖清单
+
+`--self-contained false`（框架依赖）发布时，目标机器需预先具备：
+
+- **.NET 8 桌面运行时**（`Microsoft.WindowsDesktop.App 8.x`）。仅装 .NET Runtime 不够，WPF 需要 Desktop Runtime。
+- **WebView2 Runtime**：嵌入式 SSH 终端依赖。Win11 与较新 Win10 通常已内置；若缺失，终端会提示安装，可到微软官网下载「WebView2 Runtime（Evergreen）」常青版引导程序。
+- **OpenSSH 客户端**（可选）：外部 SSH 连接默认调用 `C:\Windows\System32\OpenSSH\ssh.exe`。嵌入式 SSH 由 SSH.NET 实现，不依赖系统 ssh.exe。
+- **Telnet 客户端**（可选）：仅在用外部 Telnet 连接时需要，见下方「使用注意」。
+
+随发布包一同输出、**无需单独安装**的文件：
+
+- `MSTSCLib.dll` / `AxInterop.MsTscAx.dll`：嵌入式 RDP 的 COM 互操作程序集，位于 `Interop\`。项目已设 `Private=true`，`dotnet publish` 会自动带上；手动拷贝发布目录时不要漏掉这两个 DLL，否则 RDP 会话无法初始化。
+- `Assets\terminal\**`：xterm.js 终端静态资源，随构建复制。
+- `docs\*.md`：随程序打包的说明文档。
+
+> 若想让目标机器免装 .NET 运行时，改用 `--self-contained true`（包体较大，但开箱即用）。RDP 的 COM 控件是 Windows 组件，本程序仅支持 Windows，不支持跨平台。
 
 ## 数据存储
 
@@ -59,7 +82,7 @@ dotnet publish InnerConnect/InnerConnect.csproj -c Release -r win-x64 --self-con
   `dism /online /Enable-Feature /FeatureName:TelnetClient`，或在“设置”中指定已有 telnet 路径。
 - **SSH**：使用 Windows 10/11 内置 OpenSSH 客户端；若未安装，请在“设置”中改为自定义 ssh.exe 路径。
 - **网段大小**：/20 之类的网段会枚举 4094 个地址，扫描耗时较长；可用“停止”按钮随时取消，已扫到的结果会保留并入库。
-- **端口扫描规模**：单次组合上限 20 万项（主机数 × 端口数），超过会提示缩小范围。
+- **端口扫描规模**：单次组合上限 50 万项（主机数 × 端口数），超过会提示缩小范围；组合数 ≥ 1000 时开扫前会二次确认预计耗时。
 - **超时与并发**：在“设置”中按网络环境调整；默认 Ping 400ms、端口 300ms、并发 64。
 - **过期日期**：到期仅作提醒，不会阻止连接。
 

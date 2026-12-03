@@ -19,9 +19,10 @@ dotnet build InnerConnect.slnx
 |---|---|
 | `Core/` | `ObservableObject`、`RelayCommand`、`AppEvents`（静态事件总线）、`AppServices`（服务单例容器）、`ReportDataStore`（跨模块结果暂存） |
 | `Models/` | 数据模型。`HostInfo`、`HostGroup`、`RdpSession`、`SshSession`、各类 Findings |
-| `Data/` | `DatabaseService`：建表、自动补列、全部 SQL |
-| `Services/` | 扫描、连接、AD 审计、安全检测、报告生成等业务逻辑 |
-| `ViewModels/` | 10 个功能页 + 设置页，均与主窗口同生命周期 |
+| `Data/` | `DatabaseService`（partial）：`.cs` 核心/连接/辅助、`.schema.cs` 建表补列、`.hosts.cs` 主机、`.groups.cs` 分组、`.credentials.cs` 凭据、`.logs.cs` 审计、`.settings.cs` 设置 |
+| `Services/` | 扫描、连接、AD 审计、安全检测、报告生成等业务逻辑。`AdAuditService` 拆为 `.cs` 入口/连接、`.policy.cs` 密码策略、`.users.cs` 用户分析、`.helpers.cs` 域信息与工具；`AuditLoginOptions` 留在 `.cs` |
+| `ViewModels/` | 10 个功能页 + 设置页，均与主窗口同生命周期。`GroupsViewModel` 拆为 `.cs` 字段/构造、`.credentials.cs` 凭据、`.groups.cs` 分组树、`.hosts.cs` 主机分页、`.connection.cs` 连接入口 |
+| `InnerConnect.Tests/` | xUnit 单元测试（47 个用例：CIDR 边界、分组树、CSV 编码、扫描规则、Schema 迁移） |
 | `Views/` | 视图与各类对话框 |
 | `Themes/` | `Tokens.xaml`（色板/字体/间距）、`Controls.xaml`（全局控件样式） |
 
@@ -160,13 +161,29 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-项目**没有**单元测试工程。功能验证靠临时的控制台测试程序（放在项目外，不提交）。
-改动涉及数据层或解析逻辑时，建议写一次性验证程序覆盖边界情况再收尾。
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，47 个用例）。覆盖：
+
+- CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
+- 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
+- CSV 导入的 UTF-8 / BOM / UTF-16 / GBK 编码兼容与表头解析
+- 端口推断系统类型、三端口收录规则
+- `EnsureSchema` 的旧库补列、默认值、幂等（反射调用 private static 方法）
+
+测试工程的 `TargetFramework` / `UseWPF` / `UseWindowsForms` 必须与主项目对齐：
+GBK 解码用的 `CodePagesEncodingProvider` 来自 WindowsDesktop 框架引用。
+另外 WPF SDK 的隐式 using **不含 `System.IO`**，测试里用到 `File` / `Path` 要显式 `using System.IO;`。
+
+写新测试时注意两个契约，否则会得到假失败：
+
+1. `HostGroup.BuildTree` 按 `CurrentCulture` 名称排序后前序输出，断言要用 Id 查找，不要用位置索引。
+2. `EnsureSchema` 的前置条件是 `Initialize()` 已 `CREATE TABLE IF NOT EXISTS` 建好全部表，它只负责补列。
+   直接反射调用时，必须先把所有表建出来，否则 `ALTER TABLE` 报 `no such table`。
 
 ## 验证清单（提交前）
 
 ```powershell
-dotnet build InnerConnect.slnx   # 必须 0 警告 0 错误
+dotnet build InnerConnect.slnx                              # 必须 0 警告 0 错误
+dotnet test InnerConnect.Tests/InnerConnect.Tests.csproj    # 必须全部通过
 ```
 
 启动程序，确认十页均可正常切换、无启动异常。
