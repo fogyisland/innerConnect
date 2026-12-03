@@ -107,13 +107,14 @@
 
         <Grid Grid.Row="1">
         <DataGrid ItemsSource="{Binding Results}"
-                  Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
+                  Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}" x:Name="DgPortResults">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="主机" Binding="{Binding IpAddress}" Width="190"/>
                 <DataGridTextColumn Header="端口" Binding="{Binding Port}" Width="90"/>
                 <DataGridTextColumn Header="服务" Binding="{Binding Service}" Width="100"/>
                 <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="90"/>
                 <DataGridTemplateColumn Header="操作" Width="*">
+                    <DataGridTemplateColumn.MinWidth>80</DataGridTemplateColumn.MinWidth>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <Button Content="连接" Style="{StaticResource RowPrimaryButton}"

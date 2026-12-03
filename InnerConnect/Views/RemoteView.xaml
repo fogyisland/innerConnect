@@ -115,7 +115,7 @@
                                         Margin="0,6,0,0" HorizontalAlignment="Stretch"/>
                             </Grid>
                         </Border>
-                        <DataGrid Grid.Column="1" ItemsSource="{Binding Hosts}" SelectedItem="{Binding SelectedHost}">
+                        <DataGrid Grid.Column="1" ItemsSource="{Binding Hosts}" SelectedItem="{Binding SelectedHost}" x:Name="DgRemoteHosts">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="分组" Binding="{Binding GroupName}" Width="110"/>
                                 <DataGridTextColumn Header="IP 地址" Binding="{Binding IpAddress}" Width="140"/>
@@ -125,6 +125,7 @@
                                 <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="80"/>
                                 <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="180"/>
                                 <DataGridTemplateColumn Header="连接" Width="*">
+                    <DataGridTemplateColumn.MinWidth>200</DataGridTemplateColumn.MinWidth>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal">

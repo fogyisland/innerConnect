@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Threading;
 using InnerConnect.Views;
 using Xunit;
 
@@ -54,16 +52,14 @@ public class UiLoadTests : IDisposable
         "ReportView", "NetworkToolsView", "SettingsView"
     };
 
-    private static readonly Lazy<StaContext> Context = new(() => new StaContext());
-
     [Fact]
     public void 全部功能页_XAML能成功加载()
     {
         List<string> failures = new();
 
-        Context.Value.Invoke(() =>
+        StaTestContext.Current.Invoke(() =>
         {
-            EnsureResourcesLoaded();
+            StaTestContext.Current.EnsureResourcesLoaded();
 
             foreach (string name in ViewTypes)
             {
@@ -99,9 +95,9 @@ public class UiLoadTests : IDisposable
     {
         List<string> missing = new();
 
-        Context.Value.Invoke(() =>
+        StaTestContext.Current.Invoke(() =>
         {
-            EnsureResourcesLoaded();
+            StaTestContext.Current.EnsureResourcesLoaded();
 
             string[] required =
             {
@@ -115,8 +111,7 @@ public class UiLoadTests : IDisposable
                 "BoolToVisibility", "InverseBool", "CountToVisibility"
             };
 
-            ResourceDictionary dictionary = Application.Current?.Resources
-                ?? throw new InvalidOperationException("Application 未创建");
+            ResourceDictionary dictionary = StaTestContext.Current.Application.Resources;
 
             foreach (string key in required)
             {
@@ -139,33 +134,6 @@ public class UiLoadTests : IDisposable
 
     private static bool _resourcesLoaded;
 
-    /// <summary>
-    /// 加载 App.xaml 里的两个主题字典。
-    /// 走 pack URI 而不是直接 new Application()，因为 App.xaml 的合并字典
-    /// 只在真正的 App 启动时才会被加载。
-    /// </summary>
-    private static void EnsureResourcesLoaded()
-    {
-        if (_resourcesLoaded)
-        {
-            return;
-        }
-
-        Application application = Application.Current ?? new Application();
-
-        application.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/InnerConnect;component/Themes/Tokens.xaml")
-        });
-
-        application.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/InnerConnect;component/Themes/Controls.xaml")
-        });
-
-        _resourcesLoaded = true;
-    }
-
     /// <summary>把反射包装异常拆开，拿到真正的失败原因。</summary>
     private static string Describe(Exception exception)
     {
@@ -179,55 +147,4 @@ public class UiLoadTests : IDisposable
         return $"{current.GetType().Name}: {current.Message}";
     }
 
-    /// <summary>
-    /// 一条常驻的 STA 线程 + Dispatcher。
-    /// WPF 的 Application 与 Dispatcher 有线程亲和性，且 Dispatcher 存活会阻止进程退出，
-    /// 因此整个测试类共用一条线程，而不是每次调用新建一条。
-    /// </summary>
-    private sealed class StaContext
-    {
-        private Dispatcher _dispatcher = null!;
-
-        public StaContext()
-        {
-            using ManualResetEventSlim ready = new(false);
-
-            Thread thread = new(() =>
-            {
-                _dispatcher = Dispatcher.CurrentDispatcher;
-                ready.Set();
-                Dispatcher.Run();
-            })
-            {
-                IsBackground = true,
-                Name = "UiLoadTests STA"
-            };
-
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-
-            ready.Wait(TimeSpan.FromSeconds(10));
-        }
-
-        public void Invoke(Action action)
-        {
-            Exception? captured = null;
-            _dispatcher.Invoke(() =>
-            {
-                try
-                {
-                    action();
-                }
-                catch (Exception exception)
-                {
-                    captured = exception;
-                }
-            });
-
-            if (captured is not null)
-            {
-                throw captured;
-            }
-        }
-    }
 }
