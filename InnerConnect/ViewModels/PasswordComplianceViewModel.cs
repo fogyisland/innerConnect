@@ -258,9 +258,17 @@ public sealed class PasswordComplianceViewModel : ObservableObject
             _policyGaps.Add(result);
         }
 
-        int passed = results.Count(item => item.Passed);
-        PolicyGapSummary = $"共 {results.Count} 条基线：符合 {passed} 条，不符合 {results.Count - passed} 条。"
-            + $"（数据来自 {ReportDataStore.LastAdAuditAt:yyyy-MM-dd HH:mm} 的体检结果）";
+        // 注意：本类有一个同名属性 PolicyGapStatus（字符串，用于界面提示），
+        // 会遮蔽枚举类型 PolicyGapStatus，所以这里必须用完全限定名。
+        int passed = results.Count(item => item.Status == Models.PolicyGapStatus.Passed);
+        int failed = results.Count(item => item.Status == Models.PolicyGapStatus.Failed);
+        int unknown = results.Count(item => item.Status == Models.PolicyGapStatus.Unknown);
+
+        // 「无法判定」必须单独列出。混进"不符合"会让人去改没问题的配置，
+        // 混进"符合"则是最危险的 —— 权限不足读不到策略看起来像全部达标。
+        PolicyGapSummary = $"共 {results.Count} 条基线：符合 {passed} 条，不符合 {failed} 条"
+            + (unknown > 0 ? $"，无法判定 {unknown} 条（相关属性未读取到）" : string.Empty)
+            + $"。（数据来自 {ReportDataStore.LastAdAuditAt:yyyy-MM-dd HH:mm} 的体检结果）";
         PolicyGapStatus = "策略差距分析已更新。";
     }
 

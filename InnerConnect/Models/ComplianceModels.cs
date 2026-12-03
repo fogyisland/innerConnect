@@ -86,14 +86,44 @@ public sealed class PolicyRule
     public string Recommendation { get; set; } = string.Empty;
 }
 
+/// <summary>策略合规评估结论。</summary>
+public enum PolicyGapStatus
+{
+    /// <summary>实测值满足基线要求。</summary>
+    Passed,
+
+    /// <summary>实测值不满足基线要求。</summary>
+    Failed,
+
+    /// <summary>所需数据未能读取，既不能判符合也不能判不符合。</summary>
+    Unknown
+}
+
 /// <summary>策略合规评估结果。</summary>
 public sealed class PolicyGapResult
 {
     public PolicyRule Rule { get; set; } = new();
 
-    public bool Passed { get; set; }
+    public PolicyGapStatus Status { get; set; } = PolicyGapStatus.Unknown;
+
+    /// <summary>
+    /// 是否判定为符合。
+    ///
+    /// 只有 <see cref="PolicyGapStatus.Passed"/> 才为 true ——
+    /// 「读不到」不能算符合，这是本项目反复强调的同一条边界。
+    /// 保留这个属性是因为视图用它做配色，改成三态后它只表示"通过与否"。
+    /// </summary>
+    public bool Passed => Status == PolicyGapStatus.Passed;
+
+    /// <summary>是否因数据缺失而无法判定。</summary>
+    public bool IsUnknown => Status == PolicyGapStatus.Unknown;
 
     public string Evidence { get; set; } = string.Empty;
 
-    public string StatusText => Passed ? "符合" : "不符合";
+    public string StatusText => Status switch
+    {
+        PolicyGapStatus.Passed => "符合",
+        PolicyGapStatus.Failed => "不符合",
+        _ => "无法判定"
+    };
 }
