@@ -109,9 +109,9 @@
                                       MaxHeight="210" IsReadOnly="False" CanUserAddRows="False">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="130"/>
-                                    <DataGridTextColumn Header="命令 / 地址" Binding="{Binding Command}" Width="*"/>
+                                    <DataGridTextColumn Header="命令 / 地址" Binding="{Binding Command}" Width="60"/>
                                     <DataGridTextColumn Header="参数模板" Binding="{Binding Arguments}" Width="180"/>
-                                    <DataGridCheckBoxColumn Header="启用" Binding="{Binding IsEnabled}" Width="60"/>
+                                    <DataGridCheckBoxColumn Header="启用" Binding="{Binding IsEnabled}" Width="*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>

@@ -99,13 +99,14 @@
 
         <!-- 发现列表 -->
         <Grid Grid.Row="2">
-        <DataGrid ItemsSource="{Binding Findings}">
+        <DataGrid ItemsSource="{Binding Findings}"
+                  Visibility="{Binding Findings.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="级别" Binding="{Binding SeverityText}" Width="70"/>
                 <DataGridTextColumn Header="类别" Binding="{Binding Category}" Width="90"/>
                 <DataGridTextColumn Header="问题" Binding="{Binding Title}" Width="330"/>
-                <DataGridTextColumn Header="说明" Binding="{Binding Detail}" Width="*"/>
-                <DataGridTextColumn Header="建议" Binding="{Binding Recommendation}" Width="300"/>
+                <DataGridTextColumn Header="说明" Binding="{Binding Detail}" Width="300"/>
+                <DataGridTextColumn Header="建议" Binding="{Binding Recommendation}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>
         <StackPanel Style="{StaticResource EmptyState}"

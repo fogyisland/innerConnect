@@ -54,7 +54,7 @@
                             <DataGridTextColumn Header="序号" Binding="{Binding Id}" Width="70"/>
                             <DataGridTextColumn Header="主机" Binding="{Binding Host}" Width="150"/>
                             <DataGridTextColumn Header="用户名" Binding="{Binding UserName}" Width="120"/>
-                            <DataGridTextColumn Header="命令" Binding="{Binding Command}" Width="*">
+                            <DataGridTextColumn Header="命令" Binding="{Binding Command}" Width="90">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}"/>
@@ -62,7 +62,7 @@
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
                             <DataGridTextColumn Header="执行时间" Binding="{Binding ExecutedAt}" Width="180"/>
-                            <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="90"/>
+                            <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">

@@ -339,6 +339,10 @@
         <Setter Property="SelectionMode" Value="Single"/>
         <Setter Property="SelectionUnit" Value="FullRow"/>
         <Setter Property="RowHeaderWidth" Value="0"/>
+        <!-- WPF 已知缺陷：DataGrid 无数据时，Width="*" 的星号列不会伸展剩余空间，
+             表头只占内容宽度，右侧留出大片空白。设置 MinColumnWidth 可让它至少占住空间。
+             实测未设置时星号列只有 20px（仅表头文字宽度）。 -->
+        <Setter Property="MinColumnWidth" Value="80"/>
         <Setter Property="ColumnHeaderStyle" Value="{StaticResource GridColumnHeader}"/>
         <Setter Property="CellStyle" Value="{StaticResource GridCell}"/>
         <Setter Property="RowStyle" Value="{StaticResource GridRow}"/>

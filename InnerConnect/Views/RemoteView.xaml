@@ -123,8 +123,8 @@
                                 <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="150"/>
                                 <DataGridTextColumn Header="系统" Binding="{Binding SystemType}" Width="85"/>
                                 <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="80"/>
-                                <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="*"/>
-                                <DataGridTemplateColumn Header="连接" Width="180">
+                                <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="180"/>
+                                <DataGridTemplateColumn Header="连接" Width="*">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal">

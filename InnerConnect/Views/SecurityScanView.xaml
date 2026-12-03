@@ -92,14 +92,15 @@
         </Border>
 
         <Grid Grid.Row="2">
-        <DataGrid ItemsSource="{Binding Findings}">
+        <DataGrid ItemsSource="{Binding Findings}"
+                  Visibility="{Binding Findings.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="级别" Binding="{Binding SeverityText}" Width="70"/>
                 <DataGridTextColumn Header="模块" Binding="{Binding Module}" Width="90"/>
                 <DataGridTextColumn Header="目标" Binding="{Binding Target}" Width="140"/>
                 <DataGridTextColumn Header="问题" Binding="{Binding Item}" Width="280"/>
-                <DataGridTextColumn Header="证据" Binding="{Binding Evidence}" Width="*"/>
-                <DataGridTextColumn Header="建议" Binding="{Binding Recommendation}" Width="280"/>
+                <DataGridTextColumn Header="证据" Binding="{Binding Evidence}" Width="280"/>
+                <DataGridTextColumn Header="建议" Binding="{Binding Recommendation}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>
         <StackPanel Style="{StaticResource EmptyState}"

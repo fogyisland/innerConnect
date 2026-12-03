@@ -209,6 +209,29 @@ GBK 解码用的 `CodePagesEncodingProvider` 来自 WindowsDesktop 框架引用�
 > 改 XAML 的纪律：批量替换后**立刻构建**。自闭合标签 `/>` 少写斜杠是高频失误，
 > 编译期报 MC3000「XML 无效」，位置号常指向下一行，不容易一眼看出是上一行的问题。
 
+### 14. WPF DataGrid 的星号列在 XAML 里不生效
+
+`DataGridColumn.Width` 写 `Width="*"` 或 `Width="1*"`，都会被 `DataGridLengthConverter`
+解析成 **Auto**（`DesiredValue` 为 NaN），列**不会伸展剩余空间**，表格右侧空出一大片。
+实测过 `MinColumnWidth`、`DataGrid.ColumnWidth`、`HorizontalContentAlignment=Stretch`、
+`Auto` 宽度、禁用横向滚动、代码里赋 `DataGridLength(1, Star)` 后立刻读——全部无效或需要等待。
+
+唯一可靠的做法：**代码设置 `DataGridLength(1, Star)`，并等 Dispatcher 跑到
+`ContextIdle` 之后列宽才会重新计算**（实测末列从 80px 变成 500px）。
+
+`Core/GridFill.cs` 封装了这个逻辑，各视图在 `Loaded` 后调用：
+
+```csharp
+Loaded += (_, _) => this.Dispatcher.BeginInvoke(
+    DispatcherPriority.ContextIdle,
+    new System.Action(() => GridFill.ApplyTo(this)));
+```
+
+配套约定：
+- 需要吸收剩余空间的列必须放在 `DataGrid.Columns` **最后**；
+- `DataGridLength` 没有 `GridUnitType` 属性，判断是否已设星号用 `IsAuto`；
+- 空表时星号列不伸展，所以空表直接隐藏表格，让空状态提示独占整块区域。
+
 ## 验证清单（提交前）
 
 ```powershell

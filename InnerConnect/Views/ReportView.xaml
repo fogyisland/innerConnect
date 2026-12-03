@@ -44,8 +44,17 @@
                 CornerRadius="6" Padding="16">
             <StackPanel>
                 <TextBlock Text="报告内容结构" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
-                <TextBlock Style="{StaticResource HintText}" LineHeight="22"
-                           Text="1. 总体摘要：各模块发现数量与严重项合计&#x0a;2. 数据来源：各模块采集时间与覆盖范围&#x0a;3. AD 安全体检结论：按类别分组，标注级别与整改建议&#x0a;4. AD 账号口令合规：生效策略、风险账号清单&#x0a;5. 安全检测发现：按严重级别分组列出模块、目标与问题&#x0a;6. 整改建议清单：按 P0/P1/P2 优先级排列"/>
+                <!-- 用列表而不是单个 TextBlock 拼换行：行距可控、条目可单独选中复制 -->
+                <ItemsControl>
+                    <ItemsControl.Items>
+                        <TextBlock Text="1. 总体摘要：各模块发现数量与严重项合计" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                        <TextBlock Text="2. 数据来源：各模块采集时间与覆盖范围" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                        <TextBlock Text="3. AD 安全体检结论：按类别分组，标注级别与整改建议" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                        <TextBlock Text="4. AD 账号口令合规：生效策略、风险账号清单" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                        <TextBlock Text="5. 安全检测发现：按严重级别分组列出模块、目标与问题" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                        <TextBlock Text="6. 整改建议清单：按 P0/P1/P2 优先级排列" Style="{StaticResource HintText}"/>
+                    </ItemsControl.Items>
+                </ItemsControl>
                 <TextBlock Text="{Binding StatusMessage}" Margin="0,16,0,0" FontWeight="SemiBold"
                            Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap"/>
             </StackPanel>

@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
+using InnerConnect.Core;
+
 namespace InnerConnect.Views;
 
 /// <summary>
@@ -11,6 +13,12 @@ public partial class GroupsView : UserControl
 {
     public GroupsView()
     {
+        // WPF 的 DataGridColumn.Width 写 Width="*" 会被解析成 Auto，
+        // 列不会伸展剩余空间，这里在加载后统一把末列改成星号宽度。
+        // 延后到空闲时机再处理：此时布局已完成，列宽才会重新计算。
+        Loaded += (_, _) => this.Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.ContextIdle,
+            new System.Action(() => GridFill.ApplyTo(this)));
         InitializeComponent();
         // 右键菜单经常在未选中行时触发，这里先确保右键点中的行成为当前选中项，
         // 否则“加入分组/移出分组”会作用到上一次选中的主机。
