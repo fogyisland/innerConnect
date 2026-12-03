@@ -260,7 +260,10 @@
     <Style TargetType="DatePicker">
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
         <Setter Property="FontSize" Value="13"/>
-        <Setter Property="Height" Value="30"/>
+        <Setter Property="Height" Value="32"/>
+        <!-- DatePicker 的 Auto 宽度只够放下日历图标，日期文字会被裁掉；
+             模板里的固定宽度会盖过 MinWidth，只能显式给 Width。 -->
+        <Setter Property="Width" Value="130"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
 

@@ -49,7 +49,9 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <DataGrid ItemsSource="{Binding Logs}">
+                                        <Grid>
+                        <DataGrid ItemsSource="{Binding Logs}"
+                  Visibility="{Binding Logs.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="序号" Binding="{Binding Id}" Width="70"/>
                             <DataGridTextColumn Header="主机" Binding="{Binding Host}" Width="150"/>
@@ -65,6 +67,14 @@
                             <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                        <StackPanel Style="{StaticResource EmptyState}"
+                                    Visibility="{Binding Logs.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+                            <TextBlock Text="暂无命令审计记录" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="执行过的 SSH 命令会记录在这里" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
                         <Button x:Name="BtnSearchCommands" Content="刷新" Command="{Binding SearchCommand}"/>
                         <Button Content="导出 CSV" Command="{Binding ExportCommand}"/>
@@ -81,7 +91,9 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <DataGrid ItemsSource="{Binding Connections}">
+                                        <Grid>
+                        <DataGrid ItemsSource="{Binding Connections}"
+                  Visibility="{Binding Connections.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="序号" Binding="{Binding Id}" Width="70"/>
                             <DataGridTextColumn Header="连接时间" Binding="{Binding ConnectedAtText}" Width="170"/>
@@ -94,6 +106,14 @@
                             <DataGridTextColumn Header="备注" Binding="{Binding Note}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                        <StackPanel Style="{StaticResource EmptyState}"
+                                    Visibility="{Binding Connections.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+                            <TextBlock Text="暂无连接审计记录" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="远程连接会记录元数据，不含口令" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
                         <Button x:Name="BtnSearchConnections" Content="刷新" Command="{Binding SearchConnectionsCommand}"/>
                         <Button Content="导出 CSV" Command="{Binding ExportConnectionsCommand}"/>

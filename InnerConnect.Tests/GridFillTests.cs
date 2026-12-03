@@ -146,6 +146,36 @@ public class GridFillTests
         Assert.Null(failure);
     }
 
+    [Fact]
+    public void 日期选择器_宽度足够显示完整日期()
+    {
+        Exception? failure = StaTestContext.Current.Invoke(() =>
+        {
+            StaTestContext.Current.EnsureResourcesLoaded();
+
+            var view = new AuditView();
+            var window = new Window { Width = 1360, Height = 820, Content = view };
+            window.Show();
+            try
+            {
+                StaTestContext.Current.Drain();
+
+                var picker = view.FindName("DpFrom") as DatePicker;
+                Assert.NotNull(picker);
+
+                // Auto 宽度只放得下日历图标，日期文字会被裁成两位数。
+                Assert.True(picker!.ActualWidth >= 120,
+                    $"DatePicker 实际宽 {picker.ActualWidth}，放不下完整日期");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+        Assert.Null(failure);
+    }
+
     private static DataGrid? FindDataGrid(DependencyObject parent)
     {
         foreach (DataGrid grid in FindDataGrids(parent))
