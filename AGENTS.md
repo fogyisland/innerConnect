@@ -195,7 +195,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，264 个用例）。覆盖：
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，296 个用例）。覆盖：
 
 - CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
 - 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
@@ -223,6 +223,8 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 - 主机清单导入导出：多行备注不得被拆成两条记录、引号转义、残缺文件不丢已解析数据、
   日期格式白名单（含 Excel 紧凑写法）与非法日期不猜错、端口越界回落、缺列名容错、
   JSON 带 BOM 的往返、JSON 报错不暴露位置偏移
+- 离线审计：账号名剥离三种写法（含 `DOMAIN\user` 不误取域名）、风险排序（未破解排最后）、
+  含逗号的 CN 不被整行丢弃、外层引号剥离、按完整哈希去重、模型不保留明文
 - 对话框加载：凭据编辑、程序锁三种模式、解锁窗口的 XAML 运行时解析
 - 界面运行时加载：11 个视图逐个实例化 + 布局，验证 StaticResource 能解析、绑定路径有效
 - 表格布局：末列是否被设成星号宽度、星号列是否落在末尾、按钮列最小宽度、日期选择器宽度
@@ -268,6 +270,13 @@ GBK 解码用的 `CodePagesEncodingProvider` 来自 WindowsDesktop 框架引用�
 
 账号名剥离也不能用 `account.Split('\\', '@')[0]`：对 `DOMAIN\user` 拿到的是域名，
 「口令包含账号名」在最常见的 Windows 登录名格式下会永久失效。统一走 `ExtractAccountName`。
+
+> **这份剥离逻辑只能有一份实现**：`ExtractAccountName` 现在放在 `OfflineAuditService`，
+> `PasswordComplianceService` 转发过去。
+> 教训——上一轮只修了 `PasswordComplianceService` 那一份，`OfflineAuditService` 里
+> 同样的 `Split('\\','@')[0]` 留了下来，于是离线分级这条检测一直是失效的，
+> 并且会把 `Contoso\bob` 的口令里含 "Contoso" 误报成「含账号名」。
+> **凡是「两处共用一套标准」的地方，改的时候必须全库搜一遍。**
 
 ### 13.3 事件日志查询：时间条件必须写进 XPath
 
@@ -533,7 +542,28 @@ DoH 返回的不只有所查类型，还夹着解析链上的 CNAME、DNSSEC 的
 > `JsonException` 的原始消息（`LineNumber` / `BytePositionInLine`）会被调用方
 > 直接弹进 MessageBox，需要包一层人话。
 
-### 13.14 长文本列必须显式换行
+### 13.14 离线审计：三个让结论方向相反的地方
+
+`OfflineAuditService` 解析 hashcat potfile 与 `账号,哈希[,明文]` 形式的 CSV。
+
+**1. 排序方向反了。**
+原实现 `OrderBy(entry => entry.Strength)`，而枚举是 `Unknown=0 < Critical=1`，
+升序把「未破解」排在「极弱」前面 —— 表格首屏全是没破解出来的账号，
+最需要处理的极弱口令被推到几十行之后。改用 `SeverityRank` 显式给风险权重
+（Critical 0 → Strong 3 → Unknown 4），未破解的永远排最后。
+
+**2. CSV 正则把含逗号的账号整行丢掉。**
+账号段用 `[^,]+`，而 AD 的 CN 允许逗号（`Doe, John`），NTDSDumpEx 会原样输出
+`Doe, John,<hash>,<clear>`。匹配失败后整行走不进任何分支 —— **账号与明文一起静默消失**，
+统计条数偏小且无任何提示。改为 `(?:""[^""]*""|[^""])*?` 配合 `(?=,<hash>)` 前瞻，
+让账号段吞到「后面紧跟哈希」为止；账号外层引号由 `NormalizeAccount` 去掉
+（引号是 CSV 语法符号，不属于账号本身）。
+
+**3. 去重必须用完整哈希。**
+用 8 位前缀去重会在多账号场景碰撞（32 bit 空间），把不同记录误判成同一条，
+统计偏小。对外只暴露 8 位前缀，但去重键用全量。
+
+### 13.15 长文本列必须显式换行
 
 `NetworkToolsView` 的「说明」列会显示超时原因、被过滤记录明细等长句。
 `DataGridTextColumn` 默认不换行，超出列宽的内容直接被裁掉 ——
