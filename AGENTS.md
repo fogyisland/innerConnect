@@ -195,7 +195,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，243 个用例）。覆盖：
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，264 个用例）。覆盖：
 
 - CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
 - 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
@@ -220,6 +220,9 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 - 网络查询：MX/NS 按记录类型过滤（CNAME 不得混入）、NXDOMAIN 与「无该类型记录」分开报、
   超时不得被当成用户取消（两者同为 `OperationCanceledException` 子类）、
   超长主机名与非法网址要转换成人话而不是漏出英文异常
+- 主机清单导入导出：多行备注不得被拆成两条记录、引号转义、残缺文件不丢已解析数据、
+  日期格式白名单（含 Excel 紧凑写法）与非法日期不猜错、端口越界回落、缺列名容错、
+  JSON 带 BOM 的往返、JSON 报错不暴露位置偏移
 - 对话框加载：凭据编辑、程序锁三种模式、解锁窗口的 XAML 运行时解析
 - 界面运行时加载：11 个视图逐个实例化 + 布局，验证 StaticResource 能解析、绑定路径有效
 - 表格布局：末列是否被设成星号宽度、星号列是否落在末尾、按钮列最小宽度、日期选择器宽度
@@ -496,7 +499,41 @@ DoH 返回的不只有所查类型，还夹着解析链上的 CNAME、DNSSEC 的
 注意 `ReverseLookupAsync` 不需要长度校验：它前面用 `IPAddress.TryParse` 卡住了
 非 IP 输入，超长字符串进不到 `GetHostEntryAsync`。
 
-### 13.13 长文本列必须显式换行
+### 13.13 CSV 导入必须按「记录」解析，不能按「行」
+
+`HostTransferService.ExportCsv` 用 `Escape()` 把每个字段都包在双引号里，
+并对内部双引号做 `""` 转义 —— 这符合 CSV 规范，**但换行没有处理**：
+备注里带 `\n` 时，导出结果是一个跨行的引号字段。
+
+而原 `ParseCsv` 用 `TargetListParser.ReadAllLines` 拿到物理行后逐行解析，
+于是那条多行备注的**第二行会被当成一条新主机**：
+
+```
+"10.0.0.1","web01",...,"第一行
+第二行,含逗号"
+```
+
+导入后得到两台主机，第二台的 IP 是「第二行」——垃圾数据入到主机库，
+原备注也被截断。一次导出+导入就污染数据，且界面上看不出是导入造成的。
+
+修法是 `JoinMultilineRecords`：用 `HasUnbalancedQuotes` 判断当前引号是否闭合，
+未闭合就继续吞下一行（中间补 `\n`），凑成一条逻辑记录再交给 `ParseLine`。
+文件被截断导致引号永不闭合时，把已读内容收成最后一条，不让整份文件静默丢弃。
+
+配套约定：
+- `ParseLine` 直接复用 `TargetListParser.SplitCsvLine`，两处不要各写一份；
+- 解析逻辑抽成 `internal static ParseCsvLines(string[])`，测试不需要文件与数据库；
+- 日期用 `TryParseExact` 白名单 + `yyyyMMdd` 紧凑格式（Excel 常见），
+  不要用 `TryParse` 兜底：它把 `05/03/2026` 按不变文化解析成 5 月 3 日，
+  与用户以为的 3 月 5 日相反，**日期歧义宁可判失败也不要猜错**。
+
+> 一个我起初判断错的地方，记录下来避免再犯：以为 `File.ReadAllText(path, Encoding.UTF8)`
+> 会把 BOM 当正文导致 JSON 解析失败。实测 `StreamReader` 默认 `detectEncodingFromByteOrderMarks: true`，
+> 会跳过 BOM，两种写法读到的首字符都是 `[`。**BOM 不是问题**。真正要改的是
+> `JsonException` 的原始消息（`LineNumber` / `BytePositionInLine`）会被调用方
+> 直接弹进 MessageBox，需要包一层人话。
+
+### 13.14 长文本列必须显式换行
 
 `NetworkToolsView` 的「说明」列会显示超时原因、被过滤记录明细等长句。
 `DataGridTextColumn` 默认不换行，超出列宽的内容直接被裁掉 ——
