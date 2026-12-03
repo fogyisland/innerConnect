@@ -195,7 +195,7 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，225 个用例）。覆盖：
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，243 个用例）。覆盖：
 
 - CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
 - 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
@@ -217,6 +217,9 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 - 资产指纹：端口探测并发执行且受并发上限约束、结果按原始端口顺序、端口全不通仍出记录
 - 策略差距：读不到时必须是「无法判定」而非「符合」、`IsUnknown` 标记不被当违规证据、
   基线阈值与 AD 告警阈值一致、约束委派不误判为非约束委派
+- 网络查询：MX/NS 按记录类型过滤（CNAME 不得混入）、NXDOMAIN 与「无该类型记录」分开报、
+  超时不得被当成用户取消（两者同为 `OperationCanceledException` 子类）、
+  超长主机名与非法网址要转换成人话而不是漏出英文异常
 - 对话框加载：凭据编辑、程序锁三种模式、解锁窗口的 XAML 运行时解析
 - 界面运行时加载：11 个视图逐个实例化 + 布局，验证 StaticResource 能解析、绑定路径有效
 - 表格布局：末列是否被设成星号宽度、星号列是否落在末尾、按钮列最小宽度、日期选择器宽度
@@ -449,6 +452,62 @@ POL-04 要求阈值 ≤10 次，AD 在 >20 次才告警，11~20 次被判定符�
 > 命名坑：`PasswordComplianceViewModel` 自身有一个字符串属性 `PolicyGapStatus`
 > （用于界面提示），与枚举类型 `PolicyGapStatus` 同名。在该类里引用枚举必须写
 > 完全限定名 `Models.PolicyGapStatus.Passed`，否则得到 CS1061。
+
+### 13.11 DNS 查询：三个「看起来有结果、其实是错的」
+
+`NetworkToolService` 的 MX / NS 查询走 DoH（`application/dns-json`）。有三处
+不会崩溃、但结论是错的地方，都已在代码注释里标注，改动时不要退回去：
+
+**1. `Answer` 数组必须按 `type` 过滤。**
+DoH 返回的不只有所查类型，还夹着解析链上的 CNAME、DNSSEC 的 RRSIG 等。
+实测 `www.github.com` 查 MX 会同时返回 `type=5 data=github.com.` ——
+不过滤就会在界面上显示一条 `MX = github.com.`。
+过滤掉的记录不要默默丢掉，用「说明」类别如实报条数，否则用户以为漏查。
+
+**2. `Status=3` 是 NXDOMAIN，不是「查不到记录」。**
+原实现两种都走「该域可能不收邮件」，等于把不存在的域名说成能查到。
+现在 NXDOMAIN 单独报「域名不存在」；只有域名存在（有 A/CNAME 等其他记录）
+才提示可能不收邮件。
+
+**3. 超时抛的是 `TaskCanceledException`，它继承自 `OperationCanceledException`。**
+原实现第一个 catch 就是 `catch (OperationCanceledException)`，于是超时被当成
+用户取消向上抛，界面显示「查询已取消」——用户根本没点取消。
+正确写法是给这个 catch 加 `when (cancellationToken.IsCancellationRequested)` 过滤，
+让超时落到后面的 `catch (TaskCanceledException)` 分支报「查询超时」。
+
+> 相关的编译限制：`catch (OperationCanceledException)` 和 `catch (TaskCanceledException)`
+> 不能并列写在同一个 try 里（CS0160：上一个 catch 已捕获该类型），必须靠 `when` 区分。
+
+### 13.12 输入校验：.NET 抛的异常类型不总是你以为的那个
+
+这三个都是实测出来的，原实现只 catch 了「按理说该抛的」那个类型，
+结果英文异常原文直接漏到状态栏：
+
+| 输入 | 实际抛的异常 | 只 catch 它会怎样 |
+|---|---|---|
+| 主机名 >255 字符 | `ArgumentOutOfRangeException` | 原以为 `SocketException`，实际漏出去 |
+| `abc:def:ghi`（HTTP 头查询） | `UriFormatException` | 原以为 `HttpRequestException`，显示出 "Invalid port specified." |
+| `http://`、`http://[` | `UriFormatException` | 同上 |
+
+现在 `ResolveAsync` / `QueryDnsAsync` 先用 `MaxHostNameLength`（255）拦长度，
+`GetHttpHeadersAsync` 先用 `Uri.TryCreate` 校验并限定 http/https，
+同时把 `UriFormatException` 作为兜底 catch。
+
+注意 `ReverseLookupAsync` 不需要长度校验：它前面用 `IPAddress.TryParse` 卡住了
+非 IP 输入，超长字符串进不到 `GetHostEntryAsync`。
+
+### 13.13 长文本列必须显式换行
+
+`NetworkToolsView` 的「说明」列会显示超时原因、被过滤记录明细等长句。
+`DataGridTextColumn` 默认不换行，超出列宽的内容直接被裁掉 ——
+用户看到的是「DNS 服务在 10 秒内未…」，正好丢掉最关键的后半句。
+
+长文本列要加 `ElementStyle` 设 `TextWrapping="Wrap"`；
+固定宽度的短列（如「结果」）则用 `TextTrimming="CharacterEllipsis"` + `ToolTip`
+兜底，避免 MX 记录这类长主机名被硬截断后无从查看。
+
+`HttpClient` 通过 `internal NetworkToolService(HttpClient)` 注入，测试用假
+`HttpMessageHandler` 驱动，不依赖真实网络。
 
 ## 验证清单（提交前）
 
