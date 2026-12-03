@@ -145,6 +145,19 @@ UTF-8 / UTF-8 BOM / UTF-16 / GBK（Excel 中文默认）。不要直接用 `File
 
 导出 CSV 一律用 `new UTF8Encoding(true)` 写 BOM，否则 Excel 打开中文乱码。
 
+### 13. AD 属性类型：GeneralizedTime 不是 FILETIME
+
+`whenCreated` / `whenChanged` 是 LDAP **GeneralizedTime 字符串**（`yyyyMMddHHmmss.0Z`），
+不是 FILETIME 整数。用 `GetLong()` 读会得到 null（`Convert.ToInt64` 抛 `FormatException` 被吞），
+曾导致「密码从未设置」「从未登录」两条检测永久失效。统一走 `GetGeneralizedTime()`。
+
+FILETIME 整数只适用于 `pwdLastSet` / `lastLogonTimestamp` / `maxPwdAge` / `lockoutDuration`
+这类 100 纳秒间隔属性。
+
+另外：锁定阈值必须和 `lockOutObservationWindow` 一起看；属性读不到要报 Unknown，
+不能当成「值为 0 / 未设置」，否则权限不足时会给出虚假的安全结论。
+显式账号用 Basic 绑定时凭据明文过网，UI 提供 LDAPS 开关并在未勾选时给出警告。
+
 ## 安全边界（README 已声明，代码中也应保持）
 
 - 凭据：DPAPI + 机器指纹加密。换机后旧密文无法解密，必须**明确提示重新录入**，
@@ -161,23 +174,33 @@ RDP 分辨率相关问题的日志在 `%TEMP%\InnerConnect-Rdp.log`，
 
 ## 测试现状
 
-`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，47 个用例）。覆盖：
+`InnerConnect.Tests/` 是 xUnit 单元测试工程（已加入解决方案，59 个用例）。覆盖：
 
 - CIDR 解析的 `/31`、`/32`、`/24` 边界与 `uint` 移位取模陷阱
 - 分组树前序排列、`Depth`、自底向上汇总、`HasChildren`
 - CSV 导入的 UTF-8 / BOM / UTF-16 / GBK 编码兼容与表头解析
 - 端口推断系统类型、三端口收录规则
 - `EnsureSchema` 的旧库补列、默认值、幂等（反射调用 private static 方法）
+- AD 审计：GeneralizedTime 解析、锁定观察窗口判定、时间属性读不到的 Unknown 分支、采样计数
+- 界面运行时加载：11 个视图逐个实例化 + 布局，验证 StaticResource 能解析、绑定路径有效
 
 测试工程的 `TargetFramework` / `UseWPF` / `UseWindowsForms` 必须与主项目对齐：
 GBK 解码用的 `CodePagesEncodingProvider` 来自 WindowsDesktop 框架引用。
 另外 WPF SDK 的隐式 using **不含 `System.IO`**，测试里用到 `File` / `Path` 要显式 `using System.IO;`。
 
-写新测试时注意两个契约，否则会得到假失败：
+写新测试时注意这几个契约，否则会得到假失败：
 
 1. `HostGroup.BuildTree` 按 `CurrentCulture` 名称排序后前序输出，断言要用 Id 查找，不要用位置索引。
 2. `EnsureSchema` 的前置条件是 `Initialize()` 已 `CREATE TABLE IF NOT EXISTS` 建好全部表，它只负责补列。
    直接反射调用时，必须先把所有表建出来，否则 `ALTER TABLE` 报 `no such table`。
+3. **界面测试必须先加载主题字典**：`App.xaml` 的合并字典只在真正启动 App 时才生效，
+   测试里要手工用 pack URI 合并 `Themes/Tokens.xaml` 与 `Themes/Controls.xaml`，
+   否则 `{StaticResource PageMargin}` 全部解析失败（是测试环境问题，不是界面问题）。
+   同时 WPF 的 Application/Dispatcher 有线程亲和性且会阻止进程退出，
+   界面测试类要共用一条 STA 线程。`UseWindowsForms` 会让 `Application` / `Size` 类型名冲突，用别名消歧。
+4. **测试临时文件不要用 `Path.GetTempPath()`**：某些机器的系统临时目录会堆积数万文件，
+   每次新建文件都触发杀软实时扫描，实测能把一个测试类从毫秒级拖到分钟级。
+   写到 `AppContext.BaseDirectory` 下的子目录（构建产出目录天然干净）。
 
 ## 验证清单（提交前）
 

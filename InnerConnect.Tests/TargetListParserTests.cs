@@ -133,9 +133,17 @@ public class TargetListParserTests
         Assert.Equal("无表头，取第一列", description);
     }
 
+    /// <summary>
+    /// 临时文件放在测试项目自己的目录，而不是 Path.GetTempPath()。
+    /// 实测某些机器的系统临时目录会堆积数万文件，每次新建文件都要被杀软实时扫描，
+    /// 会让这组用例从毫秒级退化到分钟级。测试目录由构建产出，天然干净。
+    /// </summary>
     private static string WriteTemp(byte[] content)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"ic-test-{Guid.NewGuid():N}.csv");
+        string directory = Path.Combine(AppContext.BaseDirectory, "test-temp");
+        Directory.CreateDirectory(directory);
+
+        string path = Path.Combine(directory, $"ic-test-{Guid.NewGuid():N}.csv");
         File.WriteAllBytes(path, content);
         return path;
     }
