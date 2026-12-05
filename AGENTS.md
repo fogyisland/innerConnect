@@ -576,6 +576,210 @@ DoH 返回的不只有所查类型，还夹着解析链上的 CNAME、DNSSEC 的
 `HttpClient` 通过 `internal NetworkToolService(HttpClient)` 注入，测试用假
 `HttpMessageHandler` 驱动，不依赖真实网络。
 
+### 13.16 服务指纹：解析逻辑必须可单测，偏移写错只会静默失效
+
+`ServiceFingerprintService` 在扫描时对已开放端口抓 banner，推断系统与服务版本。
+这类逻辑的失效**不会抛异常**，只会让「系统类型」列显示错值，因此每条判定都抽成
+`internal` 纯函数并钉住（`ParseSshBanner` / `ClassifySshSystemType` / `DetectDistro` /
+`IdentifyWebProduct` / `DescribeSmbDialect`）。
+
+已经踩过的坑，改动时不要退回去：
+
+- **SMB 报文不要自己再写一份**。初版自己实现 `BuildSmb2Negotiate`，结果漏了 SMB2 头的
+  StructureSize、且在越界偏移（包长 104、写在 112）写方言，直接把 445 探测变成抛
+  `IndexOutOfRangeException`；更糟的是它**冒出去中断了整轮扫描**。现在统一复用
+  `ExposureScanner.BuildSmb2Negotiate()` 与 `IsSmb2NegotiateResponse()`。
+  dialect 在协商体 `+4/+5`，`+2/+3` 是 SecurityMode——写成后者不会报错，只会显示
+  `SMB 0x0003` 这类无意义的值。
+- **SSH 注释段必须参与判定**。正则只取 `\S+` 会丢掉 `SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.1`
+  里的 `Ubuntu-...` 与 `for Windows`，导致发行版永远识别不出来、
+  Windows 的 OpenSSH 被判成 Linux。正则要带可选的 `comments` 分组。
+- **dropbear 要归「网络设备」而不是 Linux**。一台路由器同时开着 22（dropbear）和
+  23（Telnet），按端口顺序第一个命中的是 SSH，直接采用就会把路由器显示成 Linux 服务器。
+  `ResolveSystemType` 的优先级是：RDP（最确定的 Windows 证据）> 网络设备指纹 > 其余指纹 > 端口推断。
+- **单个端口的探测异常必须兜底**。`ProbeAsync` 除了捕获 Socket / IO / 取消异常，
+  还要有 `catch (Exception)` 兜底并 `Debug.WriteLine`——指纹只是补充信息，
+  不能因为解析意外把整台主机丢弃。静默吞掉会让同类 bug 永远发现不了。
+
+### 13.17 系统类型只能是固定取值
+
+`HostInfo.SystemType` 写进分组页的「系统」筛选下拉框，而下拉框的选项来自
+`SystemTypes.All`（未知 / Windows / Linux / 网络设备 / 其他）。
+指纹探测若把产品名（如「VMware ESXi」「Nginx」）直接塞进 `SystemType`，
+筛选框会多出一堆只出现一次的脏选项。**产品名一律写进 `Detail` / `Fingerprint`**，
+`SystemType` 只允许取那五个值。
+
+### 13.18 指纹明细不落库，详情窗口必须能退回摘要
+
+`HostInfo.Fingerprints`（结构化明细，含原始 banner）只在本次扫描的结果对象里存在，
+落库的只有拼好的 `Fingerprint` 摘要字符串（`" | "` 分隔）。原因：指纹是"扫描那一刻的样子"，
+存成多行结构会让 schema 变复杂，而摘要足够展示在列表里。
+
+**但详情窗口不能因此报「未采集」**——从数据库读回的主机只有摘要，
+此时要把摘要按 `" | "` 与 `" / "` 拆成条目展示，并如实把原始 banner 留空
+（不能用摘要冒充原始数据）。`HostDetailWindow.BindFromSummary` 负责这条退路。
+
+### 13.19 双击事件不要用 CanExecute 判断
+
+```csharp
+// 错误：SelectedItem 到 ViewModel 的绑定同步是异步的（排到 Dispatcher 队列），
+// 紧接着的 CanExecute 读到的仍是旧值，双击会静默不响应。
+DgHosts.SelectedItem = row.Item;
+if (viewModel.ShowHostDetailCommand.CanExecute(null)) { ... }
+
+// 正确：把行对象直接作为命令参数传入，命令内部 ??= SelectedHost 兜底
+viewModel.ShowHostDetailCommand.Execute(row.Item);
+```
+
+### 13.20 WPF 控件有线程亲和性，测试里要在 STA 线程内读完再断言
+
+`HostDetailWindow` 在 `StaTestContext` 的 STA 线程上创建，若把窗口实例返回到测试线程
+再读控件，会抛 `The calling thread cannot access this object because a different thread owns it`。
+正确做法：在 `StaTestContext.Current.Invoke(...)` 内**一次性读出所有需要的控件值**
+成快照对象，测试线程只对快照断言。
+
+另外 UIA 的输入注入在这个项目上不可靠：`mouse_event` 合成输入**不会**生成
+`WM_LBUTTONDBLCLK`（WPF 的 `MouseDoubleClick` 依赖 `ClickCount == 2`），
+`PostMessage` 发该消息也不被 WPF 的输入系统接受；`InvokePattern` 对扫描页按钮有效、
+对分组页按钮无效。因此**交互行为不要依赖 UIA 验证**，改为单测覆盖窗口的数据填充。
+
+### 13.21 漏洞库：必须离线比对，且大文件必须流式解析
+
+**为什么不能用在线 API**：查询 `services.nvd.nist.gov/rest/json/cves/2.0?cpeName=...`
+会把「产品名 + 版本号」作为查询参数发出去，等于把内网软件清单完整外泄。
+`VulnDatabaseService` 只**下载**公开 feed，请求里不含任何内网信息，比对全程在本机完成。
+
+**feed 必须流式解析**。NVD 单年 feed 实测：压缩 50 MB、**解压 591 MB**。
+早期版本用 `JsonDocument.ParseAsync(stream)` 整体载入，DOM 展开后占用 2~4 GB 内存，
+扫描期间足以让机器卡死；而且当时设的 256 MB 上限会让整年同步直接失败。
+现在用 `JsonArrayElementSplitter` 逐个提取数组元素，内存占用只与单个 CVE 大小有关。
+
+`JsonArrayElementSplitter` 的状态机有三个必须处理对的陷阱（都有单测钉住）：
+
+- 字符串里的括号不算嵌套：`{"text":"a } b { c"}` 的 `}` 不能当成对象结束；
+- 转义引号不结束字符串：`"he said \"hi\""`；
+- **属性名定位不能用"逐字节匹配 needle"**——那样在字符串内部也要维护匹配进度，
+  中途失配要回退，状态机极易写错（初版就因此一个元素都切不出来）。
+  正确做法：在字符串之外遇到引号时**收集整个字符串内容**，结束时与目标名比较。
+
+**CPE 字段不能直接 `Split(':')`**。厂商名含冒号时 NVD 写成 `foo\:bar`，
+朴素分割会切成两段导致 vendor/product 错位、比对永远命中不了。
+要按「未转义的冒号」分割。
+
+### 13.22 一条 CVE 的多个版本区间必须能并存
+
+`VulnEntries` 的唯一约束是**复合键** `(CveId, Vendor, Product, VersionStart, VersionEnd)`，
+不是 `CveId` 单列。
+
+一条 CVE 常对应多个受影响产品/版本区间，存成多行才能正确比对。
+早期版本用 `CveId TEXT NOT NULL UNIQUE` + `ON CONFLICT(CveId) DO UPDATE`，
+后写入的区间覆盖前面的——**实测 20 万条解析结果只剩 10 万条，且随机丢掉一半区间**。
+这类丢失不会报错，表现是「库看起来有数据，但比对命中不全」。
+
+SQLite 不能 ALTER 去掉列级 UNIQUE，迁移只能重建表。
+`RebuildVulnTableIfLegacyUnique` 的判断有个坑：遍历唯一索引时
+**不能遇到自己的复合索引就 `return false`**，必须把所有索引看完——
+表上可能同时存在旧单列 UNIQUE 与新复合索引。
+
+### 13.23 `Modifiers` 的 XAML 语法不接受逗号
+
+```xml
+<!-- 错误：运行时抛 NotSupportedException「ModifierKeys"CONTROL,SHIFT"无法识别」，程序起不来 -->
+<KeyBinding Key="V" Modifiers="Control,Shift" .../>
+
+<!-- 正确 -->
+<KeyBinding Key="V" Modifiers="Control+Shift" .../>
+```
+
+这是**运行时**错误（XAML 编译期能过），表现为启动即崩、错误窗口标题是
+「InnerConnect 发生错误」。改快捷键后务必实际启动一次。
+
+### 13.24 页签索引集中在 TabIndexes
+
+主窗口页签索引在四处被引用：`MainWindow.xaml` 的 TabItem 顺序、`MenuViewModel` 的视图菜单、
+`MainViewModel` 的嵌入 RDP 跳转、首页卡片的跳转目标。分散写死时加一个页签就要全库搜，
+漏一处就出现「点菜单跳到别的页」——不报错，但行为完全错位。
+
+所有索引统一取自 `Core/TabIndexes.cs`，新增页签只改那里与 `MainWindow.xaml`。
+
+**新增页签不要插在中间**：那会让现有 `Ctrl+1~0` 的映射整体后移，破坏用户已形成的肌肉记忆。
+新页签放末尾，用独立快捷键（漏洞库用的是 `Ctrl+Shift+V`）。
+
+### 13.25 漏洞比对的准确性边界（宁可漏报不可误报）
+
+指纹 → 漏洞库的比对有三处会给出错误结论的地方，都必须如实标注而不是掩盖：
+
+**1. banner 名与 CPE 名对不上，必须有映射表**
+- `nginx/1.24.0` → CPE product 是 `nginx_open_source`（vendor=**f5**），**库里没有纯 `nginx`**
+- `Apache/2.4.52` → CPE product 是 `http_server`（vendor=apache）
+- `Microsoft-IIS/10.0` → CPE product 是 `internet_information_services`
+
+直接拿 banner 名去查库会「永远查不到」。而 `http_server` 在库里有
+**oracle / apache / ibm 三个厂商**，不带 vendor 匹配会把 Apache 的漏洞报给 Oracle HTTP Server。
+因此匹配必须用 `(vendor, product)` 组合。
+
+**2. Windows 的 build 修订号扫描拿不到**
+NVD 的区间用完整版本（`10.0.17763.9376`），WMI 只能给 `10.0.17763`。
+此时会判为命中，但**无法区分「已打补丁」与「未打补丁」**——
+`VersionComparer.IsTruncatedAgainst` 检测这种情况，命中必须标记 `IsReliable = false`
+并在报告里写明原因。实测 Windows Server 2019 的 2991 条命中全部属于这种情况。
+
+**3. 发行版会 backport 补丁**
+Ubuntu 的 `8.9p1-3ubuntu0.1` 可能已修补但版本号仍是 `8.9p1`。
+映射只做名字转换，不判断补丁状态；命中一律标注「需人工确认」，**不能直接判为高危**。
+
+**版本比较的三条规则**（`VersionComparer`）：
+
+- 按 `.` 分段逐段**数值**比较（字符串比较会把 `10.0.0.10` 排在 `10.0.0.9` 前面）；
+- 数字相同则有字母后缀的更新（`8.9p1` > `8.9`，补丁号更高）；
+- 形态不认识（pre-release 标记 alpha/beta/rc/pre/dev/snapshot）返回
+  `VersionMatchResult.Inconclusive`，上层当作**不命中**。
+
+### 13.26 SSH 摘要与原始 banner 格式不同，必须分开解析
+
+落库的指纹摘要是 `SSH 2.0 / OpenSSH 8.9p1 / Ubuntu`（空格 + `/` 分隔），
+原始 banner 是 `SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.1`（连字符 + 下划线）。
+
+`FromSshBanner` 的正则要求 `^SSH-[\d.]+-`，拿摘要去套**一个标识都提取不出来**
+（实测从数据库读回的主机提取到 0 个）。必须用 `FromSshSummary` 处理摘要格式。
+
+同理，`OpenSSH_for-Windows_SERVER_9.5` 的版本号在**末尾**而不是第一个分隔符后，
+`ExtractVersion` 要按 `_` / `-` 切开取「最后一个以数字开头的段」。
+
+### 13.27 漏洞比对的结论必须降级并标注，且「没比对」不能显示成「没问题」
+
+`VulnScanScanner` 的三条硬性约定：
+
+**1. 不可靠命中降一级，最低降到 Low**
+
+```csharp
+if (!match.IsReliable && severity > SecuritySeverity.Low)
+{
+    severity -= 1;
+}
+```
+
+降到 Info 就失去意义（用户会直接忽略），不降级则会让用户按 CVSS 分数去修一个
+可能根本不存在的漏洞。标题要带「（需人工确认）」，建议文案要明确写「**需人工核实**」。
+
+**2. 库为空时必须产出「未执行比对」的提示**
+
+漏洞库需要先同步（体积大、需要外网）。库为空时若静默通过，
+用户会看到「未发现风险」——那是把「没查过」呈现成「没问题」，
+与登录审计静默截断同一类错误。必须产出一条 Info 级说明。
+
+**3. 三种「无法比对」的情形都要如实说明**
+
+- 目标不在资产库 → 「主机不在资产库中，无法比对」
+- 主机没有指纹 → 「没有可用的服务指纹，无法比对」
+- 指纹认不出产品 → 同上（并说明可能是自研服务）
+
+漏洞比对依赖主机库里**已有的**指纹（终端扫描时采集），不在检测时现场重抓 banner：
+安全检测的「资产指纹」模块只探端口不抓 banner，现场重抓会拖慢整轮且与主机库不一致。
+
+**报告里必须写明准确性边界**：数据源表要显示漏洞库的条目数与最后同步时间
+（库越旧，「没命中」越不能说明「没漏洞」），安全检测章节要统计「需人工确认」的条数。
+
 ## 验证清单（提交前）
 
 ```powershell
