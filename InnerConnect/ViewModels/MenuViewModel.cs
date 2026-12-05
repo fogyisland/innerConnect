@@ -24,19 +24,21 @@ public sealed class MenuViewModel : ObservableObject
         OpenSettingsCommand = new RelayCommand(_ => OpenSettings());
         LockCommand = new RelayCommand(_ => RequestLock());
         RefreshAllCommand = new RelayCommand(_ => RefreshAll());
-        ShowScanCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(0));
-        ShowPortsCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(1));
-        ShowRemoteCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(2));
-        ShowAuditCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(4));
-        ShowAdAuditCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(5));
-        ShowSecurityCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(6));
-        ShowPasswordCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(7));
-        ShowReportCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(8));
-        ShowNetworkToolsCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(9));
-        ShowGroupsCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(3));
-        OpenReadmeCommand = new RelayCommand(_ => OpenReadme());
-        OpenNtdsGuideCommand = new RelayCommand(_ => OpenDocument("NTDS离线审计说明.md"));
-        OpenDictionaryGuideCommand = new RelayCommand(_ => OpenDocument("弱口令字典说明.md"));
+        ShowDashboardCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Dashboard));
+        ShowScanCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Scan));
+        ShowPortsCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Ports));
+        ShowRemoteCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Remote));
+        ShowGroupsCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Groups));
+        ShowAuditCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Audit));
+        ShowAdAuditCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.AdAudit));
+        ShowSecurityCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Security));
+        ShowPasswordCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Password));
+        ShowReportCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Report));
+        ShowNetworkToolsCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.NetworkTools));
+        ShowVulnDatabaseCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.VulnDatabase));
+        OpenReadmeCommand = new RelayCommand(_ => OpenHelp());
+        OpenNtdsGuideCommand = new RelayCommand(_ => OpenHelp(1));
+        OpenDictionaryGuideCommand = new RelayCommand(_ => OpenHelp(2));
         AboutCommand = new RelayCommand(_ => ShowAbout());
     }
 
@@ -61,6 +63,9 @@ public sealed class MenuViewModel : ObservableObject
 
     public ICommand RefreshAllCommand { get; }
 
+    /// <summary>跳到首页总览（Ctrl+Home）。</summary>
+    public ICommand ShowDashboardCommand { get; }
+
     public ICommand ShowAuditCommand { get; }
 
     public ICommand ShowAdAuditCommand { get; }
@@ -72,6 +77,9 @@ public sealed class MenuViewModel : ObservableObject
     public ICommand ShowReportCommand { get; }
 
     public ICommand ShowNetworkToolsCommand { get; }
+
+    /// <summary>跳到漏洞库管理（Ctrl+Shift+V）。</summary>
+    public ICommand ShowVulnDatabaseCommand { get; }
 
     public ICommand ShowGroupsCommand { get; }
 
@@ -195,38 +203,42 @@ public sealed class MenuViewModel : ObservableObject
         window.ShowDialog();
     }
 
-    private static void OpenReadme() => OpenDocument("README.md");
-
-    private static void OpenDocument(string fileName)
+    /// <summary>
+    /// 打开内置帮助窗口。
+    ///
+    /// 不用系统默认程序打开 .md：具体用什么程序取决于机器上装了什么，
+    /// 很多机器没有能渲染 Markdown 的程序，用户看到的是一堆原始符号。
+    /// 内置浏览器（WebView2）展示效果一致。
+    /// </summary>
+    private static void OpenHelp(int documentIndex = 0)
     {
         try
         {
-            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "docs", fileName);
-            if (!File.Exists(path))
-            {
-                path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, fileName);
-            }
-
-            if (!File.Exists(path))
-            {
-                MessageBox.Show($"未找到文档：{fileName}", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+            HelpWindow window = new(documentIndex) { Owner = Application.Current?.MainWindow };
+            window.ShowDialog();
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "无法打开说明文档", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(
+                $"无法打开帮助窗口：{exception.Message}\r\n\r\n"
+                + "帮助文档需要 Microsoft WebView2 Runtime。\r\n"
+                + "Windows 11 与较新的 Windows 10 通常已内置；\r\n"
+                + "若缺失，请到微软官网下载「WebView2 Runtime（Evergreen）」。",
+                "打开帮助失败", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
     private static void ShowAbout()
     {
-        MessageBox.Show(
-            "InnerConnect 内网通联工具\r\n\r\n" +
-            "网段扫描 · 端口扫描 · 嵌入式 RDP/SSH · 分组管理 · 命令审计\r\n\r\n" +
-            "密码仅在内存中用于建立连接，不写入数据库或配置文件。",
-            "关于 InnerConnect", MessageBoxButton.OK, MessageBoxImage.Information);
+        try
+        {
+            AboutWindow window = new() { Owner = Application.Current?.MainWindow };
+            window.ShowDialog();
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show($"无法打开关于窗口：{exception.Message}", "关于 InnerConnect",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 }

@@ -5,17 +5,15 @@ using InnerConnect.Models;
 namespace InnerConnect.ViewModels;
 
 /// <summary>
-/// 主窗口 ViewModel：组合 10 个功能页 + 设置菜单，并负责标签页切换。
+/// 主窗口 ViewModel：组合首页 + 10 个功能页 + 设置菜单，并负责标签页切换。
 /// </summary>
 public sealed class MainViewModel : ObservableObject
 {
-    /// <summary>「远程连接」页在主标签里的索引。嵌入 RDP 请求会切到这一页。</summary>
-    private const int RemoteTabIndex = 2;
-
     private int _selectedTabIndex;
 
     public MainViewModel()
     {
+        Dashboard = new DashboardViewModel();
         Scan = new ScanViewModel();
         PortScan = new PortScanViewModel();
         Remote = new RemoteViewModel();
@@ -26,12 +24,15 @@ public sealed class MainViewModel : ObservableObject
         PasswordCompliance = new PasswordComplianceViewModel();
         Report = new ReportViewModel();
         NetworkTools = new NetworkToolsViewModel();
+        VulnDatabase = new VulnDatabaseViewModel();
         Menu = new MenuViewModel();
         AppEvents.EmbeddedRdpRequested += OnEmbeddedRdpRequested;
         AppEvents.TabRequested += OnTabRequested;
     }
 
-    public string Title => "InnerConnect 内网通联工具";
+    public string Title => Core.ProductInfo.DisplayName;
+
+    public DashboardViewModel Dashboard { get; }
 
     public ScanViewModel Scan { get; }
 
@@ -53,6 +54,8 @@ public sealed class MainViewModel : ObservableObject
 
     public NetworkToolsViewModel NetworkTools { get; }
 
+    public VulnDatabaseViewModel VulnDatabase { get; }
+
     public MenuViewModel Menu { get; }
 
     public string DatabasePath => AppServices.Database.DatabasePath;
@@ -70,13 +73,15 @@ public sealed class MainViewModel : ObservableObject
         AppEvents.EmbeddedRdpRequested -= OnEmbeddedRdpRequested;
         AppEvents.TabRequested -= OnTabRequested;
 
+        Dashboard.Detach();
         Groups.Detach();
         Remote.Detach();
         Audit.Detach();
         PasswordCompliance.Detach();
+        VulnDatabase.Detach();
     }
 
-    private void OnEmbeddedRdpRequested(HostInfo host) => SelectedTabIndex = RemoteTabIndex;
+    private void OnEmbeddedRdpRequested(HostInfo host) => SelectedTabIndex = TabIndexes.Remote;
 
     private void OnTabRequested(int index) => SelectedTabIndex = index;
 }

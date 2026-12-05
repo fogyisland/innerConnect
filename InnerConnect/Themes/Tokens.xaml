@@ -10,6 +10,7 @@
     <converters:MaskConverter x:Key="MaskConverter"/>
     <converters:IndexToVisibilityConverter x:Key="IndexToVisibility"/>
     <converters:IndentToMarginConverter x:Key="IndentToMargin"/>
+    <converters:ResourceKeyToBrushConverter x:Key="ResourceKeyToBrush"/>
 
     <!-- ===== 色板：单一深海军蓝主色系 + 低饱和语义色 =====
          强调色与主色同源，避免亮蓝/绿/红三色按钮互相冲突。

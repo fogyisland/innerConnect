@@ -202,6 +202,9 @@ public sealed partial class GroupsViewModel : ObservableObject
         OnPropertyChanged(nameof(GroupOptions));
         OnPropertyChanged(nameof(AssignableGroups));
 
+        // 旧列表的主机要退订：否则它们被 GC 前仍会回调 OnHostPropertyChanged，
+        // 触发一次无意义的 RefreshSelectionState。
+        DetachSelectionHandlers(_allHosts);
         _allHosts.Clear();
 
         // 「全部主机」只收可远程连接的主机（3389 / 22 / 23 至少一个可达）。
@@ -209,6 +212,10 @@ public sealed partial class GroupsViewModel : ObservableObject
         // 人工新增 / 导入的主机不受此限制（DiscoveredByScan = false）。
         _allHosts.AddRange(AppServices.Database.GetAllHosts()
             .Where(host => !host.DiscoveredByScan || host.HasConnectablePort));
+
+        // 新列表的主机要订阅勾选变化，「扫描选中」按钮的可用性才跟得上。
+        AttachSelectionHandlers(_allHosts);
+        RefreshSelectionState();
 
         ApplyGroupFilter();
 

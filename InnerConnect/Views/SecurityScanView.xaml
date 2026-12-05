@@ -46,7 +46,13 @@
                         <CheckBox x:Name="CbBaseline" Content="主机基线（WMI）" IsChecked="{Binding CheckBaseline}" Margin="0,0,16,8"/>
                         <CheckBox x:Name="CbLogon" Content="登录审计（事件日志）" IsChecked="{Binding CheckLogonAudit}" Margin="0,0,16,8"/>
                         <CheckBox x:Name="CbFingerprint" Content="资产指纹" IsChecked="{Binding CheckFingerprint}" Margin="0,0,16,8"/>
+                        <CheckBox x:Name="CbKnownVuln" Content="已知漏洞比对" IsChecked="{Binding CheckKnownVulnerabilities}"
+                                  Margin="0,0,16,8"
+                                  ToolTip="把主机库里的服务指纹与本地漏洞库对照。命中不等于漏洞存在，结论需人工确认。"/>
                     </WrapPanel>
+                    <TextBlock Text="{Binding VulnDatabaseHint}" Style="{StaticResource HintText}"
+                               Margin="0,0,0,6" TextWrapping="Wrap"
+                               Visibility="{Binding VulnDatabaseHint, Converter={StaticResource StringLengthToVisibility}}"/>
                     <TextBlock Text="基线/登录审计需要账号权限（留空用当前账号）" Style="{StaticResource HintText}" Margin="0,4,0,8"/>
                     <Grid>
                         <Grid.ColumnDefinitions>

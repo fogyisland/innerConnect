@@ -26,6 +26,7 @@ public sealed class SecurityScanViewModel : ObservableObject
     private bool _checkBaseline;
     private bool _checkLogonAudit;
     private bool _checkFingerprint = true;
+    private bool _checkKnownVulnerabilities;
     private string _userName = string.Empty;
     private string _password = string.Empty;
     private string _domain = string.Empty;
@@ -47,7 +48,11 @@ public sealed class SecurityScanViewModel : ObservableObject
         ImportCsvCommand = new RelayCommand(_ => ImportTargetsFromCsv());
         ClearCommand = new RelayCommand(_ => Clear());
         ExportCommand = new RelayCommand(_ => ExportCsv());
-        ModuleFilters = new[] { "全部", "暴露面", "证书", "协议", "基线", "登录审计", "资产指纹", "SMB", "中间件", "SNMP" };
+        ModuleFilters = new[]
+        {
+            "全部", "暴露面", "证书", "协议", "基线", "登录审计", "资产指纹",
+            "SMB", "中间件", "SNMP", VulnScanScanner.ModuleName
+        };
     }
 
     public IReadOnlyList<string> ModuleFilters { get; }
@@ -86,6 +91,41 @@ public sealed class SecurityScanViewModel : ObservableObject
     {
         get => _checkFingerprint;
         set => Set(ref _checkFingerprint, value);
+    }
+
+    /// <summary>
+    /// 已知漏洞比对开关。
+    ///
+    /// 默认关闭：漏洞库需要先同步（体积大、且需要外网），默认打开会在库为空时
+    /// 每次检测都产出一条"未执行比对"的提示，反而干扰其它模块的结果。
+    /// </summary>
+    public bool CheckKnownVulnerabilities
+    {
+        get => _checkKnownVulnerabilities;
+        set
+        {
+            if (Set(ref _checkKnownVulnerabilities, value))
+            {
+                OnPropertyChanged(nameof(VulnDatabaseHint));
+            }
+        }
+    }
+
+    /// <summary>漏洞库状态提示，显示在开关旁边。</summary>
+    public string VulnDatabaseHint
+    {
+        get
+        {
+            if (!CheckKnownVulnerabilities)
+            {
+                return string.Empty;
+            }
+
+            int count = AppServices.Database.GetVulnEntryCount();
+            return count == 0
+                ? "漏洞库为空：检测时会提示「未执行比对」，不会报「无漏洞」"
+                : $"漏洞库 {count} 条";
+        }
     }
 
     public string UserName
@@ -241,7 +281,8 @@ public sealed class SecurityScanViewModel : ObservableObject
             return;
         }
 
-        if (!CheckExposure && !CheckCertificates && !CheckBaseline && !CheckLogonAudit && !CheckFingerprint)
+        if (!CheckExposure && !CheckCertificates && !CheckBaseline && !CheckLogonAudit
+            && !CheckFingerprint && !CheckKnownVulnerabilities)
         {
             StatusMessage = "请至少勾选一个检测模块。";
             return;
@@ -264,6 +305,7 @@ public sealed class SecurityScanViewModel : ObservableObject
             CheckBaseline = CheckBaseline,
             CheckLogonAudit = CheckLogonAudit,
             CheckFingerprint = CheckFingerprint,
+            CheckKnownVulnerabilities = CheckKnownVulnerabilities,
             // 并发与超时沿用设置页的全局值：Concurrency 之前定义了却没有任何地方使用，
             // 导致资产指纹等模块按 12 个端口串行探测，一台不可达主机要 24 秒。
             Concurrency = Math.Max(1, AppServices.Settings.Current.MaxConcurrency),

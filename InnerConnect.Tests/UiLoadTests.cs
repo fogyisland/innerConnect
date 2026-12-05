@@ -155,6 +155,38 @@ public class UiLoadTests : IDisposable
                 ("程序锁密码（修改密码）", () => new LockPasswordWindow(requireCurrent: true)),
                 ("程序锁密码（关闭锁）", () => new LockPasswordWindow(confirmMode: true)),
                 ("解锁窗口（启动锁）", () => new UnlockWindow()),
+                // 主机详情窗口：包含多段 StaticResource 与指纹列表模板，
+                // XAML 里少一个资源键就会在打开时抛异常，这里提前拦住。
+                ("主机详情", () => new HostDetailWindow(
+                    new InnerConnect.Models.HostInfo
+                    {
+                        IpAddress = "10.0.0.1",
+                        Alias = "测试机",
+                        SystemType = InnerConnect.Models.SystemTypes.Windows,
+                        IsPort3389Open = true
+                    },
+                    Array.Empty<InnerConnect.Services.ServiceFingerprint>())),
+                ("主机详情（有指纹）", () => new HostDetailWindow(
+                    new InnerConnect.Models.HostInfo
+                    {
+                        IpAddress = "10.0.0.2",
+                        MacAddress = "AA-BB-CC-DD-EE-FF",
+                        MacVendor = "Intel",
+                        Fingerprint = "SSH 2.0 / OpenSSH 8.9p1"
+                    },
+                    new[]
+                    {
+                        new InnerConnect.Services.ServiceFingerprint
+                        {
+                            Port = 22,
+                            Protocol = "SSH",
+                            SystemType = InnerConnect.Models.SystemTypes.Linux,
+                            Product = "OpenSSH 8.9p1",
+                            Version = "2.0",
+                            Detail = "SSH 2.0 / OpenSSH 8.9p1 / Ubuntu",
+                            RawBanner = "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.1"
+                        }
+                    })),
             };
 
             foreach ((string name, Func<Window> factory) in dialogs)

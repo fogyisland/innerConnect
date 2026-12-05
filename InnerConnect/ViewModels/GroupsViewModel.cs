@@ -76,6 +76,10 @@ public sealed partial class GroupsViewModel : ObservableObject
 
     private string _statusMessage = "分组数据已就绪。";
 
+    private string _sortColumn = "IpAddress";
+
+    private bool _sortAscending = true;
+
     private CustomTool? _selectedCustomTool;
 
     public GroupsViewModel()
@@ -118,11 +122,14 @@ public sealed partial class GroupsViewModel : ObservableObject
         SetNoteCommand = new RelayCommand(_ => SetNote());
         ClearExpiryCommand = new RelayCommand(_ => ClearExpiry());
         ToggleAliveCommand = new RelayCommand(_ => ToggleAlive());
+        WakeOnLanCommand = new RelayCommand(_ => WakeOnLan(), _ => SelectedHost is not null);
+        ShowHostDetailCommand = new RelayCommand(parameter => ShowHostDetail(parameter as HostInfo), _ => SelectedHost is not null);
         AddCredentialCommand = new RelayCommand(_ => AddCredential());
         EditCredentialCommand = new RelayCommand(_ => EditCredential(), _ => SelectedCredential is not null);
         DeleteCredentialCommand = new RelayCommand(_ => DeleteCredential(), _ => SelectedCredential is not null);
         ShowCredentialPanelCommand = new RelayCommand(_ => IsCredentialPanelVisible = true);
         HideCredentialPanelCommand = new RelayCommand(_ => IsCredentialPanelVisible = false);
+        InitializeVulnCommands();
         LoadCredentials();
 
         AppEvents.HostsChanged += OnHostsChanged;

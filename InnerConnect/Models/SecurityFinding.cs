@@ -56,6 +56,14 @@ public sealed class SecurityScanOptions
 
     public bool CheckFingerprint { get; set; } = true;
 
+    /// <summary>
+    /// 已知漏洞比对：把主机库里的服务指纹与本地漏洞库对照。
+    ///
+    /// 依赖主机库里已有的指纹（终端扫描时采集），不在本轮重新抓 banner。
+    /// 漏洞库为空时该模块只会产出一条「未执行比对」的提示，不会报"无漏洞"。
+    /// </summary>
+    public bool CheckKnownVulnerabilities { get; set; }
+
     /// <summary>SNMP 社团字候选（仅做一次 GET，不会遍历）。</summary>
     public List<string> SnmpCommunities { get; set; } = new() { "public", "private" };
 

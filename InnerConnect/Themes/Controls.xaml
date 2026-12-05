@@ -1,6 +1,36 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <!--
+        ===================== 页签图标几何（24×24 网格）=====================
+        统一线性风格：只描边不填充，StrokeThickness 由 TabIcon 样式给出。
+        放在主题里而不是各视图里，是为了保证同一组图标在别处复用时风格一致。
+    -->
+    <!-- 总览：四宫格 -->
+    <StreamGeometry x:Key="IconDashboard">M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z</StreamGeometry>
+    <!-- 终端扫描：放大镜 -->
+    <StreamGeometry x:Key="IconScan">M10,3 A7,7 0 1 1 10,17 A7,7 0 1 1 10,3 M15.5,15.5 L21,21</StreamGeometry>
+    <!-- 端口扫描：同心靶 -->
+    <StreamGeometry x:Key="IconPorts">M12,3 A9,9 0 1 1 12,21 A9,9 0 1 1 12,3 M12,8 A4,4 0 1 1 12,16 A4,4 0 1 1 12,8</StreamGeometry>
+    <!-- 远程连接：显示器 -->
+    <StreamGeometry x:Key="IconRemote">M3,5 H21 V16 H3 Z M8,20 H16 M12,16 V20</StreamGeometry>
+    <!-- 分组管理：文件夹 -->
+    <StreamGeometry x:Key="IconGroups">M3,6 H9 L11,8 H21 V19 H3 Z</StreamGeometry>
+    <!-- 命令审计：终端提示符 -->
+    <StreamGeometry x:Key="IconAudit">M3,4 H21 V20 H3 Z M7,9 L10,12 L7,15 M12,15 H17</StreamGeometry>
+    <!-- AD 体检：用户 -->
+    <StreamGeometry x:Key="IconAdAudit">M12,4 A4,4 0 1 1 12,12 A4,4 0 1 1 12,4 M4,20 C4,16 8,14 12,14 C16,14 20,16 20,20</StreamGeometry>
+    <!-- 安全检测：盾牌 -->
+    <StreamGeometry x:Key="IconSecurity">M12,3 L20,6 V12 C20,16.5 16.5,20 12,21 C7.5,20 4,16.5 4,12 V6 Z</StreamGeometry>
+    <!-- 密码与合规：锁 -->
+    <StreamGeometry x:Key="IconPassword">M6,11 H18 V20 H6 Z M8,11 V8 A4,4 0 0 1 16,8 V11</StreamGeometry>
+    <!-- 安全报告：文档 -->
+    <StreamGeometry x:Key="IconReport">M6,3 H14 L19,8 V21 H6 Z M14,3 V8 H19 M9,13 H16 M9,17 H16</StreamGeometry>
+    <!-- 网络查询：地球 -->
+    <StreamGeometry x:Key="IconNetworkTools">M12,3 A9,9 0 1 1 12,21 A9,9 0 1 1 12,3 M3,12 H21</StreamGeometry>
+    <!-- 漏洞库：带放大镜的清单（漏洞条目 + 检索） -->
+    <StreamGeometry x:Key="IconVulnDb">M4,4 H16 V9 M4,4 V20 H11 M7,8 H13 M7,12 H11 M17,14 A4,4 0 1 1 17,22 A4,4 0 1 1 17,14 M20,20 L22,22</StreamGeometry>
+
     <!-- ===================== 基础排版 ===================== -->
     <Style x:Key="BaseTextStyle" TargetType="Control">
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
@@ -386,6 +416,31 @@
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <!--
+        页签图标：线性风格，随选中状态变色。
+        用矢量 Path 而不是序号徽标（①②③）：序号对导航没有帮助——
+        用户不关心"这是第几个页面"，他要的是"哪个是扫描、哪个是审计"。
+        颜色与 TabLabel 保持同一套语义色，避免图标比文字更抢眼。
+    -->
+    <Style x:Key="TabIcon" TargetType="Path">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="Stretch" Value="Uniform"/>
+        <Setter Property="Stroke" Value="{StaticResource BrushTextSecondary}"/>
+        <Setter Property="StrokeThickness" Value="1.6"/>
+        <Setter Property="StrokeStartLineCap" Value="Round"/>
+        <Setter Property="StrokeEndLineCap" Value="Round"/>
+        <Setter Property="StrokeLineJoin" Value="Round"/>
+        <Setter Property="Fill" Value="Transparent"/>
+        <Setter Property="Margin" Value="0,0,7,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                <Setter Property="Stroke" Value="{StaticResource BrushAccent}"/>
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="TabItem">

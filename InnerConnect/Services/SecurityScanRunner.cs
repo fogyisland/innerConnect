@@ -65,6 +65,14 @@ public sealed class SecurityScanRunner
                 targets, all, cancellationToken).ConfigureAwait(false);
         }
 
+        if (options.CheckKnownVulnerabilities)
+        {
+            await RunModuleAsync(
+                VulnScanScanner.ModuleName,
+                ct => new VulnScanScanner(options).ScanAsync(targets, progress, ct),
+                targets, all, cancellationToken).ConfigureAwait(false);
+        }
+
         return all
             .OrderByDescending(item => item.Severity)
             .ThenBy(item => item.Module)

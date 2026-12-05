@@ -103,7 +103,7 @@ public sealed class PdfReportService
             row.RelativeItem().Column(column =>
             {
                 column.Item().Text("内网安全评估报告").FontSize(18).SemiBold().FontColor("#1E3A5F");
-                column.Item().Text("InnerConnect 内网通联工具").FontSize(9).FontColor("#64748B");
+                column.Item().Text(Core.ProductInfo.DisplayName).FontSize(9).FontColor("#64748B");
             });
 
             row.ConstantItem(180).AlignRight().Column(column =>
@@ -216,6 +216,16 @@ public sealed class PdfReportService
                     snapshot.SecurityFindings.Count > 0
                         ? $"{snapshot.SecurityAt:yyyy-MM-dd HH:mm}，目标 {snapshot.SecurityTargetCount} 个"
                         : "未执行");
+
+                // 漏洞库的规模与新鲜度直接决定比对结论的覆盖范围：
+                // 库越旧、条目越少，"没命中"就越不能说明"没漏洞"。
+                VulnUpdatePolicy vulnPolicy = Core.AppServices.Database.GetVulnPolicy();
+                int vulnCount = Core.AppServices.Database.GetVulnEntryCount();
+                AddSourceRow(table, "漏洞库",
+                    vulnCount == 0
+                        ? "未同步（比对未执行）"
+                        : $"{vulnCount} 条，最后同步 {vulnPolicy.LastUpdateText}"
+                            + (vulnPolicy.AutoUpdateEnabled ? "，自动更新已启用" : "，自动更新已关闭"));
             });
         });
     }
@@ -345,6 +355,25 @@ public sealed class PdfReportService
                 .Text($"检测目标 {snapshot.SecurityTargetCount} 个，共 {snapshot.SecurityFindings.Count} 项发现。")
                 .FontSize(8).FontColor("#64748B");
 
+            // 漏洞比对的结论有已知的准确性边界，报告必须写明，
+            // 否则读者会把「版本号命中」当成「漏洞确认存在」。
+            List<SecurityFinding> vulnFindings = snapshot.SecurityFindings
+                .Where(item => item.Module == VulnScanScanner.ModuleName)
+                .ToList();
+
+            if (vulnFindings.Count > 0)
+            {
+                int uncertain = vulnFindings.Count(item => item.Item.Contains("需人工确认", StringComparison.Ordinal));
+
+                column.Item().PaddingBottom(8).BorderLeft(3).BorderColor("#A8712A")
+                    .PaddingLeft(8)
+                    .Text($"已知漏洞比对共 {vulnFindings.Count} 项，其中 {uncertain} 项标注「需人工确认」。"
+                        + "版本号命中不等于漏洞存在：发行版可能已 backport 修复，"
+                        + "且扫描拿不到 Windows 的补丁修订号。"
+                        + "标注项的级别已相应下调，处置前请在主机上核实实际版本与补丁状态。")
+                    .FontSize(8).FontColor("#7A4E00");
+            }
+
             foreach (string severity in SeverityOrder)
             {
                 List<SecurityFinding> items = snapshot.SecurityFindings
@@ -443,7 +472,7 @@ public sealed class PdfReportService
     {
         container.PaddingTop(6).BorderTop(1).BorderColor("#E2E8F0").Row(row =>
         {
-            row.RelativeItem().Text("InnerConnect 内网通联工具").FontSize(7).FontColor("#94A3B8");
+            row.RelativeItem().Text(Core.ProductInfo.DisplayName).FontSize(7).FontColor("#94A3B8");
             row.ConstantItem(100).AlignRight().Text(text =>
             {
                 text.DefaultTextStyle(style => style.FontSize(7).FontColor("#94A3B8"));

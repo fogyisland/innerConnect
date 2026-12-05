@@ -3,6 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:InnerConnect.Views"
+        xmlns:core="clr-namespace:InnerConnect.Core"
         Title="{Binding Title}" MinWidth="1040" MinHeight="660"
         Icon="Assets/app.ico"
         Background="{StaticResource BrushCanvas}"
@@ -14,6 +15,7 @@
         <KeyBinding Key="I" Modifiers="Control" Command="{Binding Menu.ImportCommand}"/>
         <KeyBinding Key="L" Modifiers="Control" Command="{Binding Menu.LockCommand}"/>
         <KeyBinding Key="OemComma" Modifiers="Control" Command="{Binding Menu.OpenSettingsCommand}"/>
+        <KeyBinding Key="Home" Modifiers="Control" Command="{Binding Menu.ShowDashboardCommand}"/>
         <KeyBinding Key="D1" Modifiers="Control" Command="{Binding Menu.ShowScanCommand}"/>
         <KeyBinding Key="D2" Modifiers="Control" Command="{Binding Menu.ShowPortsCommand}"/>
         <KeyBinding Key="D3" Modifiers="Control" Command="{Binding Menu.ShowRemoteCommand}"/>
@@ -24,6 +26,7 @@
         <KeyBinding Key="D8" Modifiers="Control" Command="{Binding Menu.ShowPasswordCommand}"/>
         <KeyBinding Key="D9" Modifiers="Control" Command="{Binding Menu.ShowReportCommand}"/>
         <KeyBinding Key="D0" Modifiers="Control" Command="{Binding Menu.ShowNetworkToolsCommand}"/>
+        <KeyBinding Key="V" Modifiers="Control+Shift" Command="{Binding Menu.ShowVulnDatabaseCommand}"/>
     </Window.InputBindings>
 
     <Grid>
@@ -54,6 +57,8 @@
                         <MenuItem Header="退出" Command="{Binding Menu.ExitCommand}" InputGestureText="Alt+F4"/>
                     </MenuItem>
                     <MenuItem Header="视图(_V)">
+                        <MenuItem Header="总览" Command="{Binding Menu.ShowDashboardCommand}" InputGestureText="Ctrl+Home"/>
+                        <Separator/>
                         <MenuItem Header="终端扫描" Command="{Binding Menu.ShowScanCommand}" InputGestureText="Ctrl+1"/>
                         <MenuItem Header="端口扫描" Command="{Binding Menu.ShowPortsCommand}" InputGestureText="Ctrl+2"/>
                         <MenuItem Header="远程连接" Command="{Binding Menu.ShowRemoteCommand}" InputGestureText="Ctrl+3"/>
@@ -65,6 +70,8 @@
                         <MenuItem Header="安全报告" Command="{Binding Menu.ShowReportCommand}" InputGestureText="Ctrl+9"/>
                         <MenuItem Header="网络查询" Command="{Binding Menu.ShowNetworkToolsCommand}" InputGestureText="Ctrl+0"/>
                         <Separator/>
+                        <MenuItem Header="漏洞库管理" Command="{Binding Menu.ShowVulnDatabaseCommand}" InputGestureText="Ctrl+Shift+V"/>
+                        <Separator/>
                         <MenuItem Header="刷新全部数据" Command="{Binding Menu.RefreshAllCommand}" InputGestureText="F5"/>
                     </MenuItem>
                     <MenuItem Header="工具(_T)">
@@ -74,8 +81,8 @@
                     </MenuItem>
                     <MenuItem Header="帮助(_H)">
                         <MenuItem Header="使用说明" Command="{Binding Menu.OpenReadmeCommand}"/>
-                        <MenuItem Header="NTDS 离线审计说明" Command="{Binding Menu.OpenNtdsGuideCommand}"/>
-                        <MenuItem Header="弱口令字典说明" Command="{Binding Menu.OpenDictionaryGuideCommand}"/>
+                        <MenuItem Header="离线审计结果说明" Command="{Binding Menu.OpenNtdsGuideCommand}"/>
+                        <MenuItem Header="弱口令清单说明" Command="{Binding Menu.OpenDictionaryGuideCommand}"/>
                         <Separator/>
                         <MenuItem Header="关于 InnerConnect" Command="{Binding Menu.AboutCommand}"/>
                     </MenuItem>
@@ -92,7 +99,7 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
                                        Foreground="White" VerticalAlignment="Center"/>
-                            <TextBlock Text="资产发现 · 远程连接 · 安全体检 · 合规报告" FontSize="12" Foreground="{StaticResource BrushTextOnDarkMuted}"
+                            <TextBlock Text="{x:Static core:ProductInfo.Tagline}" FontSize="12" Foreground="{StaticResource BrushTextOnDarkMuted}"
                                        Margin="0,2,0,0"/>
                         </StackPanel>
                     </StackPanel>
@@ -104,12 +111,19 @@
         <TabControl x:Name="MainTabs" Grid.Row="1" Margin="16,12,16,8"
                     SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
                     Background="Transparent" BorderThickness="0" Padding="0">
+            <TabItem x:Name="TabDashboard">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconDashboard}" Style="{StaticResource TabIcon}"/>
+                        <TextBlock Text="总览" Style="{StaticResource TabLabel}"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <views:DashboardView DataContext="{Binding Dashboard}"/>
+            </TabItem>
             <TabItem x:Name="TabScan">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource TabBadge}">
-                                <TextBlock Text="①" Style="{StaticResource TabBadgeText}"/>
-                            </Border>
+                            <Path Data="{StaticResource IconScan}" Style="{StaticResource TabIcon}"/>
                             <TextBlock Text="终端扫描" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
@@ -118,9 +132,7 @@
             <TabItem x:Name="TabPorts">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource TabBadge}">
-                                <TextBlock Text="②" Style="{StaticResource TabBadgeText}"/>
-                            </Border>
+                            <Path Data="{StaticResource IconPorts}" Style="{StaticResource TabIcon}"/>
                             <TextBlock Text="端口扫描" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
@@ -129,9 +141,7 @@
             <TabItem x:Name="TabRemote">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource TabBadge}">
-                                <TextBlock Text="③" Style="{StaticResource TabBadgeText}"/>
-                            </Border>
+                            <Path Data="{StaticResource IconRemote}" Style="{StaticResource TabIcon}"/>
                             <TextBlock Text="远程连接" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
@@ -140,9 +150,7 @@
             <TabItem x:Name="TabGroups">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource TabBadge}">
-                                <TextBlock Text="④" Style="{StaticResource TabBadgeText}"/>
-                            </Border>
+                            <Path Data="{StaticResource IconGroups}" Style="{StaticResource TabIcon}"/>
                             <TextBlock Text="分组管理" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
@@ -151,9 +159,7 @@
             <TabItem x:Name="TabAudit">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource TabBadge}">
-                                <TextBlock Text="⑤" Style="{StaticResource TabBadgeText}"/>
-                            </Border>
+                            <Path Data="{StaticResource IconAudit}" Style="{StaticResource TabIcon}"/>
                             <TextBlock Text="命令审计" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
@@ -162,9 +168,7 @@
             <TabItem x:Name="TabAdAudit">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource TabBadge}">
-                                <TextBlock Text="⑥" Style="{StaticResource TabBadgeText}"/>
-                            </Border>
+                            <Path Data="{StaticResource IconAdAudit}" Style="{StaticResource TabIcon}"/>
                             <TextBlock Text="AD 体检" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
@@ -173,9 +177,7 @@
             <TabItem x:Name="TabSecurity">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource TabBadge}">
-                                <TextBlock Text="⑦" Style="{StaticResource TabBadgeText}"/>
-                            </Border>
+                            <Path Data="{StaticResource IconSecurity}" Style="{StaticResource TabIcon}"/>
                             <TextBlock Text="安全检测" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
@@ -184,9 +186,7 @@
             <TabItem x:Name="TabPassword">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource TabBadge}">
-                                <TextBlock Text="⑧" Style="{StaticResource TabBadgeText}"/>
-                            </Border>
+                            <Path Data="{StaticResource IconPassword}" Style="{StaticResource TabIcon}"/>
                             <TextBlock Text="密码与合规" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
@@ -195,9 +195,7 @@
             <TabItem x:Name="TabReport">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource TabBadge}">
-                                <TextBlock Text="⑨" Style="{StaticResource TabBadgeText}"/>
-                            </Border>
+                            <Path Data="{StaticResource IconReport}" Style="{StaticResource TabIcon}"/>
                             <TextBlock Text="安全报告" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
@@ -206,13 +204,20 @@
             <TabItem x:Name="TabTools">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource TabBadge}">
-                                <TextBlock Text="⑩" Style="{StaticResource TabBadgeText}"/>
-                            </Border>
+                            <Path Data="{StaticResource IconNetworkTools}" Style="{StaticResource TabIcon}"/>
                             <TextBlock Text="网络查询" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:NetworkToolsView DataContext="{Binding NetworkTools}"/>
+            </TabItem>
+            <TabItem x:Name="TabVulnDb">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconVulnDb}" Style="{StaticResource TabIcon}"/>
+                            <TextBlock Text="漏洞库" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
+                <views:VulnDatabaseView DataContext="{Binding VulnDatabase}"/>
             </TabItem>
         </TabControl>
 
@@ -222,6 +227,7 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
@@ -229,10 +235,29 @@
                     <Ellipse Width="7" Height="7" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,7,0"/>
                     <TextBlock Text="就绪" FontSize="12" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
                 </StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding DatabasePath}" FontSize="12"
+
+                <!--
+                    关键指标常驻状态栏：任何页面都能看到资产与风险概况，
+                    不必切回首页。数字变化时用户能立刻察觉（扫描后资产数会涨）。
+                -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="资产" FontSize="12" Foreground="{StaticResource BrushTextSecondary}"/>
+                    <TextBlock Text="{Binding Dashboard.HostTotalText}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushTextPrimary}" Margin="4,0,14,0"/>
+
+                    <TextBlock Text="在线" FontSize="12" Foreground="{StaticResource BrushTextSecondary}"/>
+                    <TextBlock Text="{Binding Dashboard.OnlineCountText}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushSuccess}" Margin="4,0,14,0"/>
+
+                    <TextBlock Text="风险" FontSize="12" Foreground="{StaticResource BrushTextSecondary}"/>
+                    <TextBlock Text="{Binding Dashboard.SecuritySummary}" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushTextPrimary}" Margin="4,0,0,0"/>
+                </StackPanel>
+
+                <TextBlock Grid.Column="2" Text="{Binding DatabasePath}" FontSize="12"
                            Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"
-                           Margin="16,0" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Column="2" Text="InnerConnect" FontSize="12" FontWeight="SemiBold"
+                           Margin="18,0" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="3" Text="InnerConnect" FontSize="12" FontWeight="SemiBold"
                            Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
             </Grid>
         </Border>
