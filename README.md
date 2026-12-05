@@ -1,6 +1,10 @@
-# InnerConnect 内网通联工具
+# InnerConnect 内网资产与安全工具
 
 基于 **C# + WPF (.NET 8)** 的 Windows 桌面工具，使用 **SQLite** 本地持久化。连接密码默认现场输入、仅存在于内存；如需保存，可显式存入「凭据管理」，由 Windows DPAPI 加密后落库。
+
+> 作者：徐鹏　·　邮箱：10853913@qq.com　·　仓库：https://github.com/fogyisland/innerConnect
+
+> 仅用于获得授权的内部网络管理与安全自查，请勿用于未授权目标。
 
 ## 功能
 

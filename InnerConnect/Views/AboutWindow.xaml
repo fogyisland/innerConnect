@@ -1,0 +1,101 @@
+<Window x:Class="InnerConnect.Views.AboutWindow"
+        x:Name="AboutWindowRoot"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="关于 InnerConnect" Width="600" MinHeight="560" MinWidth="560"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
+        Background="{StaticResource BrushCanvas}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 标题区 -->
+        <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal">
+                <Border Width="52" Height="52" CornerRadius="12"
+                        Background="{StaticResource BrushLogoBackdrop}"
+                        BorderBrush="{StaticResource BrushHeaderBarLight}" BorderThickness="1"
+                        Margin="0,0,14,0" ClipToBounds="True">
+                    <Image Source="Assets/app-logo.png" Stretch="UniformToFill"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TbProduct" Text="" FontSize="19" FontWeight="SemiBold"
+                               Foreground="{StaticResource BrushPrimary}"/>
+                    <TextBlock x:Name="TbVersion" Text="" Style="{StaticResource HintText}" Margin="0,3,0,0"/>
+                    <TextBlock x:Name="TbDescription" Text="" Style="{StaticResource HintText}"
+                               Margin="0,2,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 功能简介 -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="功能" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+                <TextBlock x:Name="TbFeatures" Text="" TextWrapping="Wrap" FontSize="13"
+                           LineHeight="22"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 作者与链接 -->
+        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="78"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="作者" Style="{StaticResource HintText}" Margin="0,0,0,8"/>
+                <TextBlock x:Name="TbAuthor" Grid.Column="1" FontSize="13" Margin="0,0,0,8"/>
+
+                <TextBlock Grid.Row="1" Text="邮箱" Style="{StaticResource HintText}" Margin="0,0,0,8"/>
+                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8">
+                    <!-- 用 TextBlock + 点击事件而不是 Hyperlink：Hyperlink 在只读文本里不易点中 -->
+                    <TextBlock x:Name="TbEmail" FontSize="13" Foreground="{StaticResource BrushAccent}"
+                               Cursor="Hand" TextDecorations="Underline"
+                               MouseLeftButtonUp="Link_Click" Tag="email"/>
+                    <Button x:Name="BtnCopyEmail" Content="复制" Click="BtnCopyEmail_Click"
+                            Margin="10,0,0,0" MinWidth="52"
+                            Style="{StaticResource RowButton}" VerticalAlignment="Center"
+                            ToolTip="复制邮箱地址"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="2" Text="仓库" Style="{StaticResource HintText}"/>
+                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+                    <TextBlock x:Name="TbRepository" FontSize="13" Foreground="{StaticResource BrushAccent}"
+                               Cursor="Hand" TextDecorations="Underline" TextWrapping="Wrap"
+                               MouseLeftButtonUp="Link_Click" Tag="repo"/>
+                    <Button x:Name="BtnCopyRepo" Content="复制" Click="BtnCopyRepo_Click"
+                            Margin="10,0,0,0" MinWidth="52"
+                            Style="{StaticResource RowButton}" VerticalAlignment="Top"
+                            ToolTip="复制仓库地址"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 声明 -->
+        <Border Grid.Row="3" Style="{StaticResource WarningNotice}" Margin="0,0,0,12">
+            <TextBlock x:Name="TbNotice" TextWrapping="Wrap" FontSize="12"
+                       Text="本工具仅用于获得授权的内部网络管理与安全自查。请勿用于未授权的目标。&#10;连接密码仅用于建立会话，不写入日志；保存的凭据经 Windows 加密，仅当前用户可解密。"/>
+        </Border>
+
+        <!-- 按钮 -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="关闭" Click="BtnClose_Click" MinWidth="86" Margin="0"
+                    IsCancel="True" IsDefault="True" Style="{StaticResource PrimaryButton}"/>
+        </StackPanel>
+    </Grid>
+</Window>
