@@ -1,0 +1,383 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using InnerConnect.Models;
+using Microsoft.Data.Sqlite;
+
+namespace InnerConnect.Data;
+
+/// <summary>
+/// DatabaseService 分片 —— 漏洞库（条目 CRUD、统计、更新策略）。
+///
+/// 设计要点：
+/// - 漏洞库是**纯本地数据**，下载与比对都在本机完成，全程不上传任何内网信息。
+/// - 版本匹配用「产品 + 版本范围」存储，不存 CPE 原文：比对时只需要这两样。
+/// - 写入全部走 <see cref="OpenWriteConnection"/>，与其它表共用同一把写锁。
+/// </summary>
+public sealed partial class DatabaseService
+{
+    private const string VulnPolicyKeyPrefix = "VulnPolicy.";
+
+    /// <summary>
+    /// 严重级别排序的 SQL 片段。
+    ///
+    /// 不能直接 <c>ORDER BY Severity</c>：字母序会把 High 排在 Low 前面，
+    /// 与"严重优先"的预期完全相反。用 CASE 显式给权重。
+    /// </summary>
+    private const string VulnSeverityOrderSql = """
+        CASE Severity
+            WHEN 'Critical' THEN 0
+            WHEN 'High' THEN 1
+            WHEN 'Medium' THEN 2
+            WHEN 'Low' THEN 3
+            WHEN 'Info' THEN 4
+            ELSE 5
+        END, CvssScore DESC, CveId
+        """;
+
+    /// <summary>分页查询漏洞条目。keyword 匹配 CVE 编号 / 产品 / 厂商 / 描述。</summary>
+    public List<VulnEntry> GetVulnEntries(string? keyword, int limit = 500)
+    {
+        List<VulnEntry> entries = new();
+        using SqliteConnection connection = OpenConnection();
+        using SqliteCommand command = connection.CreateCommand();
+
+        string trimmed = keyword?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+        {
+            command.CommandText = $"""
+                SELECT * FROM VulnEntries
+                ORDER BY {VulnSeverityOrderSql}
+                LIMIT @limit;
+                """;
+        }
+        else
+        {
+            command.CommandText = $"""
+                SELECT * FROM VulnEntries
+                WHERE CveId LIKE @kw OR Product LIKE @kw OR Vendor LIKE @kw OR Description LIKE @kw
+                ORDER BY {VulnSeverityOrderSql}
+                LIMIT @limit;
+                """;
+            command.Parameters.AddWithValue("@kw", $"%{trimmed}%");
+        }
+
+        command.Parameters.AddWithValue("@limit", Math.Max(1, limit));
+
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            entries.Add(ReadVulnEntry(reader));
+        }
+
+        return entries;
+    }
+
+    /// <summary>按产品名查询（比对时用），只返回可能命中的条目。</summary>
+    public List<VulnEntry> GetVulnEntriesByProduct(string product)
+    {
+        List<VulnEntry> entries = new();
+        if (string.IsNullOrWhiteSpace(product))
+        {
+            return entries;
+        }
+
+        using SqliteConnection connection = OpenConnection();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = $"""
+            SELECT * FROM VulnEntries
+            WHERE Product = @product
+            ORDER BY {VulnSeverityOrderSql};
+            """;
+        command.Parameters.AddWithValue("@product", product.Trim().ToLowerInvariant());
+
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            entries.Add(ReadVulnEntry(reader));
+        }
+
+        return entries;
+    }
+
+    /// <summary>
+    /// 批量写入漏洞条目。
+    ///
+    /// 冲突目标是**复合键**（CVE + 厂商 + 产品 + 版本区间），不是 CVE 编号：
+    /// 一条 CVE 常对应多个受影响区间，必须能并存。
+    /// 早期版本用 <c>ON CONFLICT(CveId)</c>，导致后写入的区间覆盖前面的，
+    /// 实测 20 万条解析结果只剩一半。
+    ///
+    /// 用单事务：一次同步可能导入二十万条，逐条提交会让写锁被长时间占用且极慢。
+    /// </summary>
+    public int SaveVulnEntries(IEnumerable<VulnEntry> entries)
+    {
+        int count = 0;
+        using LockedConnection writeLock = OpenWriteConnection();
+        SqliteConnection connection = writeLock.Connection;
+        using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
+
+        foreach (VulnEntry entry in entries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.CveId))
+            {
+                continue;
+            }
+
+            using SqliteCommand command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                INSERT INTO VulnEntries (CveId, Severity, CvssScore, Description, Vendor, Product,
+                                        VersionStart, VersionEnd, StartInclusive, EndInclusive,
+                                        PublishedAt, Source, CreatedAt)
+                VALUES (@cve, @sev, @score, @desc, @vendor, @product,
+                        @vstart, @vend, @sinc, @einc, @pub, @source, @created)
+                ON CONFLICT(CveId, Vendor, Product, VersionStart, VersionEnd) DO UPDATE SET
+                    Severity = excluded.Severity,
+                    CvssScore = excluded.CvssScore,
+                    Description = excluded.Description,
+                    StartInclusive = excluded.StartInclusive,
+                    EndInclusive = excluded.EndInclusive,
+                    PublishedAt = excluded.PublishedAt,
+                    Source = excluded.Source;
+                """;
+            AddVulnParameters(command, entry);
+            command.ExecuteNonQuery();
+            count++;
+        }
+
+        transaction.Commit();
+        return count;
+    }
+
+    /// <summary>
+    /// 新增单条（手动录入）。返回是否真的插入了新记录。
+    ///
+    /// 冲突目标同样是复合键：手动补一条"某 CVE 的某个特定区间"时，
+    /// 不应被库里已有的同编号其它区间挡住。
+    /// </summary>
+    public bool InsertVulnEntry(VulnEntry entry)
+    {
+        using LockedConnection writeLock = OpenWriteConnection();
+        SqliteConnection connection = writeLock.Connection;
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO VulnEntries (CveId, Severity, CvssScore, Description, Vendor, Product,
+                                    VersionStart, VersionEnd, StartInclusive, EndInclusive,
+                                    PublishedAt, Source, CreatedAt)
+            VALUES (@cve, @sev, @score, @desc, @vendor, @product,
+                    @vstart, @vend, @sinc, @einc, @pub, @source, @created)
+            ON CONFLICT(CveId, Vendor, Product, VersionStart, VersionEnd) DO NOTHING;
+            """;
+        AddVulnParameters(command, entry);
+        return command.ExecuteNonQuery() > 0;
+    }
+
+    public void DeleteVulnEntry(int id)
+    {
+        using LockedConnection writeLock = OpenWriteConnection();
+        SqliteConnection connection = writeLock.Connection;
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM VulnEntries WHERE Id = @id";
+        command.Parameters.AddWithValue("@id", id);
+        command.ExecuteNonQuery();
+    }
+
+    public void ClearVulnEntries()
+    {
+        using LockedConnection writeLock = OpenWriteConnection();
+        SqliteConnection connection = writeLock.Connection;
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM VulnEntries";
+        command.ExecuteNonQuery();
+    }
+
+    public int GetVulnEntryCount()
+    {
+        using SqliteConnection connection = OpenConnection();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM VulnEntries";
+        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>按严重级别统计，用于概览。</summary>
+    public Dictionary<string, int> GetVulnSeverityCounts()
+    {
+        Dictionary<string, int> counts = new();
+        using SqliteConnection connection = OpenConnection();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT Severity, COUNT(*) FROM VulnEntries GROUP BY Severity";
+
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            counts[reader.GetString(0)] = reader.GetInt32(1);
+        }
+
+        return counts;
+    }
+
+    /// <summary>库里已有的产品名（去重），用于比对前的覆盖度检查。</summary>
+    public List<string> GetVulnProducts()
+    {
+        List<string> products = new();
+        using SqliteConnection connection = OpenConnection();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT DISTINCT Product FROM VulnEntries WHERE Product <> '' ORDER BY Product";
+
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            products.Add(reader.GetString(0));
+        }
+
+        return products;
+    }
+
+    // ===== 更新策略 =====
+
+    public VulnUpdatePolicy GetVulnPolicy()
+    {
+        VulnUpdatePolicy policy = new();
+        Dictionary<string, string> values = GetSettingsByPrefix(VulnPolicyKeyPrefix);
+
+        policy.AutoUpdateEnabled = ReadBool(values, "AutoUpdateEnabled");
+        policy.IntervalDays = ReadInt(values, "IntervalDays", 7);
+        policy.YearSpan = ReadInt(values, "YearSpan", 3);
+        policy.FeedBaseUrl = values.TryGetValue("FeedBaseUrl", out string? url)
+            && !string.IsNullOrWhiteSpace(url)
+                ? url
+                : VulnFeedSources.NvdDefault;
+        policy.VendorFilter = values.TryGetValue("VendorFilter", out string? filter)
+            ? filter
+            : string.Empty;
+        policy.LastUpdateAt = ReadDate(values, "LastUpdateAt");
+        policy.LastUpdateStatus = values.TryGetValue("LastUpdateStatus", out string? status)
+            ? status
+            : "尚未同步";
+        policy.LastImportedCount = ReadInt(values, "LastImportedCount", 0);
+
+        return policy;
+    }
+
+    public void SaveVulnPolicy(VulnUpdatePolicy policy)
+    {
+        // 策略是低频写入的少量键值，逐条写即可，不必开事务。
+        SetSetting(VulnPolicyKeyPrefix + "AutoUpdateEnabled", policy.AutoUpdateEnabled ? "1" : "0");
+        SetSetting(VulnPolicyKeyPrefix + "IntervalDays",
+            Math.Clamp(policy.IntervalDays, 1, 90).ToString(CultureInfo.InvariantCulture));
+        SetSetting(VulnPolicyKeyPrefix + "YearSpan",
+            Math.Clamp(policy.YearSpan, 1, 10).ToString(CultureInfo.InvariantCulture));
+        SetSetting(VulnPolicyKeyPrefix + "FeedBaseUrl", policy.FeedBaseUrl ?? VulnFeedSources.NvdDefault);
+        SetSetting(VulnPolicyKeyPrefix + "VendorFilter", policy.VendorFilter ?? string.Empty);
+        SetSetting(VulnPolicyKeyPrefix + "LastUpdateAt",
+            policy.LastUpdateAt?.ToString("o", CultureInfo.InvariantCulture) ?? string.Empty);
+        SetSetting(VulnPolicyKeyPrefix + "LastUpdateStatus", policy.LastUpdateStatus ?? string.Empty);
+        SetSetting(VulnPolicyKeyPrefix + "LastImportedCount",
+            policy.LastImportedCount.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private static void AddVulnParameters(SqliteCommand command, VulnEntry entry)
+    {
+        command.Parameters.AddWithValue("@cve", entry.CveId.Trim());
+        command.Parameters.AddWithValue("@sev",
+            string.IsNullOrWhiteSpace(entry.Severity) ? VulnSeverity.Unknown : entry.Severity);
+        command.Parameters.AddWithValue("@score", entry.CvssScore);
+        command.Parameters.AddWithValue("@desc", entry.Description ?? string.Empty);
+        command.Parameters.AddWithValue("@vendor", (entry.Vendor ?? string.Empty).ToLowerInvariant());
+        command.Parameters.AddWithValue("@product", (entry.Product ?? string.Empty).ToLowerInvariant());
+        command.Parameters.AddWithValue("@vstart", entry.VersionStart ?? string.Empty);
+        command.Parameters.AddWithValue("@vend", entry.VersionEnd ?? string.Empty);
+        command.Parameters.AddWithValue("@sinc", entry.StartInclusive ? 1 : 0);
+        command.Parameters.AddWithValue("@einc", entry.EndInclusive ? 1 : 0);
+        command.Parameters.AddWithValue("@pub", entry.PublishedAt.HasValue
+            ? entry.PublishedAt.Value.ToString("o", CultureInfo.InvariantCulture)
+            : DBNull.Value);
+        command.Parameters.AddWithValue("@source", entry.Source ?? "手动");
+        command.Parameters.AddWithValue("@created", entry.CreatedAt.ToString("o", CultureInfo.InvariantCulture));
+    }
+
+    private static VulnEntry ReadVulnEntry(SqliteDataReader reader)
+    {
+        return new VulnEntry
+        {
+            Id = reader.GetInt32(reader.GetOrdinal("Id")),
+            CveId = GetString(reader, "CveId"),
+            Severity = GetString(reader, "Severity"),
+            CvssScore = GetDouble(reader, "CvssScore"),
+            Description = GetString(reader, "Description"),
+            Vendor = GetString(reader, "Vendor"),
+            Product = GetString(reader, "Product"),
+            VersionStart = GetString(reader, "VersionStart"),
+            VersionEnd = GetString(reader, "VersionEnd"),
+            StartInclusive = GetInt(reader, "StartInclusive") == 1,
+            EndInclusive = GetInt(reader, "EndInclusive") == 1,
+            PublishedAt = ReadDate(reader, "PublishedAt"),
+            Source = GetString(reader, "Source"),
+            CreatedAt = ReadDate(reader, "CreatedAt") ?? DateTime.Now
+        };
+    }
+
+    /// <summary>
+    /// 读取实数列，列缺失或为 NULL 时返回 0。
+    /// 与 <see cref="GetInt"/> 同样对旧库缺列做容错。
+    /// </summary>
+    private static double GetDouble(SqliteDataReader reader, string column)
+    {
+        int index;
+        try
+        {
+            index = reader.GetOrdinal(column);
+        }
+        catch (IndexOutOfRangeException)
+        {
+            return 0;
+        }
+
+        return reader.IsDBNull(index) ? 0 : reader.GetDouble(index);
+    }
+
+    /// <summary>按前缀批量读设置键，避免为每个键单独开一次查询。</summary>
+    private Dictionary<string, string> GetSettingsByPrefix(string prefix)
+    {
+        Dictionary<string, string> values = new(StringComparer.Ordinal);
+
+        using SqliteConnection connection = OpenConnection();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT Key, Value FROM AppSettings WHERE Key LIKE @prefix";
+        command.Parameters.AddWithValue("@prefix", prefix + "%");
+
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            string key = reader.GetString(0);
+            // 去掉前缀，调用方只关心后缀。
+            values[key.Length > prefix.Length ? key[prefix.Length..] : key] =
+                reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+        }
+
+        return values;
+    }
+
+    private static bool ReadBool(Dictionary<string, string> values, string key)
+    {
+        if (!values.TryGetValue(key, out string? raw))
+        {
+            return false;
+        }
+
+        return raw == "1" || (bool.TryParse(raw, out bool parsed) && parsed);
+    }
+
+    private static int ReadInt(Dictionary<string, string> values, string key, int fallback) =>
+        values.TryGetValue(key, out string? raw)
+            && int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed)
+                ? parsed
+                : fallback;
+
+    private static DateTime? ReadDate(Dictionary<string, string> values, string key) =>
+        values.TryGetValue(key, out string? raw)
+            && DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime parsed)
+                ? parsed
+                : null;
+}

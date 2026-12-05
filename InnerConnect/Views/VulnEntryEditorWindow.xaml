@@ -1,0 +1,87 @@
+<Window x:Class="InnerConnect.Views.VulnEntryEditorWindow"
+        x:Name="VulnEntryEditorRoot"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="添加漏洞条目" Width="560" MinHeight="540" MinWidth="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
+        Background="{StaticResource BrushCanvas}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Background="{StaticResource BrushSelected}" CornerRadius="6" Padding="10" Margin="0,0,0,12">
+            <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource BrushPrimary}"
+                       Text="手动录入的条目与同步下载的条目同等参与比对。版本范围留空表示「全部版本」；填写后只有落在区间内的版本会被命中。"/>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="96"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="漏洞编号" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                <TextBox x:Name="TxtCveId" Grid.Column="1" Margin="0,0,0,8"
+                         ToolTip="形如 CVE-2024-12345"/>
+
+                <TextBlock Grid.Row="1" Text="严重级别" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                <ComboBox x:Name="CmbSeverity" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8"/>
+
+                <TextBlock Grid.Row="2" Text="CVSS 评分" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                <TextBox x:Name="TxtScore" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8"
+                         ToolTip="0~10 的数值，留空表示未评分"/>
+
+                <TextBlock Grid.Row="3" Text="厂商" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                <TextBox x:Name="TxtVendor" Grid.Row="3" Grid.Column="1" Margin="0,0,0,8"
+                         ToolTip="如 openbsd、nginx、microsoft"/>
+
+                <TextBlock Grid.Row="4" Text="产品" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                <TextBox x:Name="TxtProduct" Grid.Row="4" Grid.Column="1" Margin="0,0,0,8"
+                         ToolTip="如 openssh、nginx；比对时按这个字段精确匹配"/>
+
+                <TextBlock Grid.Row="5" Text="版本范围" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8">
+                    <ComboBox x:Name="CmbStartOp" Width="64" SelectedIndex="0">
+                        <ComboBoxItem Content="≥"/>
+                        <ComboBoxItem Content="&gt;"/>
+                    </ComboBox>
+                    <TextBox x:Name="TxtVersionStart" Width="110" Margin="6,0,10,0"
+                             ToolTip="受影响版本下界，留空表示不限"/>
+                    <ComboBox x:Name="CmbEndOp" Width="64" SelectedIndex="0">
+                        <ComboBoxItem Content="&lt;"/>
+                        <ComboBoxItem Content="≤"/>
+                    </ComboBox>
+                    <TextBox x:Name="TxtVersionEnd" Width="110" Margin="6,0,0,0"
+                             ToolTip="受影响版本上界，留空表示不限"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="6" Text="描述" VerticalAlignment="Top" Margin="0,6,0,0"/>
+                <TextBox x:Name="TxtDescription" Grid.Row="6" Grid.Column="1" Height="84"
+                         AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                         VerticalContentAlignment="Top" Padding="8,6"/>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button x:Name="BtnOk" Content="确定" Click="BtnOk_Click" Style="{StaticResource PrimaryButton}"
+                    MinWidth="92" IsDefault="True"/>
+            <Button Content="取消" Click="BtnCancel_Click" MinWidth="86" Margin="0" IsCancel="True"
+                    Style="{StaticResource GhostButton}"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,134 @@
+<Window x:Class="InnerConnect.Views.VulnScanResultWindow"
+        x:Name="VulnScanResultRoot"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="漏洞扫描结果" Width="1080" MinHeight="620" MinWidth="900"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource BrushCanvas}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 标题与统计 -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock x:Name="TbTitle" Text="" Style="{StaticResource PageTitle}"/>
+            <TextBlock x:Name="TbSubtitle" Text="" Style="{StaticResource HintText}"
+                       Margin="0,2,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <!-- 准确性边界：必须显眼，否则读者会把"版本号命中"当成"漏洞确认存在" -->
+        <Border Grid.Row="1" Style="{StaticResource WarningNotice}" Margin="0,0,0,10">
+            <TextBlock x:Name="TbBoundary" TextWrapping="Wrap" FontSize="12"/>
+        </Border>
+
+        <!-- 筛选 -->
+        <Border Grid.Row="2" Style="{StaticResource DenseCard}" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="180"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="搜索" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox x:Name="TbKeyword" Grid.Column="1" TextChanged="OnFilterChanged"
+                         ToolTip="支持 CVE 编号 / 主机 / 产品"/>
+
+                <TextBlock Grid.Column="2" Text="级别" Style="{StaticResource HintText}"
+                           VerticalAlignment="Center" Margin="14,0,8,0"/>
+                <ComboBox x:Name="CmbSeverity" Grid.Column="3" SelectionChanged="OnFilterChanged"/>
+
+                <CheckBox x:Name="ChkOnlyUncertain" Grid.Column="4" Content="只看需人工确认"
+                          VerticalAlignment="Center" Margin="14,0,0,0"
+                          Checked="OnFilterChanged" Unchecked="OnFilterChanged"/>
+
+                <TextBlock x:Name="TbCount" Grid.Column="6" Style="{StaticResource HintText}"
+                           VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0,12,0"/>
+
+                <Button Grid.Column="7" Content="导出 CSV" Click="BtnExport_Click"/>
+            </Grid>
+        </Border>
+
+        <!-- 结果表 -->
+        <DataGrid x:Name="DgResults" Grid.Row="3" ItemsSource="{Binding Results}"
+                  IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="主机" Binding="{Binding Host}" Width="120">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Setter Property="ToolTip" Value="{Binding Host}"/>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="CVE 编号" Binding="{Binding CveId}" Width="150"/>
+                <DataGridTemplateColumn Header="级别" Width="70">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding SeverityText}" FontWeight="SemiBold"
+                                       Foreground="{Binding SeverityKey, Converter={StaticResource ResourceKeyToBrush}}"
+                                       VerticalAlignment="Center"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="CVSS" Binding="{Binding CvssText}" Width="54"/>
+                <DataGridTextColumn Header="软件 / 版本" Binding="{Binding SoftwareText}" Width="200">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Setter Property="ToolTip" Value="{Binding SoftwareText}"/>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="受影响版本" Binding="{Binding RangeText}" Width="150"/>
+                <DataGridTextColumn Header="结论" Binding="{Binding ReliabilityText}" Width="100">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsReliable}" Value="False">
+                                    <Setter Property="Foreground" Value="{StaticResource BrushWarning}"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="说明" Binding="{Binding Note}" Width="*">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Setter Property="ToolTip" Value="{Binding Note}"/>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- 空状态 -->
+        <StackPanel Grid.Row="3" Style="{StaticResource EmptyState}" x:Name="EmptyPanel"
+                    Visibility="Collapsed">
+            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+            <TextBlock x:Name="TbEmpty" Text="" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="4" x:Name="TbTruncated" Style="{StaticResource HintText}"
+                   Margin="2,6,0,0" TextWrapping="Wrap"/>
+
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="关闭" Click="BtnClose_Click" MinWidth="86" Margin="0" IsCancel="True"
+                    Style="{StaticResource GhostButton}"/>
+        </StackPanel>
+    </Grid>
+</Window>

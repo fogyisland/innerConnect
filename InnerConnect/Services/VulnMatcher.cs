@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using InnerConnect.Core;
+using InnerConnect.Models;
+
+namespace InnerConnect.Services;
+
+/// <summary>
+/// 一条漏洞命中记录。
+/// </summary>
+public sealed class VulnMatch
+{
+    public VulnEntry Entry { get; init; } = new();
+
+    /// <summary>命中的软件标识（来自扫描指纹）。</summary>
+    public SoftwareIdentity Identity { get; init; } = new();
+
+    /// <summary>
+    /// 命中是否可靠。
+    ///
+    /// 为 false 时表示版本区间判断存在已知的不确定性
+    /// （例如 Windows 缺少 build 修订号），报告里必须标注「需人工确认」。
+    /// </summary>
+    public bool IsReliable { get; init; } = true;
+
+    /// <summary>不可靠的原因说明；可靠时为空。</summary>
+    public string UncertaintyReason { get; init; } = string.Empty;
+
+    public string CveId => Entry.CveId;
+
+    public string Severity => Entry.Severity;
+
+    /// <summary>一行摘要，用于列表展示。</summary>
+    public string Summary =>
+        $"{Entry.CveId} · {VulnSeverity.ToDisplay(Entry.Severity)}"
+        + (Entry.CvssScore > 0 ? $"（CVSS {Entry.CvssScore:F1}）" : string.Empty)
+        + $" · {Identity}";
+}
+
+/// <summary>
+/// 把扫描指纹与本地漏洞库比对。
+///
+/// ## 只查本地库
+///
+/// 比对全程在本机完成，不向任何外部服务发送主机、IP 或版本信息。
+/// 库里没有的产品直接返回空——**不猜、不联网**。
+///
+/// ## 误报控制
+///
+/// - 版本形态无法可靠比较时返回 <see cref="VersionMatchResult.Inconclusive"/>，
+///   一律当作不命中。
+/// - 版本区间两端都为空的条目（NVD 表示"全部版本受影响"）会命中，
+///   但对缺少精确版本的主机不命中（避免把"只知道开了 22 端口"当成"OpenSSH 全版本受影响"）。
+/// - 主机版本比区间端点短（缺修订号）时仍判命中，但标记为不可靠并说明原因。
+/// </summary>
+public sealed class VulnMatcher
+{
+    /// <summary>
+    /// 对一个软件标识做比对。
+    /// </summary>
+    public List<VulnMatch> Match(SoftwareIdentity identity)
+    {
+        List<VulnMatch> matches = new();
+
+        if (identity is null || string.IsNullOrWhiteSpace(identity.Product))
+        {
+            return matches;
+        }
+
+        // 库为空时直接返回：避免"没同步漏洞库"被显示成"没有漏洞"。
+        if (AppServices.Database.GetVulnEntryCount() == 0)
+        {
+            return matches;
+        }
+
+        List<VulnEntry> candidates = AppServices.Database.GetVulnEntriesByProduct(identity.Product);
+        if (candidates.Count == 0)
+        {
+            return matches;
+        }
+
+        foreach (VulnEntry entry in candidates)
+        {
+            // vendor 必须一致：库里 `http_server` 有 oracle / apache / ibm 三个厂商，
+            // 不带 vendor 会把 Apache 的漏洞报给 Oracle HTTP Server。
+            if (!string.IsNullOrWhiteSpace(entry.Vendor)
+                && !string.Equals(entry.Vendor, identity.Vendor, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            bool hasBound = !string.IsNullOrWhiteSpace(entry.VersionStart)
+                || !string.IsNullOrWhiteSpace(entry.VersionEnd);
+
+            // "全部版本"条目：只有拿到可靠版本的主机才判命中。
+            // 否则一台只知道"开了 22 端口"的主机会被报成"OpenSSH 全版本受影响"。
+            if (!hasBound)
+            {
+                if (!identity.HasReliableVersion || string.IsNullOrWhiteSpace(identity.Version))
+                {
+                    continue;
+                }
+
+                matches.Add(new VulnMatch
+                {
+                    Entry = entry,
+                    Identity = identity,
+                    IsReliable = false,
+                    UncertaintyReason = "漏洞条目未给出受影响版本范围（NVD 标记为全部版本），"
+                        + "无法确认当前版本是否在范围内，需人工核实。"
+                });
+                continue;
+            }
+
+            // 区间判断需要主机版本；没有版本就无法判断，不命中。
+            if (string.IsNullOrWhiteSpace(identity.Version))
+            {
+                continue;
+            }
+
+            VersionMatchResult result = VersionComparer.IsInRange(
+                identity.Version,
+                entry.VersionStart,
+                entry.VersionEnd,
+                entry.StartInclusive,
+                entry.EndInclusive);
+
+            if (result != VersionMatchResult.Match)
+            {
+                continue;
+            }
+
+            // 主机版本比区间端点短：缺少修订号，命中不可靠。
+            bool truncated = VersionComparer.IsTruncatedAgainst(identity.Version, entry.VersionEnd)
+                || VersionComparer.IsTruncatedAgainst(identity.Version, entry.VersionStart);
+
+            matches.Add(new VulnMatch
+            {
+                Entry = entry,
+                Identity = identity,
+                IsReliable = !truncated,
+                UncertaintyReason = truncated
+                    ? $"扫描只拿到版本 {identity.Version}，而漏洞区间用的是更完整的版本号"
+                        + $"（{entry.VersionRangeText}）。缺少的部分通常是补丁修订号，"
+                        + "无法区分「已打补丁」与「未打补丁」，需在主机上核实。"
+                    : string.Empty
+            });
+        }
+
+        return matches
+            .OrderBy(match => VulnSeverity.Rank(match.Severity))
+            .ThenByDescending(match => match.Entry.CvssScore)
+            .ThenBy(match => match.CveId, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>
+    /// 从主机指纹提取所有可用的软件标识。
+    ///
+    /// 指纹来源：SSH banner、HTTP Server 头、RDP/SMB 协商、Windows WMI 信息。
+    /// 拿不到的都跳过——不猜。
+    /// </summary>
+    public static List<SoftwareIdentity> ExtractIdentities(HostInfo host)
+    {
+        List<SoftwareIdentity> identities = new();
+
+        if (host is null)
+        {
+            return identities;
+        }
+
+        // 指纹摘要形如「SSH 2.0 / OpenSSH 8.9p1 / Ubuntu | Telnet（明文协议）」，
+        // 结构化明细（本次扫描结果）优先；只有摘要时按分隔符拆开再试。
+        if (host.Fingerprints.Count > 0)
+        {
+            foreach (ServiceFingerprint fingerprint in host.Fingerprints)
+            {
+                SoftwareIdentity? identity = fingerprint.Protocol switch
+                {
+                    "SSH" => VersionNormalizer.FromSshBanner(fingerprint.RawBanner),
+                    "HTTP" => VersionNormalizer.FromHttpServerHeader(fingerprint.Product),
+                    _ => null
+                };
+
+                if (identity is not null)
+                {
+                    identities.Add(identity);
+                }
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(host.Fingerprint))
+        {
+            foreach (string part in host.Fingerprint.Split(" | ", StringSplitOptions.RemoveEmptyEntries))
+            {
+                // 摘要与原始 banner 格式不同，必须分开解析：
+                // 摘要是「SSH 2.0 / OpenSSH 8.9p1 / Ubuntu」，banner 是「SSH-2.0-OpenSSH_8.9p1」。
+                // 拿摘要去套 banner 的正则会一个标识都提取不出来（实测为 0）。
+                SoftwareIdentity? identity = part.StartsWith("SSH", StringComparison.OrdinalIgnoreCase)
+                    ? VersionNormalizer.FromSshSummary(part)
+                    : VersionNormalizer.FromHttpServerHeader(part);
+
+                if (identity is not null)
+                {
+                    identities.Add(identity);
+                }
+            }
+        }
+
+        // 同一软件可能从多处提取到（结构化明细与摘要重复），去重。
+        return identities
+            .GroupBy(item => $"{item.Vendor}|{item.Product}|{item.Version}", StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToList();
+    }
+}
