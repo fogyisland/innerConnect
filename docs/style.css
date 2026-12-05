@@ -1,0 +1,258 @@
+/* InnerConnect 帮助文档样式。配色与程序主题（Themes/Tokens.xaml）保持一致。 */
+
+:root {
+    --primary: #1E3A5F;
+    --primary-light: #2B4E7A;
+    --accent: #2B4E7A;
+    --success: #2F7D55;
+    --warning: #A8712A;
+    --warning-bg: #FFF7E6;
+    --warning-border: #F0C36D;
+    --danger: #B42318;
+    --danger-bg: #FFF7F6;
+    --text: #0F172A;
+    --text-secondary: #64748B;
+    --canvas: #F4F6FA;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --subtle: #F8FAFD;
+    --selected: #E4ECF5;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+    background: var(--canvas);
+    display: flex;
+    align-items: flex-start;
+}
+
+/* ===== 目录 ===== */
+
+.toc {
+    width: 260px;
+    flex: 0 0 260px;
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+    padding: 20px 16px;
+    background: var(--card);
+    border-right: 1px solid var(--border);
+}
+
+.toc-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+    padding-left: 4px;
+}
+
+.toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.toc-list li {
+    margin: 0;
+}
+
+.toc-list a {
+    display: block;
+    padding: 5px 8px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 13px;
+    border-radius: 4px;
+    border-left: 2px solid transparent;
+}
+
+.toc-list a:hover {
+    background: var(--selected);
+    color: var(--primary);
+    border-left-color: var(--accent);
+}
+
+/* ===== 正文 ===== */
+
+.content {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 920px;
+    padding: 28px 36px 60px;
+}
+
+.content h1 {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--primary);
+    margin: 0 0 8px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+}
+
+.content h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 32px 0 12px;
+    padding-left: 10px;
+    border-left: 3px solid var(--accent);
+}
+
+.content h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 22px 0 8px;
+    color: var(--primary-light);
+}
+
+.content h4,
+.content h5,
+.content h6 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 16px 0 6px;
+    color: var(--text-secondary);
+}
+
+.content p {
+    margin: 0 0 12px;
+}
+
+.content ul,
+.content ol {
+    margin: 0 0 14px;
+    padding-left: 22px;
+}
+
+.content li {
+    margin: 4px 0;
+}
+
+.content a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+}
+
+.content a:hover {
+    border-bottom-color: var(--accent);
+}
+
+.content strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* ===== 行内代码与代码块 ===== */
+
+.content code {
+    font-family: Consolas, "Cascadia Mono", "Microsoft YaHei UI", monospace;
+    font-size: 13px;
+    padding: 1px 5px;
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--primary-light);
+}
+
+.content pre.code {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    background: #0B1220;
+    border-radius: 6px;
+    overflow-x: auto;
+}
+
+.content pre.code code {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: #E2E8F0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* ===== 表格 ===== */
+
+.content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    font-size: 13px;
+}
+
+.content th {
+    background: var(--subtle);
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.content td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+}
+
+.content tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.content tbody tr:hover {
+    background: var(--subtle);
+}
+
+/* ===== 引用（用于注意事项与安全边界）===== */
+
+.content blockquote {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    background: var(--warning-bg);
+    border-left: 3px solid var(--warning);
+    border-radius: 0 4px 4px 0;
+    color: #7A4E00;
+    font-size: 13px;
+}
+
+.content blockquote p:last-child {
+    margin-bottom: 0;
+}
+
+/* ===== 窄屏：目录折叠到顶部 ===== */
+
+@media (max-width: 820px) {
+    body {
+        display: block;
+    }
+
+    .toc {
+        position: static;
+        width: auto;
+        flex: none;
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .content {
+        padding: 20px 18px 40px;
+    }
+}
