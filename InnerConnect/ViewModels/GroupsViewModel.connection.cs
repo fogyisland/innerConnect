@@ -48,6 +48,23 @@ public sealed partial class GroupsViewModel : ObservableObject
             return;
         }
 
+        ConnectHostWithKind(kind);
+    }
+
+    /// <summary>
+    /// 按指定协议连接当前选中的主机。
+    ///
+    /// 供主机详情窗口的「RDP / SSH」按钮复用：那些按钮不改变选中行，
+    /// 直接走 Connect(kind) 的语义是"连接当前选中项"，正好符合需求。
+    /// </summary>
+    public void ConnectHostWithKind(string kind)
+    {
+        if (SelectedHost is null)
+        {
+            MessageBox.Show("请先选中一台服务器。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         try
         {
             AppServices.Remote.Connect(SelectedHost, kind);

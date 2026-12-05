@@ -62,7 +62,10 @@ public sealed partial class DatabaseService
                 RdpPort INTEGER NOT NULL DEFAULT 3389,
                 SshPort INTEGER NOT NULL DEFAULT 22,
                 ExpiryDate TEXT NULL,
-                LastSeen TEXT NULL
+                LastSeen TEXT NULL,
+                MacAddress TEXT NOT NULL DEFAULT '',
+                MacVendor TEXT NOT NULL DEFAULT '',
+                Fingerprint TEXT NOT NULL DEFAULT ''
             );
             CREATE TABLE IF NOT EXISTS HostGroups (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -104,6 +107,22 @@ public sealed partial class DatabaseService
                 Result TEXT NOT NULL DEFAULT '已发起',
                 Note TEXT NOT NULL DEFAULT ''
             );
+            CREATE TABLE IF NOT EXISTS VulnEntries (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                CveId TEXT NOT NULL,
+                Severity TEXT NOT NULL DEFAULT 'Unknown',
+                CvssScore REAL NOT NULL DEFAULT 0,
+                Description TEXT NOT NULL DEFAULT '',
+                Vendor TEXT NOT NULL DEFAULT '',
+                Product TEXT NOT NULL DEFAULT '',
+                VersionStart TEXT NOT NULL DEFAULT '',
+                VersionEnd TEXT NOT NULL DEFAULT '',
+                StartInclusive INTEGER NOT NULL DEFAULT 1,
+                EndInclusive INTEGER NOT NULL DEFAULT 0,
+                PublishedAt TEXT NULL,
+                Source TEXT NOT NULL DEFAULT '手动',
+                CreatedAt TEXT NOT NULL
+            );
             """;
         command.ExecuteNonQuery();
 
@@ -116,8 +135,138 @@ public sealed partial class DatabaseService
             CREATE INDEX IF NOT EXISTS IX_Hosts_GroupName ON Hosts(GroupName);
             CREATE INDEX IF NOT EXISTS IX_CommandLogs_ExecutedAt ON CommandLogs(ExecutedAt DESC);
             CREATE INDEX IF NOT EXISTS IX_ConnectionLogs_ConnectedAt ON ConnectionLogs(ConnectedAt DESC);
+            CREATE INDEX IF NOT EXISTS IX_VulnEntries_Product ON VulnEntries(Product);
+            CREATE INDEX IF NOT EXISTS IX_VulnEntries_Severity ON VulnEntries(Severity);
+            CREATE UNIQUE INDEX IF NOT EXISTS UX_VulnEntries_Match ON VulnEntries(CveId, Vendor, Product, VersionStart, VersionEnd);
             """;
         indexCommand.ExecuteNonQuery();
+
+        // 复合唯一索引是漏洞表的核心约束（同一 CVE 的不同版本区间要并存），
+        // 旧库若用的是 CveId 单列 UNIQUE，必须重建表，否则多区间会被互相覆盖。
+        RebuildVulnTableIfLegacyUnique(connection);
+    }
+
+    /// <summary>
+    /// 迁移：把带 <c>CveId UNIQUE</c> 的旧漏洞表重建为复合唯一约束。
+    ///
+    /// 一条 CVE 常常对应多个产品/版本区间，存成多行才能正确比对。
+    /// 旧结构用单列 UNIQUE，会让后写入的区间覆盖前面的——
+    /// 实测 20 万条解析结果只剩 10 万条，且随机丢掉一半区间。
+    ///
+    /// SQLite 不能 ALTER 去掉列级 UNIQUE，只能重建表。
+    /// 这里先判断再动手：已经合规的库不做任何事。
+    /// </summary>
+    private static void RebuildVulnTableIfLegacyUnique(SqliteConnection connection)
+    {
+        if (!HasLegacyVulnUniqueIndex(connection))
+        {
+            return;
+        }
+
+        using SqliteCommand rebuild = connection.CreateCommand();
+        rebuild.CommandText = """
+            BEGIN;
+            DROP TABLE IF EXISTS VulnEntries_New;
+            CREATE TABLE VulnEntries_New (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                CveId TEXT NOT NULL,
+                Severity TEXT NOT NULL DEFAULT 'Unknown',
+                CvssScore REAL NOT NULL DEFAULT 0,
+                Description TEXT NOT NULL DEFAULT '',
+                Vendor TEXT NOT NULL DEFAULT '',
+                Product TEXT NOT NULL DEFAULT '',
+                VersionStart TEXT NOT NULL DEFAULT '',
+                VersionEnd TEXT NOT NULL DEFAULT '',
+                StartInclusive INTEGER NOT NULL DEFAULT 1,
+                EndInclusive INTEGER NOT NULL DEFAULT 0,
+                PublishedAt TEXT NULL,
+                Source TEXT NOT NULL DEFAULT '手动',
+                CreatedAt TEXT NOT NULL
+            );
+            INSERT INTO VulnEntries_New (CveId, Severity, CvssScore, Description, Vendor, Product,
+                                          VersionStart, VersionEnd, StartInclusive, EndInclusive,
+                                          PublishedAt, Source, CreatedAt)
+            SELECT CveId, Severity, CvssScore, Description, Vendor, Product,
+                   VersionStart, VersionEnd, StartInclusive, EndInclusive,
+                   PublishedAt, Source, CreatedAt
+            FROM VulnEntries;
+            DROP TABLE VulnEntries;
+            ALTER TABLE VulnEntries_New RENAME TO VulnEntries;
+            CREATE INDEX IF NOT EXISTS IX_VulnEntries_Product ON VulnEntries(Product);
+            CREATE INDEX IF NOT EXISTS IX_VulnEntries_Severity ON VulnEntries(Severity);
+            CREATE UNIQUE INDEX IF NOT EXISTS UX_VulnEntries_Match
+                ON VulnEntries(CveId, Vendor, Product, VersionStart, VersionEnd);
+            COMMIT;
+            """;
+        rebuild.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// 判断漏洞表是否仍带着「只含 CveId 的唯一索引」。
+    ///
+    /// 列级 UNIQUE 会产生一个 <c>sqlite_autoindex_*</c>；
+    /// 我们自己建的复合索引名字固定，不会误判。
+    /// </summary>
+    private static bool HasLegacyVulnUniqueIndex(SqliteConnection connection)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "PRAGMA index_list('VulnEntries');";
+
+        List<string> indexNames = new();
+        using (SqliteDataReader reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                // 列顺序：seq / name / unique / origin / partial
+                string name = reader.GetString(1);
+                bool isUnique = reader.GetInt32(2) == 1;
+                if (isUnique)
+                {
+                    indexNames.Add(name);
+                }
+            }
+        }
+
+        foreach (string name in indexNames)
+        {
+            // 自己建的复合索引：合规，跳过继续看其它索引。
+            // **不能直接 return false**：表上可能同时存在旧单列 UNIQUE 与新复合索引，
+            // 必须把所有唯一索引都看完。
+            if (name.StartsWith("UX_VulnEntries", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            // 列级 UNIQUE 产生的自动索引：只覆盖 CveId 一列。
+            if (!name.StartsWith("sqlite_autoindex", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            List<string> columns = ReadIndexColumns(connection, name);
+            if (columns.Count == 1 && columns[0].Equals("CveId", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static List<string> ReadIndexColumns(SqliteConnection connection, string indexName)
+    {
+        List<string> columns = new();
+
+        using SqliteCommand info = connection.CreateCommand();
+        info.CommandText = $"PRAGMA index_info('{indexName}');";
+        using SqliteDataReader reader = info.ExecuteReader();
+
+        while (reader.Read())
+        {
+            columns.Add(reader.GetString(2));
+        }
+
+        return columns;
     }
 
     private static void TryEnableWal(SqliteConnection connection)
@@ -154,6 +303,9 @@ public sealed partial class DatabaseService
             ("Hosts", "SshPort", "INTEGER NOT NULL DEFAULT 22"),
             ("Hosts", "ExpiryDate", "TEXT NULL"),
             ("Hosts", "LastSeen", "TEXT NULL"),
+            ("Hosts", "MacAddress", "TEXT NOT NULL DEFAULT ''"),
+            ("Hosts", "MacVendor", "TEXT NOT NULL DEFAULT ''"),
+            ("Hosts", "Fingerprint", "TEXT NOT NULL DEFAULT ''"),
             ("HostGroups", "Color", "TEXT NOT NULL DEFAULT '#4F8EF7'"),
             ("HostGroups", "Note", "TEXT NOT NULL DEFAULT ''"),
             ("HostGroups", "ParentId", "INTEGER NULL"),
@@ -169,7 +321,19 @@ public sealed partial class DatabaseService
             ("ConnectionLogs", "Operator", "TEXT NOT NULL DEFAULT ''"),
             ("ConnectionLogs", "Mode", "TEXT NOT NULL DEFAULT ''"),
             ("ConnectionLogs", "Result", "TEXT NOT NULL DEFAULT '已发起'"),
-            ("ConnectionLogs", "Note", "TEXT NOT NULL DEFAULT ''")
+            ("ConnectionLogs", "Note", "TEXT NOT NULL DEFAULT ''"),
+            ("VulnEntries", "Severity", "TEXT NOT NULL DEFAULT 'Unknown'"),
+            ("VulnEntries", "CvssScore", "REAL NOT NULL DEFAULT 0"),
+            ("VulnEntries", "Description", "TEXT NOT NULL DEFAULT ''"),
+            ("VulnEntries", "Vendor", "TEXT NOT NULL DEFAULT ''"),
+            ("VulnEntries", "Product", "TEXT NOT NULL DEFAULT ''"),
+            ("VulnEntries", "VersionStart", "TEXT NOT NULL DEFAULT ''"),
+            ("VulnEntries", "VersionEnd", "TEXT NOT NULL DEFAULT ''"),
+            ("VulnEntries", "StartInclusive", "INTEGER NOT NULL DEFAULT 1"),
+            ("VulnEntries", "EndInclusive", "INTEGER NOT NULL DEFAULT 0"),
+            ("VulnEntries", "PublishedAt", "TEXT NULL"),
+            ("VulnEntries", "Source", "TEXT NOT NULL DEFAULT '手动'"),
+            ("VulnEntries", "CreatedAt", "TEXT NOT NULL DEFAULT ''")
         };
 
         foreach ((string table, string column, string definition) in columns)

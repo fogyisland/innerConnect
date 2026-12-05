@@ -23,4 +23,8 @@ public static class AppServices
     public static CredentialService Credentials { get; } = new CredentialService(Database);
 
     public static AppLockService AppLock { get; } = new AppLockService(Database);
+
+    public static MacAddressService MacAddress { get; } = new MacAddressService();
+
+    public static WakeOnLanService WakeOnLan { get; } = new WakeOnLanService();
 }

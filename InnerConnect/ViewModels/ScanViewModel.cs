@@ -146,12 +146,24 @@ public sealed class ScanViewModel : ObservableObject
         _cancellation = new CancellationTokenSource();
         IsScanning = true;
         ProgressPercent = 0;
+
+        // 扫描过程中边发现边显示：先清空旧结果，再按批次追加。
+        // 若等全部结束才刷新，用户在几千个地址的扫描里会盯着空表格好几分钟。
+        Hosts = new ObservableCollection<HostInfo>();
         StatusMessage = $"正在扫描 {addresses.Count} 个地址...";
 
         Progress<ScanProgress> progress = new(update =>
         {
             ProgressPercent = update.Percent;
             StatusMessage = update.Message;
+
+            // NewHosts 是本次节流窗口内新发现的主机，逐条追加到表格。
+            // 追加时按 IP 排序会打乱后续追加顺序，因此这里只追加、不排序，
+            // 扫描结束后再用最终结果整体替换成排好序的列表。
+            foreach (HostInfo host in update.NewHosts)
+            {
+                Hosts.Add(host);
+            }
         });
 
         try

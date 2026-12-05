@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -39,6 +40,9 @@ public sealed partial class GroupsViewModel : ObservableObject
             {
                 EditHostCommand.RaiseCanExecuteChanged();
                 DeleteHostCommand.RaiseCanExecuteChanged();
+                WakeOnLanCommand.RaiseCanExecuteChanged();
+                ShowHostDetailCommand.RaiseCanExecuteChanged();
+                ScanHostVulnsCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -185,6 +189,115 @@ public sealed partial class GroupsViewModel : ObservableObject
     public RelayCommand ClearExpiryCommand { get; }
 
     public RelayCommand ToggleAliveCommand { get; }
+
+    /// <summary>网络唤醒：向选中主机的网卡发送魔术包。</summary>
+    public RelayCommand WakeOnLanCommand { get; }
+
+    /// <summary>打开主机详情窗口（只读视图 + 快捷动作）。</summary>
+    public RelayCommand ShowHostDetailCommand { get; }
+
+    /// <summary>
+    /// 打开主机详情窗口。
+    ///
+    /// 参数可为空（右键菜单），此时用当前选中主机；双击时传入被点的行对象。
+    /// 这样双击不依赖「SelectedItem 的绑定同步已完成」，否则会静默不响应。
+    /// </summary>
+    private void ShowHostDetail(HostInfo? host)
+    {
+        host ??= SelectedHost;
+        if (host is null)
+        {
+            return;
+        }
+
+        // 顺手同步选中项：后续「编辑」「唤醒」等动作都基于 SelectedHost。
+        SelectedHost = host;
+
+        HostDetailWindow window = new(host, host.Fingerprints)
+        {
+            Owner = Application.Current?.MainWindow
+        };
+
+        if (window.ShowDialog() != true)
+        {
+            return;
+        }
+
+        if (window.EditRequested)
+        {
+            EditHost();
+            return;
+        }
+
+        if (window.WakeRequested)
+        {
+            WakeOnLan();
+            return;
+        }
+
+        if (window.ConnectKind is not null)
+        {
+            ConnectHostWithKind(window.ConnectKind);
+        }
+    }
+
+    /// <summary>
+    /// 网络唤醒。
+    ///
+    /// MAC 缺失时先尝试从本机 ARP 表补一次（用户可能刚 ping 过 / 刚扫过），
+    /// 仍拿不到就明确告知原因，而不是发一个注定失败的包。
+    /// </summary>
+    private void WakeOnLan()
+    {
+        if (SelectedHost is null)
+        {
+            return;
+        }
+
+        HostInfo host = SelectedHost;
+
+        if (string.IsNullOrWhiteSpace(host.MacAddress))
+        {
+            // 先从 ARP 补一次：同网段主机只要本机最近通信过就会有记录。
+            Dictionary<string, string> arp = AppServices.MacAddress.GetArpTable();
+            if (arp.TryGetValue(host.IpAddress, out string? mac) && !string.IsNullOrWhiteSpace(mac))
+            {
+                host.MacAddress = mac;
+                host.MacVendor = AppServices.MacAddress.LookupVendor(mac);
+                AppServices.Database.UpdateHost(host);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(host.MacAddress))
+        {
+            MessageBox.Show(
+                $"无法获取 {host.DisplayName} 的 MAC 地址，因此无法唤醒。\r\n\r\n"
+                + "MAC 地址只能从本机 ARP 表读取，需要满足：\r\n"
+                + "  · 目标与本机在同一网段 / 同一广播域\r\n"
+                + "  · 本机最近与该目标通信过（可先 Ping 一次或重新扫描）\r\n\r\n"
+                + "跨网段的主机无法获取 MAC，这是协议限制。",
+                "缺少 MAC 地址", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        bool ok = AppServices.WakeOnLan.Wake(host.MacAddress, null, out string error);
+        if (!ok)
+        {
+            StatusMessage = "唤醒失败：" + error;
+            MessageBox.Show(error, "唤醒失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        StatusMessage = $"已向 {host.DisplayName}（{host.MacAddress}）发送唤醒包。";
+        MessageBox.Show(
+            $"已向 {host.DisplayName} 发送唤醒包（MAC {host.MacAddress}）。\r\n\r\n"
+            + "注意事项：\r\n"
+            + "  · 只能在同一广播域内生效，跨网段默认不通\r\n"
+            + "  · 目标机需在 BIOS 与网卡里启用 WOL，且关机时保持供电\r\n"
+            + "  · 无线网卡多数不支持\r\n"
+            + "  · 唤醒通常需要 10~30 秒，稍后点「刷新」查看状态",
+            "唤醒包已发送", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
 
     private void SetSystemType(string? systemType)
     {
@@ -352,7 +465,7 @@ public sealed partial class GroupsViewModel : ObservableObject
         };
 
         _filteredHosts.Clear();
-        _filteredHosts.AddRange(query.OrderBy(host => IpSortKey(host.IpAddress)).ToList());
+        _filteredHosts.AddRange(ApplySort(query).ToList());
 
         TotalCount = _filteredHosts.Count;
         TotalPages = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
@@ -363,6 +476,97 @@ public sealed partial class GroupsViewModel : ObservableObject
         }
 
         UpdatePage();
+    }
+
+    /// <summary>
+    /// 当前排序列。默认按 IP 数值升序，与旧版本一致。
+    /// </summary>
+    public string SortColumn
+    {
+        get => _sortColumn;
+        private set => Set(ref _sortColumn, value);
+    }
+
+    /// <summary>当前排序方向（true = 升序）。</summary>
+    public bool SortAscending
+    {
+        get => _sortAscending;
+        private set => Set(ref _sortAscending, value);
+    }
+
+    /// <summary>
+    /// 按指定列排序。同一列再次调用会反转方向。
+    ///
+    /// 排序必须作用在**全量筛选结果**上，而不是交给 DataGrid 排当前页：
+    /// DataGrid 内置排序只重排它绑定的集合（本页 30 条），
+    /// 翻到下一页顺序就乱了，用户会以为排序没生效。
+    /// </summary>
+    public void SortBy(string? column)
+    {
+        if (string.IsNullOrWhiteSpace(column))
+        {
+            return;
+        }
+
+        if (string.Equals(_sortColumn, column, StringComparison.Ordinal))
+        {
+            _sortAscending = !_sortAscending;
+        }
+        else
+        {
+            _sortColumn = column;
+            _sortAscending = true;
+        }
+
+        OnPropertyChanged(nameof(SortColumn));
+        OnPropertyChanged(nameof(SortAscending));
+
+        // 排序后当前页的内容完全变了，回到第一页比停在原页更容易理解。
+        _currentPage = 1;
+        OnPropertyChanged(nameof(CurrentPage));
+
+        ApplyFilter();
+    }
+
+    /// <summary>
+    /// 按当前排序状态排序。
+    ///
+    /// IP 必须按数值排：字符串排序会把 10.0.0.10 排在 10.0.0.9 前面。
+    /// 布尔列（在线 / SSH / RDP）按"真在前"排，因为用户点这些列通常是想看有值的。
+    /// 其余列走 <see cref="PropertyDescriptor"/>，新增属性不需要改这里。
+    /// </summary>
+    private IEnumerable<HostInfo> ApplySort(IEnumerable<HostInfo> query)
+    {
+        Func<HostInfo, object?> key = _sortColumn switch
+        {
+            "IpAddress" => host => IpSortKey(host.IpAddress),
+            "IsAlive" or "IsPort22Open" or "IsPort3389Open" or "IsPort23Open"
+                => host => _sortColumn switch
+                {
+                    "IsAlive" => host.IsAlive,
+                    "IsPort22Open" => host.IsPort22Open,
+                    "IsPort3389Open" => host.IsPort3389Open,
+                    _ => host.IsPort23Open
+                },
+            "ExpiryDate" => host => host.ExpiryDate ?? DateTime.MaxValue,
+            "LastSeen" => host => host.LastSeen ?? DateTime.MinValue,
+            _ => host => GetSortValue(host, _sortColumn)
+        };
+
+        return _sortAscending
+            ? query.OrderBy(key)
+            : query.OrderByDescending(key);
+    }
+
+    /// <summary>
+    /// 按属性名取排序值。属性不存在时返回 null（排在最前），
+    /// 而不是抛异常——列的 SortMemberPath 写错不该让整个列表打不开。
+    /// </summary>
+    private static object? GetSortValue(HostInfo host, string propertyName)
+    {
+        PropertyDescriptor? descriptor =
+            TypeDescriptor.GetProperties(typeof(HostInfo))[propertyName];
+        return descriptor?.GetValue(host);
     }
 
     private void UpdatePage()

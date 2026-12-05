@@ -67,6 +67,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -93,11 +94,36 @@
                               DisplayMemberPath="Name" Width="132" Height="30" Margin="4,0,8,0"/>
                     <Button Content="启动工具" Command="{Binding ConnectCustomCommand}"/>
                     <Button Content="刷新" Command="{Binding RefreshCommand}"/>
+                    <Border Width="1" Background="{StaticResource BrushBorder}" Margin="6,4,10,4"/>
+                    <Button x:Name="BtnScanHostVulns" Content="扫描漏洞" Command="{Binding ScanHostVulnsCommand}"
+                            ToolTip="对当前选中行（单击选中）的主机执行漏洞比对"/>
+                    <Button x:Name="BtnScanSelectedVulns" Content="扫描勾选" Command="{Binding ScanSelectedVulnsCommand}"
+                            Style="{StaticResource PrimaryButton}"
+                            ToolTip="对列表里勾选的主机执行漏洞比对（勾选可跨页保留）"/>
+                    <Button x:Name="BtnScanAllVulns" Content="扫描全部漏洞" Command="{Binding ScanAllVulnsCommand}"
+                            ToolTip="对资产库全部主机执行漏洞比对"/>
+                    <Button Content="停止" Command="{Binding StopVulnScanCommand}"
+                            IsEnabled="{Binding IsVulnScanning}"/>
+                    <TextBlock Text="{Binding SelectionSummary}" Style="{StaticResource HintText}"
+                               VerticalAlignment="Center" Margin="10,0,10,0" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding VulnDatabaseStatus}" Style="{StaticResource HintText}"
+                               VerticalAlignment="Center"/>
                 </WrapPanel>
             </Border>
 
+            <!-- 漏洞扫描进度 -->
+            <Border Grid.Row="2" Style="{StaticResource DenseCard}" Margin="0,0,0,8"
+                    Visibility="{Binding IsVulnScanning, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <ProgressBar Value="{Binding VulnScanPercent, Mode=OneWay}" Maximum="100" Width="200"
+                                 VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Text="{Binding VulnScanMessage}" Style="{StaticResource HintText}"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+
             <!-- 筛选栏 -->
-            <Border Grid.Row="2" Style="{StaticResource DenseCard}">
+            <Border Grid.Row="3" Style="{StaticResource DenseCard}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -125,8 +151,8 @@
             </Border>
 
             <!-- 主机表 -->
-            <DataGrid x:Name="DgHosts" Grid.Row="3" ItemsSource="{Binding CurrentPageHosts}" SelectedItem="{Binding SelectedHost}"
-                      MouseDoubleClick="DgHosts_MouseDoubleClick">
+            <DataGrid x:Name="DgHosts" Grid.Row="4" ItemsSource="{Binding CurrentPageHosts}" SelectedItem="{Binding SelectedHost}"
+                      MouseDoubleClick="DgHosts_MouseDoubleClick" Sorting="DgHosts_Sorting">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="加入分组" ItemsSource="{Binding PlacementTarget.DataContext.AssignableGroups, RelativeSource={RelativeSource AncestorType=ContextMenu}}" DisplayMemberPath="Display">
@@ -152,16 +178,72 @@
                         <MenuItem Header="清除过期日期" Command="{Binding PlacementTarget.DataContext.ClearExpiryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                         <MenuItem Header="修改备注…" Command="{Binding PlacementTarget.DataContext.SetNoteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                         <Separator/>
+                        <MenuItem Header="网络唤醒（WOL）" Command="{Binding PlacementTarget.DataContext.WakeOnLanCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="向该主机的网卡发送魔术包，用于唤醒关机/休眠的机器（需在同一广播域）"/>
+                        <Separator/>
+                        <MenuItem Header="查看详情…" Command="{Binding PlacementTarget.DataContext.ShowHostDetailCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="扫描该主机漏洞" Command="{Binding PlacementTarget.DataContext.ScanHostVulnsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="对这台主机执行漏洞比对（依赖主机库里的服务指纹）"/>
+                        <MenuItem Header="扫描勾选的主机" Command="{Binding PlacementTarget.DataContext.ScanSelectedVulnsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="对列表里所有勾选的主机执行漏洞比对"/>
+                        <MenuItem Header="取消全部勾选" Command="{Binding PlacementTarget.DataContext.ClearSelectionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                         <MenuItem Header="标记在线/离线" Command="{Binding PlacementTarget.DataContext.ToggleAliveCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                         <MenuItem Header="编辑服务器…" Command="{Binding PlacementTarget.DataContext.EditHostCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                         <MenuItem Header="删除服务器" Command="{Binding PlacementTarget.DataContext.DeleteHostCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
+                    <!-- 勾选列：勾选状态绑到 HostInfo.IsSelected，跨页保留 -->
+                    <DataGridTemplateColumn Width="40" CanUserSort="False">
+                        <DataGridTemplateColumn.Header>
+                            <CheckBox x:Name="ChkSelectAll" HorizontalAlignment="Center"
+                                      IsChecked="{Binding IsCurrentPageAllSelected, Mode=OneWay}"
+                                      Command="{Binding SelectCurrentPageCommand}"
+                                      ToolTip="勾选当前页全部主机"/>
+                        </DataGridTemplateColumn.Header>
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          ToolTip="勾选后可用「扫描勾选」批量比对漏洞"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="IP 地址" Binding="{Binding IpAddress}" Width="140"/>
                     <DataGridTextColumn Header="别名" Binding="{Binding Alias}" Width="110"/>
                     <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="150"/>
                     <DataGridTextColumn Header="系统" Binding="{Binding SystemType}" Width="90"/>
+                    <DataGridTextColumn Header="服务指纹" Binding="{Binding Fingerprint}" Width="180">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding Fingerprint}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasFingerprint}" Value="False">
+                                        <Setter Property="Text" Value="—"/>
+                                        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+                                        <Setter Property="ToolTip" Value="未采集到指纹（端口未开放、服务不返回 banner，或该主机尚未被扫描过）"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="MAC / 厂商" Binding="{Binding MacDisplay}" Width="200">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding MacDisplay}"/>
+                                <Style.Triggers>
+                                    <!-- MAC 为空时用灰色提示，说明这是协议限制而非故障 -->
+                                    <DataTrigger Binding="{Binding MacAddress}" Value="">
+                                        <Setter Property="Text" Value="—"/>
+                                        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+                                        <Setter Property="ToolTip" Value="跨网段或未通信过时无法获取 MAC"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
                     <DataGridTextColumn Header="分组" Binding="{Binding GroupName}" Width="110"/>
                     <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="110">
                         <DataGridTextColumn.ElementStyle>
@@ -183,7 +265,7 @@
             </DataGrid>
 
             <!-- 分页 -->
-            <Border Grid.Row="4" Style="{StaticResource DenseCard}" Margin="0,10,0,0">
+            <Border Grid.Row="5" Style="{StaticResource DenseCard}" Margin="0,10,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -201,7 +283,7 @@
                 </Grid>
             </Border>
 
-            <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Style="{StaticResource StatusText}" Margin="2,8,0,0"/>
+            <TextBlock Grid.Row="6" Text="{Binding StatusMessage}" Style="{StaticResource StatusText}" Margin="2,8,0,0"/>
         </Grid>
 
         <!-- 凭据管理抽屉 -->

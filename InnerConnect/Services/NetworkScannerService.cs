@@ -8,7 +8,6 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using InnerConnect.Models;
-
 namespace InnerConnect.Services;
 
 /// <summary>
@@ -39,6 +38,8 @@ public sealed class NetworkScannerService
     private static readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(120);
 
     private readonly SettingsService _settings;
+    private readonly MacAddressService _macService = new();
+    private readonly ServiceFingerprintService _fingerprintService = new();
 
     public NetworkScannerService(SettingsService settings)
     {
@@ -99,6 +100,13 @@ public sealed class NetworkScannerService
         bool canceled = false;
         ProgressThrottle throttle = new();
 
+        // 待上报的新主机缓冲：进度回调本身按时间节流，
+        // 这里把"自上次上报以来发现的主机"一起带出去，界面就能边扫边显示。
+        // 用锁而不是无锁队列，是因为取出时要求"清空并切片"这一操作原子完成，
+        // 否则会漏掉或重复上报同一台主机。
+        object pendingGate = new();
+        List<HostInfo> pending = new();
+
         ParallelOptions options = new()
         {
             // MaxDegreeOfParallelism 必须 >= 1，否则 Parallel 直接抛异常。
@@ -112,9 +120,12 @@ public sealed class NetworkScannerService
             await Parallel.ForEachAsync(targets, options, async (target, token) =>
             {
                 // 每个目标单独建联合令牌：既响应“停止”按钮，也响应本目标的超时。
+                // 预算 = Ping + 端口探测 + 指纹探测（三者串行发生）+ 余量。
+                // 只按 Ping 的倍数给会把时间卡得太紧，导致指纹阶段被误判成超时，
+                // 反而让主机显示成"没有系统信息"。
                 using CancellationTokenSource timeout =
                     CancellationTokenSource.CreateLinkedTokenSource(token);
-                timeout.CancelAfter(Math.Max(1000, _settings.Current.PingTimeoutMs * 3));
+                timeout.CancelAfter(ComputePerHostBudget());
 
                 HostInfo? host;
                 try
@@ -136,17 +147,30 @@ public sealed class NetworkScannerService
                 {
                     found.Add(host);
                     Interlocked.Increment(ref foundCount);
+
+                    lock (pendingGate)
+                    {
+                        pending.Add(host);
+                    }
                 }
 
                 int completed = Interlocked.Increment(ref scanned);
                 if (throttle.ShouldReport(completed, targets.Count))
                 {
+                    List<HostInfo> batch;
+                    lock (pendingGate)
+                    {
+                        batch = pending.ToList();
+                        pending.Clear();
+                    }
+
                     progress.Report(new ScanProgress
                     {
                         Total = targets.Count,
                         Scanned = completed,
                         Found = foundCount,
                         Current = target,
+                        NewHosts = batch,
                         Message = $"已扫描 {completed}/{targets.Count}，发现 {foundCount} 台"
                     });
                 }
@@ -158,12 +182,21 @@ public sealed class NetworkScannerService
         }
 
         // 收尾上报一次：节流可能吞掉最后几条，缺了这一条进度条会停在 99% 之前。
+        // 同时把缓冲区里还没上报的主机一起带出去，避免最后几台在扫描期间不显示。
+        List<HostInfo> tail;
+        lock (pendingGate)
+        {
+            tail = pending.ToList();
+            pending.Clear();
+        }
+
         progress.Report(new ScanProgress
         {
             Total = targets.Count,
             Scanned = scanned,
             Found = foundCount,
             Current = string.Empty,
+            NewHosts = tail,
             Message = canceled
                 ? $"已停止，共扫描 {scanned}/{targets.Count}，发现 {foundCount} 台"
                 : $"扫描完成，共 {targets.Count} 个目标，发现 {foundCount} 台"
@@ -171,11 +204,48 @@ public sealed class NetworkScannerService
 
         return new ScanOutcome<HostInfo>
         {
-            Items = found.OrderBy(item => IpSortKey(item.IpAddress)).ToList(),
+            Items = AttachMacAddresses(found.OrderBy(item => IpSortKey(item.IpAddress)).ToList()),
             IsCanceled = canceled,
             ScannedCount = scanned,
             TotalCount = targets.Count
         };
+    }
+
+    /// <summary>
+    /// 给扫描结果补上 MAC 地址与厂商。
+    ///
+    /// 必须在所有探测结束后**统一读一次** ARP 表：
+    /// 探测过程中随时读，表里还没记录对方（或记录的是过期项），
+    /// 而且并发读取没有意义。探测完成后本机 ARP 缓存已包含刚通信过的主机。
+    ///
+    /// 跨网段目标不会出现在 ARP 表里（协议限制），此时 MAC 留空，
+    /// 界面显示为空而不是编造。
+    /// </summary>
+    private List<HostInfo> AttachMacAddresses(List<HostInfo> hosts)
+    {
+        if (hosts.Count == 0)
+        {
+            return hosts;
+        }
+
+        Dictionary<string, string> arp = _macService.GetArpTable();
+        if (arp.Count == 0)
+        {
+            return hosts;
+        }
+
+        foreach (HostInfo host in hosts)
+        {
+            if (!arp.TryGetValue(host.IpAddress, out string? mac) || string.IsNullOrEmpty(mac))
+            {
+                continue;
+            }
+
+            host.MacAddress = mac;
+            host.MacVendor = _macService.LookupVendor(mac);
+        }
+
+        return hosts;
     }
 
     /// <summary>
@@ -275,6 +345,23 @@ public sealed class NetworkScannerService
         };
     }
 
+    /// <summary>
+    /// 单个目标的探测时间预算。
+    ///
+    /// 探测分三段串行：Ping → 三端口并发探测 → 已开放端口的指纹抓取。
+    /// 每段各自有超时，总预算必须覆盖三段之和，否则最后一段会被外层
+    /// 的联合令牌提前取消，表现为"端口开着但没有任何系统信息"。
+    /// </summary>
+    private int ComputePerHostBudget()
+    {
+        int ping = Math.Max(300, _settings.Current.PingTimeoutMs);
+        int portProbe = Math.Max(300, _settings.Current.PortTimeoutMs);
+        int fingerprint = Math.Clamp(_settings.Current.PortTimeoutMs, 400, 1500);
+
+        // 三端口并发算一段，指纹也并发算一段；末尾留 500ms 余量给 DNS 反解等。
+        return ping + portProbe + fingerprint + 500;
+    }
+
     private async Task<HostInfo?> ProbeHostAsync(string target, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -306,6 +393,12 @@ public sealed class NetworkScannerService
             ? await ResolveHostNameAsync(target, cancellationToken).ConfigureAwait(false)
             : string.Empty;
 
+        // 端口探测只能说明"这个端口开着"，说不出是什么系统、什么服务。
+        // 对已确认开放的端口再抓一次 banner，把结果落到 Fingerprint 与 SystemType。
+        // 只探测已开放的端口，不额外扩大探测面，也不会拖慢不可达主机。
+        List<ServiceFingerprint> fingerprints = await CollectFingerprintsAsync(
+            target, port22Open, port3389Open, port23Open, cancellationToken).ConfigureAwait(false);
+
         return new HostInfo
         {
             IpAddress = target,
@@ -315,9 +408,124 @@ public sealed class NetworkScannerService
             IsPort3389Open = port3389Open,
             IsPort23Open = port23Open,
             DiscoveredByScan = true,
-            SystemType = SystemTypes.InferFromPorts(port22Open, port3389Open),
+            SystemType = ResolveSystemType(port22Open, port3389Open, fingerprints),
+            Fingerprint = ComposeFingerprint(fingerprints),
+            Fingerprints = fingerprints,
             LastSeen = DateTime.Now
         };
+    }
+
+    /// <summary>
+    /// 对已开放的端口并发抓取服务指纹。
+    ///
+    /// 超时取「设置里的端口超时」与 CAP 的较小值：banner 探测是锦上添花，
+    /// 不该因为某台主机不响应而把单台探测时长翻三倍。
+    /// </summary>
+    private async Task<List<ServiceFingerprint>> CollectFingerprintsAsync(
+        string target, bool port22Open, bool port3389Open, bool port23Open,
+        CancellationToken cancellationToken)
+    {
+        List<int> openPorts = new(3);
+        if (port22Open)
+        {
+            openPorts.Add(22);
+        }
+
+        if (port3389Open)
+        {
+            openPorts.Add(3389);
+        }
+
+        if (port23Open)
+        {
+            openPorts.Add(23);
+        }
+
+        if (openPorts.Count == 0)
+        {
+            return new List<ServiceFingerprint>();
+        }
+
+        int timeout = Math.Clamp(_settings.Current.PortTimeoutMs, 400, 1500);
+
+        List<Task<ServiceFingerprint?>> tasks = openPorts
+            .Select(port => _fingerprintService.ProbeAsync(target, port, timeout, cancellationToken))
+            .ToList();
+
+        ServiceFingerprint?[] results;
+        try
+        {
+            results = await Task.WhenAll(tasks).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // 用户点了「停止」：让上层按"扫描被取消"处理，不吞掉。
+            throw;
+        }
+        catch (Exception exception) when (exception is OperationCanceledException
+                                              or SocketException
+                                              or System.IO.IOException)
+        {
+            // 本目标的探测超时或连接异常：指纹只是补充信息，
+            // 不能因此把已经确认开放端口的主机整个丢弃。
+            // 返回空列表，让 SystemType 回落到端口推断。
+            return new List<ServiceFingerprint>();
+        }
+
+        return results.Where(item => item is not null).Select(item => item!).ToList();
+    }
+
+    /// <summary>
+    /// 决定写入「系统类型」列的值。
+    ///
+    /// 优先级：RDP（最确定的 Windows 证据）> 网络设备指纹 > 其余指纹 > 端口推断。
+    ///
+    /// 「网络设备」要排在通用系统之前：一台路由器通常同时开着 22（dropbear）
+    /// 和 23（Telnet），按端口顺序第一个命中的是 SSH，若直接采用就会把
+    /// 路由器显示成 Linux 服务器——界面上看着合理，实际是错的。
+    /// </summary>
+    private static string ResolveSystemType(
+        bool port22Open, bool port3389Open, IReadOnlyList<ServiceFingerprint> fingerprints)
+    {
+        // RDP 是最确定的证据：Windows 远程桌面。即使同时开着 22 也仍然是 Windows。
+        if (port3389Open)
+        {
+            return SystemTypes.Windows;
+        }
+
+        // 先找「网络设备」这一类：它是比 Linux/Windows 更具体的结论。
+        foreach (ServiceFingerprint fingerprint in fingerprints)
+        {
+            if (string.Equals(fingerprint.SystemType, SystemTypes.NetworkDevice, StringComparison.Ordinal))
+            {
+                return SystemTypes.NetworkDevice;
+            }
+        }
+
+        // 再取第一个非"其他"的结论（端口顺序固定，结果可复现）。
+        foreach (ServiceFingerprint fingerprint in fingerprints)
+        {
+            if (!string.Equals(fingerprint.SystemType, SystemTypes.Other, StringComparison.Ordinal))
+            {
+                return fingerprint.SystemType;
+            }
+        }
+
+        return SystemTypes.InferFromPorts(port22Open, port3389Open);
+    }
+
+    /// <summary>
+    /// 把多个端口的指纹合成一行摘要，写入 HostInfo.Fingerprint。
+    /// 形如「SSH 2.0 / OpenSSH 8.9p1 / Ubuntu | Telnet / 提示「login:」」。
+    /// </summary>
+    private static string ComposeFingerprint(IReadOnlyList<ServiceFingerprint> fingerprints)
+    {
+        if (fingerprints.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        return string.Join(" | ", fingerprints.Select(item => item.Detail));
     }
 
     private static async Task<bool> PingAsync(string target, int timeoutMs)

@@ -53,13 +53,28 @@
         <DataGrid ItemsSource="{Binding Hosts}"
                   Visibility="{Binding Hosts.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}" x:Name="DgScanResults">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="IP 地址" Binding="{Binding IpAddress}" Width="140"/>
-                <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="180"/>
-                <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="90"/>
-                <DataGridCheckBoxColumn Header="22/SSH" Binding="{Binding IsPort22Open}" Width="80" IsReadOnly="True"/>
-                <DataGridCheckBoxColumn Header="3389/RDP" Binding="{Binding IsPort3389Open}" Width="90" IsReadOnly="True"/>
-                <DataGridTextColumn Header="系统类型" Binding="{Binding SystemType}" Width="100"/>
-                <DataGridTextColumn Header="最近发现" Binding="{Binding LastSeen}" Width="132"/>
+                <DataGridTextColumn Header="IP 地址" Binding="{Binding IpAddress}" Width="130"/>
+                <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="150"/>
+                <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="80"/>
+                <DataGridCheckBoxColumn Header="22/SSH" Binding="{Binding IsPort22Open}" Width="70" IsReadOnly="True"/>
+                <DataGridCheckBoxColumn Header="3389/RDP" Binding="{Binding IsPort3389Open}" Width="80" IsReadOnly="True"/>
+                <DataGridTextColumn Header="系统类型" Binding="{Binding SystemType}" Width="90"/>
+                <DataGridTextColumn Header="服务指纹" Binding="{Binding Fingerprint}" Width="200">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Setter Property="ToolTip" Value="{Binding Fingerprint}"/>
+                            <Style.Triggers>
+                                <!-- 抓不到指纹时如实显示破折号，不留空白让人以为界面出错 -->
+                                <DataTrigger Binding="{Binding HasFingerprint}" Value="False">
+                                    <Setter Property="Text" Value="—"/>
+                                    <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+                                    <Setter Property="ToolTip" Value="端口开放但未能识别协议特征（部分服务不返回 banner）"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
                 <DataGridTemplateColumn Header="连接" Width="*">
                     <DataGridTemplateColumn.MinWidth>130</DataGridTemplateColumn.MinWidth>
                     <DataGridTemplateColumn.CellTemplate>

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using InnerConnect.Core;
+using InnerConnect.Services;
 
 namespace InnerConnect.Models;
 
@@ -24,6 +26,11 @@ public sealed class HostInfo : ObservableObject
     private int _sshPort = 22;
     private DateTime? _expiryDate;
     private DateTime? _lastSeen;
+    private string _macAddress = string.Empty;
+    private string _macVendor = string.Empty;
+    private string _fingerprint = string.Empty;
+    private IReadOnlyList<ServiceFingerprint> _fingerprints = Array.Empty<ServiceFingerprint>();
+    private bool _isSelected;
 
     public int Id
     {
@@ -154,6 +161,103 @@ public sealed class HostInfo : ObservableObject
         set => Set(ref _lastSeen, value);
     }
 
+    /// <summary>
+    /// 网卡 MAC 地址（形如 AA-BB-CC-DD-EE-FF）。
+    /// 从本机 ARP 表读取，只有与目标同网段时才有值；跨网段通常为空。
+    /// 用于识别设备厂商与发送 Wake-on-LAN。
+    /// </summary>
+    public string MacAddress
+    {
+        get => _macAddress;
+        set
+        {
+            if (Set(ref _macAddress, value))
+            {
+                OnPropertyChanged(nameof(MacDisplay));
+                OnPropertyChanged(nameof(CanWake));
+            }
+        }
+    }
+
+    /// <summary>OUI 查询到的厂商名，查不到时为空。</summary>
+    public string MacVendor
+    {
+        get => _macVendor;
+        set
+        {
+            if (Set(ref _macVendor, value))
+            {
+                OnPropertyChanged(nameof(MacDisplay));
+            }
+        }
+    }
+
+    /// <summary>MAC 展示文本：有厂商时显示「AA-BB-.. （厂商）」。</summary>
+    public string MacDisplay =>
+        string.IsNullOrWhiteSpace(MacAddress)
+            ? string.Empty
+            : string.IsNullOrWhiteSpace(MacVendor)
+                ? MacAddress
+                : $"{MacAddress}（{MacVendor}）";
+
+    /// <summary>是否有 MAC 可用于网络唤醒。</summary>
+    public bool CanWake => !string.IsNullOrWhiteSpace(MacAddress);
+
+    /// <summary>
+    /// 服务指纹摘要。由扫描时的 banner 探测得出，
+    /// 形如「SSH 2.0 / OpenSSH 8.9p1 / Ubuntu」或「RDP / CredSSP/NLA」。
+    /// 空字符串表示未探测到（端口关闭或协议不明）。
+    /// </summary>
+    public string Fingerprint
+    {
+        get => _fingerprint;
+        set
+        {
+            if (Set(ref _fingerprint, value))
+            {
+                OnPropertyChanged(nameof(HasFingerprint));
+            }
+        }
+    }
+
+    /// <summary>
+    /// 结构化的指纹明细，仅在本次扫描结果中存在（不落库）。
+    ///
+    /// 落库只保存拼好的摘要文本：指纹是"扫描那一刻的样子"，
+    /// 存成结构化多行会让 schema 变复杂，而摘要足够展示在列表里。
+    /// 详情窗口优先用这里的数据显示原始 banner，取不到就退回摘要字符串。
+    /// </summary>
+    public IReadOnlyList<ServiceFingerprint> Fingerprints
+    {
+        get => _fingerprints;
+        set
+        {
+            _fingerprints = value ?? Array.Empty<ServiceFingerprint>();
+            OnPropertyChanged(nameof(HasDetailFingerprint));
+        }
+    }
+
+    /// <summary>是否有结构化指纹明细（用于详情窗口判断显示列表还是摘要）。</summary>
+    public bool HasDetailFingerprint => _fingerprints.Count > 0;
+
+    /// <summary>是否有指纹信息可供展示。</summary>
+    public bool HasFingerprint => !string.IsNullOrWhiteSpace(Fingerprint);
+
+    /// <summary>
+    /// 列表勾选状态（界面专用，**不落库**）。
+    ///
+    /// 放在模型上而不是 ViewModel 里，是因为勾选框要绑到每一行；
+    /// 用 ViewModel 维护 ID 集合的话，绑定需要转换器把「行对象 + 集合」合成布尔值，
+    /// 反而更绕。
+    ///
+    /// 与 <see cref="IsAlive"/> 等业务字段不同，这个属性不参与任何持久化与比对逻辑。
+    /// </summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => Set(ref _isSelected, value);
+    }
+
     public bool IsExpired => ExpiryDate.HasValue && ExpiryDate.Value.Date < DateTime.Today;
 
     public string ExpiryDisplay => ExpiryDate?.ToString("yyyy-MM-dd") ?? "长期有效";
@@ -176,6 +280,9 @@ public sealed class HostInfo : ObservableObject
         IsPort3389Open = IsPort3389Open,
         IsPort23Open = IsPort23Open,
         DiscoveredByScan = DiscoveredByScan,
+        MacAddress = MacAddress,
+        MacVendor = MacVendor,
+        Fingerprint = Fingerprint,
         RdpPort = RdpPort,
         SshPort = SshPort,
         ExpiryDate = ExpiryDate,

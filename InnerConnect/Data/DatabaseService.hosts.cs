@@ -52,9 +52,9 @@ public sealed partial class DatabaseService
             command.CommandText = """
                 INSERT INTO Hosts (IpAddress, Hostname, Alias, SystemType, GroupName, Note,
                                    IsAlive, Port22, Port3389, Port23, DiscoveredByScan,
-                                   RdpPort, SshPort, ExpiryDate, LastSeen)
+                                   RdpPort, SshPort, ExpiryDate, LastSeen, MacAddress, MacVendor, Fingerprint)
                 VALUES (@ip, @host, '', CASE WHEN @sys = '' THEN '未知' ELSE @sys END, '', '',
-                        @alive, @p22, @p3389, @p23, @scanned, @rdp, @ssh, NULL, @seen)
+                        @alive, @p22, @p3389, @p23, @scanned, @rdp, @ssh, NULL, @seen, @mac, @vendor, @fingerprint)
                 ON CONFLICT(IpAddress) DO UPDATE SET
                     Hostname = CASE WHEN excluded.Hostname <> '' THEN excluded.Hostname ELSE Hosts.Hostname END,
                     IsAlive = excluded.IsAlive,
@@ -63,6 +63,9 @@ public sealed partial class DatabaseService
                     Port23 = excluded.Port23,
                     DiscoveredByScan = 1,
                     LastSeen = excluded.LastSeen,
+                    MacAddress = CASE WHEN excluded.MacAddress <> '' THEN excluded.MacAddress ELSE Hosts.MacAddress END,
+                    MacVendor = CASE WHEN excluded.MacVendor <> '' THEN excluded.MacVendor ELSE Hosts.MacVendor END,
+                    Fingerprint = CASE WHEN excluded.Fingerprint <> '' THEN excluded.Fingerprint ELSE Hosts.Fingerprint END,
                     SystemType = CASE WHEN Hosts.SystemType IN ('', '未知') AND excluded.SystemType <> '未知'
                                       THEN excluded.SystemType ELSE Hosts.SystemType END;
                 """;
@@ -83,9 +86,9 @@ public sealed partial class DatabaseService
         command.CommandText = """
             INSERT INTO Hosts (IpAddress, Hostname, Alias, SystemType, GroupName, Note,
                                IsAlive, Port22, Port3389, Port23, DiscoveredByScan,
-                               RdpPort, SshPort, ExpiryDate, LastSeen)
+                               RdpPort, SshPort, ExpiryDate, LastSeen, MacAddress, MacVendor, Fingerprint)
             VALUES (@ip, @host, @alias, @sys, @grp, @note, @alive, @p22, @p3389, @p23, @scanned,
-                    @rdp, @ssh, @exp, @seen);
+                    @rdp, @ssh, @exp, @seen, @mac, @vendor, @fingerprint);
             SELECT last_insert_rowid();
             """;
         AddHostParameters(command, host);
@@ -115,7 +118,10 @@ public sealed partial class DatabaseService
                 RdpPort = @rdp,
                 SshPort = @ssh,
                 ExpiryDate = @exp,
-                LastSeen = @seen
+                LastSeen = @seen,
+                MacAddress = @mac,
+                MacVendor = @vendor,
+                Fingerprint = @fingerprint
             WHERE Id = @id;
             """;
         AddHostParameters(command, host);
@@ -352,6 +358,9 @@ public sealed partial class DatabaseService
         command.Parameters.AddWithValue("@rdp", host.RdpPort);
         command.Parameters.AddWithValue("@ssh", host.SshPort);
         command.Parameters.AddWithValue("@seen", host.LastSeen.HasValue ? (object)host.LastSeen.Value.ToString("o", CultureInfo.InvariantCulture) : DBNull.Value);
+        command.Parameters.AddWithValue("@mac", host.MacAddress ?? string.Empty);
+        command.Parameters.AddWithValue("@vendor", host.MacVendor ?? string.Empty);
+        command.Parameters.AddWithValue("@fingerprint", host.Fingerprint ?? string.Empty);
     }
 
     private static HostInfo ReadHost(SqliteDataReader reader)
@@ -373,7 +382,10 @@ public sealed partial class DatabaseService
             RdpPort = reader.GetInt32(reader.GetOrdinal("RdpPort")),
             SshPort = reader.GetInt32(reader.GetOrdinal("SshPort")),
             ExpiryDate = ReadDate(reader, "ExpiryDate"),
-            LastSeen = ReadDate(reader, "LastSeen")
+            LastSeen = ReadDate(reader, "LastSeen"),
+            MacAddress = GetString(reader, "MacAddress"),
+            MacVendor = GetString(reader, "MacVendor"),
+            Fingerprint = GetString(reader, "Fingerprint")
         };
     }
 

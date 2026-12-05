@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 
 using InnerConnect.Core;
+using InnerConnect.Models;
 
 namespace InnerConnect.Views;
 
@@ -33,7 +34,12 @@ public partial class GroupsView : UserControl
         }
     }
 
-    /// <summary>双击主机行打开编辑窗口。点在空白区域不触发。</summary>
+    /// <summary>
+    /// 双击主机行打开详情窗口。点在空白区域不触发。
+    ///
+    /// 双击的语义是「我想看看这台机器是什么」，不是「我要改它」，
+    /// 因此这里打开只读详情，改字段走详情窗口里的「编辑…」按钮。
+    /// </summary>
     private void DgHosts_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is not DependencyObject source)
@@ -41,19 +47,20 @@ public partial class GroupsView : UserControl
             return;
         }
 
-        // 只有双击落在真实的行上才响应，避免双击表头或空白处误开编辑框。
+        // 只有双击落在真实的行上才响应，避免双击表头或空白处误开窗口。
         DataGridRow? row = ItemsControl.ContainerFromElement(DgHosts, source) as DataGridRow;
         if (row is null)
         {
             return;
         }
 
-        DgHosts.SelectedItem = row.Item;
-
-        if (DataContext is InnerConnect.ViewModels.GroupsViewModel viewModel
-            && viewModel.EditHostCommand.CanExecute(null))
+        // 把行对象直接作为命令参数传入。
+        // 不能依赖「先设 SelectedItem 再 CanExecute」：SelectedItem 到 ViewModel 的
+        // 绑定同步是异步的（排到 Dispatcher 队列），紧接着的 CanExecute 读到的
+        // 仍是旧值，双击会静默不响应。
+        if (DataContext is InnerConnect.ViewModels.GroupsViewModel viewModel)
         {
-            viewModel.EditHostCommand.Execute(null);
+            viewModel.ShowHostDetailCommand.Execute(row.Item);
             e.Handled = true;
         }
     }
@@ -68,5 +75,33 @@ public partial class GroupsView : UserControl
                 DgHosts.SelectedItem = row.Item;
             }
         }
+    }
+
+    /// <summary>
+    /// 接管列头排序。
+    ///
+    /// DataGrid 内置排序只重排它绑定的集合（本页 30 条），翻页后顺序就乱了。
+    /// 这里拦下事件交给 ViewModel 在**全量筛选结果**上排序，
+    /// 再手动设置列头方向，让箭头与实际排序一致。
+    /// </summary>
+    private void DgHosts_Sorting(object sender, DataGridSortingEventArgs e)
+    {
+        e.Handled = true;
+
+        if (DataContext is not InnerConnect.ViewModels.GroupsViewModel viewModel)
+        {
+            return;
+        }
+
+        viewModel.SortBy(e.Column.SortMemberPath);
+
+        foreach (DataGridColumn column in DgHosts.Columns)
+        {
+            column.SortDirection = null;
+        }
+
+        e.Column.SortDirection = viewModel.SortAscending
+            ? System.ComponentModel.ListSortDirection.Ascending
+            : System.ComponentModel.ListSortDirection.Descending;
     }
 }
