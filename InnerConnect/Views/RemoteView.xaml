@@ -96,9 +96,11 @@
                 <TabItem Header="主机清单">
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="210"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
+
+                        <!-- 左侧分组树：支持多级缩进 -->
                         <Border Background="{StaticResource BrushCanvas}" CornerRadius="6" Padding="6" Margin="0,0,10,0">
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -109,41 +111,104 @@
                                 <TextBlock Text="分组（来自分组管理）" Style="{StaticResource HintText}" Margin="4,2,0,6"
                                            FontWeight="SemiBold"/>
                                 <ListBox x:Name="RemoteGroups" Grid.Row="1" ItemsSource="{Binding Groups}"
-                                         SelectedItem="{Binding SelectedGroup}" DisplayMemberPath="Display"
-                                         BorderThickness="0" Background="Transparent"/>
+                                         SelectedItem="{Binding SelectedGroup}"
+                                         BorderThickness="0" Background="Transparent"
+                                         ToolTip="点选父分组会列出其下所有子分组的主机">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal"
+                                                        Margin="{Binding IndentWidth, Converter={StaticResource IndentToMargin}}">
+                                                <TextBlock Text="{Binding Display}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
                                 <Button Grid.Row="2" Content="全部主机" Command="{Binding ShowAllGroupCommand}"
                                         Margin="0,6,0,0" HorizontalAlignment="Stretch"/>
                             </Grid>
                         </Border>
-                        <DataGrid Grid.Column="1" ItemsSource="{Binding Hosts}" SelectedItem="{Binding SelectedHost}" x:Name="DgRemoteHosts">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="分组" Binding="{Binding GroupName}" Width="110"/>
-                                <DataGridTextColumn Header="IP 地址" Binding="{Binding IpAddress}" Width="140"/>
-                                <DataGridTextColumn Header="别名" Binding="{Binding Alias}" Width="110"/>
-                                <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="150"/>
-                                <DataGridTextColumn Header="系统" Binding="{Binding SystemType}" Width="85"/>
-                                <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="80"/>
-                                <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="180"/>
-                                <DataGridTemplateColumn Header="连接" Width="*">
-                    <DataGridTemplateColumn.MinWidth>200</DataGridTemplateColumn.MinWidth>
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal">
-                                                <Button Content="外部" Style="{StaticResource RowButton}"
-                                                        Command="{Binding DataContext.ConnectHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                        CommandParameter="{Binding}"/>
-                                                <Button Content="嵌入RDP" Style="{StaticResource RowPrimaryButton}"
-                                                        Command="{Binding DataContext.ConnectEmbeddedHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                        CommandParameter="{Binding}"/>
-                                                <Button Content="嵌入SSH" Style="{StaticResource RowButton}"
-                                                        Command="{Binding DataContext.ConnectEmbeddedSshHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                        CommandParameter="{Binding}"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
+
+                        <!-- 右侧主机表 -->
+                        <Grid Grid.Column="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- 搜索栏：几百台机器时必须能快速定位 -->
+                            <Border Background="{StaticResource BrushCanvas}" CornerRadius="6" Padding="8,6" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="搜索" Style="{StaticResource HintText}" VerticalAlignment="Center"
+                                               Margin="0,0,8,0"/>
+                                    <TextBox x:Name="TbRemoteSearch" Grid.Column="1"
+                                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="支持 IP / 别名 / 主机名 / 分组 / MAC"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding HostCountText}" Style="{StaticResource HintText}"
+                                               VerticalAlignment="Center" Margin="10,0"/>
+                                    <Button Grid.Column="3" Content="刷新" Command="{Binding RefreshCommand}"/>
+                                </Grid>
+                            </Border>
+
+                            <DataGrid x:Name="DgRemoteHosts" Grid.Row="1" ItemsSource="{Binding Hosts}"
+                                      SelectedItem="{Binding SelectedHost}"
+                                      MouseDoubleClick="DgRemoteHosts_MouseDoubleClick">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="分组" Binding="{Binding GroupName}" Width="100"/>
+                                    <DataGridTextColumn Header="IP 地址" Binding="{Binding IpAddress}" Width="130"/>
+                                    <DataGridTextColumn Header="别名" Binding="{Binding Alias}" Width="100"/>
+                                    <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="140"/>
+                                    <DataGridTextColumn Header="系统" Binding="{Binding SystemType}" Width="80"/>
+                                    <DataGridTextColumn Header="MAC / 厂商" Binding="{Binding MacDisplay}" Width="190">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                                <Setter Property="ToolTip" Value="{Binding MacDisplay}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MacAddress}" Value="">
+                                                        <Setter Property="Text" Value="—"/>
+                                                        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+                                                        <Setter Property="ToolTip" Value="跨网段或未通信过时无法获取 MAC"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="75"/>
+                                    <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="100"/>
+                                    <DataGridTemplateColumn Header="连接" Width="*" MinWidth="230">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Content="RDP" Style="{StaticResource RowPrimaryButton}"
+                                                            Command="{Binding DataContext.ConnectEmbeddedHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                            CommandParameter="{Binding}"
+                                                            ToolTip="在程序内打开远程桌面"/>
+                                                    <Button Content="SSH" Style="{StaticResource RowButton}"
+                                                            Command="{Binding DataContext.ConnectEmbeddedSshHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                            CommandParameter="{Binding}"
+                                                            ToolTip="在程序内打开 SSH 终端"/>
+                                                    <Button Content="外部" Style="{StaticResource RowButton}"
+                                                            Command="{Binding DataContext.ConnectHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                            CommandParameter="{Binding}"
+                                                            ToolTip="调用系统 mstsc / ssh / telnet"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <TextBlock Grid.Row="2" Style="{StaticResource HintText}" Margin="2,6,0,0"
+                                       Text="双击主机行 = 打开远程桌面；点「RDP / SSH」在程序内打开，点「外部」调用系统工具。"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </Grid>
                     </Grid>
                 </TabItem>
                 <TabItem Header="RDP 会话">

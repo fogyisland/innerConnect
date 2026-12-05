@@ -14,13 +14,14 @@ public partial class RemoteView : UserControl
 {
     public RemoteView()
     {
+        InitializeComponent();
+
         // WPF 的 DataGridColumn.Width 写 Width="*" 会被解析成 Auto，
         // 列不会伸展剩余空间，这里在加载后统一把末列改成星号宽度。
         // 延后到空闲时机再处理：此时布局已完成，列宽才会重新计算。
-        Loaded += (_, _) => this.Dispatcher.BeginInvoke(
+        Loaded += (_, _) => Dispatcher.BeginInvoke(
             System.Windows.Threading.DispatcherPriority.ContextIdle,
             new System.Action(() => GridFill.ApplyTo(this)));
-        InitializeComponent();
 
         TgQuick.Checked += (_, _) => SetPanel(QuickPanel, QuickArrow, true);
         TgQuick.Unchecked += (_, _) => SetPanel(QuickPanel, QuickArrow, false);
@@ -69,8 +70,35 @@ public partial class RemoteView : UserControl
             : "隐藏上方的“快速连接”和“筛选与刷新”，把纵向空间全部留给远程画面";
     }
 
-    private void RdpActiveSessions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    /// <summary>
+    /// 双击主机行：直接打开内置 RDP。
+    /// 与分组管理页的双击行为一致，避免两个页面操作习惯不同。
+    /// </summary>
+    private void DgRemoteHosts_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
+        // 只有双击落在真实数据行上才响应，避免双击表头或空白处误连。
+        if (e.OriginalSource is not DependencyObject source)
+        {
+            return;
+        }
+
+        DataGridRow? row = ItemsControl.ContainerFromElement(DgRemoteHosts, source) as DataGridRow;
+        if (row is null)
+        {
+            return;
+        }
+
+        DgRemoteHosts.SelectedItem = row.Item;
+
+        if (DataContext is RemoteViewModel viewModel
+            && viewModel.ConnectEmbeddedHostCommand.CanExecute(row.Item))
+        {
+            viewModel.ConnectEmbeddedHostCommand.Execute(row.Item);
+            e.Handled = true;
+        }
+    }
+
+    private void RdpActiveSessions_SelectionChanged(object sender, SelectionChangedEventArgs e)    {
         if (DataContext is RemoteViewModel viewModel
             && RdpActiveSessions.SelectedItem is InnerConnect.Models.RdpSession session)
         {

@@ -87,6 +87,11 @@ public sealed class RemoteViewModel : ObservableObject
 
     public ObservableCollection<HostGroup> Groups => _groups;
 
+    /// <summary>当前筛选结果的数量提示，显示在搜索栏右侧。</summary>
+    public string HostCountText => Hosts.Count == _allHosts.Count
+        ? $"共 {Hosts.Count} 台"
+        : $"{Hosts.Count} / {_allHosts.Count} 台";
+
     /// <summary>会话区子页：0=主机清单，1=RDP 会话，2=SSH 会话。</summary>
     public int SelectedInnerTabIndex
     {
@@ -305,7 +310,9 @@ public sealed class RemoteViewModel : ObservableObject
     private void RefreshGroups()
     {
         _groups.Clear();
-        foreach (HostGroup group in AppServices.Database.GetAllGroups())
+
+        // 与分组管理页一致：按树形前序展开，带缩进层级。
+        foreach (HostGroup group in HostGroup.BuildTree(AppServices.Database.GetAllGroups()))
         {
             _groups.Add(group);
         }
@@ -344,7 +351,11 @@ public sealed class RemoteViewModel : ObservableObject
 
         if (SelectedGroup is not null)
         {
-            query = query.Where(host => host.GroupName == SelectedGroup.Name);
+            // 与分组管理页保持一致：选中父分组时把子孙分组的主机一并列出。
+            // 否则用户点「某公司」只会看到直接挂在它下面的主机（通常为 0），
+            // 误以为分组里没有机器。
+            HashSet<string> groupNames = CollectGroupNames(SelectedGroup);
+            query = query.Where(host => groupNames.Contains(host.GroupName));
         }
 
         List<HostInfo> filtered = query
@@ -352,11 +363,39 @@ public sealed class RemoteViewModel : ObservableObject
                 || host.IpAddress.Contains(keyword, StringComparison.OrdinalIgnoreCase)
                 || host.Alias.Contains(keyword, StringComparison.OrdinalIgnoreCase)
                 || host.Hostname.Contains(keyword, StringComparison.OrdinalIgnoreCase)
-                || host.GroupName.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                || host.GroupName.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                || host.MacDisplay.Contains(keyword, StringComparison.OrdinalIgnoreCase))
             .OrderBy(host => host.GroupName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(host => host.IpAddress, StringComparer.OrdinalIgnoreCase)
             .ToList();
         Hosts = new ObservableCollection<HostInfo>(filtered);
+        OnPropertyChanged(nameof(HostCountText));
+    }
+
+    /// <summary>收集指定分组及其所有子孙分组的名称。</summary>
+    private HashSet<string> CollectGroupNames(HostGroup root)
+    {
+        HashSet<string> names = new(StringComparer.OrdinalIgnoreCase) { root.Name };
+        HashSet<int> visited = new();
+        Queue<HostGroup> pending = new();
+        pending.Enqueue(root);
+
+        while (pending.Count > 0)
+        {
+            HostGroup current = pending.Dequeue();
+            if (!visited.Add(current.Id))
+            {
+                continue;
+            }
+
+            foreach (HostGroup child in _groups.Where(group => group.ParentId == current.Id))
+            {
+                names.Add(child.Name);
+                pending.Enqueue(child);
+            }
+        }
+
+        return names;
     }
 
     private void ConnectQuick()
