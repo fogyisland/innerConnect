@@ -780,6 +780,16 @@ if (!match.IsReliable && severity > SecuritySeverity.Low)
 **报告里必须写明准确性边界**：数据源表要显示漏洞库的条目数与最后同步时间
 （库越旧，「没命中」越不能说明「没漏洞」），安全检测章节要统计「需人工确认」的条数。
 
+## 待实现
+
+见 `docs/待实现-RDP网关与证书导入.md`。
+
+**RDP 网关的关键事实**（下次动这块前先看这条，能省一次返工）：
+网关属性在 `IMsRdpClientTransportSettings*`（2/3/4 逐版增加凭据与预认证），
+**不在 `IMsRdpClientAdvancedSettings`**。取值方式与第 4 条同源：
+`client.TransportSettings` 返回旧接口，需按版本逐个尝试转型，不能 `ocx as ...`。
+`GatewayUsageMethod`：0=不使用、1=始终使用、2=自动检测、3=默认。
+
 ## 验证清单（提交前）
 
 ```powershell
