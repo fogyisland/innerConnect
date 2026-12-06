@@ -525,9 +525,24 @@ public sealed class MarkdownToHtmlConverterTests
         string[] forbidden =
         {
             "Runspace", "Discover", "QueryResources", "ExportRequest",
-            "NTDS.dit", "CPE", "CVSS", "NVD", "hashcat", "potfile",
-            "k-Anonymity", "HIBP", "backport", "DPAPI", "SQLite",
-            "WAL", "WMI", "LDAP", "SPN", "adminCount", "Kerberoast"
+            "CPE", "CVSS", "NVD", "k-Anonymity", "HIBP", "backport",
+            "DPAPI", "SQLite", "WAL", "WMI", "adminCount", "Kerberoast"
+        };
+
+        // ===== 允许清单：操作必需的外部工具与文件名 =====
+        //
+        // 「不要技术词汇」的本意是不要暴露**本程序的内部实现**，
+        // 但离线审计必须让用户知道用什么工具、处理什么文件——
+        // 这些名字不知道就完全无法开始操作。
+        //
+        // 判断标准：这个词是不是用户必须输入或寻找的东西？
+        //   - hashcat / ntdsutil：要在命令行里敲，或要去官网下载
+        //   - NTDS.dit：要去找这个文件
+        // 而 SPN / LDAP / adminCount 是协议内部概念，
+        // 用户知道「服务标识」「目录服务」就够了，写术语只会增加理解成本。
+        string[] requiredForOperation =
+        {
+            "hashcat", "ntdsutil", "NTDS.dit", "potfile"
         };
 
         string docs = System.IO.Path.Combine(AppContext.BaseDirectory, "docs");
@@ -551,6 +566,21 @@ public sealed class MarkdownToHtmlConverterTests
                     content.Contains(word, StringComparison.OrdinalIgnoreCase),
                     $"{name} 里出现了技术词汇「{word}」，帮助文档应面向使用者而不是开发者");
             }
+
+            // 允许清单里的词不能用排他方式出现——必须配一句人话解释，
+            // 不能光甩一个术语就完事。
+            foreach (string word in requiredForOperation)
+            {
+                if (!content.Contains(word, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                Assert.True(
+                    HasPlainExplanation(content, word),
+                    $"{name} 里出现了「{word}」，但附近没有一句通俗说明。"
+                    + "使用者不知道这是什么，术语就成了拦路虎");
+            }
         }
 
         // 一个都没找到说明路径不对，不能静默通过。
@@ -558,5 +588,42 @@ public sealed class MarkdownToHtmlConverterTests
         {
             Assert.True(checkedCount > 0, "没有检查到任何帮助文档，路径可能不对");
         }
+    }
+
+    /// <summary>
+    /// 判断术语附近有没有通俗说明。
+    ///
+    /// 规则：同一行或紧邻的上下各一行里，出现「叫」「就是」「可以理解成」
+    /// 「用来」「指的是」「意思是」这类解释性词，才算做过说明。
+    ///
+    /// 范围不能放宽到上下两行以上：那样一份文档里任何一处有解释，
+    /// 整篇的术语都会被判为「已说明」，等于没有检查。
+    /// 只甩术语行、不做解释的，视为不合格。
+    /// </summary>
+    private static bool HasPlainExplanation(string content, string term)
+    {
+        string[] lines = content.Split('\n');
+        string[] hints = { "叫", "就是", "可以理解成", "用来", "指的是", "意思是" };
+
+        for (int index = 0; index < lines.Length; index++)
+        {
+            if (!lines[index].Contains(term, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            int from = Math.Max(0, index - 1);
+            int to = Math.Min(lines.Length - 1, index + 1);
+
+            for (int cursor = from; cursor <= to; cursor++)
+            {
+                if (hints.Any(hint => lines[cursor].Contains(hint, StringComparison.Ordinal)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

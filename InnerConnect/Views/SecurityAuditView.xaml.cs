@@ -87,4 +87,35 @@ public partial class SecurityAuditView : UserControl
             viewModel.VerifyPassword = PbVerifyPassword.Password;
         }
     }
+
+    /// <summary>
+    /// 打开离线审计的详细操作说明。
+    ///
+    /// 这一页只放流程梗概，具体命令与工具出处放在帮助文档里——
+    /// 那些内容较长且会随工具版本变化，塞进界面会把操作区挤没。
+    /// 直接复用帮助窗口的第二个文档，不另开一套。
+    /// </summary>
+    private void BtnOpenOfflineGuide_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            HelpWindow window = new(OfflineGuideDocumentIndex)
+            {
+                Owner = System.Windows.Window.GetWindow(this)
+            };
+            window.ShowDialog();
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(
+                $"无法打开说明窗口：{exception.Message}\r\n\r\n"
+                + "说明文档需要 Microsoft WebView2 Runtime。\r\n"
+                + "Windows 11 与较新的 Windows 10 通常已内置；\r\n"
+                + "若缺失，请到微软官网下载「WebView2 Runtime（Evergreen）」。",
+                "打开失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>「离线审计结果说明」在帮助窗口文档列表里的序号。</summary>
+    private const int OfflineGuideDocumentIndex = 1;
 }

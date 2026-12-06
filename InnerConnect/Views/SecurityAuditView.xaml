@@ -378,6 +378,12 @@
 
             <!-- 五、离线审计结果 -->
             <TabItem Header="离线审计">
+                <!--
+                    内容较长（三步说明 + 操作栏 + 列表），必须能滚动。
+                    不加 ScrollViewer 时，窗口矮一点说明卡片就被裁掉，
+                    用户看不到「怎么开始」——这正是这次要修的问题。
+                -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <Grid Margin="0,8,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -387,9 +393,51 @@
 
                     <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                         <StackPanel>
+                            <!--
+                                这一段必须讲清「东西从哪来」。
+                                原先只有一句「用破解工具分析后把结果导入这里」，
+                                用户看完仍然不知道要用什么工具、从哪一步开始——
+                                等于说了等于没说。
+                            -->
                             <TextBlock TextWrapping="Wrap" Style="{StaticResource HintText}"
-                                       Text="在隔离环境用破解工具对导出的账号数据做完分析后，把结果文件或「账号,哈希[,明文]」CSV 导入这里。程序只提取长度与字符模式特征，明文既不显示也不落盘。"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                       Text="这个功能不进破解，也不做导出：它只接收你在别处已经做完的结果，帮你汇总成风险清单。完整流程分三步。"/>
+
+                            <Border Background="{StaticResource BrushSubtle}"
+                                    BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                                    CornerRadius="6" Padding="12" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="1 · 从域控导出账号密码文件（需域管理员权限，在授权范围内操作）"
+                                               FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap"/>
+                                    <TextBlock Text="文件叫 ntds.dit，是域控上的账号库。用系统自带的 ntdsutil 做快照导出，不需要装任何软件。"
+                                               Style="{StaticResource HintText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+
+                                    <TextBlock Text="2 · 在隔离机器上把文件里的密码算出来（可选）"
+                                               FontWeight="SemiBold" FontSize="12.5" Margin="0,12,0,0"
+                                               TextWrapping="Wrap"/>
+                                    <TextBlock Text="用支持域账号格式的破解工具跑一遍，得到一个结果文件。这一步最花时间，通常只跑弱口令字典。不做这步也能做第 3 步，只是没法标出哪些账号密码确实很弱。"
+                                               Style="{StaticResource HintText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+
+                                    <TextBlock Text="3 · 回到这里导入结果"
+                                               FontWeight="SemiBold" FontSize="12.5" Margin="0,12,0,0"/>
+                                    <TextBlock Text="把上一步的结果文件拖进来。程序只读长度和字符类型，密码原文既不显示也不保存。"
+                                               Style="{StaticResource HintText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                        <Button Content="打开详细操作说明"
+                                                Click="BtnOpenOfflineGuide_Click"
+                                                Style="{StaticResource PrimaryButton}"/>
+                                        <TextBlock Text="里面写了每一步的具体命令、工具在哪下载、文件格式长什么样"
+                                                   Style="{StaticResource HintText}" VerticalAlignment="Center"
+                                                   Margin="10,0,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="不熟悉这些工具也没关系——「体检发现」和「账号合规」两个子页能直接告诉你哪些账号有问题，不需要导出任何文件。"
+                                               Style="{StaticResource HintText}" Margin="0,10,0,0"
+                                               TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <Button x:Name="BtnImportOffline" Content="导入结果文件"
                                         Command="{Binding ImportOfflineCommand}"
                                         Style="{StaticResource PrimaryButton}"/>
@@ -437,6 +485,7 @@
                         </StackPanel>
                     </Grid>
                 </Grid>
+                </ScrollViewer>
             </TabItem>
 
             <!-- 六、许可式口令验证 -->
