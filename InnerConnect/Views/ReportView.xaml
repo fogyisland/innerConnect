@@ -3,61 +3,231 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="1150">
+             mc:Ignorable="d" d:DesignHeight="760" d:DesignWidth="1240">
     <Grid Margin="{StaticResource PageMargin}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12">
-            <StackPanel>
-                <TextBlock Text="安全评估报告" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
-                <TextBlock Text="汇总 AD 体检、账号口令合规与安全检测结果，生成 PDF。报告不含任何口令明文或哈希值。"
-                           Style="{StaticResource HintText}" Margin="0,0,0,12"/>
-                <StackPanel Orientation="Horizontal">
-                    <CheckBox x:Name="CbAdAudit" Content="AD 安全体检" IsChecked="{Binding IncludeAdAudit}" Margin="0,0,20,0"/>
-                    <CheckBox x:Name="CbAccounts" Content="AD 账号口令合规" IsChecked="{Binding IncludeAccounts}" Margin="0,0,20,0"/>
-                    <CheckBox x:Name="CbSecurity" Content="安全检测" IsChecked="{Binding IncludeSecurity}"/>
-                </StackPanel>
-            </StackPanel>
-        </Border>
+        <!-- 页头：两个子页共用 -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="安全报告" Style="{StaticResource PageTitle}"/>
+            <TextBlock Text="汇总域审计、账号口令合规与安全检测结果生成 PDF；生成过的报告都在这里回看。"
+                       Style="{StaticResource HintText}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,12">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <TextBlock Text="{Binding SummaryText}" Style="{StaticResource HintText}" TextWrapping="Wrap" FontSize="12"/>
-                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
-                    <Button x:Name="BtnRefresh" Content="刷新数据" Command="{Binding RefreshSummaryCommand}"/>
-                    <Button x:Name="BtnGenerate" Content="生成 PDF 报告" Command="{Binding GenerateCommand}"
-                            Style="{StaticResource PrimaryButton}" MinWidth="140"/>
-                    <Button Content="打开上次报告" Command="{Binding OpenLastReportCommand}"/>
-                </StackPanel>
-            </Grid>
-        </Border>
+        <!--
+            两个子页签而不是上下分栏：
+            生成报告是「一次性动作」，历史记录是「长期浏览」，
+            两者对垂直空间的要求相反。上下分栏会让历史列表只剩很矮一条，
+            每次都要滚动——而它恰恰是回来最常看的东西。
+        -->
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0"
+                    SelectedIndex="{Binding SelectedSectionIndex, Mode=TwoWay}">
 
-        <Border Grid.Row="2" Background="{StaticResource BrushSubtle}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
-                CornerRadius="6" Padding="16">
-            <StackPanel>
-                <TextBlock Text="报告内容结构" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
-                <!-- 用列表而不是单个 TextBlock 拼换行：行距可控、条目可单独选中复制 -->
-                <ItemsControl>
-                    <ItemsControl.Items>
-                        <TextBlock Text="1. 总体摘要：各模块发现数量与严重项合计" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
-                        <TextBlock Text="2. 数据来源：各模块采集时间与覆盖范围" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
-                        <TextBlock Text="3. AD 安全体检结论：按类别分组，标注级别与整改建议" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
-                        <TextBlock Text="4. AD 账号口令合规：生效策略、风险账号清单" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
-                        <TextBlock Text="5. 安全检测发现：按严重级别分组列出模块、目标与问题" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
-                        <TextBlock Text="6. 整改建议清单：按 P0/P1/P2 优先级排列" Style="{StaticResource HintText}"/>
-                    </ItemsControl.Items>
-                </ItemsControl>
-                <TextBlock Text="{Binding StatusMessage}" Margin="0,16,0,0" FontWeight="SemiBold"
-                           Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap"/>
-            </StackPanel>
-        </Border>
+            <!-- 一、生成报告 -->
+            <TabItem Header="生成报告">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 模块选择 -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="选择要包含的模块" Style="{StaticResource SectionTitle}"
+                                       Margin="0,0,0,10"/>
+                            <WrapPanel>
+                                <CheckBox x:Name="CbAdAudit" Content="域审计发现" IsChecked="{Binding IncludeAdAudit}"
+                                          Margin="0,0,20,6"/>
+                                <CheckBox x:Name="CbAccounts" Content="账号口令合规" IsChecked="{Binding IncludeAccounts}"
+                                          Margin="0,0,20,6"/>
+                                <CheckBox x:Name="CbSecurity" Content="安全检测" IsChecked="{Binding IncludeSecurity}"
+                                          Margin="0,0,0,6"/>
+                            </WrapPanel>
+                            <TextBlock Text="报告不含任何口令明文或哈希值。" Style="{StaticResource HintText}"
+                                       Margin="0,6,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 数据来源与操作 -->
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="当前数据" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+                            <TextBlock Text="{Binding SummaryText}" Style="{StaticResource HintText}"
+                                       TextWrapping="Wrap" FontSize="12" LineHeight="20"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button x:Name="BtnRefresh" Content="刷新数据"
+                                        Command="{Binding RefreshSummaryCommand}"/>
+                                <Button x:Name="BtnGenerate" Content="生成 PDF 报告"
+                                        Command="{Binding GenerateCommand}"
+                                        Style="{StaticResource PrimaryButton}" MinWidth="140"/>
+                                <Button Content="打开上次报告" Command="{Binding OpenLastReportCommand}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding GenerateStatus}" Margin="0,10,0,0" FontWeight="SemiBold"
+                                       Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 报告结构说明 -->
+                    <Border Grid.Row="2" Background="{StaticResource BrushSubtle}"
+                            BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                            CornerRadius="6" Padding="16" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Text="报告内容结构" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                            <!-- 用列表而不是单个 TextBlock 拼换行：行距可控、条目可单独选中复制 -->
+                            <ItemsControl>
+                                <ItemsControl.Items>
+                                    <TextBlock Text="1. 总体摘要：各模块发现数量与严重项合计" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                                    <TextBlock Text="2. 数据来源：各模块采集时间与覆盖范围" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                                    <TextBlock Text="3. 域审计结论：按类别分组，标注级别与整改建议" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                                    <TextBlock Text="4. 账号口令合规：生效策略、风险账号清单" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                                    <TextBlock Text="5. 安全检测发现：按严重级别分组列出模块、目标与问题" Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                                    <TextBlock Text="6. 整改建议清单：按 P0/P1/P2 优先级排列" Style="{StaticResource HintText}"/>
+                                </ItemsControl.Items>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- 二、历史记录 -->
+            <TabItem Header="历史记录">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 操作栏 -->
+                    <Border Style="{StaticResource DenseCard}" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="类型" Style="{StaticResource HintText}" VerticalAlignment="Center"
+                                           Margin="0,0,8,0"/>
+                                <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}"
+                                          Width="140"/>
+
+                                <Button Content="刷新" Command="{Binding RefreshHistoryCommand}"
+                                        Margin="12,0,0,0"/>
+                                <Button Content="预览报告" Command="{Binding OpenReportCommand}"
+                                        Style="{StaticResource PrimaryButton}"
+                                        ToolTip="在程序内预览 PDF"/>
+                                <Button Content="外部打开" Command="{Binding OpenReportExternallyCommand}"
+                                        ToolTip="用系统默认 PDF 程序打开"/>
+                                <Button Content="打开目录" Command="{Binding OpenFolderCommand}"/>
+                                <Button Content="删除记录" Command="{Binding DeleteCommand}"
+                                        Style="{StaticResource DangerButton}"/>
+                                <Button Content="清空历史" Command="{Binding ClearAllCommand}" Margin="0"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="3" Text="{Binding HistorySummaryText}"
+                                       Style="{StaticResource HintText}"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- 列表 -->
+                    <Grid Grid.Row="1">
+                        <DataGrid x:Name="DgHistory" ItemsSource="{Binding Entries}"
+                                  SelectedItem="{Binding SelectedEntry}"
+                                  MouseDoubleClick="DgHistory_MouseDoubleClick"
+                                  Visibility="{Binding HasEntries, Converter={StaticResource BoolToVisibility}}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="扫描时间" Binding="{Binding ScannedAtText}" Width="150"/>
+                                <DataGridTextColumn Header="类型" Binding="{Binding ScanType}" Width="110"/>
+                                <DataGridTextColumn Header="目标" Binding="{Binding TargetSummary}" Width="200">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            <Setter Property="ToolTip" Value="{Binding TargetSummary}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="各级别" Binding="{Binding SeveritySummary}" Width="220">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            <Setter Property="ToolTip" Value="{Binding SeveritySummary}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="需确认" Binding="{Binding UncertainCount}" Width="70"/>
+                                <DataGridTextColumn Header="漏洞库" Binding="{Binding VulnDatabaseInfo}" Width="180">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            <Setter Property="ToolTip" Value="{Binding VulnDatabaseInfo}"/>
+                                            <Style.Triggers>
+                                                <!-- 库为空意味着「没命中」不能说明「没漏洞」，必须标出来 -->
+                                                <DataTrigger Binding="{Binding VulnDatabaseInfo}" Value="漏洞库为空">
+                                                    <Setter Property="Foreground" Value="{StaticResource BrushWarning}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="报告" Binding="{Binding ReportStateText}" Width="80">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasReport}" Value="False">
+                                                    <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="备注" Binding="{Binding ReportPath}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            <Setter Property="ToolTip" Value="{Binding ReportPath}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <StackPanel Style="{StaticResource EmptyState}"
+                                    Visibility="{Binding HasEntries, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+                            <TextBlock Text="还没有报告记录" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="在「生成报告」子页生成一份，或在扫描完成后自动归档"
+                                       Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 选中记录的报告路径 -->
+                    <Border Grid.Row="2" Style="{StaticResource DenseCard}" Margin="0,10,0,0"
+                            Visibility="{Binding SelectedEntry, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="报告" Style="{StaticResource HintText}" VerticalAlignment="Center"
+                                       Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding SelectedReportHint}" FontSize="12"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                       ToolTip="{Binding SelectedReportHint}" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <TextBlock Grid.Row="2" Text="{Binding HistoryStatus}" Style="{StaticResource StatusText}"
+                   Margin="2,8,0,0"/>
     </Grid>
 </UserControl>

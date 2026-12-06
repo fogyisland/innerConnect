@@ -34,6 +34,9 @@ public sealed class ScanHistoryService
     public const string TypeVulnScan = "漏洞扫描";
     public const string TypeAdAudit = "AD 体检";
 
+    /// <summary>手动在「安全报告」页生成的报告。</summary>
+    public const string TypeManualReport = "安全评估报告";
+
     /// <summary>报告默认目录：程序目录下的 reports。</summary>
     public static string DefaultReportFolder =>
         Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "reports");
@@ -201,6 +204,118 @@ public sealed class ScanHistoryService
         });
 
         return path;
+    }
+
+    /// <summary>
+    /// 归档一次手动生成的报告。
+    ///
+    /// ## 为什么手动生成也要归档
+    ///
+    /// 原先只有「扫描完成」会自动归档，而「安全报告」页手动生成的 PDF
+    /// 既不进历史记录、也不在「打开上次报告」之外留痕——程序一关就找不到了。
+    /// 两条路径生成的是同一份报告，只有一条被归档，用户会遇到
+    /// 「我明明生成过，历史里怎么没有」。
+    ///
+    /// ## 报告路径由调用方给
+    ///
+    /// 手动生成允许用户自选保存位置，所以不能像自动归档那样拼默认目录。
+    /// </summary>
+    public ScanArchiveResult ArchiveManualReport(string reportPath)
+    {
+        ReportSummary summary = ReadCurrentSummary();
+        IReadOnlyList<SecurityFinding> findings = ReportDataStore.LastSecurityFindings;
+
+        ScanHistoryEntry entry = new()
+        {
+            ScannedAt = DateTime.Now,
+            ScanType = TypeManualReport,
+            TargetSummary = DescribeManualScope(findings.Count),
+            TargetCount = ReportDataStore.LastSecurityTargetCount,
+            CriticalCount = findings.Count(item => item.Severity == SecuritySeverity.Critical),
+            HighCount = findings.Count(item => item.Severity == SecuritySeverity.High),
+            MediumCount = findings.Count(item => item.Severity == SecuritySeverity.Medium),
+            LowCount = findings.Count(item => item.Severity == SecuritySeverity.Low),
+            InfoCount = findings.Count(item => item.Severity == SecuritySeverity.Info),
+            VulnDatabaseInfo = DescribeVulnDatabase(),
+            ReportPath = reportPath ?? string.Empty
+        };
+
+        // 报告已经由调用方生成好了，这里只负责写记录。
+        // 记录里也要带上 AD 侧的发现数，否则历史列表会显示「无发现」。
+        if (summary.AdFindingCount > 0 && entry.CriticalCount + entry.HighCount
+            + entry.MediumCount + entry.LowCount + entry.InfoCount == 0)
+        {
+            entry.InfoCount = summary.AdFindingCount;
+        }
+
+        try
+        {
+            entry.Id = AppServices.Database.InsertScanHistory(entry);
+        }
+        catch (Exception exception)
+        {
+            return new ScanArchiveResult
+            {
+                Entry = entry,
+                ReportPath = reportPath ?? string.Empty,
+                Succeeded = false,
+                Message = "历史记录写入失败：" + exception.Message
+            };
+        }
+
+        return new ScanArchiveResult
+        {
+            Entry = entry,
+            ReportPath = reportPath ?? string.Empty,
+            Succeeded = true,
+            Message = "报告已生成并归档到安全历史。"
+        };
+    }
+
+    /// <summary>
+    /// 读取当前报告数据源的规模摘要，用于手动归档时填写计数。
+    ///
+    /// 这一步只为「历史列表里的数字说得通」，读失败时返回空摘要，
+    /// 不能因为汇总失败让报告本身白生成。
+    /// </summary>
+    private static ReportSummary ReadCurrentSummary()
+    {
+        try
+        {
+            return new ReportSummary
+            {
+                AdFindingCount = ReportDataStore.LastAdAudit?.Findings.Count ?? 0,
+                AccountCount = ReportDataStore.LastAccounts.Count,
+                SecurityFindingCount = ReportDataStore.LastSecurityFindings.Count
+            };
+        }
+        catch (Exception)
+        {
+            return new ReportSummary();
+        }
+    }
+
+    private static string DescribeManualScope(int securityFindingCount)
+    {
+        List<string> parts = new();
+
+        AdAuditResult? audit = ReportDataStore.LastAdAudit;
+        if (audit is not null)
+        {
+            parts.Add($"域 {audit.DomainName}");
+        }
+
+        if (ReportDataStore.LastAccounts.Count > 0)
+        {
+            parts.Add($"{ReportDataStore.LastAccounts.Count} 个账号");
+        }
+
+        if (securityFindingCount > 0)
+        {
+            parts.Add($"{ReportDataStore.LastSecurityTargetCount} 个目标");
+        }
+
+        return parts.Count == 0 ? "手动生成" : "手动生成：" + string.Join(" · ", parts);
     }
 
     private static string SummarizeTargets(IReadOnlyList<string> targets)

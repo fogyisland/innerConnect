@@ -18,6 +18,9 @@ public static class AppEvents
     /// <summary>请求切换到指定的主标签页。</summary>
     public static event Action<int>? TabRequested;
 
+    /// <summary>请求打开「安全报告」页的历史记录子页。</summary>
+    public static event Action? ScanHistoryRequested;
+
     /// <summary>AD 体检完成（供策略差距分析使用）。</summary>
     public static event Action<AdAuditResult>? AdAuditCompleted;
 
@@ -34,6 +37,8 @@ public static class AppEvents
     public static void RaiseEmbeddedRdpRequested(HostInfo host) => EmbeddedRdpRequested?.Invoke(host);
 
     public static void RaiseTabRequested(int index) => TabRequested?.Invoke(index);
+
+    public static void RaiseScanHistoryRequested() => ScanHistoryRequested?.Invoke();
 
     public static void RaiseAdAuditCompleted(AdAuditResult result) => AdAuditCompleted?.Invoke(result);
 

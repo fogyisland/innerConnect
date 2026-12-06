@@ -35,7 +35,15 @@ public static class TabIndexes
     public const int SecurityAudit = 6;
 
     public const int Security = 7;
+    /// <summary>
+    /// 安全报告：生成报告 + 查看历史记录。
+    ///
+    /// 原先「安全报告」与「安全历史」是两页，但它们是同一件事的两端。
+    /// 合并后共用一个状态栏，且手动生成的报告现在也会归档到历史
+    /// （以前只有扫描完成时的自动归档会写库）。
+    /// </summary>
     public const int Report = 8;
+
     public const int NetworkTools = 9;
 
     /// <summary>
@@ -46,9 +54,6 @@ public static class TabIndexes
     /// </summary>
     public const int VulnDatabase = 10;
 
-    /// <summary>安全历史记录（历次扫描的报告归档）。</summary>
-    public const int ScanHistory = 11;
-
     /// <summary>页签总数，用于校验。</summary>
-    public const int Count = 12;
+    public const int Count = 11;
 }

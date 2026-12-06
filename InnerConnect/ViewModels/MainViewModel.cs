@@ -24,10 +24,10 @@ public sealed class MainViewModel : ObservableObject
         Report = new ReportViewModel();
         NetworkTools = new NetworkToolsViewModel();
         VulnDatabase = new VulnDatabaseViewModel();
-        ScanHistory = new ScanHistoryViewModel();
         Menu = new MenuViewModel();
         AppEvents.EmbeddedRdpRequested += OnEmbeddedRdpRequested;
         AppEvents.TabRequested += OnTabRequested;
+        AppEvents.ScanHistoryRequested += OnScanHistoryRequested;
     }
 
     public string Title => Core.ProductInfo.DisplayName;
@@ -55,8 +55,6 @@ public sealed class MainViewModel : ObservableObject
 
     public VulnDatabaseViewModel VulnDatabase { get; }
 
-    public ScanHistoryViewModel ScanHistory { get; }
-
     public MenuViewModel Menu { get; }
 
     public string DatabasePath => AppServices.Database.DatabasePath;
@@ -73,6 +71,7 @@ public sealed class MainViewModel : ObservableObject
         // 用方法组退订，而不是 lambda：lambda 每次求值都是新委托，-= 无法移除。
         AppEvents.EmbeddedRdpRequested -= OnEmbeddedRdpRequested;
         AppEvents.TabRequested -= OnTabRequested;
+        AppEvents.ScanHistoryRequested -= OnScanHistoryRequested;
 
         Dashboard.Detach();
         Groups.Detach();
@@ -84,4 +83,17 @@ public sealed class MainViewModel : ObservableObject
     private void OnEmbeddedRdpRequested(HostInfo host) => SelectedTabIndex = TabIndexes.Remote;
 
     private void OnTabRequested(int index) => SelectedTabIndex = index;
+
+    /// <summary>
+    /// 菜单里的「安全历史」：切到安全报告页，并选中历史记录子页。
+    ///
+    /// 只切页不够——用户点「安全历史」看到的是「生成报告」，还得自己再找一次。
+    /// 刷新历史列表也是必要的：报告可能是在别的模块刚生成的。
+    /// </summary>
+    private void OnScanHistoryRequested()
+    {
+        SelectedTabIndex = TabIndexes.Report;
+        Report.SelectedSectionIndex = ReportViewModel.SectionHistory;
+        Report.RefreshHistory();
+    }
 }

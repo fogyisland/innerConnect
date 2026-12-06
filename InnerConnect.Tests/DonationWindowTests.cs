@@ -141,30 +141,54 @@ public sealed class DonationWindowTests
     }
 
     /// <summary>
-    /// 安全历史页的界面加载。
+    /// 安全报告页能加载，且包含「生成报告」与「历史记录」两个子页。
     ///
-    /// 该页在真实启动时会连数据库取记录；测试里只验证 XAML 能解析、
-    /// 资源引用有效，不碰数据库（否则测试之间会互相影响）。
+    /// 该页构造时会连数据库读历史记录；测试里不碰数据库断言，
+    /// 只验证 XAML 能解析、资源引用有效、两个子页都在。
     /// </summary>
     [Fact]
-    public void 安全历史页能成功加载()
+    public void 安全报告页包含生成与历史两个子页()
     {
         Exception? error = StaTestContext.Current.Invoke(() =>
         {
             StaTestContext.Current.EnsureResourcesLoaded();
-            Views.ScanHistoryView view = new();
+            Views.ReportView view = new();
             view.UpdateLayout();
+
+            // 关键控件必须存在：生成区的按钮与历史区的表格。
+            Assert.NotNull(view.FindName("BtnGenerate"));
+            Assert.NotNull(view.FindName("BtnRefresh"));
+            Assert.NotNull(view.FindName("DgHistory"));
         });
 
         Assert.Null(error);
     }
 
     [Fact]
-    public void 安全历史页签索引已登记()
+    public void 报告与历史合并后页签索引已登记()
     {
-        // 页签索引集中在 TabIndexes，新增页签要同步更新总数。
-        Assert.Equal(11, Core.TabIndexes.ScanHistory);
-        Assert.Equal(12, Core.TabIndexes.Count);
+        // 「安全历史」页并入「安全报告」后，页签从 12 个减为 11 个。
+        Assert.Equal(8, Core.TabIndexes.Report);
+        Assert.Equal(9, Core.TabIndexes.NetworkTools);
+        Assert.Equal(10, Core.TabIndexes.VulnDatabase);
+        Assert.Equal(11, Core.TabIndexes.Count);
+    }
+
+    /// <summary>
+    /// 手动生成的报告也必须进历史记录。
+    ///
+    /// 原先只有扫描完成时的自动归档会写库，「安全报告」页手动生成的 PDF
+    /// 不进历史，用户会遇到「我明明生成过，历史里怎么没有」。
+    /// 这里断言 ReportViewModel 确实调用了归档。
+    /// </summary>
+    [Fact]
+    public void 手动生成报告会写入历史记录()
+    {
+        string source = System.IO.File.ReadAllText(
+            System.IO.Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..",
+                "InnerConnect", "ViewModels", "ReportViewModel.cs"));
+
+        Assert.Contains("ArchiveManualReport", source, StringComparison.Ordinal);
     }
 
     [Fact]

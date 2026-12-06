@@ -35,7 +35,7 @@ public sealed class MenuViewModel : ObservableObject
         ShowReportCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Report));
         ShowNetworkToolsCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.NetworkTools));
         ShowVulnDatabaseCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.VulnDatabase));
-        ShowScanHistoryCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.ScanHistory));
+        ShowScanHistoryCommand = new RelayCommand(_ => AppEvents.RaiseScanHistoryRequested());
         OpenReadmeCommand = new RelayCommand(_ => OpenHelp());
         OpenNtdsGuideCommand = new RelayCommand(_ => OpenHelp(1));
         OpenDictionaryGuideCommand = new RelayCommand(_ => OpenHelp(2));
@@ -74,15 +74,22 @@ public sealed class MenuViewModel : ObservableObject
 
     public ICommand ShowSecurityCommand { get; }
 
+    /// <summary>跳到安全报告（Ctrl+9）。生成报告与查看历史记录在同一页。</summary>
     public ICommand ShowReportCommand { get; }
+
+    /// <summary>
+    /// 跳到安全报告页的「历史记录」子页。
+    ///
+    /// 菜单里仍保留「安全历史」，因为「我要看以前的报告」是一个独立意图，
+    /// 不该要求用户先跳到报告页再自己找子页。
+    /// 这里先请求切页，再让报告页自己选中「历史记录」子页。
+    /// </summary>
+    public ICommand ShowScanHistoryCommand { get; }
 
     public ICommand ShowNetworkToolsCommand { get; }
 
     /// <summary>跳到漏洞库管理（Ctrl+Shift+V）。</summary>
     public ICommand ShowVulnDatabaseCommand { get; }
-
-    /// <summary>跳到安全历史记录。</summary>
-    public ICommand ShowScanHistoryCommand { get; }
 
     public ICommand ShowGroupsCommand { get; }
 
