@@ -48,8 +48,7 @@ public class UiLoadTests : IDisposable
     private static readonly string[] ViewTypes =
     {
         "ScanView", "PortScanView", "RemoteView", "GroupsView", "AuditView",
-        "AdAuditView", "SecurityScanView", "PasswordComplianceView",
-        "ReportView", "NetworkToolsView", "SettingsView"
+        "SecurityAuditView", "SecurityScanView", "ReportView", "NetworkToolsView", "SettingsView"
     };
 
     [Fact]

@@ -312,7 +312,18 @@ public sealed class AdPasswordAuditService
             throw new InvalidOperationException("请填写查询账号密码。密码只用于本次绑定。");
         }
 
+        // 显式账号用 Basic 绑定：凭据以 base64 明文过网，必须靠 TLS 保护。
+        // 未勾选 LDAPS 时不阻断（内网场景常见），但调用方必须给出明显警告。
+        //
+        // 注意：这里曾漏掉 SecureSocketLayer 设置，导致界面勾选「加密传输」后
+        // 实际仍走明文连接——用户以为已加密，凭据却在网上裸奔。
+        // 与 AdAuditService.CreateConnection 保持同一行为。
         connection.AuthType = AuthType.Basic;
+        if (_options.UseSsl)
+        {
+            connection.SessionOptions.SecureSocketLayer = true;
+        }
+
         connection.Credential = new NetworkCredential(_options.UserName, _options.Password, ResolveDomain(string.Empty));
         try
         {

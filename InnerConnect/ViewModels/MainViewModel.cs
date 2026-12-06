@@ -19,9 +19,8 @@ public sealed class MainViewModel : ObservableObject
         Remote = new RemoteViewModel();
         Groups = new GroupsViewModel();
         Audit = new AuditViewModel();
-        AdAudit = new AdAuditViewModel();
+        SecurityAudit = new SecurityAuditViewModel();
         SecurityScan = new SecurityScanViewModel();
-        PasswordCompliance = new PasswordComplianceViewModel();
         Report = new ReportViewModel();
         NetworkTools = new NetworkToolsViewModel();
         VulnDatabase = new VulnDatabaseViewModel();
@@ -45,11 +44,10 @@ public sealed class MainViewModel : ObservableObject
 
     public AuditViewModel Audit { get; }
 
-    public AdAuditViewModel AdAudit { get; }
+    /// <summary>安全审计：域策略体检、账号合规、基线差距、离线审计与许可式验证。</summary>
+    public SecurityAuditViewModel SecurityAudit { get; }
 
     public SecurityScanViewModel SecurityScan { get; }
-
-    public PasswordComplianceViewModel PasswordCompliance { get; }
 
     public ReportViewModel Report { get; }
 
@@ -80,7 +78,6 @@ public sealed class MainViewModel : ObservableObject
         Groups.Detach();
         Remote.Detach();
         Audit.Detach();
-        PasswordCompliance.Detach();
         VulnDatabase.Detach();
     }
 

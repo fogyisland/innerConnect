@@ -1,27 +1,29 @@
 using System.Windows;
 using System.Windows.Controls;
-using InnerConnect.ViewModels;
-
 using InnerConnect.Core;
+using InnerConnect.ViewModels;
 
 namespace InnerConnect.Views;
 
 /// <summary>
-/// 弱口令合规检查视图（AD 许可式）。所有口令输入均使用 PasswordBox，不进入绑定系统；
-/// 密码用完即由 ViewModel 通知清空控件内容。
+/// 安全审计视图。
+///
+/// 所有口令输入都用 PasswordBox（密码不进入绑定系统），
+/// 由 ViewModel 通过事件通知清空——仅改属性清不掉 PasswordBox 里的内容。
 /// </summary>
-public partial class PasswordComplianceView : UserControl
+public partial class SecurityAuditView : UserControl
 {
-    private PasswordComplianceViewModel? _viewModel;
+    private SecurityAuditViewModel? _viewModel;
 
-    public PasswordComplianceView()
+    public SecurityAuditView()
     {
         // WPF 的 DataGridColumn.Width 写 Width="*" 会被解析成 Auto，
-        // 列不会伸展剩余空间，这里在加载后统一把末列改成星号宽度。
-        // 延后到空闲时机再处理：此时布局已完成，列宽才会重新计算。
+        // 列不会伸展剩余空间。这里在加载后统一把末列改成星号宽度。
+        // 延后到 ContextIdle：此时布局已完成，列宽才会重新计算。
         Loaded += (_, _) => this.Dispatcher.BeginInvoke(
             System.Windows.Threading.DispatcherPriority.ContextIdle,
             new System.Action(() => GridFill.ApplyTo(this)));
+
         InitializeComponent();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -29,33 +31,36 @@ public partial class PasswordComplianceView : UserControl
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not PasswordComplianceViewModel viewModel || ReferenceEquals(viewModel, _viewModel))
+        if (DataContext is not SecurityAuditViewModel viewModel || ReferenceEquals(viewModel, _viewModel))
         {
             return;
         }
 
+        Detach();
         _viewModel = viewModel;
-        _viewModel.AdminPasswordCleared += OnAdminPasswordCleared;
+        _viewModel.PasswordCleared += OnPasswordCleared;
         _viewModel.VerifyPasswordCleared += OnVerifyPasswordCleared;
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnUnloaded(object sender, RoutedEventArgs e) => Detach();
+
+    private void Detach()
     {
         if (_viewModel is null)
         {
             return;
         }
 
-        _viewModel.AdminPasswordCleared -= OnAdminPasswordCleared;
+        _viewModel.PasswordCleared -= OnPasswordCleared;
         _viewModel.VerifyPasswordCleared -= OnVerifyPasswordCleared;
         _viewModel = null;
     }
 
-    private void OnAdminPasswordCleared()
+    private void OnPasswordCleared()
     {
-        if (PbAdminPassword.Password.Length > 0)
+        if (PbPassword.Password.Length > 0)
         {
-            PbAdminPassword.Clear();
+            PbPassword.Clear();
         }
     }
 
@@ -67,17 +72,17 @@ public partial class PasswordComplianceView : UserControl
         }
     }
 
-    private void PbAdminPassword_OnPasswordChanged(object sender, RoutedEventArgs e)
+    private void PbPassword_OnPasswordChanged(object sender, RoutedEventArgs e)
     {
-        if (DataContext is PasswordComplianceViewModel viewModel)
+        if (DataContext is SecurityAuditViewModel viewModel)
         {
-            viewModel.AdminPassword = PbAdminPassword.Password;
+            viewModel.Password = PbPassword.Password;
         }
     }
 
     private void PbVerifyPassword_OnPasswordChanged(object sender, RoutedEventArgs e)
     {
-        if (DataContext is PasswordComplianceViewModel viewModel)
+        if (DataContext is SecurityAuditViewModel viewModel)
         {
             viewModel.VerifyPassword = PbVerifyPassword.Password;
         }

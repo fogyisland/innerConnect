@@ -9,6 +9,13 @@ namespace InnerConnect.Core;
 /// 这种不会报错、但行为完全错位的问题。
 ///
 /// 调整页签顺序时只改这里与 MainWindow.xaml，并跑 <c>DashboardTabIndexTests</c>。
+///
+/// ## 快捷键与索引不是同一件事
+///
+/// Ctrl+1~0 这些快捷键在 MainWindow.xaml 里绑的是 <c>TabIndexes.XXX</c> 常量，
+/// 不是写死的数字。所以中间合并掉一个页签后，Ctrl+8/9/0 依然指向
+/// 原来那个功能，用户按 Ctrl+0 还是到「网络查询」——
+/// 变的只是页签在标题栏里的先后位置，不是按键含义。
 /// </summary>
 public static class TabIndexes
 {
@@ -18,11 +25,19 @@ public static class TabIndexes
     public const int Remote = 3;
     public const int Groups = 4;
     public const int Audit = 5;
-    public const int AdAudit = 6;
+
+    /// <summary>
+    /// 安全审计：域策略体检 + 账号合规 + 策略差距 + 离线审计 + 许可式验证。
+    ///
+    /// 原先拆成「AD 体检」与「密码与合规」两页，两页都在读同一台域控，
+    /// 却要各填一次连接参数，且「域密码策略 / 账号合规状态」两边都有。
+    /// 现已合并为一页，一次输入、一次执行。
+    /// </summary>
+    public const int SecurityAudit = 6;
+
     public const int Security = 7;
-    public const int Password = 8;
-    public const int Report = 9;
-    public const int NetworkTools = 10;
+    public const int Report = 8;
+    public const int NetworkTools = 9;
 
     /// <summary>
     /// 漏洞库管理。
@@ -30,11 +45,11 @@ public static class TabIndexes
     /// 放在末尾而不是按逻辑插在「安全检测」后面：插入中间会让现有
     /// Ctrl+1~0 的映射整体后移，破坏用户已经形成的肌肉记忆。
     /// </summary>
-    public const int VulnDatabase = 11;
+    public const int VulnDatabase = 10;
 
     /// <summary>安全历史记录（历次扫描的报告归档）。</summary>
-    public const int ScanHistory = 12;
+    public const int ScanHistory = 11;
 
     /// <summary>页签总数，用于校验。</summary>
-    public const int Count = 13;
+    public const int Count = 12;
 }

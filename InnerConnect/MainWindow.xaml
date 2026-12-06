@@ -21,9 +21,14 @@
         <KeyBinding Key="D3" Modifiers="Control" Command="{Binding Menu.ShowRemoteCommand}"/>
         <KeyBinding Key="D4" Modifiers="Control" Command="{Binding Menu.ShowGroupsCommand}"/>
         <KeyBinding Key="D5" Modifiers="Control" Command="{Binding Menu.ShowAuditCommand}"/>
-        <KeyBinding Key="D6" Modifiers="Control" Command="{Binding Menu.ShowAdAuditCommand}"/>
+        <KeyBinding Key="D6" Modifiers="Control" Command="{Binding Menu.ShowSecurityAuditCommand}"/>
         <KeyBinding Key="D7" Modifiers="Control" Command="{Binding Menu.ShowSecurityCommand}"/>
-        <KeyBinding Key="D8" Modifiers="Control" Command="{Binding Menu.ShowPasswordCommand}"/>
+        <!--
+            Ctrl+8 留空：它原来指向「密码与合规」，该页已并入「安全审计」。
+            不把它改指别的页，否则按 Ctrl+8 会跳到用户没预期的页面；
+            也不把后续快捷键整体前移，那样 Ctrl+9 / Ctrl+0 都会改变含义。
+            宁可让一个键失效，也不让两个键指向别处。
+        -->
         <KeyBinding Key="D9" Modifiers="Control" Command="{Binding Menu.ShowReportCommand}"/>
         <KeyBinding Key="D0" Modifiers="Control" Command="{Binding Menu.ShowNetworkToolsCommand}"/>
         <KeyBinding Key="V" Modifiers="Control+Shift" Command="{Binding Menu.ShowVulnDatabaseCommand}"/>
@@ -64,9 +69,8 @@
                         <MenuItem Header="远程连接" Command="{Binding Menu.ShowRemoteCommand}" InputGestureText="Ctrl+3"/>
                         <MenuItem Header="分组管理" Command="{Binding Menu.ShowGroupsCommand}" InputGestureText="Ctrl+4"/>
                         <MenuItem Header="命令审计" Command="{Binding Menu.ShowAuditCommand}" InputGestureText="Ctrl+5"/>
-                        <MenuItem Header="AD 体检" Command="{Binding Menu.ShowAdAuditCommand}" InputGestureText="Ctrl+6"/>
+                        <MenuItem Header="安全审计" Command="{Binding Menu.ShowSecurityAuditCommand}" InputGestureText="Ctrl+6"/>
                         <MenuItem Header="安全检测" Command="{Binding Menu.ShowSecurityCommand}" InputGestureText="Ctrl+7"/>
-                        <MenuItem Header="密码与合规" Command="{Binding Menu.ShowPasswordCommand}" InputGestureText="Ctrl+8"/>
                         <MenuItem Header="安全报告" Command="{Binding Menu.ShowReportCommand}" InputGestureText="Ctrl+9"/>
                         <MenuItem Header="网络查询" Command="{Binding Menu.ShowNetworkToolsCommand}" InputGestureText="Ctrl+0"/>
                         <Separator/>
@@ -168,14 +172,14 @@
                     </TabItem.Header>
                 <views:AuditView DataContext="{Binding Audit}"/>
             </TabItem>
-            <TabItem x:Name="TabAdAudit">
+            <TabItem x:Name="TabSecurityAudit">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconAdAudit}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="AD 体检" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="安全审计" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
-                <views:AdAuditView DataContext="{Binding AdAudit}"/>
+                <views:SecurityAuditView DataContext="{Binding SecurityAudit}"/>
             </TabItem>
             <TabItem x:Name="TabSecurity">
                     <TabItem.Header>
@@ -185,15 +189,6 @@
                         </StackPanel>
                     </TabItem.Header>
                 <views:SecurityScanView DataContext="{Binding SecurityScan}"/>
-            </TabItem>
-            <TabItem x:Name="TabPassword">
-                    <TabItem.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconPassword}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="密码与合规" Style="{StaticResource TabLabel}"/>
-                        </StackPanel>
-                    </TabItem.Header>
-                <views:PasswordComplianceView DataContext="{Binding PasswordCompliance}"/>
             </TabItem>
             <TabItem x:Name="TabReport">
                     <TabItem.Header>

@@ -163,8 +163,19 @@ public sealed class DonationWindowTests
     public void 安全历史页签索引已登记()
     {
         // 页签索引集中在 TabIndexes，新增页签要同步更新总数。
-        Assert.Equal(12, Core.TabIndexes.ScanHistory);
-        Assert.Equal(13, Core.TabIndexes.Count);
+        Assert.Equal(11, Core.TabIndexes.ScanHistory);
+        Assert.Equal(12, Core.TabIndexes.Count);
+    }
+
+    [Fact]
+    public void 安全审计页签索引已登记()
+    {
+        // 合并前是 AD 体检(6) + 密码与合规(8)，现在是单个安全审计(6)。
+        Assert.Equal(6, Core.TabIndexes.SecurityAudit);
+        Assert.Equal(7, Core.TabIndexes.Security);
+        Assert.Equal(8, Core.TabIndexes.Report);
+        Assert.Equal(9, Core.TabIndexes.NetworkTools);
+        Assert.Equal(10, Core.TabIndexes.VulnDatabase);
     }
 
     [Fact]

@@ -30,9 +30,8 @@ public sealed class MenuViewModel : ObservableObject
         ShowRemoteCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Remote));
         ShowGroupsCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Groups));
         ShowAuditCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Audit));
-        ShowAdAuditCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.AdAudit));
+        ShowSecurityAuditCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.SecurityAudit));
         ShowSecurityCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Security));
-        ShowPasswordCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Password));
         ShowReportCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Report));
         ShowNetworkToolsCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.NetworkTools));
         ShowVulnDatabaseCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.VulnDatabase));
@@ -70,11 +69,10 @@ public sealed class MenuViewModel : ObservableObject
 
     public ICommand ShowAuditCommand { get; }
 
-    public ICommand ShowAdAuditCommand { get; }
+    /// <summary>跳到安全审计（Ctrl+6）。域策略体检、账号合规、基线差距与许可式验证。</summary>
+    public ICommand ShowSecurityAuditCommand { get; }
 
     public ICommand ShowSecurityCommand { get; }
-
-    public ICommand ShowPasswordCommand { get; }
 
     public ICommand ShowReportCommand { get; }
 

@@ -1,0 +1,510 @@
+<UserControl x:Class="InnerConnect.Views.SecurityAuditView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignHeight="760" d:DesignWidth="1240">
+    <Grid Margin="{StaticResource PageMargin}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!--
+            连接参数区：所有子页共用。
+            合并前两个页面各有一套连接输入，同一台域控要填两遍；
+            现在一次输入、一次执行，避免两处参数不一致导致结论矛盾。
+        -->
+        <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,10">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBlock Text="安全审计" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="只读审计域策略与账号风险；口令验证单次、许可式，不做猜解"
+                               Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="12,3,0,0"/>
+                </StackPanel>
+
+                <!-- 第一行：连接与主操作 -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Text="域控地址" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <TextBox x:Name="TbServer" Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="端口" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <TextBox x:Name="TbPort" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom"
+                                Margin="0,0,14,7">
+                        <CheckBox Content="使用当前 Windows 账号" Margin="0,0,12,0"
+                                  IsChecked="{Binding UseCurrentAccount}"/>
+                        <CheckBox Content="加密传输 (LDAPS)" IsChecked="{Binding UseSsl}"
+                                  ToolTip="勾选后凭据走加密连接。填了账号密码却不勾选时，凭据会以明文经过网络，仅限内网可信链路使用。"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button x:Name="BtnRun" Content="开始审计" Command="{Binding RunCommand}"
+                                Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                        <Button Content="取消" Command="{Binding CancelCommand}"
+                                Style="{StaticResource GhostButton}" Margin="0"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 第二行：查询凭据 -->
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Text="查询账号（可选）" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <TextBox x:Name="TbUser" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="密码（不保存）" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <PasswordBox x:Name="PbPassword" PasswordChanged="PbPassword_OnPasswordChanged"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="域（可选，如 CORP.LOCAL）" Style="{StaticResource HintText}"
+                                   Margin="0,0,0,5"/>
+                        <TextBox x:Name="TbDomain" Text="{Binding Domain, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+
+                    <Button Grid.Column="3" Content="清除密码" Command="{Binding ClearPasswordCommand}"
+                            VerticalAlignment="Bottom" Margin="0"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- 结果区 -->
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0">
+
+            <!-- 一、体检发现 -->
+            <TabItem Header="体检发现">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource DenseCard}" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding SummaryText}" Style="{StaticResource HintText}"
+                                       FontSize="12" LineHeight="20" TextWrapping="Wrap"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top"
+                                        Margin="12,0,0,0">
+                                <TextBlock Text="级别" Style="{StaticResource HintText}"
+                                           VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <ComboBox ItemsSource="{Binding SeverityFilters}"
+                                          SelectedItem="{Binding SeverityFilter}" Width="110"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="1">
+                        <DataGrid ItemsSource="{Binding Findings}"
+                                  Visibility="{Binding Findings.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="级别" Binding="{Binding SeverityText}" Width="70">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <!--
+                                                「未知」用警示色单独标出：它不是「没问题」，
+                                                而是这次没读到。和绿色混在一起会被直接忽略。
+                                            -->
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsUnknown}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource BrushWarning}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding SeverityText}" Value="严重">
+                                                    <Setter Property="Foreground" Value="{StaticResource BrushDanger}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="类别" Binding="{Binding Category}" Width="90"/>
+                                <DataGridTextColumn Header="问题" Binding="{Binding Title}" Width="300">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            <Setter Property="ToolTip" Value="{Binding Title}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsUnknown}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource BrushWarning}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="说明" Binding="{Binding Detail}" Width="270">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                            <Setter Property="ToolTip" Value="{Binding Detail}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="建议" Binding="{Binding Recommendation}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                            <Setter Property="ToolTip" Value="{Binding Recommendation}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <StackPanel Style="{StaticResource EmptyState}"
+                                    Visibility="{Binding Findings.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+                            <TextBlock Text="尚未执行审计" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="填写域控信息后点击「开始审计」" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- 二、域密码策略 -->
+            <TabItem Header="域密码策略">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Margin="2,0,0,8">
+                        <TextBlock Text="{Binding PolicySummary}" Style="{StaticResource HintText}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding PolicyNote}" Foreground="{StaticResource BrushWarning}"
+                                   Style="{StaticResource HintText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding PolicyNote, Converter={StaticResource StringLengthToVisibility}}"/>
+                    </StackPanel>
+
+                    <Grid Grid.Row="1">
+                        <DataGrid ItemsSource="{Binding Policies}"
+                                  Visibility="{Binding Policies.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="策略" Binding="{Binding Name}" Width="200"/>
+                                <DataGridTextColumn Header="类型" Binding="{Binding IsFineGrained}" Width="80"/>
+                                <DataGridCheckBoxColumn Header="复杂性" Binding="{Binding ComplexityEnabled}"
+                                                        Width="80" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="最小长度" Binding="{Binding MinLength}" Width="90"/>
+                                <DataGridTextColumn Header="历史次数" Binding="{Binding HistoryLength}" Width="90"/>
+                                <DataGridTextColumn Header="最长使用期" Binding="{Binding MaxAgeDays}" Width="100"/>
+                                <DataGridTextColumn Header="锁定阈值" Binding="{Binding LockoutThreshold}" Width="90"/>
+                                <DataGridTextColumn Header="锁定时长" Binding="{Binding LockoutMinutes}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <StackPanel Style="{StaticResource EmptyState}"
+                                    Visibility="{Binding Policies.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+                            <TextBlock Text="尚未读取域密码策略" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="填写域控信息后点击「开始审计」" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- 三、账号合规状态 -->
+            <TabItem Header="账号合规">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource DenseCard}" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="账号上限" Style="{StaticResource HintText}"
+                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox Text="{Binding MaxAccounts, UpdateSourceTrigger=LostFocus}" Width="80"/>
+                            <TextBlock Text="域很大时只读前 N 个账号，避免长时间等待"
+                                       Style="{StaticResource HintText}" VerticalAlignment="Center"
+                                       Margin="10,0,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Grid.Row="1" Text="{Binding AccountStatus}" Style="{StaticResource HintText}"
+                               Margin="2,0,0,8" TextWrapping="Wrap"/>
+
+                    <Grid Grid.Row="2">
+                        <DataGrid ItemsSource="{Binding Accounts}"
+                                  Visibility="{Binding Accounts.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="账号" Binding="{Binding Account}" Width="150"/>
+                                <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="80"/>
+                                <DataGridCheckBoxColumn Header="启用" Binding="{Binding Enabled}"
+                                                        Width="55" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="密码状态" Binding="{Binding PasswordExpiryText}" Width="120"/>
+                                <DataGridTextColumn Header="生效策略" Binding="{Binding EffectivePolicy}" Width="140"/>
+                                <DataGridCheckBoxColumn Header="已锁定" Binding="{Binding LockedOut}"
+                                                        Width="65" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="失败次数" Binding="{Binding BadPasswordCount}" Width="90"/>
+                                <DataGridTextColumn Header="风险项" Binding="{Binding RiskText}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            <Setter Property="ToolTip" Value="{Binding RiskText}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <StackPanel Style="{StaticResource EmptyState}"
+                                    Visibility="{Binding Accounts.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+                            <TextBlock Text="尚未读取域账号状态" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="填写域控信息后点击「开始审计」" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- 四、基线差距 -->
+            <TabItem Header="基线差距">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource DenseCard}" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="重新对照基线" Command="{Binding AnalyzePolicyGapCommand}"
+                                    Style="{StaticResource PrimaryButton}"/>
+                            <TextBlock Text="把体检结果对照 CIS / 等保 2.0 基线逐条判定"
+                                       Style="{StaticResource HintText}" VerticalAlignment="Center"
+                                       Margin="12,0,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Grid.Row="1" Text="{Binding PolicyGapSummary}" Style="{StaticResource HintText}"
+                               Margin="2,0,0,8" TextWrapping="Wrap"
+                               Visibility="{Binding PolicyGapSummary, Converter={StaticResource StringLengthToVisibility}}"/>
+
+                    <Grid Grid.Row="2">
+                        <DataGrid ItemsSource="{Binding PolicyGaps}"
+                                  Visibility="{Binding PolicyGaps.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="编号" Binding="{Binding Id}" Width="80"/>
+                                <DataGridTextColumn Header="基线要求" Binding="{Binding Requirement}" Width="240">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            <Setter Property="ToolTip" Value="{Binding Requirement}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="判定" Binding="{Binding StatusText}" Width="80">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <!-- 无法判定必须与"不符合"分开显示，不能混进绿色 -->
+                                                <DataTrigger Binding="{Binding IsUnknown}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource BrushWarning}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource BrushDanger}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="证据" Binding="{Binding Evidence}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                            <Setter Property="ToolTip" Value="{Binding Evidence}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <StackPanel Style="{StaticResource EmptyState}"
+                                    Visibility="{Binding PolicyGaps.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+                            <TextBlock Text="尚未执行基线对照" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="完成一次审计后会自动对照，也可点上方按钮手动重跑"
+                                       Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- 五、离线审计结果 -->
+            <TabItem Header="离线审计">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource HintText}"
+                                       Text="在隔离环境用破解工具对导出的账号数据做完分析后，把结果文件或「账号,哈希[,明文]」CSV 导入这里。程序只提取长度与字符模式特征，明文既不显示也不落盘。"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="BtnImportOffline" Content="导入结果文件"
+                                        Command="{Binding ImportOfflineCommand}"
+                                        Style="{StaticResource PrimaryButton}"/>
+                                <Button Content="导出 CSV" Command="{Binding ExportOfflineCommand}"/>
+                                <Button Content="清空" Command="{Binding ClearOfflineCommand}"/>
+                                <TextBlock Text="{Binding OfflineStatus}" VerticalAlignment="Center"
+                                           Margin="8,0,0,0" Style="{StaticResource HintText}"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Grid.Row="1" Text="{Binding OfflineSummary}" Style="{StaticResource HintText}"
+                               FontWeight="SemiBold" Margin="2,0,0,8"
+                               Visibility="{Binding OfflineSummary, Converter={StaticResource StringLengthToVisibility}}"/>
+
+                    <Grid Grid.Row="2">
+                        <DataGrid ItemsSource="{Binding OfflineEntries}"
+                                  Visibility="{Binding OfflineEntries.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="账号" Binding="{Binding Account}" Width="170"/>
+                                <DataGridTextColumn Header="哈希前缀" Binding="{Binding HashPrefix}" Width="120"/>
+                                <DataGridCheckBoxColumn Header="已破解" Binding="{Binding IsCracked}"
+                                                        Width="70" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="长度" Binding="{Binding PasswordLength}" Width="70"/>
+                                <DataGridTextColumn Header="强度" Binding="{Binding SeverityText}" Width="90"/>
+                                <DataGridTextColumn Header="字符模式" Binding="{Binding Pattern}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                            <Setter Property="ToolTip" Value="{Binding Pattern}"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <StackPanel Style="{StaticResource EmptyState}"
+                                    Visibility="{Binding OfflineEntries.Count, Converter={StaticResource CountToVisibility}}">
+                            <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+                            <TextBlock Text="尚未导入离线审计结果" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="导入后在此核对每个账号的口令强度" Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- 六、许可式口令验证 -->
+            <TabItem Header="口令验证">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Margin="0,8,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="200"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock Text="目标账号（单个）" Style="{StaticResource HintText}"
+                                               Margin="0,0,0,5"/>
+                                    <TextBox x:Name="TbVerifyAccount"
+                                             Text="{Binding VerifyAccount, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                    <TextBlock Text="候选口令（单次验证，不重试）" Style="{StaticResource HintText}"
+                                               Margin="0,0,0,5"/>
+                                    <PasswordBox x:Name="PbVerifyPassword"
+                                                 PasswordChanged="PbVerifyPassword_OnPasswordChanged"/>
+                                </StackPanel>
+
+                                <Button x:Name="BtnVerify" Grid.Column="2" Content="验证"
+                                        Command="{Binding VerifyCommand}"
+                                        Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom"/>
+                                <Button Grid.Column="3" Content="清除" Command="{Binding ClearVerifyCommand}"
+                                        VerticalAlignment="Bottom" Margin="8,0,0,0"/>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{Binding VerifyStatus}" FontWeight="SemiBold"
+                                           Margin="0,0,0,6" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding VerifyResult.Advice}" Style="{StaticResource HintText}"
+                                           Visibility="{Binding HasVerifyResult, Converter={StaticResource BoolToVisibility}}"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="2" Background="{StaticResource BrushSubtle}"
+                                BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                                CornerRadius="6" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="安全约束说明" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+                                <TextBlock Text="1. 每次只验证一个账号、一个口令，失败即停止，不会重试或切换口令。"
+                                           Style="{StaticResource HintText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                                <TextBlock Text="2. 验证前读取该账号的失败次数与锁定阈值；剩余次数不足时直接拒绝执行。"
+                                           Style="{StaticResource HintText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                                <TextBlock Text="3. 账号已禁用或已锁定时不执行验证。"
+                                           Style="{StaticResource HintText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                                <TextBlock Text="4. 密码只在内存中用于本次连接，随即清空，不写入数据库或日志。"
+                                           Style="{StaticResource HintText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                                <TextBlock Text="5. 同一账号本次运行中失败过就不再尝试，避免把账号推到锁定。"
+                                           Style="{StaticResource HintText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                                <TextBlock Text="6. 验证成功也会给出强度评级，便于判断该口令是否虽然有效但过弱。"
+                                           Style="{StaticResource HintText}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <TextBlock Grid.Row="2" Text="{Binding StatusMessage}" Style="{StaticResource StatusText}" Margin="2,8,0,0"/>
+    </Grid>
+</UserControl>
