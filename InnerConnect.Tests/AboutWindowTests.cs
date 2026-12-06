@@ -28,6 +28,8 @@ public sealed class AboutWindowTests
         public string Email { get; init; } = string.Empty;
         public string Repository { get; init; } = string.Empty;
         public string Notice { get; init; } = string.Empty;
+        public string StarHint { get; init; } = string.Empty;
+        public System.Windows.Media.Color StarHintColor { get; init; }
     }
 
     private static Snapshot Read()
@@ -49,7 +51,12 @@ public sealed class AboutWindowTests
                 Author = Text(window, "TbAuthor"),
                 Email = Text(window, "TbEmail"),
                 Repository = Text(window, "TbRepository"),
-                Notice = Text(window, "TbNotice")
+                Notice = Text(window, "TbNotice"),
+                StarHint = Text(window, "TbStarHint"),
+                StarHintColor = (window.FindName("TbStarHint") is TextBlock star
+                    && star.Foreground is System.Windows.Media.SolidColorBrush starBrush)
+                    ? starBrush.Color
+                    : default
             };
 
             window.Close();
@@ -85,6 +92,52 @@ public sealed class AboutWindowTests
     public void 显示GitHub仓库地址()
     {
         Assert.Equal("https://github.com/fogyisland/innerConnect", Read().Repository);
+    }
+
+    // ===== Star 邀请 =====
+
+    [Fact]
+    public void 显示Star邀请文案()
+    {
+        Snapshot s = Read();
+
+        Assert.False(string.IsNullOrWhiteSpace(s.StarHint));
+        Assert.Contains("Star", s.StarHint, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Star 邀请必须是橙色。
+    ///
+    /// 不能用 BrushWarning：那个是暗橙褐（#A8712A），语义是「出问题了」，
+    /// 一句正面邀请被染成警示色会让人以为哪里出错。
+    /// </summary>
+    [Fact]
+    public void Star邀请用橙色而不是警示色()
+    {
+        System.Windows.Media.Color color = Read().StarHintColor;
+
+        // 橙色的特征：红分量高、绿居中、蓝很低。
+        Assert.True(color.R > 150, $"红分量偏低（{color}），读起来不像橙色");
+        Assert.True(color.B < 100, $"蓝分量偏高（{color}），读起来不像橙色");
+        Assert.True(color.R > color.G && color.G > color.B,
+            $"色相不是橙色（{color}），三个分量应满足 R > G > B");
+    }
+
+    /// <summary>
+    /// 邀请文案不能写得太重。
+    ///
+    /// 「求 Star」变成道德绑架或反复催促，会让人反感。
+    /// 这里限定必须是轻量的邀请语气，不出现强制/索要类措辞。
+    /// </summary>
+    [Fact]
+    public void Star邀请语气保持轻量()
+    {
+        string hint = Read().StarHint;
+
+        foreach (string word in new[] { "必须", "一定要", "务必", "求求你", "打赏" })
+        {
+            Assert.DoesNotContain(word, hint, StringComparison.Ordinal);
+        }
     }
 
     // ===== 版本与产品信息 =====
@@ -145,6 +198,25 @@ public sealed class AboutWindowTests
         Assert.Contains("安全检测", features);
         Assert.Contains("漏洞", features);
         Assert.Contains("安全报告", features);
+    }
+
+    /// <summary>
+    /// 功能列表不能残留已改名的页面。
+    ///
+    /// 「AD 体检」与「密码与合规」已合并为「AD 活动目录问题审计」。
+    /// 关于窗口是用户确认「这东西能干什么」的地方，
+    /// 列着两个已经不存在的页面会让人以为自己下错了版本。
+    /// </summary>
+    [Fact]
+    public void 功能列表不残留已合并的旧页名()
+    {
+        string features = Read().Features;
+
+        Assert.DoesNotContain("密码与合规", features, StringComparison.Ordinal);
+        Assert.DoesNotContain("AD 体检", features, StringComparison.Ordinal);
+
+        // 合并后的新名字必须在。
+        Assert.Contains("AD 活动目录问题审计", features, StringComparison.Ordinal);
     }
 
     // ===== 声明 =====

@@ -27,6 +27,17 @@
     <Color x:Key="ColorWarningBorder">#F0C36D</Color>
     <Color x:Key="ColorWarningText">#7A4E00</Color>
 
+    <!--
+        行动号召用的橙色，与 ColorWarning 分开。
+
+        ColorWarning（#A8712A）是暗橙褐色，语义是「出问题了，看一眼」；
+        用在「欢迎来点个 Star」这种正面邀请上会读成警告。
+        这里用饱和度更高的橙，配浅橙底作为柔和的高亮块。
+    -->
+    <Color x:Key="ColorCallToAction">#C2410C</Color>
+    <Color x:Key="ColorCallToActionBg">#FFF7ED</Color>
+    <Color x:Key="ColorCallToActionBorder">#FDBA74</Color>
+
     <Color x:Key="ColorTextPrimary">#0F172A</Color>
     <Color x:Key="ColorTextSecondary">#64748B</Color>
     <Color x:Key="ColorTextOnDark">#FFFFFF</Color>
@@ -58,6 +69,9 @@
     <SolidColorBrush x:Key="BrushWarningBg" Color="{StaticResource ColorWarningBg}"/>
     <SolidColorBrush x:Key="BrushWarningBorder" Color="{StaticResource ColorWarningBorder}"/>
     <SolidColorBrush x:Key="BrushWarningText" Color="{StaticResource ColorWarningText}"/>
+    <SolidColorBrush x:Key="BrushCallToAction" Color="{StaticResource ColorCallToAction}"/>
+    <SolidColorBrush x:Key="BrushCallToActionBg" Color="{StaticResource ColorCallToActionBg}"/>
+    <SolidColorBrush x:Key="BrushCallToActionBorder" Color="{StaticResource ColorCallToActionBorder}"/>
 
     <SolidColorBrush x:Key="BrushTextPrimary" Color="{StaticResource ColorTextPrimary}"/>
     <SolidColorBrush x:Key="BrushTextSecondary" Color="{StaticResource ColorTextSecondary}"/>

@@ -56,6 +56,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <TextBlock Text="作者" Style="{StaticResource HintText}" Margin="0,0,0,8"/>
@@ -83,6 +84,25 @@
                             Style="{StaticResource RowButton}" VerticalAlignment="Top"
                             ToolTip="复制仓库地址"/>
                 </StackPanel>
+
+                <!--
+                    Star 邀请：单独一块浅橙底，与上方的链接列表分开。
+
+                    用可点击的 TextBlock 而不是纯文字——看到这句话的人
+                    多半想直接去点，再让他自己上去找链接是多余的。
+                    颜色取 BrushCallToAction 而不是 BrushWarning：
+                    后者是暗橙褐色，读起来像"出问题了"。
+                -->
+                <Border Grid.Row="3" Grid.ColumnSpan="2"
+                        Background="{StaticResource BrushCallToActionBg}"
+                        BorderBrush="{StaticResource BrushCallToActionBorder}" BorderThickness="1"
+                        CornerRadius="6" Padding="10,7" Margin="0,10,0,0">
+                    <TextBlock x:Name="TbStarHint" TextWrapping="Wrap" FontSize="12.5"
+                               Foreground="{StaticResource BrushCallToAction}"
+                               Cursor="Hand" ToolTip="点击打开项目仓库"
+                               MouseLeftButtonUp="Link_Click" Tag="repo"
+                               Text="如果你觉得很不错，记得为我的项目 Star 一下 ★"/>
+                </Border>
             </Grid>
         </Border>
 

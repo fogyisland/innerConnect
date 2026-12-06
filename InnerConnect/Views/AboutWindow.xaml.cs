@@ -21,7 +21,7 @@ public partial class AboutWindow : Window
 {
     private const string Features =
         "终端扫描 · 端口扫描 · 远程连接（内置远程桌面与 SSH 终端）· 分组管理\n"
-        + "命令审计 · AD 体检 · 安全检测 · 漏洞比对 · 密码与合规 · 安全报告 · 网络查询";
+        + "命令审计 · AD 活动目录问题审计 · 安全检测 · 漏洞比对 · 安全报告 · 网络查询";
 
     public AboutWindow()
     {
