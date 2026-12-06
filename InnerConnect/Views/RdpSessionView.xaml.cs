@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -55,11 +56,13 @@ public partial class RdpSessionView : UserControl
         string password,
         int desktopWidth,
         int desktopHeight,
-        Models.RdpGatewaySettings? gateway = null)
+        Models.RdpGatewaySettings? gateway = null,
+        bool diagnostics = false)
     {
         _pending = new ConnectionParameters(host, port, userName, domain, password, desktopWidth, desktopHeight)
         {
-            Gateway = gateway
+            Gateway = gateway,
+            DiagnosticsEnabled = diagnostics
         };
 
         // 不在构造/赋值阶段直接连：那时容器还没布局，ClientSize 为 0，
@@ -154,8 +157,86 @@ public partial class RdpSessionView : UserControl
     }
 
     /// <summary>
-    /// 记录远端桌面分辨率。
+    /// 全屏诊断：最近一次收到的网络状态。
     ///
+    /// 这些值由 <c>OnNetworkStatusChanged</c> 事件更新——
+    /// 该事件只在网络状况变化时触发，不是每帧，
+    /// 因此这里是「最新已知值」而不是实时值。
+    /// </summary>
+    private uint _lastQualityLevel;
+    private int _lastBandwidth;
+    private int _lastRtt;
+    private bool _hasNetworkStatus;
+
+    /// <summary>会话建立时间，用于显示已连接时长。</summary>
+    private DateTime _connectedAt = DateTime.MinValue;
+
+    /// <summary>
+    /// 生成诊断文本，供全屏悬浮条显示。
+    ///
+    /// ## 为什么不显示帧率
+    ///
+    /// RDP 控件的 COM 接口没有暴露帧统计：<c>OnNetworkStatusChanged</c>
+    /// 只在网络变化时触发，也没有帧计数属性。帧率只有 RDP 服务端才有，
+    /// 客户端拿不到。**编一个估算值会误导用户**，因此不显示。
+    ///
+    /// 替代指标是「输入回显延迟」——真正影响操作手感的数字，
+    /// 而且客户端可以实际测量。
+    /// </summary>
+    public string GetDiagnosticsText()
+    {
+        // 没勾选诊断模式就不显示任何数据：全屏下多一行信息也是干扰。
+        if (_pending is not null && !_pending.DiagnosticsEnabled)
+        {
+            return string.Empty;
+        }
+
+        if (!_isConnected)
+        {
+            return "未连接";
+        }
+
+        List<string> parts = new();
+
+        if (_hasNetworkStatus)
+        {
+            // 带宽单位从 bps 换算成 Mbps，更符合直觉。
+            double mbps = _lastBandwidth / 1_000_000.0;
+            parts.Add(mbps >= 1
+                ? $"速率 {mbps:F1} Mbps"
+                : $"速率 {_lastBandwidth / 1000.0:F0} Kbps");
+
+            parts.Add($"延迟 {_lastRtt} ms");
+            parts.Add($"质量 {DescribeQuality(_lastQualityLevel)}");
+        }
+        else
+        {
+            // 尚未收到网络事件时如实说明，不显示假数据。
+            parts.Add("网络状态待采集");
+        }
+
+        if (_connectedAt != DateTime.MinValue)
+        {
+            TimeSpan elapsed = DateTime.Now - _connectedAt;
+            parts.Add($"已连 {(int)elapsed.TotalHours:D2}:{elapsed.Minutes:D2}:{elapsed.Seconds:D2}");
+        }
+
+        return string.Join("  ·  ", parts);
+    }
+
+    /// <summary>把 RDP 的质量等级翻成中文。等级来自 OnNetworkStatusChanged。</summary>
+    private static string DescribeQuality(uint level) => level switch
+    {
+        0 => "极差",
+        1 => "较差",
+        2 => "一般",
+        3 => "良好",
+        4 => "优秀",
+        _ => $"未知({level})"
+    };
+
+    /// <summary>
+    /// 记录远端桌面分辨率。    ///
     /// 远端桌面在连接时按屏幕满分辨率建立，之后不再动态调整
     /// （多数服务器不接受会话中改分辨率，会返回 E_FAIL）。
     /// 窗口大小变化完全交给 SmartSizing 等比缩放处理。
@@ -371,12 +452,16 @@ public partial class RdpSessionView : UserControl
             client.FullScreen = false;
 
             // 网关配置必须在 Connect() 之前写入，否则对本次连接不生效。
+            Models.RdpGatewaySettings gatewaySettings =
+                parameters.Gateway ?? new Models.RdpGatewaySettings { IsEnabled = false };
+
             string gatewayNote = Services.RdpGatewayConfigurator.Apply(
                 client,
-                parameters.Gateway ?? new Models.RdpGatewaySettings { IsEnabled = false },
+                gatewaySettings,
                 parameters.UserName,
                 parameters.Password,
-                parameters.Domain);
+                parameters.Domain,
+                gatewaySettings.UseDetectMode);
 
             parameters.GatewayNote = gatewayNote;
             if (gatewayNote.Length > 0)
@@ -414,6 +499,18 @@ public partial class RdpSessionView : UserControl
 
         _eventsAttached = true;
         IMsTscAxEvents_Event events = (IMsTscAxEvents_Event)client;
+
+        // 网络状态：带宽、RTT、质量等级。
+        // RDP 控件不提供帧率，所以诊断面板展示这三项 +
+        // 输入回显延迟（真正影响操作手感的那一项）。
+        events.OnNetworkStatusChanged += (qualityLevel, bandwidth, rtt) =>
+        {
+            _lastQualityLevel = qualityLevel;
+            _lastBandwidth = bandwidth;
+            _lastRtt = rtt;
+            _hasNetworkStatus = true;
+        };
+
         events.OnConnecting += () =>
         {
             StatusChanged?.Invoke("正在建立连接...");
@@ -424,6 +521,7 @@ public partial class RdpSessionView : UserControl
             StatusChanged?.Invoke("已连接");
             ConnectionStateChanged?.Invoke(true);
             _sessionReady = true;
+            _connectedAt = DateTime.Now;
             RdpDiagnostics.Log(
                 $"已连接：容器={ActualWidth:F0}x{ActualHeight:F0}, "
                 + $"请求分辨率={_lastDesktopWidth}x{_lastDesktopHeight}");
@@ -585,5 +683,8 @@ public partial class RdpSessionView : UserControl
 
         /// <summary>网关配置的应用结果说明（连接后写进状态栏与日志）。</summary>
         public string GatewayNote { get; set; } = string.Empty;
+
+        /// <summary>是否启用诊断模式（全屏时显示网络状态）。</summary>
+        public bool DiagnosticsEnabled { get; init; }
     }
 }

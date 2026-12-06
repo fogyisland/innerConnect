@@ -54,6 +54,14 @@ public partial class RdpCredentialWindow : Window
     /// <summary>网关配置（未勾选时 IsEnabled 为 false）。</summary>
     public RdpGatewaySettings Gateway { get; } = new();
 
+    /// <summary>
+    /// 是否启用诊断模式。
+    ///
+    /// 启用后全屏时顶部悬浮条会显示实时网络数据（带宽、延迟、质量、已连时长）。
+    /// 这些数据本身不额外消耗带宽，只是在界面上多显示几项。
+    /// </summary>
+    public bool EnableDiagnostics { get; private set; }
+
     private void CmbSavedCredential_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         ApplySelectedCredential();
@@ -213,7 +221,37 @@ public partial class RdpCredentialWindow : Window
 
         PbPassword.Clear();
         PbGatewayPassword.Clear();
+        EnableDiagnostics = ChkDiagnostics.IsChecked == true;
         DialogResult = true;
+    }
+
+    /// <summary>
+    /// 用设置里的默认网关预填界面。
+    ///
+    /// 设置里不保存网关密码（明文 JSON 不能存密码），
+    /// 因此勾选「使用网关」后仍需用户输入密码。
+    /// </summary>
+    public void ApplyDefaultGateway(RdpGatewaySettings gateway)
+    {
+        if (gateway is null)
+        {
+            return;
+        }
+
+        ChkGateway.IsChecked = gateway.IsEnabled;
+
+        if (!gateway.IsEnabled)
+        {
+            return;
+        }
+
+        TbGatewayHost.Text = gateway.Hostname;
+        ChkGatewaySameCreds.IsChecked = gateway.UseSameCredentialAsHost;
+        TbGatewayUser.Text = gateway.UserName;
+        TbGatewayDomain.Text = gateway.Domain;
+
+        // 密码需要用户输入：定位到密码框，减少手动点击。
+        PbGatewayPassword.Focus();
     }
 
     /// <summary>

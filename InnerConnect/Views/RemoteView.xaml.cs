@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using InnerConnect.Models;
 using InnerConnect.ViewModels;
 
 using InnerConnect.Core;
@@ -278,11 +279,17 @@ public partial class RemoteView : UserControl
 
         // 进入全屏：同时隐藏主窗口外围与本视图内的所有辅助界面，只留远程画面。
         mainWindow.EnterRemoteFullScreen(this, EnterDisplayOnlyMode, ExitFullScreen);
+
+        // 悬浮操作条：进入全屏后启用，让用户有可见的退出入口
+        // （只靠 Esc 的话，忘了快捷键就会以为程序卡死）。
+        EnableOverlayBar();
     }
 
     /// <summary>退出全屏并恢复界面。</summary>
     private void ExitFullScreen()
     {
+        DisableOverlayBar();
+
         Window? owner = Window.GetWindow(this);
         if (owner is MainWindow mainWindow && mainWindow.IsRemoteFullScreen)
         {
@@ -291,5 +298,114 @@ public partial class RemoteView : UserControl
 
         ExitDisplayOnlyMode();
         BtnRdpFullScreen.Content = "全屏";
+    }
+
+    // ===== 全屏悬浮操作条 =====
+
+    /// <summary>悬浮条的鼠标轮询定时器。</summary>
+    private System.Windows.Threading.DispatcherTimer? _overlayTimer;
+
+    /// <summary>
+    /// 启用悬浮操作条。
+    ///
+    /// 用定时器轮询鼠标的屏幕坐标，而不是依赖 WPF 的 MouseEnter：
+    /// RDP 的 ActiveX 是独立 Win32 子窗口，会吞掉画面区的鼠标消息，
+    /// WPF 根本收不到进入事件。
+    /// </summary>
+    private void EnableOverlayBar()
+    {
+        // 必须先 Reset 再显示：Reset 内部会把 Visibility 设为 Collapsed，
+        // 顺序反了会让悬浮条刚显示就被收起来。
+        OverlayBar.Reset();
+        OverlayBar.Visibility = Visibility.Visible;
+
+        UpdateOverlaySessionInfo();
+
+        _overlayTimer?.Stop();
+        _overlayTimer = new System.Windows.Threading.DispatcherTimer(
+            TimeSpan.FromMilliseconds(120),
+            System.Windows.Threading.DispatcherPriority.Background,
+            (_, _) =>
+            {
+                double screenY = GetCursorScreenY();
+                OverlayBar.NotifyPointerPosition(screenY);
+                UpdateOverlaySessionInfo();
+            },
+            Dispatcher);
+
+        _overlayTimer.Start();
+
+        RdpDiagnostics.Log($"全屏悬浮条已启用（屏幕 {GetCursorScreenY():F0} 处鼠标）");
+    }
+
+    private void DisableOverlayBar()
+    {
+        _overlayTimer?.Stop();
+        _overlayTimer = null;
+
+        OverlayBar.Reset();
+        OverlayBar.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>刷新悬浮条上的会话名与诊断数据。</summary>
+    private void UpdateOverlaySessionInfo()
+    {
+        if (DataContext is not ViewModels.RemoteViewModel viewModel)
+        {
+            return;
+        }
+
+        RdpSession? session = viewModel.SelectedSession;
+        if (session is null)
+        {
+            OverlayBar.SetSession(string.Empty);
+            OverlayBar.SetDiagnostics(null);
+            return;
+        }
+
+        OverlayBar.SetSession(session.DisplayName);
+        OverlayBar.SetDiagnostics(session.View.GetDiagnosticsText());
+    }
+
+    /// <summary>取鼠标的屏幕 Y 坐标（物理像素）。</summary>
+    private static double GetCursorScreenY()
+    {
+        if (!GetCursorPos(out NativePoint point))
+        {
+            return double.MaxValue;
+        }
+
+        return point.Y;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(
+        System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out NativePoint point);
+
+    private void OverlayBar_ReconnectRequested()
+    {
+        if (DataContext is ViewModels.RemoteViewModel viewModel)
+        {
+            viewModel.ReconnectRdpCommand.Execute(viewModel.SelectedSession);
+        }
+    }
+
+    private void OverlayBar_ExitFullScreenRequested() => ExitFullScreen();
+
+    private void OverlayBar_CloseSessionRequested()
+    {
+        if (DataContext is ViewModels.RemoteViewModel viewModel)
+        {
+            // 关闭会话会让画面消失，必须同时退出全屏，否则用户会停在黑屏上。
+            ExitFullScreen();
+            viewModel.CloseSessionCommand.Execute(viewModel.SelectedSession);
+        }
     }
 }

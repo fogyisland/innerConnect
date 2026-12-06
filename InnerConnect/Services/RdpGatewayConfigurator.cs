@@ -27,13 +27,17 @@ public static class RdpGatewayConfigurator
     /// <param name="hostUserName">目标机账号（共用凭据时使用）。</param>
     /// <param name="hostPassword">目标机密码（共用凭据时使用）。</param>
     /// <param name="hostDomain">目标机域（共用凭据时使用）。</param>
+    /// <param name="useDetectMode">
+    /// 是否使用「按服务器设置自动判断」。为 false 时强制「始终使用网关」。
+    /// </param>
     /// <returns>实际生效的说明文本，供界面与日志展示。</returns>
     public static string Apply(
         IMsRdpClient client,
         Models.RdpGatewaySettings gateway,
         string hostUserName,
         string hostPassword,
-        string hostDomain)
+        string hostDomain,
+        bool useDetectMode = false)
     {
         if (client is null)
         {
@@ -91,8 +95,12 @@ public static class RdpGatewayConfigurator
                 return "当前系统或组件不支持远程桌面网关，连接将走直连。";
             }
 
-            basic.GatewayUsageMethod = Models.RdpGatewayConstants.UsageMethodAlways;
-            basic.GatewayProfileUsageMethod = Models.RdpGatewayConstants.ProfileUsageExplicit;
+            basic.GatewayUsageMethod = useDetectMode
+                ? Models.RdpGatewayConstants.UsageMethodDetect
+                : Models.RdpGatewayConstants.UsageMethodAlways;
+            basic.GatewayProfileUsageMethod = useDetectMode
+                ? Models.RdpGatewayConstants.ProfileUsageDetect
+                : Models.RdpGatewayConstants.ProfileUsageExplicit;
             basic.GatewayHostname = hostname;
 
             // 凭据只在 TransportSettings3 及以上版本存在。

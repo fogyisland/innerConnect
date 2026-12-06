@@ -45,6 +45,15 @@ public sealed class RdpGatewaySettings
     public bool UseSameCredentialAsHost { get; set; } = true;
 
     /// <summary>
+    /// 使用方式是否为「按服务器设置自动判断」。
+    ///
+    /// 为 false 时强制「始终使用网关」。
+    /// 两种方式的区别：Detect 会先看服务器策略，服务器没要求时可能走直连，
+    /// 适合「有些目标需要网关、有些不需要」的混合环境。
+    /// </summary>
+    public bool UseDetectMode { get; set; }
+
+    /// <summary>
     /// 配置是否可用于连接。
     ///
     /// 启用网关但没填地址时必须拦下——否则 RDP 控件会静默回退到直连，
@@ -80,7 +89,8 @@ public sealed class RdpGatewaySettings
         UserName = UserName,
         Password = Password,
         Domain = Domain,
-        UseSameCredentialAsHost = UseSameCredentialAsHost
+        UseSameCredentialAsHost = UseSameCredentialAsHost,
+        UseDetectMode = UseDetectMode
     };
 
     /// <summary>清空密码（连接完成后调用，减少明文驻留时间）。</summary>
@@ -96,29 +106,29 @@ public sealed class RdpGatewaySettings
 public static class RdpGatewayConstants
 {
     /// <summary>不使用网关（直连）。</summary>
-    public const int UsageMethodDirect = 0;
+    public const uint UsageMethodDirect = 0;
 
     /// <summary>始终使用网关。</summary>
-    public const int UsageMethodAlways = 1;
+    public const uint UsageMethodAlways = 1;
 
     /// <summary>自动检测服务器设置后决定。</summary>
-    public const int UsageMethodDetect = 2;
+    public const uint UsageMethodDetect = 2;
 
     /// <summary>使用默认设置。</summary>
-    public const int UsageMethodDefault = 3;
+    public const uint UsageMethodDefault = 3;
 
     /// <summary>网关凭据来源：使用指定用户名密码。</summary>
-    public const int CredsSourceExplicit = 0;
+    public const uint CredsSourceExplicit = 0;
 
     /// <summary>网关凭据来源：智能卡。</summary>
-    public const int CredsSourceSmartcard = 1;
+    public const uint CredsSourceSmartcard = 1;
 
     /// <summary>网关凭据来源：连接时由用户输入。</summary>
-    public const int CredsSourceUserPrompt = 4;
+    public const uint CredsSourceUserPrompt = 4;
 
     /// <summary>网关档案使用方式：使用指定设置。</summary>
-    public const int ProfileUsageExplicit = 0;
+    public const uint ProfileUsageExplicit = 0;
 
     /// <summary>网关档案使用方式：自动检测。</summary>
-    public const int ProfileUsageDetect = 1;
+    public const uint ProfileUsageDetect = 1;
 }

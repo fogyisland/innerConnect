@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:InnerConnect.Views"
              mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="1150">
     <Grid x:Name="RootLayout" Margin="{StaticResource PageMargin}">
         <Grid.RowDefinitions>
@@ -399,5 +400,15 @@
 
         <TextBlock x:Name="TbStatus" Grid.Row="3" Text="{Binding StatusMessage}"
                    Foreground="{StaticResource BrushTextSecondary}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+
+        <!--
+            全屏悬浮操作条：盖在所有内容之上，只在全屏时启用。
+            必须放在最后并跨满整个 Grid，才能覆盖到 RDP 画面区上方。
+        -->
+        <views:FullScreenOverlayBar x:Name="OverlayBar" Grid.Row="0" Grid.RowSpan="4"
+                                    Panel.ZIndex="100"
+                                    ReconnectRequested="OverlayBar_ReconnectRequested"
+                                    ExitFullScreenRequested="OverlayBar_ExitFullScreenRequested"
+                                    CloseSessionRequested="OverlayBar_CloseSessionRequested"/>
     </Grid>
 </UserControl>

@@ -32,6 +32,8 @@
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\app-logo.png" />
+    <!-- 收款码：捐赠菜单用，作为嵌入资源打包，避免随程序目录被替换 -->
+    <Resource Include="Assets\receivemark.jpg" />
   </ItemGroup>
 
   <ItemGroup>

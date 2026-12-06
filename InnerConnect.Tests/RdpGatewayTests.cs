@@ -133,18 +133,18 @@ public sealed class RdpGatewaySettingsTests
     public void 网关使用方式常量符合RDP协议定义()
     {
         // 写错不会报错，只会让网关「看着配了但没生效」。
-        Assert.Equal(0, RdpGatewayConstants.UsageMethodDirect);
-        Assert.Equal(1, RdpGatewayConstants.UsageMethodAlways);
-        Assert.Equal(2, RdpGatewayConstants.UsageMethodDetect);
-        Assert.Equal(3, RdpGatewayConstants.UsageMethodDefault);
+        Assert.Equal(0u, RdpGatewayConstants.UsageMethodDirect);
+        Assert.Equal(1u, RdpGatewayConstants.UsageMethodAlways);
+        Assert.Equal(2u, RdpGatewayConstants.UsageMethodDetect);
+        Assert.Equal(3u, RdpGatewayConstants.UsageMethodDefault);
     }
 
     [Fact]
     public void 网关凭据来源常量符合RDP协议定义()
     {
-        Assert.Equal(0, RdpGatewayConstants.CredsSourceExplicit);
-        Assert.Equal(1, RdpGatewayConstants.CredsSourceSmartcard);
-        Assert.Equal(4, RdpGatewayConstants.CredsSourceUserPrompt);
+        Assert.Equal(0u, RdpGatewayConstants.CredsSourceExplicit);
+        Assert.Equal(1u, RdpGatewayConstants.CredsSourceSmartcard);
+        Assert.Equal(4u, RdpGatewayConstants.CredsSourceUserPrompt);
     }
 }
 

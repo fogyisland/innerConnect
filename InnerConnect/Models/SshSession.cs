@@ -1,4 +1,5 @@
 using InnerConnect.Core;
+using InnerConnect.Services;
 using InnerConnect.Views;
 
 namespace InnerConnect.Models;
@@ -62,7 +63,8 @@ public sealed class SshSession : ObservableObject
     /// <summary>会话变为非活跃的时间。用于“已断开会话”排序与只保留最近若干条。</summary>
     public DateTime? ClosedAt { get; private set; }
 
-    public void Connect(int columns, int rows) => View.Connect(Host, Port, UserName, Password, columns, rows);
+    public void Connect(int columns, int rows, SshJumpSettings? jump = null) =>
+        View.Connect(Host, Port, UserName, Password, columns, rows, jump);
 
     /// <summary>双击已断开会话时重连，复用原凭据。</summary>
     public void Reconnect()

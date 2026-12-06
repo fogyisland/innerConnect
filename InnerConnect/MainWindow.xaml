@@ -84,6 +84,8 @@
                         <MenuItem Header="离线审计结果说明" Command="{Binding Menu.OpenNtdsGuideCommand}"/>
                         <MenuItem Header="弱口令清单说明" Command="{Binding Menu.OpenDictionaryGuideCommand}"/>
                         <Separator/>
+                        <MenuItem Header="支持作者（捐赠）" Command="{Binding Menu.OpenDonationCommand}"/>
+                        <Separator/>
                         <MenuItem Header="关于 InnerConnect" Command="{Binding Menu.AboutCommand}"/>
                     </MenuItem>
                 </Menu>

@@ -68,9 +68,9 @@ public sealed class RdpSession : ObservableObject
     public DateTime? ClosedAt { get; private set; }
 
     public void Connect(
-        int width, int height, Models.RdpGatewaySettings? gateway = null)
+        int width, int height, Models.RdpGatewaySettings? gateway = null, bool diagnostics = false)
     {
-        View.Connect(Host, Port, UserName, Domain, Password, width, height, gateway);
+        View.Connect(Host, Port, UserName, Domain, Password, width, height, gateway, diagnostics);
     }
 
     /// <summary>双击已断开会话时重连，复用原凭据。</summary>

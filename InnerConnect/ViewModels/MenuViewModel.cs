@@ -39,6 +39,7 @@ public sealed class MenuViewModel : ObservableObject
         OpenReadmeCommand = new RelayCommand(_ => OpenHelp());
         OpenNtdsGuideCommand = new RelayCommand(_ => OpenHelp(1));
         OpenDictionaryGuideCommand = new RelayCommand(_ => OpenHelp(2));
+        OpenDonationCommand = new RelayCommand(_ => OpenDonation());
         AboutCommand = new RelayCommand(_ => ShowAbout());
     }
 
@@ -94,6 +95,9 @@ public sealed class MenuViewModel : ObservableObject
     public ICommand OpenNtdsGuideCommand { get; }
 
     public ICommand OpenDictionaryGuideCommand { get; }
+
+    /// <summary>打开捐赠窗口（支持作者）。</summary>
+    public ICommand OpenDonationCommand { get; }
 
     public ICommand AboutCommand { get; }
 
@@ -203,6 +207,22 @@ public sealed class MenuViewModel : ObservableObject
         window.ShowDialog();
     }
 
+    /// <summary>打开捐赠窗口。收款码是嵌入资源，不依赖外部文件。</summary>
+    private static void OpenDonation()
+    {
+        try
+        {
+            DonationWindow window = new() { Owner = Application.Current?.MainWindow };
+            window.ShowDialog();
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(
+                $"无法打开捐赠窗口：{exception.Message}",
+                "打开失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     /// <summary>
     /// 打开内置帮助窗口。
     ///
@@ -210,8 +230,7 @@ public sealed class MenuViewModel : ObservableObject
     /// 很多机器没有能渲染 Markdown 的程序，用户看到的是一堆原始符号。
     /// 内置浏览器（WebView2）展示效果一致。
     /// </summary>
-    private static void OpenHelp(int documentIndex = 0)
-    {
+    private static void OpenHelp(int documentIndex = 0)    {
         try
         {
             HelpWindow window = new(documentIndex) { Owner = Application.Current?.MainWindow };

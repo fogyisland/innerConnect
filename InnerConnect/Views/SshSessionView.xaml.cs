@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using InnerConnect.Core;
+using InnerConnect.Services;
 
 using Microsoft.Web.WebView2.Core;
 using Renci.SshNet;
@@ -20,6 +21,14 @@ namespace InnerConnect.Views;
 public sealed partial class SshSessionView : UserControl
 {
     private SshClient? _client;
+
+    /// <summary>
+    /// 跳板会话。
+    ///
+    /// 必须持有它直到断开：本地端口转发依附于跳板连接，
+    /// 跳板一释放，转发端口立即失效，目标会话会突兀断开。
+    /// </summary>
+    private SshJumpService.JumpSession? _jumpSession;
     private ShellStream? _stream;
     private CancellationTokenSource? _readCancellation;
     private ConnectionParameters? _pending;
@@ -37,9 +46,16 @@ public sealed partial class SshSessionView : UserControl
     /// <summary>显式上报会话是否活跃。</summary>
     public event Action<bool>? ConnectionStateChanged;
 
-    public void Connect(string host, int port, string userName, string password, int columns, int rows)
+    public void Connect(
+        string host,
+        int port,
+        string userName,
+        string password,
+        int columns,
+        int rows,
+        SshJumpSettings? jump = null)
     {
-        _pending = new ConnectionParameters(host, port, userName, password, columns, rows);
+        _pending = new ConnectionParameters(host, port, userName, password, columns, rows, jump);
         if (IsLoaded)
         {
             _ = StartAsync();
@@ -60,7 +76,18 @@ public sealed partial class SshSessionView : UserControl
         try
         {
             _stream?.Dispose();
-            _client?.Dispose();
+
+            // 重连时不能只释放目标客户端：跳板会话也要一起释放，
+            // 否则每次重连都会在跳板机上多留一条连接与一个转发端口。
+            if (_jumpSession is not null)
+            {
+                _jumpSession.Dispose();
+                _jumpSession = null;
+            }
+            else
+            {
+                _client?.Dispose();
+            }
         }
         catch (Exception exception)
         {
@@ -79,8 +106,18 @@ public sealed partial class SshSessionView : UserControl
         try
         {
             _stream?.Dispose();
-            _client?.Disconnect();
-            _client?.Dispose();
+
+            if (_jumpSession is not null)
+            {
+                // 跳板会话负责按正确顺序清理：目标 → 转发 → 跳板。
+                _jumpSession.Dispose();
+                _jumpSession = null;
+            }
+            else
+            {
+                _client?.Disconnect();
+                _client?.Dispose();
+            }
         }
         catch (Exception exception)
         {
@@ -145,12 +182,41 @@ public sealed partial class SshSessionView : UserControl
 
             ConnectionInfo connectionInfo = new PasswordConnectionInfo(
                 parameters.Host, parameters.Port, parameters.UserName, parameters.Password);
-            _client = new SshClient(connectionInfo);
-            await Task.Run(() => _client.Connect());
+
+            if (parameters.Jump is not null && parameters.Jump.IsEnabled)
+            {
+                // 经跳板：先建跳板连接与本地端口转发，再连转发端口。
+                string jumpError = string.Empty;
+                SshJumpService.JumpSession? jumpSession = await Task.Run(() =>
+                    new SshJumpService().Connect(
+                        parameters.Host,
+                        parameters.Port,
+                        parameters.UserName,
+                        parameters.Password,
+                        parameters.Jump,
+                        out jumpError));
+
+                if (jumpSession is null)
+                {
+                    throw new InvalidOperationException(
+                        string.IsNullOrWhiteSpace(jumpError) ? "经跳板连接失败。" : jumpError);
+                }
+
+                _jumpSession = jumpSession;
+                _client = jumpSession.TargetClient;
+
+                StatusChanged?.Invoke($"已连接（经跳板 {parameters.Jump.Host}）");
+            }
+            else
+            {
+                _client = new SshClient(connectionInfo);
+                await Task.Run(() => _client.Connect());
+                StatusChanged?.Invoke("已连接");
+            }
+
             _stream = _client.CreateShellStream(
                 "xterm-256color", (uint)parameters.Columns, (uint)parameters.Rows, 0, 0, 8192);
 
-            StatusChanged?.Invoke("已连接");
             ConnectionStateChanged?.Invoke(true);
 
             _readCancellation?.Dispose();
@@ -236,5 +302,6 @@ public sealed partial class SshSessionView : UserControl
         string UserName,
         string Password,
         int Columns,
-        int Rows);
+        int Rows,
+        SshJumpSettings? Jump = null);
 }

@@ -1,7 +1,7 @@
 namespace InnerConnect.Models;
 
 /// <summary>
-/// 应用设置：内置工具路径/地址、默认端口、扫描超时与分页大小。
+/// 应用设置：内置工具路径/地址、默认端口、扫描超时与分页大小、RDP 网关。
 /// </summary>
 public sealed class AppSettings
 {
@@ -32,5 +32,70 @@ public sealed class AppSettings
     /// <summary>空闲自动锁定分钟数；0 表示不自动锁定。仅在启用程序锁时生效。</summary>
     public int AutoLockMinutes { get; set; } = 10;
 
+    /// <summary>
+    /// 默认 RDP 网关模式。默认 <see cref="RdpGatewayMode.None"/>，即直连——
+    /// 没有网关的环境不应该被强制填写网关信息。
+    /// </summary>
+    public RdpGatewayMode RdpGatewayMode { get; set; } = RdpGatewayMode.None;
+
+    /// <summary>默认网关地址（形如 <c>gateway.corp.local:443</c>）。</summary>
+    public string RdpGatewayHostname { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 默认是否与目标机共用凭据。
+    ///
+    /// **不保存网关密码**：设置文件是明文的 JSON，存密码等于明文留存。
+    /// 密码只在每次连接时由用户输入。
+    /// </summary>
+    public bool RdpGatewayUseSameCredential { get; set; } = true;
+
+    /// <summary>默认网关账号（共用凭据时留空）。</summary>
+    public string RdpGatewayUserName { get; set; } = string.Empty;
+
+    /// <summary>默认网关域。</summary>
+    public string RdpGatewayDomain { get; set; } = string.Empty;
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
+}
+
+/// <summary>
+/// RDP 网关的默认使用方式。
+///
+/// 用枚举而不是布尔：除了「直连 / 使用网关」，实际环境还有「按服务器设置自动判断」，
+/// 布尔装不下三种状态，硬塞会逼着用户二选一。
+/// </summary>
+public enum RdpGatewayMode
+{
+    /// <summary>直连，不使用网关（默认）。</summary>
+    None = 0,
+
+    /// <summary>始终使用网关。</summary>
+    Always = 1,
+
+    /// <summary>由服务器设置决定（检测到策略时使用网关）。</summary>
+    Detect = 2
+}
+
+/// <summary>网关模式的展示文本，供下拉框绑定。</summary>
+public static class RdpGatewayModeText
+{
+    public const string None = "无（直连）";
+    public const string Always = "使用网关";
+    public const string Detect = "按服务器设置自动判断";
+
+    public static readonly string[] All = { None, Always, Detect };
+
+    public static RdpGatewayMode Parse(string? text) => text switch
+    {
+        Always => RdpGatewayMode.Always,
+        Detect => RdpGatewayMode.Detect,
+        _ => RdpGatewayMode.None
+    };
+
+    public static string Format(RdpGatewayMode mode) => mode switch
+    {
+        RdpGatewayMode.Always => Always,
+        RdpGatewayMode.Detect => Detect,
+        _ => None
+    };
 }

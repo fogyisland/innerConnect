@@ -85,6 +85,79 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
+                        <TextBlock Text="远程桌面网关（可选）" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource HintText}" Margin="0,0,0,12" TextWrapping="Wrap"
+                                   Text="目标机在内网、而你在外网时，可通过远程桌面网关连接。默认「无」表示直连，行为与之前一致。网关密码不会被保存，每次连接时输入。"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Text="使用方式" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                            <ComboBox x:Name="CmbGatewayMode" Grid.Column="1" Height="30" Margin="0,0,0,8"
+                                      ItemsSource="{Binding GatewayModes}"
+                                      SelectedItem="{Binding SelectedGatewayMode}"
+                                      ToolTip="选择「无」表示始终直连，不会使用下方任何网关设置"/>
+
+                            <TextBlock Grid.Row="1" Text="网关地址" VerticalAlignment="Center" Margin="0,0,0,8">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsGatewayEnabled}" Value="True">
+                                                <Setter Property="IsEnabled" Value="True"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,0,8"
+                                     Text="{Binding Editing.RdpGatewayHostname, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsGatewayEnabled}"
+                                     ToolTip="形如 gateway.corp.local 或 gateway.corp.local:443"/>
+
+                            <CheckBox Grid.Row="2" Grid.Column="1"
+                                      Content="网关与目标机使用同一套凭据"
+                                      IsChecked="{Binding GatewayUseSameCredential}"
+                                      IsEnabled="{Binding IsGatewayEnabled}"
+                                      Margin="0,0,0,8"/>
+
+                            <TextBlock Grid.Row="3" Text="网关账号" VerticalAlignment="Center" Margin="0,0,0,8"
+                                       IsEnabled="{Binding IsGatewayCredentialIndependent}"/>
+                            <TextBox Grid.Row="3" Grid.Column="1" Margin="0,0,0,8"
+                                     Text="{Binding Editing.RdpGatewayUserName, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsGatewayCredentialIndependent}"/>
+
+                            <TextBlock Grid.Row="4" Text="网关域" VerticalAlignment="Center"
+                                       IsEnabled="{Binding IsGatewayCredentialIndependent}"/>
+                            <TextBox Grid.Row="4" Grid.Column="1"
+                                     Text="{Binding Editing.RdpGatewayDomain, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsGatewayCredentialIndependent}"
+                                     ToolTip="域账号填写域名；本地账号留空"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Content="导入证书…" Click="BtnImportGatewayCertificate_Click"
+                                    MinWidth="106"
+                                    ToolTip="网关使用自签或内部证书时，需要先让系统信任它"/>
+                            <TextBlock Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                       TextWrapping="Wrap"
+                                       Text="证书会导入到「当前用户 → 受信任的根证书颁发机构」，只影响当前 Windows 用户。"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
                         <TextBlock Text="程序锁" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
                         <TextBlock Style="{StaticResource HintText}" Margin="0,0,0,10"
                                    Text="启用后，启动程序需要输入密码。注意：这是界面门禁，不加密数据库文件；凭据仍由 Windows DPAPI 保护。"/>

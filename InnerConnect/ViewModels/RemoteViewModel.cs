@@ -530,6 +530,12 @@ public sealed class RemoteViewModel : ObservableObject
         }
 
         RdpCredentialWindow window = new() { Owner = Application.Current.MainWindow };
+
+        // 用设置里的默认网关预填：避免每个会话都重复勾选与填写。
+        // 密码不在这里预填（设置里本来就不存密码），由用户在窗口里输入。
+        RdpGatewaySettings defaultGateway = SettingsViewModel.ToGatewaySettings(AppServices.Settings.Current);
+        window.ApplyDefaultGateway(defaultGateway);
+
         if (window.ShowDialog() != true)
         {
             return;
@@ -547,7 +553,7 @@ public sealed class RemoteViewModel : ObservableObject
                 window.Password,
                 view);
             TrackSession(session);
-            session.Connect(DefaultDesktopWidth, DefaultDesktopHeight, window.Gateway);
+            session.Connect(DefaultDesktopWidth, DefaultDesktopHeight, window.Gateway, window.EnableDiagnostics);
             _sessions.Add(session);
 
             // _sessions.Add 不会触发属性变更通知，必须显式刷新，
@@ -730,7 +736,7 @@ public sealed class RemoteViewModel : ObservableObject
                 window.Password,
                 view);
             TrackSession(session);
-            session.Connect(100, 30);
+            session.Connect(100, 30, window.Jump);
             _sshSessions.Add(session);
 
             RefreshSessionGroups();
