@@ -55,6 +55,23 @@ public sealed class AppSettings
     /// <summary>默认网关域。</summary>
     public string RdpGatewayDomain { get; set; } = string.Empty;
 
+    /// <summary>
+    /// hashcat.exe 的路径（口令审计页用）。
+    ///
+    /// 留空表示「还没指定」，由口令审计页自行探测常见位置。
+    /// 不设默认值：hashcat 不在系统目录里，猜一个假路径等于给用户误导。
+    /// </summary>
+    public string HashcatPath { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 口令字典存放目录。
+    ///
+    /// 留空时回落到「程序目录\dictionaries」。
+    /// 只存目录而不是清单：每次打开时扫一遍目录，
+    /// 用户往里丢新字典就能直接看到，不用再手动登记。
+    /// </summary>
+    public string DictionaryFolder { get; set; } = string.Empty;
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }
 

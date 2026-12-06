@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -55,6 +56,65 @@ public sealed class PasswordAuditViewModel : ObservableObject
     private HashcatSession? _session;
     private System.Windows.Threading.DispatcherTimer? _progressTimer;
 
+    // 字典
+    private readonly ObservableCollection<PasswordDictionaryFile> _localDictionaries = new();
+    private bool _isDownloading;
+    private string _downloadStatus = string.Empty;
+    private double _downloadPercent;
+
+    /// <summary>可下载的字典清单（静态，不需要每次刷新）。</summary>
+    public IReadOnlyList<PasswordDictionaryOption> AvailableDictionaries =>
+        PasswordDictionaryService.Available;
+
+    /// <summary>本地已有的字典。</summary>
+    public ObservableCollection<PasswordDictionaryFile> LocalDictionaries => _localDictionaries;
+
+    /// <summary>当前字典目录。</summary>
+    public string DictionaryFolder =>
+        PasswordDictionaryService.ResolveFolder(AppServices.Settings.Current.DictionaryFolder);
+
+    public bool IsDownloading
+    {
+        get => _isDownloading;
+        private set
+        {
+            if (Set(ref _isDownloading, value))
+            {
+                OnPropertyChanged(nameof(IsIdle));
+                DownloadDictionaryCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public string DownloadStatus
+    {
+        get => _downloadStatus;
+        private set => Set(ref _downloadStatus, value);
+    }
+
+    public double DownloadPercent
+    {
+        get => _downloadPercent;
+        private set => Set(ref _downloadPercent, value);
+    }
+
+    public bool HasLocalDictionaries => _localDictionaries.Count > 0;
+
+    public RelayCommand OpenHashcatDownloadCommand { get; }
+
+    public RelayCommand DownloadDictionaryCommand { get; }
+
+    public RelayCommand RefreshLocalDictionariesCommand { get; }
+
+    public RelayCommand OpenDictionaryFolderCommand { get; }
+
+    public RelayCommand BrowseDictionaryFolderCommand { get; }
+
+    public RelayCommand UseLocalDictionaryCommand { get; }
+
+    /// <summary>从磁盘删除一份本地字典。</summary>
+    public RelayCommand DeleteLocalDictionaryCommand { get; }
+
     public PasswordAuditViewModel()
     {
         DetectCommand = new RelayCommand(_ => DetectHashcat());
@@ -66,7 +126,32 @@ public sealed class PasswordAuditViewModel : ObservableObject
         StopCommand = new RelayCommand(_ => Stop(), _ => IsRunning);
         ImportManuallyCommand = new RelayCommand(_ => ImportManually());
 
-        DetectHashcat();
+        OpenHashcatDownloadCommand = new RelayCommand(_ => OpenHashcatDownload());
+        DownloadDictionaryCommand = new RelayCommand(
+            parameter => _ = DownloadDictionaryAsync(parameter as PasswordDictionaryOption),
+            _ => !IsDownloading);
+        RefreshLocalDictionariesCommand = new RelayCommand(_ => RefreshLocalDictionaries());
+        OpenDictionaryFolderCommand = new RelayCommand(_ => OpenDictionaryFolder());
+        BrowseDictionaryFolderCommand = new RelayCommand(_ => BrowseDictionaryFolder());
+        UseLocalDictionaryCommand = new RelayCommand(
+            parameter => UseLocalDictionary(parameter as PasswordDictionaryFile),
+            parameter => parameter is PasswordDictionaryFile);
+        DeleteLocalDictionaryCommand = new RelayCommand(
+            parameter => DeleteLocalDictionary(parameter as PasswordDictionaryFile),
+            parameter => parameter is PasswordDictionaryFile && !IsDownloading);
+
+        // 记住上次指定的 hashcat 路径。
+        if (AppServices.Settings.Current.HashcatPath.Length > 0)
+        {
+            HashcatPath = AppServices.Settings.Current.HashcatPath;
+            VerifyEnvironment();
+        }
+        else
+        {
+            DetectHashcat();
+        }
+
+        RefreshLocalDictionaries();
     }
 
     // ---------- 环境 ----------
@@ -315,7 +400,213 @@ public sealed class PasswordAuditViewModel : ObservableObject
 
         HashcatPath = dialog.FileName;
         VerifyEnvironment();
+
+        // 记住这个路径，下次打开不用再找。
+        AppServices.Settings.Current.HashcatPath = HashcatPath;
+        AppServices.Settings.Save();
     }
+
+    /// <summary>
+    /// 打开 hashcat 官方下载页。
+    ///
+    /// 派生子进程、下载并执行可执行文件是恶意软件的典型行为，
+    /// 也无法验证下载包的完整性，所以这一步交给用户自己在浏览器里完成。
+    /// 字典是纯文本数据，可以直接下载，见 <see cref="DownloadDictionaryAsync"/>。
+    /// </summary>
+    private void OpenHashcatDownload()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "https://hashcat.net/hashcat/",
+                UseShellExecute = true
+            });
+
+            StatusMessage = "已在浏览器打开 hashcat 官网。下载解压后点「手动指定」指向 hashcat.exe。";
+        }
+        catch (Exception exception)
+        {
+            StatusMessage = "无法打开浏览器：" + exception.Message;
+        }
+    }
+
+    // ---------- 字典 ----------
+
+    /// <summary>重新扫描本地字典目录。</summary>
+    public void RefreshLocalDictionaries()
+    {
+        _localDictionaries.Clear();
+
+        foreach (PasswordDictionaryFile file in PasswordDictionaryService.ListLocal(DictionaryFolder))
+        {
+            _localDictionaries.Add(file);
+        }
+
+        OnPropertyChanged(nameof(HasLocalDictionaries));
+        OnPropertyChanged(nameof(DictionaryFolder));
+        UseLocalDictionaryCommand.RaiseCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// 下载一份字典。
+    ///
+    /// 下载期间禁用按钮，避免连点造成多个并发下载写同一个文件。
+    /// </summary>
+    private async Task DownloadDictionaryAsync(PasswordDictionaryOption? option)
+    {
+        if (option is null || IsDownloading)
+        {
+            return;
+        }
+
+        IsDownloading = true;
+        DownloadPercent = 0;
+        DownloadStatus = $"正在下载「{option.Name}」…";
+
+        Progress<(long Received, long Total)> progress = new(pair =>
+        {
+            if (pair.Total <= 0)
+            {
+                DownloadPercent = 0;
+                return;
+            }
+
+            DownloadPercent = pair.Received * 100.0 / pair.Total;
+            DownloadStatus = $"正在下载「{option.Name}」… "
+                + $"{pair.Received / 1024}/{pair.Total / 1024} KB";
+        });
+
+        try
+        {
+            PasswordDictionaryService service = new();
+
+            string path = await service.DownloadAsync(
+                option, DictionaryFolder, progress, CancellationToken.None);
+
+            RefreshLocalDictionaries();
+
+            DownloadPercent = 100;
+            DownloadStatus = $"已下载：{Path.GetFileName(path)}";
+
+            // 下载完直接选中它，省掉再去列表里点一次。
+            WordListPath = path;
+        }
+        catch (Exception exception) when (exception is HttpRequestException
+                                              or TaskCanceledException
+                                              or InvalidOperationException
+                                              or IOException
+                                              or UnauthorizedAccessException)
+        {
+            DownloadStatus = "下载失败：" + exception.Message;
+            DownloadPercent = 0;
+        }
+        finally
+        {
+            IsDownloading = false;
+        }
+    }
+
+    /// <summary>把本地字典设为当前使用的字典。</summary>
+    private void UseLocalDictionary(PasswordDictionaryFile? file)
+    {
+        if (file is null)
+        {
+            return;
+        }
+
+        WordListPath = file.FilePath;
+        StatusMessage = $"已选用字典：{file.FileName}";
+    }
+
+    /// <summary>
+    /// 删除一份本地字典。
+    ///
+    /// 必须确认：字典文件删了就没了，特别是用户自己辛苦攒的那份。
+    /// 同时清掉旁挂的行数缓存，否则下次看到一个孤立的 .linecount 文件。
+    /// </summary>
+    private void DeleteLocalDictionary(PasswordDictionaryFile? file)
+    {
+        if (file is null)
+        {
+            return;
+        }
+
+        MessageBoxResult choice = MessageBox.Show(
+            $"确定删除这份字典？\r\n\r\n"
+            + $"{file.FileName}（{file.SizeText}，{file.LineCountText}）\r\n"
+            + $"{file.FilePath}\r\n\r\n"
+            + "文件会从磁盘删除，无法撤销。",
+            "删除字典", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+
+        if (choice != MessageBoxResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            PasswordDictionaryService.TryDelete(file.FilePath);
+            PasswordDictionaryService.TryDelete(file.FilePath + ".linecount");
+
+            // 当前选用的就是被删的这份时，把输入框清空，
+            // 否则下次运行会指向一个不存在的文件。
+            if (string.Equals(WordListPath, file.FilePath, StringComparison.OrdinalIgnoreCase))
+            {
+                WordListPath = string.Empty;
+            }
+
+            RefreshLocalDictionaries();
+            StatusMessage = $"已删除：{file.FileName}";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = "删除失败：" + exception.Message;
+        }
+    }
+
+    private void OpenDictionaryFolder()
+    {
+        try
+        {
+            string folder = DictionaryFolder;
+            Directory.CreateDirectory(folder);
+
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = folder,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception exception)
+        {
+            StatusMessage = "无法打开目录：" + exception.Message;
+        }
+    }
+
+    private void BrowseDictionaryFolder()
+    {
+        // 用文件夹选择对话框（WPF 没有内置的，走 WinForms 那个）。
+        using System.Windows.Forms.FolderBrowserDialog dialog = new()
+        {
+            Description = "选择存放口令字典的文件夹",
+            ShowNewFolderButton = true,
+            SelectedPath = Directory.Exists(DictionaryFolder) ? DictionaryFolder : DefaultDictionaryBase()
+        };
+
+        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+        {
+            return;
+        }
+
+        AppServices.Settings.Current.DictionaryFolder = dialog.SelectedPath;
+        AppServices.Settings.Save();
+
+        RefreshLocalDictionaries();
+        StatusMessage = "字典目录已改为：" + dialog.SelectedPath;
+    }
+
+    private static string DefaultDictionaryBase() => PasswordDictionaryService.DefaultFolder;
 
     private void BrowseHashFile()
     {
