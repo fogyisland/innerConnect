@@ -54,9 +54,13 @@ public partial class RdpSessionView : UserControl
         string domain,
         string password,
         int desktopWidth,
-        int desktopHeight)
+        int desktopHeight,
+        Models.RdpGatewaySettings? gateway = null)
     {
-        _pending = new ConnectionParameters(host, port, userName, domain, password, desktopWidth, desktopHeight);
+        _pending = new ConnectionParameters(host, port, userName, domain, password, desktopWidth, desktopHeight)
+        {
+            Gateway = gateway
+        };
 
         // 不在构造/赋值阶段直接连：那时容器还没布局，ClientSize 为 0，
         // 只能拿到默认 1280×720，远端桌面就会比控件小。
@@ -366,13 +370,32 @@ public partial class RdpSessionView : UserControl
             ((IMsRdpClientNonScriptable)client).ClearTextPassword = parameters.Password;
             client.FullScreen = false;
 
+            // 网关配置必须在 Connect() 之前写入，否则对本次连接不生效。
+            string gatewayNote = Services.RdpGatewayConfigurator.Apply(
+                client,
+                parameters.Gateway ?? new Models.RdpGatewaySettings { IsEnabled = false },
+                parameters.UserName,
+                parameters.Password,
+                parameters.Domain);
+
+            parameters.GatewayNote = gatewayNote;
+            if (gatewayNote.Length > 0)
+            {
+                RdpDiagnostics.Log("网关：" + gatewayNote);
+            }
+
             // 事件只在首次连接时挂一次。重连时若重复挂载，
             // 一次断开会被处理多次，状态与日志都会重复。
             EnsureEventsAttached(client);
 
             client.Connect();
             _isConnected = true;
-            StatusChanged?.Invoke("正在连接...");
+
+            // 网关卡在连接前就把实际生效情况告诉用户：
+            // 配了网关却走了直连是最危险的情况，不能等到连接成功才提示。
+            StatusChanged?.Invoke(gatewayNote.Length > 0
+                ? $"正在连接...（{gatewayNote}）"
+                : "正在连接...");
             ConnectionStateChanged?.Invoke(true);
         }
         catch (Exception exception)
@@ -550,5 +573,17 @@ public partial class RdpSessionView : UserControl
         string Domain,
         string Password,
         int DesktopWidth,
-        int DesktopHeight);
+        int DesktopHeight)
+    {
+        /// <summary>
+        /// 网关配置。
+        ///
+        /// 用可空类型而不是默认实例：<c>with</c> 表达式在重连时会复制它，
+        /// 而网关密码不应在多次重连之间反复复制扩散。
+        /// </summary>
+        public Models.RdpGatewaySettings? Gateway { get; init; }
+
+        /// <summary>网关配置的应用结果说明（连接后写进状态栏与日志）。</summary>
+        public string GatewayNote { get; set; } = string.Empty;
+    }
 }

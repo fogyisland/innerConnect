@@ -1,0 +1,88 @@
+<Window x:Class="InnerConnect.Views.CertificateImportDialog"
+        x:Name="CertificateImportRoot"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="导入证书" Width="580" MinHeight="480" MinWidth="540"
+        SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource BrushCanvas}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 说明 -->
+        <Border Background="{StaticResource BrushSelected}" CornerRadius="6" Padding="10" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="将证书加入「当前用户 → 受信任的根证书颁发机构」。"
+                           FontSize="12" Foreground="{StaticResource BrushPrimary}" TextWrapping="Wrap"/>
+                <TextBlock Text="只影响当前 Windows 用户，不会修改整台机器的证书配置。"
+                           FontSize="12" Foreground="{StaticResource BrushPrimary}"
+                           TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 证书信息 -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="88"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="文件" Style="{StaticResource HintText}" Margin="0,0,0,8"/>
+                <TextBlock x:Name="TbFile" Grid.Column="1" FontSize="12" TextWrapping="Wrap"
+                           Margin="0,0,0,8" TextTrimming="CharacterEllipsis"/>
+
+                <TextBlock Grid.Row="1" Text="主体" Style="{StaticResource HintText}" Margin="0,0,0,8"/>
+                <TextBlock x:Name="TbSubject" Grid.Row="1" Grid.Column="1" FontSize="12"
+                           TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                <TextBlock Grid.Row="2" Text="颁发者" Style="{StaticResource HintText}" Margin="0,0,0,8"/>
+                <TextBlock x:Name="TbIssuer" Grid.Row="2" Grid.Column="1" FontSize="12"
+                           TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                <TextBlock Grid.Row="3" Text="有效期" Style="{StaticResource HintText}" Margin="0,0,0,8"/>
+                <TextBlock x:Name="TbValid" Grid.Row="3" Grid.Column="1" FontSize="12" Margin="0,0,0,8"/>
+
+                <TextBlock Grid.Row="4" Text="指纹" Style="{StaticResource HintText}"/>
+                <TextBlock x:Name="TbThumbprint" Grid.Row="4" Grid.Column="1" FontSize="11"
+                           FontFamily="{StaticResource MonoFontFamily}" TextWrapping="Wrap"/>
+            </Grid>
+        </Border>
+
+        <!-- PFX 密码 -->
+        <Border x:Name="PfxPanel" Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,12"
+                Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="证书密码" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <PasswordBox x:Name="PbPfxPassword" Width="220" VerticalContentAlignment="Center"/>
+                <Button Content="读取" Click="BtnReadPfx_Click" Margin="10,0,0,0" MinWidth="64"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 风险提示 -->
+        <Border x:Name="TbRiskBorder" Grid.Row="3" Style="{StaticResource WarningNotice}" Margin="0,0,0,12">
+            <TextBlock x:Name="TbRisk" TextWrapping="Wrap" FontSize="12"/>
+        </Border>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="BtnImport" Content="确认导入" Click="BtnImport_Click"
+                    Style="{StaticResource PrimaryButton}" MinWidth="96"/>
+            <Button Content="取消" Click="BtnCancel_Click" MinWidth="80" Margin="0"
+                    IsCancel="True" Style="{StaticResource GhostButton}"/>
+        </StackPanel>
+    </Grid>
+</Window>

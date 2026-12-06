@@ -547,7 +547,7 @@ public sealed class RemoteViewModel : ObservableObject
                 window.Password,
                 view);
             TrackSession(session);
-            session.Connect(DefaultDesktopWidth, DefaultDesktopHeight);
+            session.Connect(DefaultDesktopWidth, DefaultDesktopHeight, window.Gateway);
             _sessions.Add(session);
 
             // _sessions.Add 不会触发属性变更通知，必须显式刷新，

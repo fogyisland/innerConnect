@@ -51,6 +51,9 @@ public partial class RdpCredentialWindow : Window
 
     public string Password { get; private set; } = string.Empty;
 
+    /// <summary>网关配置（未勾选时 IsEnabled 为 false）。</summary>
+    public RdpGatewaySettings Gateway { get; } = new();
+
     private void CmbSavedCredential_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         ApplySelectedCredential();
@@ -169,13 +172,123 @@ public partial class RdpCredentialWindow : Window
         UserName = userName;
         Domain = domain;
         Password = password;
+
+        // 网关配置：未勾选时只记录「不启用」，其余字段不读，
+        // 避免把界面上的残留输入带进连接。
+        Gateway.IsEnabled = ChkGateway.IsChecked == true;
+
+        if (Gateway.IsEnabled)
+        {
+            Gateway.Hostname = TbGatewayHost.Text.Trim();
+
+            if (Gateway.Hostname.Length == 0)
+            {
+                MessageBox.Show(this,
+                    "已勾选使用网关，但网关地址为空。\r\n\r\n"
+                    + "请填写网关地址（如 gateway.corp.local:443），或取消勾选「使用远程桌面网关」。",
+                    "缺少网关地址", MessageBoxButton.OK, MessageBoxImage.Warning);
+                TbGatewayHost.Focus();
+                return;
+            }
+
+            Gateway.UseSameCredentialAsHost = ChkGatewaySameCreds.IsChecked == true;
+
+            if (!Gateway.UseSameCredentialAsHost)
+            {
+                Gateway.UserName = TbGatewayUser.Text.Trim();
+                Gateway.Password = PbGatewayPassword.Password;
+                Gateway.Domain = TbGatewayDomain.Text.Trim();
+
+                if (Gateway.UserName.Length == 0)
+                {
+                    MessageBox.Show(this,
+                        "网关账号不能为空。\r\n\r\n"
+                        + "如果网关与目标机使用同一套凭据，请勾选「与目标机凭据相同」。",
+                        "缺少网关账号", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    TbGatewayUser.Focus();
+                    return;
+                }
+            }
+        }
+
         PbPassword.Clear();
+        PbGatewayPassword.Clear();
         DialogResult = true;
+    }
+
+    /// <summary>
+    /// 勾选网关后才启用下方输入框：避免用户误以为不勾选也会生效。
+    /// </summary>
+    private void ChkGateway_Changed(object sender, RoutedEventArgs e)
+    {
+        // XAML 解析阶段 IsChecked 就会触发本事件，此时同级的后续元素还没创建。
+        // 不判空会抛 NullReferenceException，导致整个窗口打不开。
+        if (GatewayPanel is null)
+        {
+            return;
+        }
+
+        bool enabled = ChkGateway.IsChecked == true;
+
+        GatewayPanel.IsEnabled = enabled;
+        GatewayPanel.Opacity = enabled ? 1.0 : 0.5;
+
+        if (enabled && TbGatewayHost is not null)
+        {
+            TbGatewayHost.Focus();
+        }
+    }
+
+    /// <summary>勾选「与目标机凭据相同」后，独立的账号密码框就没意义了。</summary>
+    private void ChkGatewaySameCreds_Changed(object sender, RoutedEventArgs e)
+    {
+        // 同上：XAML 里 IsChecked="True" 会在初始化期间就触发，
+        // 那时 GatewayCredPanel 尚未创建。
+        if (GatewayCredPanel is null)
+        {
+            return;
+        }
+
+        bool independent = ChkGatewaySameCreds.IsChecked != true;
+
+        GatewayCredPanel.IsEnabled = independent;
+        GatewayCredPanel.Opacity = independent ? 1.0 : 0.5;
+    }
+
+    /// <summary>导入证书：只信任用户明确确认的那一张。</summary>
+    private void BtnImportCertificate_Click(object sender, RoutedEventArgs e)
+    {
+        Microsoft.Win32.OpenFileDialog dialog = new()
+        {
+            Title = "选择证书文件",
+            Filter = "证书文件 (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|所有文件 (*.*)|*.*",
+            CheckFileExists = true
+        };
+
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        CertificateImportDialog certDialog = new(dialog.FileName) { Owner = this };
+        if (certDialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        if (certDialog.Outcome is not null)
+        {
+            MessageBox.Show(this, certDialog.Outcome.Message,
+                certDialog.Outcome.Succeeded ? "证书已导入" : "导入失败",
+                MessageBoxButton.OK,
+                certDialog.Outcome.Succeeded ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
     }
 
     private void BtnCancel_Click(object sender, RoutedEventArgs e)
     {
         PbPassword.Clear();
+        PbGatewayPassword.Clear();
         DialogResult = false;
     }
 }
