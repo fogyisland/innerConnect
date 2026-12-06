@@ -34,6 +34,7 @@
         <KeyBinding Key="D8" Modifiers="Control" Command="{Binding Menu.ShowReportCommand}"/>
         <KeyBinding Key="D9" Modifiers="Control" Command="{Binding Menu.ShowNetworkToolsCommand}"/>
         <KeyBinding Key="V" Modifiers="Control+Shift" Command="{Binding Menu.ShowVulnDatabaseCommand}"/>
+        <KeyBinding Key="P" Modifiers="Control+Shift" Command="{Binding Menu.ShowPasswordAuditCommand}"/>
     </Window.InputBindings>
 
     <Grid>
@@ -77,6 +78,7 @@
                         <MenuItem Header="网络查询" Command="{Binding Menu.ShowNetworkToolsCommand}" InputGestureText="Ctrl+9"/>
                         <Separator/>
                         <MenuItem Header="漏洞库管理" Command="{Binding Menu.ShowVulnDatabaseCommand}" InputGestureText="Ctrl+Shift+V"/>
+                        <MenuItem Header="口令审计" Command="{Binding Menu.ShowPasswordAuditCommand}" InputGestureText="Ctrl+Shift+P"/>
                         <MenuItem Header="安全历史" Command="{Binding Menu.ShowScanHistoryCommand}"/>
                         <Separator/>
                         <MenuItem Header="刷新全部数据" Command="{Binding Menu.RefreshAllCommand}" InputGestureText="F5"/>
@@ -218,6 +220,15 @@
                         </StackPanel>
                     </TabItem.Header>
                 <views:VulnDatabaseView DataContext="{Binding VulnDatabase}"/>
+            </TabItem>
+            <TabItem x:Name="TabPasswordAudit">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconPassword}" Style="{StaticResource TabIcon}"/>
+                            <TextBlock Text="口令审计" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
+                <views:PasswordAuditView DataContext="{Binding PasswordAudit}"/>
             </TabItem>
         </TabControl>
 

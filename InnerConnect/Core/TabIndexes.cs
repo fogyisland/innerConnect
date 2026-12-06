@@ -55,5 +55,14 @@ public static class TabIndexes
     public const int VulnDatabase = 10;
 
     /// <summary>页签总数，用于校验。</summary>
-    public const int Count = 11;
+    public const int Count = 12;
+
+    /// <summary>
+    /// 口令审计：在本机调用 hashcat 评估已有哈希的强度。
+    ///
+    /// 放在末尾。它和「AD 活动目录问题审计」里的「离线审计」子页相关，
+    /// 但那是**导入**别人算好的结果，这里是**产生**结果——
+    /// 两者是同一件事的两个阶段，合并会让那一页过于臃肿。
+    /// </summary>
+    public const int PasswordAudit = 11;
 }

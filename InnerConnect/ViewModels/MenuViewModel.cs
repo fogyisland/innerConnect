@@ -35,6 +35,7 @@ public sealed class MenuViewModel : ObservableObject
         ShowReportCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Report));
         ShowNetworkToolsCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.NetworkTools));
         ShowVulnDatabaseCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.VulnDatabase));
+        ShowPasswordAuditCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.PasswordAudit));
         ShowScanHistoryCommand = new RelayCommand(_ => AppEvents.RaiseScanHistoryRequested());
         OpenReadmeCommand = new RelayCommand(_ => OpenHelp());
         OpenNtdsGuideCommand = new RelayCommand(_ => OpenHelp(1));
@@ -90,6 +91,9 @@ public sealed class MenuViewModel : ObservableObject
 
     /// <summary>跳到漏洞库管理（Ctrl+Shift+V）。</summary>
     public ICommand ShowVulnDatabaseCommand { get; }
+
+    /// <summary>跳到口令审计（Ctrl+Shift+P）。</summary>
+    public ICommand ShowPasswordAuditCommand { get; }
 
     public ICommand ShowGroupsCommand { get; }
 

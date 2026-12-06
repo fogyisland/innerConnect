@@ -24,6 +24,7 @@ public sealed class MainViewModel : ObservableObject
         Report = new ReportViewModel();
         NetworkTools = new NetworkToolsViewModel();
         VulnDatabase = new VulnDatabaseViewModel();
+        PasswordAudit = new PasswordAuditViewModel();
         Menu = new MenuViewModel();
         AppEvents.EmbeddedRdpRequested += OnEmbeddedRdpRequested;
         AppEvents.TabRequested += OnTabRequested;
@@ -54,6 +55,9 @@ public sealed class MainViewModel : ObservableObject
     public NetworkToolsViewModel NetworkTools { get; }
 
     public VulnDatabaseViewModel VulnDatabase { get; }
+
+    /// <summary>口令审计：在本机调用 hashcat 评估已有哈希的强度。</summary>
+    public PasswordAuditViewModel PasswordAudit { get; }
 
     public MenuViewModel Menu { get; }
 

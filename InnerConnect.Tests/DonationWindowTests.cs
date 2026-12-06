@@ -167,11 +167,13 @@ public sealed class DonationWindowTests
     [Fact]
     public void 报告与历史合并后页签索引已登记()
     {
-        // 「安全历史」页并入「安全报告」后，页签从 12 个减为 11 个。
+        // 「安全历史」页并入「安全报告」后，页签从 12 个减为 11 个；
+        // 新增「口令审计」后回到 12 个。
         Assert.Equal(8, Core.TabIndexes.Report);
         Assert.Equal(9, Core.TabIndexes.NetworkTools);
         Assert.Equal(10, Core.TabIndexes.VulnDatabase);
-        Assert.Equal(11, Core.TabIndexes.Count);
+        Assert.Equal(11, Core.TabIndexes.PasswordAudit);
+        Assert.Equal(12, Core.TabIndexes.Count);
     }
 
     /// <summary>
