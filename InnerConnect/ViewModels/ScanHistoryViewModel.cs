@@ -8,6 +8,7 @@ using System.Windows;
 using InnerConnect.Core;
 using InnerConnect.Models;
 using InnerConnect.Services;
+using InnerConnect.Views;
 
 namespace InnerConnect.ViewModels;
 
@@ -41,6 +42,9 @@ public sealed class ScanHistoryViewModel : ObservableObject
         _types.Add(AllTypes);
         RefreshCommand = new RelayCommand(_ => Refresh());
         OpenReportCommand = new RelayCommand(_ => OpenReport(), _ => SelectedEntry is not null);
+        OpenReportExternallyCommand = new RelayCommand(
+            _ => OpenReportExternally(),
+            _ => SelectedEntry is not null && SelectedEntry.HasReport);
         OpenFolderCommand = new RelayCommand(_ => OpenReportFolder());
         DeleteCommand = new RelayCommand(_ => DeleteSelected(), _ => SelectedEntry is not null);
         ClearAllCommand = new RelayCommand(_ => ClearAll(), _ => _entries.Count > 0);
@@ -64,6 +68,7 @@ public sealed class ScanHistoryViewModel : ObservableObject
             if (Set(ref _selectedEntry, value))
             {
                 OpenReportCommand.RaiseCanExecuteChanged();
+                OpenReportExternallyCommand.RaiseCanExecuteChanged();
                 DeleteCommand.RaiseCanExecuteChanged();
                 OnPropertyChanged(nameof(SelectedReportPath));
                 OnPropertyChanged(nameof(SelectedReportHint));
@@ -132,6 +137,9 @@ public sealed class ScanHistoryViewModel : ObservableObject
     public RelayCommand RefreshCommand { get; }
 
     public RelayCommand OpenReportCommand { get; }
+
+    /// <summary>用系统默认程序打开报告。</summary>
+    public RelayCommand OpenReportExternallyCommand { get; }
 
     public RelayCommand OpenFolderCommand { get; }
 
@@ -222,12 +230,49 @@ public sealed class ScanHistoryViewModel : ObservableObject
 
         try
         {
+            // 默认在程序内预览：不打断工作流，也避免依赖机器上装了哪个 PDF 阅读器。
+            PdfViewerWindow window = new(SelectedEntry.ReportPath)
+            {
+                Owner = Application.Current?.MainWindow
+            };
+            window.ShowDialog();
+
+            StatusMessage = $"已预览：{Path.GetFileName(SelectedEntry.ReportPath)}";
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(
+                $"无法打开报告：{exception.Message}\r\n\r\n路径：{SelectedEntry.ReportPath}",
+                "打开失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>用系统默认程序打开（Acrobat / 浏览器等）。</summary>
+    private void OpenReportExternally()
+    {
+        if (SelectedEntry is null || !SelectedEntry.HasReport)
+        {
+            MessageBox.Show("这条记录没有可打开的报告。", "没有报告",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (!File.Exists(SelectedEntry.ReportPath))
+        {
+            MessageBox.Show(
+                $"报告文件已不存在：\r\n{SelectedEntry.ReportPath}",
+                "文件不存在", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
             Process.Start(new ProcessStartInfo
             {
                 FileName = SelectedEntry.ReportPath,
                 UseShellExecute = true
             });
-            StatusMessage = $"已打开：{Path.GetFileName(SelectedEntry.ReportPath)}";
+            StatusMessage = $"已用外部程序打开：{Path.GetFileName(SelectedEntry.ReportPath)}";
         }
         catch (Exception exception)
         {
