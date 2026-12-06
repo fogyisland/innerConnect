@@ -513,6 +513,15 @@ public sealed class MarkdownToHtmlConverterTests
     public void 帮助文档里不应出现面向开发的技术词汇()
     {
         // 帮助是给使用者看的：类名、内部实现细节、专业缩写都会让人看不懂。
+        // 只检查面向使用者的三份文档——docs 下还有内部待实现说明，
+        // 那些是写给开发者的，本来就该出现技术词汇。
+        string[] userFacingDocuments =
+        {
+            "使用说明.md",
+            "离线审计结果说明.md",
+            "弱口令清单说明.md"
+        };
+
         string[] forbidden =
         {
             "Runspace", "Discover", "QueryResources", "ExportRequest",
@@ -522,18 +531,19 @@ public sealed class MarkdownToHtmlConverterTests
         };
 
         string docs = System.IO.Path.Combine(AppContext.BaseDirectory, "docs");
-        if (!System.IO.Directory.Exists(docs))
-        {
-            return;
-        }
+        int checkedCount = 0;
 
-        string[] files = System.IO.Directory.GetFiles(docs, "*.md");
-        Assert.NotEmpty(files);
-
-        foreach (string file in files)
+        foreach (string name in userFacingDocuments)
         {
-            string content = System.IO.File.ReadAllText(file);
-            string name = System.IO.Path.GetFileName(file);
+            string path = System.IO.Path.Combine(docs, name);
+            if (!System.IO.File.Exists(path))
+            {
+                // 测试工程未复制 docs 时跳过。
+                continue;
+            }
+
+            checkedCount++;
+            string content = System.IO.File.ReadAllText(path);
 
             foreach (string word in forbidden)
             {
@@ -541,6 +551,12 @@ public sealed class MarkdownToHtmlConverterTests
                     content.Contains(word, StringComparison.OrdinalIgnoreCase),
                     $"{name} 里出现了技术词汇「{word}」，帮助文档应面向使用者而不是开发者");
             }
+        }
+
+        // 一个都没找到说明路径不对，不能静默通过。
+        if (System.IO.Directory.Exists(docs))
+        {
+            Assert.True(checkedCount > 0, "没有检查到任何帮助文档，路径可能不对");
         }
     }
 }

@@ -43,6 +43,10 @@ public sealed partial class GroupsViewModel : ObservableObject
                 WakeOnLanCommand.RaiseCanExecuteChanged();
                 ShowHostDetailCommand.RaiseCanExecuteChanged();
                 ScanHostVulnsCommand.RaiseCanExecuteChanged();
+                PowerOnCommand.RaiseCanExecuteChanged();
+                PowerOffCommand.RaiseCanExecuteChanged();
+                RebootCommand.RaiseCanExecuteChanged();
+                HibernateCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -229,9 +233,25 @@ public sealed partial class GroupsViewModel : ObservableObject
             return;
         }
 
-        if (window.WakeRequested)
+        // 电源操作优先：一个按钮只表达一个意图。
+        if (window.RequestedPowerAction is HostDetailWindow.PowerAction action)
         {
-            WakeOnLan();
+            switch (action)
+            {
+                case HostDetailWindow.PowerAction.On:
+                    WakeOnLan();
+                    break;
+                case HostDetailWindow.PowerAction.Off:
+                    PowerOffCommand.Execute(null);
+                    break;
+                case HostDetailWindow.PowerAction.Reboot:
+                    RebootCommand.Execute(null);
+                    break;
+                case HostDetailWindow.PowerAction.Hibernate:
+                    HibernateCommand.Execute(null);
+                    break;
+            }
+
             return;
         }
 

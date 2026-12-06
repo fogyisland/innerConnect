@@ -84,8 +84,8 @@ public sealed class HostDetailWindowTests
                 FingerprintListVisibility = Element(window, "IcFingerprints").Visibility,
                 FingerprintRows = ReadRows(window),
 
-                WakeEnabled = ButtonOf(window, "BtnWake").IsEnabled,
-                WakeToolTip = ButtonOf(window, "BtnWake").ToolTip?.ToString() ?? string.Empty,
+                WakeEnabled = ButtonOf(window, "BtnPowerOn").IsEnabled,
+                WakeToolTip = ButtonOf(window, "BtnPowerOn").ToolTip?.ToString() ?? string.Empty,
                 RdpButtonVisibility = ButtonOf(window, "BtnConnectRdp").Visibility,
                 SshButtonVisibility = ButtonOf(window, "BtnConnectSsh").Visibility
             };

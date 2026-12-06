@@ -130,6 +130,7 @@ public sealed partial class GroupsViewModel : ObservableObject
         ShowCredentialPanelCommand = new RelayCommand(_ => IsCredentialPanelVisible = true);
         HideCredentialPanelCommand = new RelayCommand(_ => IsCredentialPanelVisible = false);
         InitializeVulnCommands();
+        InitializePowerCommands();
         LoadCredentials();
 
         AppEvents.HostsChanged += OnHostsChanged;

@@ -28,6 +28,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- 标题区：名称 + 地址 + 状态徽标 -->
@@ -149,10 +150,30 @@
             </StackPanel>
         </Border>
 
+        <!-- 电源操作 -->
+        <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,10,0,0">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="电源操作" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="开机走网络唤醒；关机 / 重启 / 休眠需要目标机管理员凭据"
+                               Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,1,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="BtnPowerOn" Content="一键开机" Click="BtnPowerOn_Click" MinWidth="96"
+                            ToolTip="发送网络唤醒魔术包（需同一广播域、目标 BIOS 与网卡启用 WOL）"/>
+                    <Button x:Name="BtnPowerOff" Content="一键关机" Click="BtnPowerOff_Click" MinWidth="96"
+                            Style="{StaticResource DangerButton}"
+                            ToolTip="通过网络让目标执行关机，需要管理员账号"/>
+                    <Button x:Name="BtnReboot" Content="重启" Click="BtnReboot_Click" MinWidth="80"
+                            ToolTip="通过网络让目标重启，需要管理员账号"/>
+                    <Button x:Name="BtnHibernate" Content="休眠" Click="BtnHibernate_Click" MinWidth="80" Margin="0"
+                            ToolTip="需要目标机已启用休眠功能，否则不会生效"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
         <!-- 操作区 -->
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-            <Button x:Name="BtnWake" Content="网络唤醒" Click="BtnWake_Click" MinWidth="86"
-                    ToolTip="向该主机的网卡发送魔术包（需在同一广播域）"/>
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button x:Name="BtnCopyIp" Content="复制地址" Click="BtnCopyIp_Click" MinWidth="86"/>
             <Button x:Name="BtnConnectRdp" Content="RDP" Click="BtnConnectRdp_Click"
                     Style="{StaticResource SuccessButton}" MinWidth="76"/>

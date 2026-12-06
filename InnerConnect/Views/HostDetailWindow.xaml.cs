@@ -37,6 +37,18 @@ public partial class HostDetailWindow : Window
     /// <summary>用户请求发起连接时的协议（null 表示没点连接按钮）。</summary>
     public string? ConnectKind { get; private set; }
 
+    /// <summary>用户请求的电源操作；null 表示没点电源按钮。</summary>
+    public PowerAction? RequestedPowerAction { get; private set; }
+
+    /// <summary>电源操作类型，与 ViewModel 侧保持一致。</summary>
+    public enum PowerAction
+    {
+        On,
+        Off,
+        Reboot,
+        Hibernate
+    }
+
     public HostDetailWindow(HostInfo host, IReadOnlyList<ServiceFingerprint> fingerprints)
     {
         InitializeComponent();
@@ -226,11 +238,28 @@ public partial class HostDetailWindow : Window
 
     private void BindActions()
     {
-        // 没有 MAC 就没法发魔术包，直接禁用并说明原因，而不是点了才报错。
-        BtnWake.IsEnabled = _host.CanWake;
-        BtnWake.ToolTip = _host.CanWake
+        // 开机依赖 MAC（WOL 魔术包需要网卡地址）。
+        BtnPowerOn.IsEnabled = _host.CanWake;
+        BtnPowerOn.ToolTip = _host.CanWake
             ? $"向 {_host.MacAddress} 发送唤醒包"
             : "该主机没有 MAC 地址，无法唤醒（跨网段扫描通常拿不到 MAC）";
+
+        // 关机/重启/休眠走远程调用，不需要 MAC，但目标必须在运行。
+        // 已明确离线的机器禁用，避免点了必然失败。
+        bool canRemoteControl = _host.IsAlive || _host.HasConnectablePort;
+        BtnPowerOff.IsEnabled = canRemoteControl;
+        BtnReboot.IsEnabled = canRemoteControl;
+        BtnHibernate.IsEnabled = canRemoteControl;
+
+        string remoteHint = canRemoteControl
+            ? "需要目标机的管理员账号"
+            : "目标当前不在线，无法远程执行（可先用「一键开机」唤醒）";
+
+        BtnPowerOff.ToolTip = remoteHint;
+        BtnReboot.ToolTip = remoteHint;
+        BtnHibernate.ToolTip = canRemoteControl
+            ? "需要目标机已启用休眠功能，否则不会生效"
+            : remoteHint;
 
         // 只有对应端口开放才给连接按钮：否则点开只会是一个连不上的窗口。
         BtnConnectRdp.Visibility = _host.IsPort3389Open ? Visibility.Visible : Visibility.Collapsed;
@@ -243,6 +272,30 @@ public partial class HostDetailWindow : Window
             BtnConnectRdp.Visibility = Visibility.Collapsed;
             BtnConnectSsh.Visibility = Visibility.Collapsed;
         }
+    }
+
+    private void BtnPowerOn_Click(object sender, RoutedEventArgs e)
+    {
+        RequestedPowerAction = PowerAction.On;
+        DialogResult = true;
+    }
+
+    private void BtnPowerOff_Click(object sender, RoutedEventArgs e)
+    {
+        RequestedPowerAction = PowerAction.Off;
+        DialogResult = true;
+    }
+
+    private void BtnReboot_Click(object sender, RoutedEventArgs e)
+    {
+        RequestedPowerAction = PowerAction.Reboot;
+        DialogResult = true;
+    }
+
+    private void BtnHibernate_Click(object sender, RoutedEventArgs e)
+    {
+        RequestedPowerAction = PowerAction.Hibernate;
+        DialogResult = true;
     }
 
     private static string ValueOrDash(string? value) =>
@@ -272,12 +325,6 @@ public partial class HostDetailWindow : Window
     private void BtnConnectSsh_Click(object sender, RoutedEventArgs e)
     {
         ConnectKind = ConnectionKinds.Ssh;
-        DialogResult = true;
-    }
-
-    private void BtnWake_Click(object sender, RoutedEventArgs e)
-    {
-        WakeRequested = true;
         DialogResult = true;
     }
 

@@ -181,7 +181,25 @@
                         <MenuItem Header="网络唤醒（WOL）" Command="{Binding PlacementTarget.DataContext.WakeOnLanCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   ToolTip="向该主机的网卡发送魔术包，用于唤醒关机/休眠的机器（需在同一广播域）"/>
                         <Separator/>
+                        <MenuItem Header="电源操作">
+                            <MenuItem Header="一键开机（网络唤醒）"
+                                      Command="{Binding PlacementTarget.DataContext.PowerOnCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      ToolTip="发 WOL 魔术包，需同一广播域且目标启用 WOL"/>
+                            <Separator/>
+                            <MenuItem Header="一键关机…"
+                                      Command="{Binding PlacementTarget.DataContext.PowerOffCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      ToolTip="通过网络让目标关机，需要目标机管理员账号"/>
+                            <MenuItem Header="重启…"
+                                      Command="{Binding PlacementTarget.DataContext.RebootCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      ToolTip="通过网络让目标重启，需要目标机管理员账号"/>
+                            <MenuItem Header="休眠…"
+                                      Command="{Binding PlacementTarget.DataContext.HibernateCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      ToolTip="需要目标机已启用休眠功能，否则不会生效"/>
+                        </MenuItem>
+                        <Separator/>
                         <MenuItem Header="查看详情…" Command="{Binding PlacementTarget.DataContext.ShowHostDetailCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="网络唤醒（WOL）" Command="{Binding PlacementTarget.DataContext.WakeOnLanCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="向该主机的网卡发送魔术包，用于唤醒关机/休眠的机器（需在同一广播域）"/>
                         <MenuItem Header="扫描该主机漏洞" Command="{Binding PlacementTarget.DataContext.ScanHostVulnsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   ToolTip="对这台主机执行漏洞比对（依赖主机库里的服务指纹）"/>
                         <MenuItem Header="扫描勾选的主机" Command="{Binding PlacementTarget.DataContext.ScanSelectedVulnsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
