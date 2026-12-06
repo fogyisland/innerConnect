@@ -24,13 +24,15 @@
         <KeyBinding Key="D6" Modifiers="Control" Command="{Binding Menu.ShowSecurityAuditCommand}"/>
         <KeyBinding Key="D7" Modifiers="Control" Command="{Binding Menu.ShowSecurityCommand}"/>
         <!--
-            Ctrl+8 留空：它原来指向「密码与合规」，该页已并入「安全审计」。
-            不把它改指别的页，否则按 Ctrl+8 会跳到用户没预期的页面；
-            也不把后续快捷键整体前移，那样 Ctrl+9 / Ctrl+0 都会改变含义。
-            宁可让一个键失效，也不让两个键指向别处。
+            Ctrl+8 = 安全报告，Ctrl+9 = 网络查询。
+
+            原先「密码与合规」占着 Ctrl+8，页面合并后这个键空了下来，
+            于是数字键出现「按 8 没反应、按 9 却跳到报告」的空档。
+            这里把报告与网络查询各前移一位填上，Ctrl+0 留空——
+            末尾缺一个远不如中间缺一个容易察觉。
         -->
-        <KeyBinding Key="D9" Modifiers="Control" Command="{Binding Menu.ShowReportCommand}"/>
-        <KeyBinding Key="D0" Modifiers="Control" Command="{Binding Menu.ShowNetworkToolsCommand}"/>
+        <KeyBinding Key="D8" Modifiers="Control" Command="{Binding Menu.ShowReportCommand}"/>
+        <KeyBinding Key="D9" Modifiers="Control" Command="{Binding Menu.ShowNetworkToolsCommand}"/>
         <KeyBinding Key="V" Modifiers="Control+Shift" Command="{Binding Menu.ShowVulnDatabaseCommand}"/>
     </Window.InputBindings>
 
@@ -71,8 +73,8 @@
                         <MenuItem Header="命令审计" Command="{Binding Menu.ShowAuditCommand}" InputGestureText="Ctrl+5"/>
                         <MenuItem Header="AD 活动目录问题审计" Command="{Binding Menu.ShowSecurityAuditCommand}" InputGestureText="Ctrl+6"/>
                         <MenuItem Header="安全检测" Command="{Binding Menu.ShowSecurityCommand}" InputGestureText="Ctrl+7"/>
-                        <MenuItem Header="安全报告" Command="{Binding Menu.ShowReportCommand}" InputGestureText="Ctrl+9"/>
-                        <MenuItem Header="网络查询" Command="{Binding Menu.ShowNetworkToolsCommand}" InputGestureText="Ctrl+0"/>
+                        <MenuItem Header="安全报告" Command="{Binding Menu.ShowReportCommand}" InputGestureText="Ctrl+8"/>
+                        <MenuItem Header="网络查询" Command="{Binding Menu.ShowNetworkToolsCommand}" InputGestureText="Ctrl+9"/>
                         <Separator/>
                         <MenuItem Header="漏洞库管理" Command="{Binding Menu.ShowVulnDatabaseCommand}" InputGestureText="Ctrl+Shift+V"/>
                         <MenuItem Header="安全历史" Command="{Binding Menu.ShowScanHistoryCommand}"/>

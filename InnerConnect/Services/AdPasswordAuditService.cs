@@ -324,17 +324,72 @@ public sealed class AdPasswordAuditService
             connection.SessionOptions.SecureSocketLayer = true;
         }
 
-        connection.Credential = new NetworkCredential(_options.UserName, _options.Password, ResolveDomain(string.Empty));
+        // AD 的 simple bind 只认「账号字符串」，NetworkCredential 的 Domain
+        // 参数在 AuthType.Basic 下不会被拼进去。原先这里传的是
+        // ResolveDomain(string.Empty)：绑定前拿不到 baseDn，只能回落本机域，
+        // 于是「用户没填域、目标又是别的域」时会拿本机域去绑定，
+        // 得到一个看不出原因的 LDAP 49（密码明明是对的）。
+        //
+        // 现在改成显式拼出可绑定的账号形式，域名只用用户填的那个：
+        //   - 账号本身已带 \ 或 @ → 原样使用，不再拼
+        //   - 用户填了域         → user@corp.local（UPN，跨域最可靠）
+        //   - 都没给             → 原样使用，让服务器自己判断
+        string bindName = BuildBindUserName(_options.UserName, _options.Domain);
+
+        connection.Credential = new NetworkCredential(bindName, _options.Password);
         try
         {
             connection.Bind();
         }
         catch (LdapException exception) when (exception.ErrorCode == LdapInvalidCredentials)
         {
-            throw new InvalidOperationException("查询账号绑定失败（LDAP 49），请检查账号或密码。为避免锁定，程序不会重试。");
+            throw new InvalidOperationException(
+                "查询账号绑定失败（LDAP 49），请检查账号或密码。为避免锁定，程序不会重试。"
+                + "（若目标域与本机不同，请在「域」里填写目标域名，"
+                + "或把账号写成 域\\账号 / 账号@域名 的形式）");
         }
 
         return connection;
+    }
+
+    /// <summary>
+    /// 拼出可用于 Basic 绑定的账号字符串。
+    ///
+    /// 三种情况必须分开处理，不能一把梭全都拼上域：
+    /// - <c>CORP\audit</c> 或 <c>audit@corp.local</c> 已经指明域，再拼就变成
+    ///   <c>CORP\audit@corp.local</c>，服务器会当成一个不存在的账号；
+    /// - 用户填了域 → 用 UPN 形式 <c>audit@corp.local</c>，跨域/跨林最可靠；
+    /// - 都没给 → 原样使用。此时若目标域与本机不同，绑定会失败，
+    ///   错误信息里会提示补填域，而不是静默用本机域顶替。
+    /// </summary>
+    internal static string BuildBindUserName(string? userName, string? domain)
+    {
+        string name = userName?.Trim() ?? string.Empty;
+        if (name.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        // 账号里已经带了域标识，原样使用。
+        if (name.Contains('\\', StringComparison.Ordinal) || name.Contains('@', StringComparison.Ordinal))
+        {
+            return name;
+        }
+
+        string domainName = domain?.Trim() ?? string.Empty;
+        if (domainName.Length == 0)
+        {
+            return name;
+        }
+
+        // 用户可能把域填成 CORP\ 或 @corp.local 这种带符号的形式，先剥掉。
+        domainName = domainName.Trim('\\', '@', ' ');
+        if (domainName.Length == 0)
+        {
+            return name;
+        }
+
+        return $"{name}@{domainName}";
     }
 
     private string ResolveDomain(string baseDn)

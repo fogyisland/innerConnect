@@ -135,7 +135,13 @@ public sealed partial class AdAuditService
         {
             connection.SessionOptions.SecureSocketLayer = true;
         }
-        connection.Credential = new NetworkCredential(_options.UserName, _options.Password, _options.Domain);
+
+        // AD 的 simple bind 只认账号字符串，NetworkCredential 的 domain 参数
+        // 在 AuthType.Basic 下不会被拼进去——只填账号、填了域，域名实际被丢掉，
+        // 跨域绑定必然 LDAP 49。这里显式拼成 UPN。
+        // 与 AdPasswordAuditService 保持同一行为。
+        string bindName = AdPasswordAuditService.BuildBindUserName(_options.UserName, _options.Domain);
+        connection.Credential = new NetworkCredential(bindName, _options.Password);
         try
         {
             connection.Bind();
