@@ -159,16 +159,21 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="程序锁" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
-                        <TextBlock Style="{StaticResource HintText}" Margin="0,0,0,10"
-                                   Text="启用后，启动程序需要输入密码。注意：这是界面门禁，不加密数据库文件；凭据仍由 Windows DPAPI 保护。"/>
+                        <TextBlock Style="{StaticResource HintText}" Margin="0,0,0,10" TextWrapping="Wrap"
+                                   Text="启用后，启动程序需要输入密码；按 Ctrl+L 或点「工具 → 锁定程序」也会立刻锁住界面。注意：这是界面门禁，不加密数据库文件；凭据仍由 Windows DPAPI 保护。"/>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding LockStatusText}" VerticalAlignment="Center"
                                        Foreground="{StaticResource BrushTextSecondary}" FontSize="12"
                                        Margin="0,0,14,0"/>
-                            <Button Content="设置/修改密码" Command="{Binding SetLockCommand}"/>
+                            <Button Content="设置/修改密码" Command="{Binding SetLockCommand}"
+                                    Style="{StaticResource PrimaryButton}"/>
                             <Button Content="关闭程序锁" Command="{Binding DisableLockCommand}"
-                                    Style="{StaticResource DangerButton}" Margin="0"/>
+                                    Style="{StaticResource DangerButton}" Margin="0"
+                                    ToolTip="未启用程序锁时该项不可用"/>
                         </StackPanel>
+                        <TextBlock Style="{StaticResource HintText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding LockEnabled, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"
+                                   Text="还没有设启动密码，所以「锁定程序」现在点了不会有反应。先点上面的「设置/修改密码」。"/>
                     </StackPanel>
                 </Border>
 

@@ -72,7 +72,55 @@ public partial class MainWindow : Window
 
     private void OnLockRequested()
     {
-        _screenLock.Lock();
+        LockAttemptResult result = _screenLock.TryLock();
+
+        switch (result)
+        {
+            case LockAttemptResult.NotConfigured:
+                // 未设过启动密码时，「锁定程序」什么都不会发生。
+                // 原实现静默返回，用户只能以为功能坏了——必须说清楚并给出入口。
+                OfferToConfigureLock();
+                break;
+
+            case LockAttemptResult.AlreadyLocked:
+                // 已经锁着了，重复触发不需要提示。
+                break;
+        }
+    }
+
+    /// <summary>
+    /// 提示用户尚未启用程序锁，并可直接跳到设置页对应位置。
+    ///
+    /// 只说「没有启用」不够——用户很可能不知道程序锁在设置页的哪个角落。
+    /// 所以给一个按钮直接打开设置窗口，省掉「自己找」这一步。
+    /// </summary>
+    private void OfferToConfigureLock()
+    {
+        MessageBoxResult choice = MessageBox.Show(
+            $"「锁定程序」需要先在设置里启用程序锁（设置一把启动密码）。\r\n\r\n"
+            + "启用后，锁定程序会立刻遮住界面，必须输入密码才能继续操作；\r\n"
+            + "下次启动程序时也需要输入这把密码。\r\n\r\n"
+            + "需要说明的是：这是界面门禁，不会加密数据库文件。\r\n\r\n"
+            + "现在去设置？",
+            "还没有启用程序锁",
+            MessageBoxButton.YesNo, MessageBoxImage.Information);
+
+        if (choice != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            SettingsWindow window = new() { Owner = this };
+            window.ShowDialog();
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this,
+                $"无法打开设置窗口：{exception.Message}",
+                "打开失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     /// <summary>是否处于远程桌面全屏模式。</summary>

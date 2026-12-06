@@ -36,12 +36,26 @@ public sealed class ScreenLockController
 
     public bool IsLocked => _isLocked;
 
-    /// <summary>手动锁定（快捷键或按钮触发）。</summary>
-    public void Lock()
+    /// <summary>
+    /// 尝试手动锁定（快捷键或按钮触发）。
+    ///
+    /// ## 为什么要返回原因
+    ///
+    /// 原实现未启用程序锁时直接 <c>return</c>，界面上什么都不发生。
+    /// 用户点了「锁定程序」看到毫无反应，只能以为功能坏了——
+    /// 实际是他从来没设过启动密码，而入口藏在设置页最下面。
+    /// 现在把「为什么锁不了」交回调用方，由它弹出提示并给出设置入口。
+    /// </summary>
+    public LockAttemptResult TryLock()
     {
-        if (_isLocked || !AppServices.AppLock.IsEnabled)
+        if (_isLocked)
         {
-            return;
+            return LockAttemptResult.AlreadyLocked;
+        }
+
+        if (!AppServices.AppLock.IsEnabled)
+        {
+            return LockAttemptResult.NotConfigured;
         }
 
         _isLocked = true;
@@ -66,6 +80,8 @@ public sealed class ScreenLockController
             // 用户选择退出：关闭主窗口
             _owner.Close();
         }
+
+        return LockAttemptResult.Locked;
     }
 
     /// <summary>记录用户活动，用于空闲计时。</summary>
@@ -94,7 +110,22 @@ public sealed class ScreenLockController
 
         if ((DateTime.Now - _unlockedAt).TotalMinutes >= minutes)
         {
-            Lock();
+            // 空闲自动锁定沿用同一入口：未启用时 TryLock 返回 NotConfigured，
+            // 自动流程不该弹窗打扰，直接忽略即可。
+            TryLock();
         }
     }
+}
+
+/// <summary>手动锁定的结果。</summary>
+public enum LockAttemptResult
+{
+    /// <summary>已弹出锁屏并完成一次锁定流程。</summary>
+    Locked,
+
+    /// <summary>当前已经是锁定状态，无需重复锁。</summary>
+    AlreadyLocked,
+
+    /// <summary>没有启用程序锁——还没设过启动密码，因此锁不了。</summary>
+    NotConfigured
 }

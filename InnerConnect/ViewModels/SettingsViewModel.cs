@@ -31,7 +31,7 @@ public sealed class SettingsViewModel : ObservableObject
         SaveCommand = new RelayCommand(_ => Save());
         CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
         SetLockCommand = new RelayCommand(_ => SetLock());
-        DisableLockCommand = new RelayCommand(_ => DisableLock());
+        DisableLockCommand = new RelayCommand(_ => DisableLock(), _ => LockEnabled);
         LockEnabled = AppServices.AppLock.IsEnabled;
     }
 
@@ -46,6 +46,9 @@ public sealed class SettingsViewModel : ObservableObject
             if (Set(ref _lockEnabled, value))
             {
                 OnPropertyChanged(nameof(LockStatusText));
+
+                // 「关闭程序锁」只在已启用时才有意义，未启用时灰掉而不是点了没反应。
+                DisableLockCommand.RaiseCanExecuteChanged();
             }
         }
     }
