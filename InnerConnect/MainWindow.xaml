@@ -69,7 +69,7 @@
                         <MenuItem Header="远程连接" Command="{Binding Menu.ShowRemoteCommand}" InputGestureText="Ctrl+3"/>
                         <MenuItem Header="分组管理" Command="{Binding Menu.ShowGroupsCommand}" InputGestureText="Ctrl+4"/>
                         <MenuItem Header="命令审计" Command="{Binding Menu.ShowAuditCommand}" InputGestureText="Ctrl+5"/>
-                        <MenuItem Header="安全审计" Command="{Binding Menu.ShowSecurityAuditCommand}" InputGestureText="Ctrl+6"/>
+                        <MenuItem Header="AD 活动目录问题审计" Command="{Binding Menu.ShowSecurityAuditCommand}" InputGestureText="Ctrl+6"/>
                         <MenuItem Header="安全检测" Command="{Binding Menu.ShowSecurityCommand}" InputGestureText="Ctrl+7"/>
                         <MenuItem Header="安全报告" Command="{Binding Menu.ShowReportCommand}" InputGestureText="Ctrl+9"/>
                         <MenuItem Header="网络查询" Command="{Binding Menu.ShowNetworkToolsCommand}" InputGestureText="Ctrl+0"/>
@@ -176,7 +176,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconAdAudit}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="安全审计" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="AD 活动目录问题审计" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:SecurityAuditView DataContext="{Binding SecurityAudit}"/>

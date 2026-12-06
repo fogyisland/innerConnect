@@ -6,7 +6,7 @@ using InnerConnect.ViewModels;
 namespace InnerConnect.Views;
 
 /// <summary>
-/// 安全审计视图。
+/// AD 活动目录问题审计视图。
 ///
 /// 所有口令输入都用 PasswordBox（密码不进入绑定系统），
 /// 由 ViewModel 通过事件通知清空——仅改属性清不掉 PasswordBox 里的内容。

@@ -18,10 +18,19 @@
         -->
         <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,10">
             <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                    <TextBlock Text="安全审计" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="只读审计域策略与账号风险；口令验证单次、许可式，不做猜解"
-                               Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="12,3,0,0"/>
+                <StackPanel Margin="0,0,0,10">
+                    <!--
+                        页标题与副标题放在 WrapPanel 里：窗口变窄时副标题会自动换到下一行，
+                        而不是把「AD 活动目录问题审计」这 10 个字裁掉。
+                        TextBlock 默认不换行，长标题在窄窗口下会被直接截断。
+                    -->
+                    <WrapPanel Margin="0,0,0,2">
+                        <TextBlock Text="AD 活动目录问题审计" Style="{StaticResource PageTitle}"
+                                   Margin="0,0,12,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="只读审计域策略与账号风险，不做口令猜解"
+                                   Style="{StaticResource HintText}" VerticalAlignment="Center"
+                                   TextWrapping="Wrap"/>
+                    </WrapPanel>
                 </StackPanel>
 
                 <!-- 第一行：连接与主操作 -->

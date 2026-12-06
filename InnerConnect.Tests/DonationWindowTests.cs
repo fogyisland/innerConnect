@@ -170,12 +170,37 @@ public sealed class DonationWindowTests
     [Fact]
     public void 安全审计页签索引已登记()
     {
-        // 合并前是 AD 体检(6) + 密码与合规(8)，现在是单个安全审计(6)。
+        // 合并前是 AD 体检(6) + 密码与合规(8)，现在是单个 AD 活动目录问题审计(6)。
         Assert.Equal(6, Core.TabIndexes.SecurityAudit);
         Assert.Equal(7, Core.TabIndexes.Security);
         Assert.Equal(8, Core.TabIndexes.Report);
         Assert.Equal(9, Core.TabIndexes.NetworkTools);
         Assert.Equal(10, Core.TabIndexes.VulnDatabase);
+    }
+
+    /// <summary>
+    /// 页签名必须是「AD 活动目录问题审计」，与菜单、页面标题一致。
+    ///
+    /// 叫「安全审计」会让人以为主机侧的补丁/端口也归这页管，
+    /// 实际那一块在「安全检测」。三处文字必须同源，否则用户点菜单
+    /// 找的是另一个名字。
+    /// </summary>
+    [Fact]
+    public void 页签名与菜单项一致()
+    {
+        string mainWindow = System.IO.File.ReadAllText(
+            System.IO.Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..",
+                "InnerConnect", "MainWindow.xaml"));
+
+        const string Expected = "AD 活动目录问题审计";
+
+        Assert.Contains($"<TextBlock Text=\"{Expected}\" Style=\"{{StaticResource TabLabel}}\"/>",
+            mainWindow, StringComparison.Ordinal);
+        Assert.Contains($"<MenuItem Header=\"{Expected}\"", mainWindow, StringComparison.Ordinal);
+
+        // 旧名字不应残留在任何用户可见位置。
+        Assert.DoesNotContain("Text=\"安全审计\"", mainWindow, StringComparison.Ordinal);
+        Assert.DoesNotContain("Header=\"安全审计\"", mainWindow, StringComparison.Ordinal);
     }
 
     [Fact]

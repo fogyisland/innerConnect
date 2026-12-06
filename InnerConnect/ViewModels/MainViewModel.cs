@@ -44,7 +44,7 @@ public sealed class MainViewModel : ObservableObject
 
     public AuditViewModel Audit { get; }
 
-    /// <summary>安全审计：域策略体检、账号合规、基线差距、离线审计与许可式验证。</summary>
+    /// <summary>AD 活动目录问题审计：域策略体检、账号合规、基线差距、离线审计与许可式验证。</summary>
     public SecurityAuditViewModel SecurityAudit { get; }
 
     public SecurityScanViewModel SecurityScan { get; }

@@ -69,7 +69,7 @@ public sealed class MenuViewModel : ObservableObject
 
     public ICommand ShowAuditCommand { get; }
 
-    /// <summary>跳到安全审计（Ctrl+6）。域策略体检、账号合规、基线差距与许可式验证。</summary>
+    /// <summary>跳到 AD 活动目录问题审计（Ctrl+6）。域策略体检、账号合规、基线差距与许可式验证。</summary>
     public ICommand ShowSecurityAuditCommand { get; }
 
     public ICommand ShowSecurityCommand { get; }
