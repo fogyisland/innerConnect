@@ -25,6 +25,7 @@ public sealed class MainViewModel : ObservableObject
         Report = new ReportViewModel();
         NetworkTools = new NetworkToolsViewModel();
         VulnDatabase = new VulnDatabaseViewModel();
+        ScanHistory = new ScanHistoryViewModel();
         Menu = new MenuViewModel();
         AppEvents.EmbeddedRdpRequested += OnEmbeddedRdpRequested;
         AppEvents.TabRequested += OnTabRequested;
@@ -55,6 +56,8 @@ public sealed class MainViewModel : ObservableObject
     public NetworkToolsViewModel NetworkTools { get; }
 
     public VulnDatabaseViewModel VulnDatabase { get; }
+
+    public ScanHistoryViewModel ScanHistory { get; }
 
     public MenuViewModel Menu { get; }
 

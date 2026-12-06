@@ -32,6 +32,9 @@ public static class TabIndexes
     /// </summary>
     public const int VulnDatabase = 11;
 
+    /// <summary>安全历史记录（历次扫描的报告归档）。</summary>
+    public const int ScanHistory = 12;
+
     /// <summary>页签总数，用于校验。</summary>
-    public const int Count = 12;
+    public const int Count = 13;
 }

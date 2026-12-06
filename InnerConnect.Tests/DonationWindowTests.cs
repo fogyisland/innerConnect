@@ -140,6 +140,33 @@ public sealed class DonationWindowTests
         Assert.Null(error);
     }
 
+    /// <summary>
+    /// 安全历史页的界面加载。
+    ///
+    /// 该页在真实启动时会连数据库取记录；测试里只验证 XAML 能解析、
+    /// 资源引用有效，不碰数据库（否则测试之间会互相影响）。
+    /// </summary>
+    [Fact]
+    public void 安全历史页能成功加载()
+    {
+        Exception? error = StaTestContext.Current.Invoke(() =>
+        {
+            StaTestContext.Current.EnsureResourcesLoaded();
+            Views.ScanHistoryView view = new();
+            view.UpdateLayout();
+        });
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void 安全历史页签索引已登记()
+    {
+        // 页签索引集中在 TabIndexes，新增页签要同步更新总数。
+        Assert.Equal(12, Core.TabIndexes.ScanHistory);
+        Assert.Equal(13, Core.TabIndexes.Count);
+    }
+
     [Fact]
     public void 窗口标题体现支持作者()
     {

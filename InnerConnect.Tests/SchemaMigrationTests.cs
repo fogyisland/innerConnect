@@ -80,6 +80,7 @@ public class SchemaMigrationTests
             CREATE TABLE Credentials (Id INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL);
             CREATE TABLE ConnectionLogs (Id INTEGER PRIMARY KEY AUTOINCREMENT, ConnectedAt TEXT NOT NULL, Protocol TEXT NOT NULL, Host TEXT NOT NULL);
             CREATE TABLE VulnEntries (Id INTEGER PRIMARY KEY AUTOINCREMENT, CveId TEXT NOT NULL UNIQUE);
+            CREATE TABLE ScanHistory (Id INTEGER PRIMARY KEY AUTOINCREMENT, ScannedAt TEXT NOT NULL);
             """);
 
         // 连续执行两次，第二次不应抛异常
@@ -102,6 +103,7 @@ public class SchemaMigrationTests
             CREATE TABLE Credentials (Id INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL);
             CREATE TABLE ConnectionLogs (Id INTEGER PRIMARY KEY AUTOINCREMENT, ConnectedAt TEXT NOT NULL, Protocol TEXT NOT NULL, Host TEXT NOT NULL);
             CREATE TABLE VulnEntries (Id INTEGER PRIMARY KEY AUTOINCREMENT, CveId TEXT NOT NULL UNIQUE);
+            CREATE TABLE ScanHistory (Id INTEGER PRIMARY KEY AUTOINCREMENT, ScannedAt TEXT NOT NULL);
             """);
 
         EnsureSchemaMethod.Invoke(null, new object[] { connection });
@@ -311,6 +313,21 @@ public class SchemaMigrationTests
             CREATE TABLE IF NOT EXISTS Credentials (Id INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS ConnectionLogs (Id INTEGER PRIMARY KEY AUTOINCREMENT, ConnectedAt TEXT NOT NULL, Protocol TEXT NOT NULL, Host TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS VulnEntries (Id INTEGER PRIMARY KEY AUTOINCREMENT, CveId TEXT NOT NULL UNIQUE);
+            CREATE TABLE IF NOT EXISTS ScanHistory (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ScannedAt TEXT NOT NULL,
+                ScanType TEXT NOT NULL DEFAULT '',
+                TargetSummary TEXT NOT NULL DEFAULT '',
+                TargetCount INTEGER NOT NULL DEFAULT 0,
+                CriticalCount INTEGER NOT NULL DEFAULT 0,
+                HighCount INTEGER NOT NULL DEFAULT 0,
+                MediumCount INTEGER NOT NULL DEFAULT 0,
+                LowCount INTEGER NOT NULL DEFAULT 0,
+                InfoCount INTEGER NOT NULL DEFAULT 0,
+                UncertainCount INTEGER NOT NULL DEFAULT 0,
+                VulnDatabaseInfo TEXT NOT NULL DEFAULT '',
+                ReportPath TEXT NOT NULL DEFAULT ''
+            );
             """);
     }
 

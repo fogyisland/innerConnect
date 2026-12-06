@@ -30,6 +30,8 @@
     <StreamGeometry x:Key="IconNetworkTools">M12,3 A9,9 0 1 1 12,21 A9,9 0 1 1 12,3 M3,12 H21</StreamGeometry>
     <!-- 漏洞库：带放大镜的清单（漏洞条目 + 检索） -->
     <StreamGeometry x:Key="IconVulnDb">M4,4 H16 V9 M4,4 V20 H11 M7,8 H13 M7,12 H11 M17,14 A4,4 0 1 1 17,22 A4,4 0 1 1 17,14 M20,20 L22,22</StreamGeometry>
+    <!-- 安全历史：时钟 + 文档（按时间归档的报告） -->
+    <StreamGeometry x:Key="IconHistory">M4,4 H14 V9 M4,4 V20 H9 M7,8 H11 M7,12 H9 M17,13 A5,5 0 1 1 17,23 A5,5 0 1 1 17,13 M17,15 V18 L19.5,19.5</StreamGeometry>
 
     <!-- ===================== 基础排版 ===================== -->
     <Style x:Key="BaseTextStyle" TargetType="Control">

@@ -342,6 +342,28 @@ public sealed class SecurityScanViewModel : ObservableObject
             ReportDataStore.LastSecurityFindings = results;
             ReportDataStore.LastSecurityAt = DateTime.Now;
             ReportDataStore.LastSecurityTargetCount = targets.Count;
+
+            // 归档：生成 PDF 并写入历史记录。
+            // 同样只写状态栏——报告存不下不该让用户以为检测失败。
+            try
+            {
+                ScanHistoryService historyService = new();
+                ScanArchiveResult archived = historyService.ArchiveSecurityScan(
+                    results, targets, DescribeVulnDatabaseIfAny());
+
+                if (archived.Succeeded)
+                {
+                    StatusMessage += $" 报告：{archived.ReportPath}";
+                }
+                else
+                {
+                    StatusMessage += " " + archived.Message;
+                }
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Debug.WriteLine("安全检测归档失败：" + exception.Message);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -363,6 +385,31 @@ public sealed class SecurityScanViewModel : ObservableObject
 
     private int Count(SecuritySeverity severity) =>
         _allFindings.Count(item => item.Severity == severity);
+
+    /// <summary>
+    /// 描述漏洞库规模，随历史记录一起存。
+    ///
+    /// 库越旧、条目越少，「没命中」就越不能说明「没漏洞」——
+    /// 这个信息必须跟结论一起留档，否则几个月后回看会误判。
+    /// </summary>
+    private static string DescribeVulnDatabaseIfAny()
+    {
+        try
+        {
+            int count = AppServices.Database.GetVulnEntryCount();
+            if (count == 0)
+            {
+                return "漏洞库为空";
+            }
+
+            VulnUpdatePolicy policy = AppServices.Database.GetVulnPolicy();
+            return $"{count} 条，最后同步 {policy.LastUpdateText}";
+        }
+        catch (Exception)
+        {
+            return string.Empty;
+        }
+    }
 
     private void ApplyFilter()
     {

@@ -123,6 +123,21 @@ public sealed partial class DatabaseService
                 Source TEXT NOT NULL DEFAULT '手动',
                 CreatedAt TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS ScanHistory (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ScannedAt TEXT NOT NULL,
+                ScanType TEXT NOT NULL DEFAULT '',
+                TargetSummary TEXT NOT NULL DEFAULT '',
+                TargetCount INTEGER NOT NULL DEFAULT 0,
+                CriticalCount INTEGER NOT NULL DEFAULT 0,
+                HighCount INTEGER NOT NULL DEFAULT 0,
+                MediumCount INTEGER NOT NULL DEFAULT 0,
+                LowCount INTEGER NOT NULL DEFAULT 0,
+                InfoCount INTEGER NOT NULL DEFAULT 0,
+                UncertainCount INTEGER NOT NULL DEFAULT 0,
+                VulnDatabaseInfo TEXT NOT NULL DEFAULT '',
+                ReportPath TEXT NOT NULL DEFAULT ''
+            );
             """;
         command.ExecuteNonQuery();
 
@@ -138,6 +153,8 @@ public sealed partial class DatabaseService
             CREATE INDEX IF NOT EXISTS IX_VulnEntries_Product ON VulnEntries(Product);
             CREATE INDEX IF NOT EXISTS IX_VulnEntries_Severity ON VulnEntries(Severity);
             CREATE UNIQUE INDEX IF NOT EXISTS UX_VulnEntries_Match ON VulnEntries(CveId, Vendor, Product, VersionStart, VersionEnd);
+            CREATE INDEX IF NOT EXISTS IX_ScanHistory_ScannedAt ON ScanHistory(ScannedAt DESC);
+            CREATE INDEX IF NOT EXISTS IX_ScanHistory_ScanType ON ScanHistory(ScanType);
             """;
         indexCommand.ExecuteNonQuery();
 
@@ -333,7 +350,18 @@ public sealed partial class DatabaseService
             ("VulnEntries", "EndInclusive", "INTEGER NOT NULL DEFAULT 0"),
             ("VulnEntries", "PublishedAt", "TEXT NULL"),
             ("VulnEntries", "Source", "TEXT NOT NULL DEFAULT '手动'"),
-            ("VulnEntries", "CreatedAt", "TEXT NOT NULL DEFAULT ''")
+            ("VulnEntries", "CreatedAt", "TEXT NOT NULL DEFAULT ''"),
+            ("ScanHistory", "ScanType", "TEXT NOT NULL DEFAULT ''"),
+            ("ScanHistory", "TargetSummary", "TEXT NOT NULL DEFAULT ''"),
+            ("ScanHistory", "TargetCount", "INTEGER NOT NULL DEFAULT 0"),
+            ("ScanHistory", "CriticalCount", "INTEGER NOT NULL DEFAULT 0"),
+            ("ScanHistory", "HighCount", "INTEGER NOT NULL DEFAULT 0"),
+            ("ScanHistory", "MediumCount", "INTEGER NOT NULL DEFAULT 0"),
+            ("ScanHistory", "LowCount", "INTEGER NOT NULL DEFAULT 0"),
+            ("ScanHistory", "InfoCount", "INTEGER NOT NULL DEFAULT 0"),
+            ("ScanHistory", "UncertainCount", "INTEGER NOT NULL DEFAULT 0"),
+            ("ScanHistory", "VulnDatabaseInfo", "TEXT NOT NULL DEFAULT ''"),
+            ("ScanHistory", "ReportPath", "TEXT NOT NULL DEFAULT ''")
         };
 
         foreach ((string table, string column, string definition) in columns)

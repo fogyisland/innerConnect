@@ -1,0 +1,212 @@
+using System;
+using InnerConnect.Core;
+
+namespace InnerConnect.Models;
+
+/// <summary>
+/// 一次安全扫描的历史记录（只存摘要）。
+///
+/// ## 为什么只存摘要
+///
+/// 完整发现明细体积巨大：一台 Windows Server 2019 就能命中 3000 条漏洞，
+/// 几十次扫描就能让数据库膨胀到几百 MB。而这些明细本身会随时间失效
+/// （补丁打上、主机下线），留着反而误导。
+///
+/// 因此只保留「什么时候、扫了什么、各级别多少条」——
+/// 足以回答「上周高危有几个」这类问题，也不需要长期维护旧数据。
+///
+/// ## 不存任何凭据
+///
+/// 记录里只有计数与库版本信息，**不含目标账号、密码、命令输出**。
+/// </summary>
+public sealed class ScanHistoryEntry : ObservableObject
+{
+    private int _id;
+    private DateTime _scannedAt = DateTime.Now;
+    private string _scanType = string.Empty;
+    private string _targetSummary = string.Empty;
+    private int _targetCount;
+    private int _criticalCount;
+    private int _highCount;
+    private int _mediumCount;
+    private int _lowCount;
+    private int _infoCount;
+    private int _uncertainCount;
+    private string _vulnDatabaseInfo = string.Empty;
+    private string _reportPath = string.Empty;
+
+    public int Id
+    {
+        get => _id;
+        set => Set(ref _id, value);
+    }
+
+    public DateTime ScannedAt
+    {
+        get => _scannedAt;
+        set
+        {
+            if (Set(ref _scannedAt, value))
+            {
+                OnPropertyChanged(nameof(ScannedAtText));
+            }
+        }
+    }
+
+    /// <summary>扫描类型：安全检测 / 漏洞扫描 / AD 体检 / 账号合规。</summary>
+    public string ScanType
+    {
+        get => _scanType;
+        set => Set(ref _scanType, value);
+    }
+
+    /// <summary>目标摘要，如「192.168.1.1 等 12 个目标」。</summary>
+    public string TargetSummary
+    {
+        get => _targetSummary;
+        set => Set(ref _targetSummary, value);
+    }
+
+    public int TargetCount
+    {
+        get => _targetCount;
+        set => Set(ref _targetCount, value);
+    }
+
+    public int CriticalCount
+    {
+        get => _criticalCount;
+        set
+        {
+            if (Set(ref _criticalCount, value))
+            {
+                OnPropertyChanged(nameof(TotalCount));
+                OnPropertyChanged(nameof(SeveritySummary));
+            }
+        }
+    }
+
+    public int HighCount
+    {
+        get => _highCount;
+        set
+        {
+            if (Set(ref _highCount, value))
+            {
+                OnPropertyChanged(nameof(TotalCount));
+                OnPropertyChanged(nameof(SeveritySummary));
+            }
+        }
+    }
+
+    public int MediumCount
+    {
+        get => _mediumCount;
+        set
+        {
+            if (Set(ref _mediumCount, value))
+            {
+                OnPropertyChanged(nameof(TotalCount));
+                OnPropertyChanged(nameof(SeveritySummary));
+            }
+        }
+    }
+
+    public int LowCount
+    {
+        get => _lowCount;
+        set
+        {
+            if (Set(ref _lowCount, value))
+            {
+                OnPropertyChanged(nameof(TotalCount));
+                OnPropertyChanged(nameof(SeveritySummary));
+            }
+        }
+    }
+
+    public int InfoCount
+    {
+        get => _infoCount;
+        set
+        {
+            if (Set(ref _infoCount, value))
+            {
+                OnPropertyChanged(nameof(TotalCount));
+                OnPropertyChanged(nameof(SeveritySummary));
+            }
+        }
+    }
+
+    /// <summary>标注「需人工确认」的条目数（仅漏洞扫描有意义）。</summary>
+    public int UncertainCount
+    {
+        get => _uncertainCount;
+        set => Set(ref _uncertainCount, value);
+    }
+
+    /// <summary>当时的漏洞库规模信息，用于说明「没命中」的可信度。</summary>
+    public string VulnDatabaseInfo
+    {
+        get => _vulnDatabaseInfo;
+        set => Set(ref _vulnDatabaseInfo, value);
+    }
+
+    /// <summary>生成的 PDF 路径（为空表示当时没生成报告）。</summary>
+    public string ReportPath
+    {
+        get => _reportPath;
+        set
+        {
+            if (Set(ref _reportPath, value))
+            {
+                OnPropertyChanged(nameof(HasReport));
+                OnPropertyChanged(nameof(ReportStateText));
+            }
+        }
+    }
+
+    public int TotalCount => CriticalCount + HighCount + MediumCount + LowCount + InfoCount;
+
+    public string ScannedAtText => ScannedAt.ToString("yyyy-MM-dd HH:mm:ss");
+
+    public bool HasReport => !string.IsNullOrWhiteSpace(ReportPath);
+
+    public string ReportStateText => HasReport ? "已生成" : "未生成";
+
+    /// <summary>一句话汇总各级别数量。只列非零项，避免一行全是 0。</summary>
+    public string SeveritySummary
+    {
+        get
+        {
+            System.Collections.Generic.List<string> parts = new();
+
+            if (CriticalCount > 0)
+            {
+                parts.Add($"严重 {CriticalCount}");
+            }
+
+            if (HighCount > 0)
+            {
+                parts.Add($"高 {HighCount}");
+            }
+
+            if (MediumCount > 0)
+            {
+                parts.Add($"中 {MediumCount}");
+            }
+
+            if (LowCount > 0)
+            {
+                parts.Add($"低 {LowCount}");
+            }
+
+            if (InfoCount > 0)
+            {
+                parts.Add($"提示 {InfoCount}");
+            }
+
+            return parts.Count == 0 ? "无发现" : string.Join(" · ", parts);
+        }
+    }
+}

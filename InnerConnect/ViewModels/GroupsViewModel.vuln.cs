@@ -333,6 +333,28 @@ public sealed partial class GroupsViewModel
         Dictionary<string, HostInfo> hostMap = targets.ToDictionary(
             host => host.IpAddress, host => host, StringComparer.OrdinalIgnoreCase);
 
+        // 归档：生成 PDF 并写入历史记录。
+        // 失败只写状态栏，不弹窗打断——结果已经在窗口里给用户看过了。
+        try
+        {
+            ScanHistoryService historyService = new();
+            ScanArchiveResult archived = historyService.ArchiveVulnScan(ordered, targets);
+
+            if (archived.Succeeded)
+            {
+                StatusMessage += $" 报告：{archived.ReportPath}";
+            }
+            else
+            {
+                StatusMessage += " " + archived.Message;
+            }
+        }
+        catch (Exception exception)
+        {
+            // 归档是次要动作，任何异常都不能让扫描结果丢失。
+            System.Diagnostics.Debug.WriteLine("漏洞扫描归档失败：" + exception.Message);
+        }
+
         VulnScanResultWindow window = new(ordered, scope, hostMap)
         {
             Owner = Application.Current?.MainWindow

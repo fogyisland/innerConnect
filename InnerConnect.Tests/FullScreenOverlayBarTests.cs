@@ -195,6 +195,70 @@ public sealed class FullScreenOverlayBarTests
     }
 
     [Fact]
+    public void 操作条文字颜色是浅色的()
+    {
+        Run(bar =>
+        {
+            // 回归：全屏悬浮条的内容在 Popup 里，而 Popup 是独立视觉树，
+            // 不继承外层资源字典。曾用 {StaticResource BrushTextOnDark}，
+            // 真实全屏时解析成了深色，导致「深色背景 + 深色字」看不清。
+            // 现在颜色全部写死，这里断言确实是浅色。
+            System.Windows.Controls.TextBlock session =
+                (System.Windows.Controls.TextBlock)bar.FindName("TbSession")!;
+
+            Assert.Equal(System.Windows.Media.Color.FromRgb(0xFF, 0xFF, 0xFF),
+                ((System.Windows.Media.SolidColorBrush)session.Foreground).Color);
+        });
+    }
+
+    [Fact]
+    public void 按钮文字颜色是浅色的()
+    {
+        Run(bar =>
+        {
+            // 按钮的 ContentPresenter 必须显式绑定 Foreground，
+            // 否则在 Popup 中可能取不到，文字退化成默认深色。
+            System.Windows.Controls.Primitives.Popup popup =
+                (System.Windows.Controls.Primitives.Popup)bar.FindName("BarPopup")!;
+            System.Windows.FrameworkElement content = (System.Windows.FrameworkElement)popup.Child;
+
+            foreach (string name in new[] { "BtnReconnect", "BtnExitFullScreen", "BtnCloseSession" })
+            {
+                System.Windows.Controls.Button button =
+                    (System.Windows.Controls.Button)content.FindName(name)!;
+
+                System.Windows.Media.SolidColorBrush brush =
+                    (System.Windows.Media.SolidColorBrush)button.Foreground;
+
+                // 三个分量都很亮才算浅色（白或近白）。
+                Assert.True(brush.Color.R > 200 && brush.Color.G > 200 && brush.Color.B > 200,
+                    $"{name} 的前景色 {brush.Color} 偏暗，深色背景上会看不清");
+            }
+        });
+    }
+
+    [Fact]
+    public void 操作条背景是深色的()
+    {
+        Run(bar =>
+        {
+            // 浅色字必须配深色背景，否则白底白字同样看不清。
+            System.Windows.Controls.Primitives.Popup popup =
+                (System.Windows.Controls.Primitives.Popup)bar.FindName("BarPopup")!;
+            System.Windows.FrameworkElement content = (System.Windows.FrameworkElement)popup.Child;
+
+            System.Windows.Controls.Border border =
+                (System.Windows.Controls.Border)content.FindName("Bar")!;
+
+            System.Windows.Media.SolidColorBrush brush =
+                (System.Windows.Media.SolidColorBrush)border.Background;
+
+            Assert.True(brush.Color.R < 60 && brush.Color.G < 60 && brush.Color.B < 60,
+                $"操作条背景 {brush.Color} 不够深，浅色文字会看不清");
+        });
+    }
+
+    [Fact]
     public void 三个操作按钮都存在()
     {
         Run(bar =>

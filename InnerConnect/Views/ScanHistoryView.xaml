@@ -1,0 +1,135 @@
+<UserControl x:Class="InnerConnect.Views.ScanHistoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignHeight="700" d:DesignWidth="1200">
+    <Grid Margin="{StaticResource PageMargin}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 页头 -->
+        <StackPanel Grid.Row="0" Margin="2,0,0,10">
+            <TextBlock Text="安全历史" Style="{StaticResource PageTitle}"/>
+            <TextBlock Text="每次扫描完成都会自动生成 PDF 报告并归档在这里，关闭程序后仍可回看。"
+                       Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+        </StackPanel>
+
+        <!-- 操作栏 -->
+        <Border Grid.Row="1" Style="{StaticResource DenseCard}" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="类型" Style="{StaticResource HintText}" VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
+                    <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" Width="140"/>
+
+                    <Button Content="刷新" Command="{Binding RefreshCommand}" Margin="12,0,0,0"/>
+                    <Button Content="打开报告" Command="{Binding OpenReportCommand}"
+                            Style="{StaticResource PrimaryButton}"/>
+                    <Button Content="打开报告目录" Command="{Binding OpenFolderCommand}"/>
+                    <Button Content="删除记录" Command="{Binding DeleteCommand}"
+                            Style="{StaticResource DangerButton}"/>
+                    <Button Content="清空历史" Command="{Binding ClearAllCommand}" Margin="0"/>
+                </StackPanel>
+
+                <TextBlock Grid.Column="3" Text="{Binding SummaryText}" Style="{StaticResource HintText}"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <!-- 列表 -->
+        <Grid Grid.Row="2">
+            <DataGrid x:Name="DgHistory" ItemsSource="{Binding Entries}"
+                      SelectedItem="{Binding SelectedEntry}"
+                      Visibility="{Binding HasEntries, Converter={StaticResource BoolToVisibility}}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="扫描时间" Binding="{Binding ScannedAtText}" Width="150"/>
+                    <DataGridTextColumn Header="类型" Binding="{Binding ScanType}" Width="100"/>
+                    <DataGridTextColumn Header="目标" Binding="{Binding TargetSummary}" Width="200">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding TargetSummary}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="各级别" Binding="{Binding SeveritySummary}" Width="220">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding SeveritySummary}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="需确认" Binding="{Binding UncertainCount}" Width="70"/>
+                    <DataGridTextColumn Header="漏洞库" Binding="{Binding VulnDatabaseInfo}" Width="180">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding VulnDatabaseInfo}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding VulnDatabaseInfo}" Value="漏洞库为空">
+                                        <Setter Property="Foreground" Value="{StaticResource BrushWarning}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="报告" Binding="{Binding ReportStateText}" Width="80">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasReport}" Value="False">
+                                        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="备注" Binding="{Binding ReportPath}" Width="*">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding ReportPath}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <StackPanel Style="{StaticResource EmptyState}"
+                        Visibility="{Binding HasEntries, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+                <TextBlock Text="还没有扫描记录" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+                <TextBlock Text="在「安全检测」或「分组管理」里执行一次扫描，完成后会自动归档到这里"
+                           Style="{StaticResource HintText}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- 选中记录的报告路径提示 -->
+        <Border Grid.Row="3" Style="{StaticResource DenseCard}" Margin="0,10,0,0"
+                Visibility="{Binding SelectedEntry, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="报告" Style="{StaticResource HintText}" VerticalAlignment="Center"
+                           Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding SelectedReportHint}" FontSize="12" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" ToolTip="{Binding SelectedReportHint}"
+                           HorizontalAlignment="Left"/>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Grid.Row="4" Text="{Binding StatusMessage}" Style="{StaticResource StatusText}" Margin="2,8,0,0"/>
+    </Grid>
+</UserControl>

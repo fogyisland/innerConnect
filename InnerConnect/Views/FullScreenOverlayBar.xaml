@@ -3,13 +3,23 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Stretch">
     <UserControl.Resources>
+        <!--
+            按钮样式：颜色全部写死，不用 StaticResource。
+
+            原因：这个控件的内容放在 Popup 里，而 Popup 是**独立的视觉树**，
+            不继承外层窗口的资源查找链。实测 {StaticResource BrushTextOnDark}
+            在真实全屏场景下解析成了深色（本该是白色），
+            导致「深色背景 + 深色字」完全看不清。
+            写死颜色可以彻底绕开资源查找的不确定性。
+        -->
         <Style x:Key="OverlayButton" TargetType="Button">
             <Setter Property="MinWidth" Value="92"/>
             <Setter Property="Height" Value="30"/>
             <Setter Property="Margin" Value="0,0,8,0"/>
             <Setter Property="Padding" Value="12,0"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Foreground" Value="{StaticResource BrushTextOnDark}"/>
+            <!-- 白字：这是唯一可靠的做法 -->
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
             <Setter Property="Background" Value="#33FFFFFF"/>
             <Setter Property="BorderBrush" Value="#66FFFFFF"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -21,8 +31,15 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                CornerRadius="15">
+                            <!--
+                                ContentPresenter 必须显式继承 Foreground：
+                                默认模板里文字颜色来自 TextElement.Foreground，
+                                在 Popup 中可能取不到，这里用 TemplateBinding 钉死。
+                            -->
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"
+                                              TextElement.FontSize="{TemplateBinding FontSize}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -66,13 +83,13 @@
 
                 <!-- 左侧：会话标识与诊断数据 -->
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="TbSession" Text="" Foreground="{StaticResource BrushTextOnDark}"
+                    <TextBlock x:Name="TbSession" Text="" Foreground="#FFFFFFFF"
                                FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
                                MaxWidth="280" TextTrimming="CharacterEllipsis"/>
                     <Border x:Name="DiagPanel" Background="#33FFFFFF" CornerRadius="4"
                             Padding="8,3" Margin="14,0,0,0" Visibility="Collapsed">
-                        <TextBlock x:Name="TbDiagnostics" Text="" Foreground="{StaticResource BrushTextOnDarkMuted}"
-                                   FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5"
+                        <TextBlock x:Name="TbDiagnostics" Text="" Foreground="#FFA9C1DE"
+                                   FontFamily="Consolas, Microsoft YaHei UI" FontSize="11.5"
                                    VerticalAlignment="Center"/>
                     </Border>
                 </StackPanel>

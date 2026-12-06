@@ -71,6 +71,7 @@
                         <MenuItem Header="网络查询" Command="{Binding Menu.ShowNetworkToolsCommand}" InputGestureText="Ctrl+0"/>
                         <Separator/>
                         <MenuItem Header="漏洞库管理" Command="{Binding Menu.ShowVulnDatabaseCommand}" InputGestureText="Ctrl+Shift+V"/>
+                        <MenuItem Header="安全历史" Command="{Binding Menu.ShowScanHistoryCommand}"/>
                         <Separator/>
                         <MenuItem Header="刷新全部数据" Command="{Binding Menu.RefreshAllCommand}" InputGestureText="F5"/>
                     </MenuItem>
@@ -220,6 +221,15 @@
                         </StackPanel>
                     </TabItem.Header>
                 <views:VulnDatabaseView DataContext="{Binding VulnDatabase}"/>
+            </TabItem>
+            <TabItem x:Name="TabScanHistory">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconHistory}" Style="{StaticResource TabIcon}"/>
+                            <TextBlock Text="安全历史" Style="{StaticResource TabLabel}"/>
+                        </StackPanel>
+                    </TabItem.Header>
+                <views:ScanHistoryView DataContext="{Binding ScanHistory}"/>
             </TabItem>
         </TabControl>
 
