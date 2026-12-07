@@ -262,5 +262,353 @@ Continue? You can click "Stop" at any time; completed results will be kept.</s:S
     <s:String x:Key="L.Ports.Confirm.MaskHint">
 
 Consider a smaller mask (e.g. /24 instead of /16), or fewer ports.</s:String>
+    <!-- ===================== Remote ===================== -->
+    <s:String x:Key="L.Remote.QuickConnect">Quick connect</s:String>
+    <s:String x:Key="L.Remote.QuickConnectHint">Credentials are entered by the target tool or session; InnerConnect never stores account passwords</s:String>
+    <s:String x:Key="L.Remote.ToggleQuick">Expand or collapse the quick connect panel</s:String>
+    <s:String x:Key="L.Remote.ToggleFilter">Expand or collapse the filter and refresh panel</s:String>
+    <s:String x:Key="L.Remote.ToggleSessions">Expand or collapse the session list</s:String>
+
+    <s:String x:Key="L.Remote.Label.Address">Address</s:String>
+    <s:String x:Key="L.Remote.Label.Port">Port</s:String>
+    <s:String x:Key="L.Remote.Label.Kind">Method</s:String>
+    <s:String x:Key="L.Remote.Label.Keyword">Keyword</s:String>
+    <s:String x:Key="L.Remote.Btn.EmbeddedRdp">Built-in RDP</s:String>
+    <s:String x:Key="L.Remote.Btn.EmbeddedSsh">Built-in SSH</s:String>
+    <s:String x:Key="L.Remote.Btn.External">External tool</s:String>
+    <s:String x:Key="L.Remote.Btn.ExternalShort">External</s:String>
+    <s:String x:Key="L.Remote.Btn.ExternalTip">Launches system mstsc / ssh / telnet; credentials are entered in that program</s:String>
+    <s:String x:Key="L.Remote.Btn.ExternalRowTip">Launches system mstsc / ssh / telnet</s:String>
+    <s:String x:Key="L.Remote.Btn.Refresh">Refresh</s:String>
+    <s:String x:Key="L.Remote.Btn.AllHosts">All hosts</s:String>
+    <s:String x:Key="L.Remote.FilterPanel">Filter and refresh</s:String>
+
+    <s:String x:Key="L.Remote.Tab.Hosts">Hosts</s:String>
+    <s:String x:Key="L.Remote.Tab.RdpSessions">RDP sessions</s:String>
+    <s:String x:Key="L.Remote.Tab.SshSessions">SSH sessions</s:String>
+
+    <s:String x:Key="L.Remote.GroupFilter">Group (from Groups page)</s:String>
+    <s:String x:Key="L.Remote.GroupFilterTip">Selecting a parent group lists hosts from all of its subgroups</s:String>
+    <s:String x:Key="L.Remote.SearchTip">Searches IP / alias / hostname / group / MAC</s:String>
+
+    <s:String x:Key="L.Remote.Column.Group">Group</s:String>
+    <s:String x:Key="L.Remote.Column.Ip">IP address</s:String>
+    <s:String x:Key="L.Remote.Column.Alias">Alias</s:String>
+    <s:String x:Key="L.Remote.Column.Hostname">Host name</s:String>
+    <s:String x:Key="L.Remote.Column.System">System</s:String>
+    <s:String x:Key="L.Remote.Column.Mac">MAC / Vendor</s:String>
+    <s:String x:Key="L.Remote.Column.Status">Status</s:String>
+    <s:String x:Key="L.Remote.Column.Expiry">Expires</s:String>
+    <s:String x:Key="L.Remote.Column.Connect">Connect</s:String>
+    <s:String x:Key="L.Remote.MacTip">MAC is unavailable across subnets or before any traffic has been exchanged</s:String>
+    <s:String x:Key="L.Remote.RowRdpTip">Opens Remote Desktop inside InnerConnect</s:String>
+    <s:String x:Key="L.Remote.RowSshTip">Opens an SSH terminal inside InnerConnect</s:String>
+    <s:String x:Key="L.Remote.HostsFooter">Double-click a row to open Remote Desktop; "RDP / SSH" opens in-app, "External" launches the system tool.</s:String>
+    <s:String x:Key="L.Remote.EmptyHosts">No hosts yet</s:String>
+
+    <s:String x:Key="L.Remote.Btn.FullScreen">Full screen</s:String>
+    <s:String x:Key="L.Remote.Btn.FullScreenTip">Toggle full screen for the remote view (Esc to exit)</s:String>
+    <s:String x:Key="L.Remote.Btn.Disconnect">Disconnect</s:String>
+    <s:String x:Key="L.Remote.Btn.DisconnectTip">Disconnect the current session but keep its record</s:String>
+    <s:String x:Key="L.Remote.Btn.CloseSession">Close session</s:String>
+    <s:String x:Key="L.Remote.Btn.CloseSessionTip">Close the session and remove it from the list</s:String>
+    <s:String x:Key="L.Remote.FocusMode">Focus mode</s:String>
+    <s:String x:Key="L.Remote.FocusModeTip">Hides the quick connect and filter panels above, giving all vertical space to the remote view</s:String>
+    <s:String x:Key="L.Remote.ReconnectTip">Double-click a disconnected session to reconnect</s:String>
+
+    <s:String x:Key="L.Remote.Status.Ready">Enter an address to start an ad-hoc connection.</s:String>
+    <s:String x:Key="L.Remote.Count.All">{0} hosts in total</s:String>
+    <s:String x:Key="L.Remote.Count.Filtered">{0} / {1} hosts</s:String>
+    <s:String x:Key="L.Remote.Header.ActiveSessions">Active sessions ({0})</s:String>
+    <s:String x:Key="L.Remote.Header.ClosedSessions">Disconnected sessions ({0})</s:String>
+    <s:String x:Key="L.Remote.Status.NoAddress">Enter a host address.</s:String>
+    <s:String x:Key="L.Remote.Tip.Title">Notice</s:String>
+    <s:String x:Key="L.Remote.Status.InvalidPort">Invalid port.</s:String>
+    <s:String x:Key="L.Remote.PortMustBeInt">Port must be an integer between 1 and 65535.</s:String>
+    <s:String x:Key="L.Remote.Status.SessionCreated">Connection started: {0} {1}:{2}</s:String>
+    <s:String x:Key="L.Remote.Status.SessionCreatedNamed">Connection started: {0} {1}</s:String>
+    <s:String x:Key="L.Remote.ConnectFailed.Title">Connection failed</s:String>
+    <s:String x:Key="L.Remote.SessionFailed.Title">Failed to create session</s:String>
+    <s:String x:Key="L.Remote.Status.RdpCreated">Built-in RDP session created: {0}</s:String>
+    <s:String x:Key="L.Remote.Status.SshCreated">Built-in SSH session created: {0}</s:String>
+    <s:String x:Key="L.Remote.Status.RdpCreateFailed">Failed to create RDP session: {0}</s:String>
+    <s:String x:Key="L.Remote.Status.SshCreateFailed">Failed to create SSH session: {0}</s:String>
+    <s:String x:Key="L.Remote.Status.Reconnecting">Reconnecting: {0}</s:String>
+    <s:String x:Key="L.Remote.Status.SessionClosed">Session closed: {0}</s:String>
+    <s:String x:Key="L.Remote.Disconnected">Disconnected</s:String>
+
+    <!-- MCP status and messages -->
+    <s:String x:Key="L.Remote.Mcp.HostRequired">Target host address cannot be empty.</s:String>
+    <s:String x:Key="L.Remote.Mcp.SshUserRequired">Built-in SSH requires a user name (or a credential_id referencing saved credentials).</s:String>
+    <s:String x:Key="L.Remote.Mcp.RdpCreated">Built-in RDP session created via MCP: {0}</s:String>
+    <s:String x:Key="L.Remote.Mcp.SshCreated">Built-in SSH session created via MCP: {0}</s:String>
+    <s:String x:Key="L.Remote.Mcp.ExternalStarted">External {0} connection started via MCP: {1}:{2}</s:String>
+    <s:String x:Key="L.Remote.Mcp.ExternalClientStarted">External {0} client launched for {1}:{2}</s:String>
+    <s:String x:Key="L.Remote.Mcp.ConnectFailed">Failed to start {0} connection: {1}</s:String>
+    <s:String x:Key="L.Remote.Mcp.UserPending">pending</s:String>
+    <s:String x:Key="L.Remote.Mcp.RdpOpened">Built-in RDP session opened: {0}:{1} (account: {2})</s:String>
+    <s:String x:Key="L.Remote.Mcp.SshOpened">Built-in SSH terminal opened: {0}@{1}:{2}</s:String>
+
+    <!-- Audit labels -->
+    <s:String x:Key="L.Remote.Audit.External">External</s:String>
+    <s:String x:Key="L.Remote.Audit.Started">Started</s:String>
+    <s:String x:Key="L.Remote.Audit.Failed">Failed</s:String>
+    <s:String x:Key="L.Remote.Audit.RdpBuiltIn">Built-in RDP</s:String>
+    <s:String x:Key="L.Remote.Audit.SshBuiltIn">Built-in SSH</s:String>
+    <s:String x:Key="L.Remote.Audit.McpRdp">MCP built-in RDP</s:String>
+    <s:String x:Key="L.Remote.Audit.McpSsh">MCP built-in SSH</s:String>
+    <s:String x:Key="L.Remote.Audit.McpExternal">MCP external</s:String>
+    <s:String x:Key="L.Remote.Audit.McpConnect">MCP connection</s:String>
+    <s:String x:Key="L.Remote.Audit.Created">Created</s:String>
+    <s:String x:Key="L.Remote.Audit.Reconnect">Reconnect</s:String>
+
+<!-- ===================== Groups ===================== -->
+    <s:String x:Key="L.Groups.Section.Groups">Groups</s:String>
+    <s:String x:Key="L.Groups.GroupSearchTip">Type 2 or more characters to filter groups</s:String>
+    <s:String x:Key="L.Groups.Btn.AllHosts">All hosts</s:String>
+    <s:String x:Key="L.Groups.Btn.AddRootGroup">New top-level group</s:String>
+    <s:String x:Key="L.Groups.Btn.AddSubGroup">New subgroup</s:String>
+    <s:String x:Key="L.Groups.AddSubGroupTip">Creates a child group under the selected group (e.g. Company → Business → System)</s:String>
+    <s:String x:Key="L.Groups.Btn.RenameGroup">Rename</s:String>
+    <s:String x:Key="L.Groups.Btn.DeleteGroup">Delete group</s:String>
+    <s:String x:Key="L.Groups.Btn.Credentials">Credentials</s:String>
+
+    <s:String x:Key="L.Groups.HostsTitle">Hosts</s:String>
+    <s:String x:Key="L.Groups.HostsSubtitle">Organize assets by group; supports batch connect and compliance tracking</s:String>
+    <s:String x:Key="L.Groups.Btn.AddHost">New server</s:String>
+    <s:String x:Key="L.Groups.Btn.Edit">Edit</s:String>
+    <s:String x:Key="L.Groups.Btn.Delete">Delete</s:String>
+    <s:String x:Key="L.Groups.Btn.Rdp">RDP</s:String>
+    <s:String x:Key="L.Groups.Btn.Ssh">SSH</s:String>
+    <s:String x:Key="L.Groups.Btn.LaunchTool">Launch tool</s:String>
+    <s:String x:Key="L.Groups.Btn.Refresh">Refresh</s:String>
+    <s:String x:Key="L.Groups.Btn.ScanHostVulns">Scan host</s:String>
+    <s:String x:Key="L.Groups.ScanHostVulnsTip">Runs a vulnerability match on the currently selected row</s:String>
+    <s:String x:Key="L.Groups.Btn.ScanSelectedVulns">Scan checked</s:String>
+    <s:String x:Key="L.Groups.ScanSelectedVulnsTip">Runs a vulnerability match on checked hosts (selections persist across pages)</s:String>
+    <s:String x:Key="L.Groups.Btn.ScanAllVulns">Scan all</s:String>
+    <s:String x:Key="L.Groups.ScanAllVulnsTip">Runs a vulnerability match on every host in the asset database</s:String>
+    <s:String x:Key="L.Groups.Btn.Stop">Stop</s:String>
+
+    <s:String x:Key="L.Groups.Filter.Search">Search</s:String>
+    <s:String x:Key="L.Groups.Filter.System">System</s:String>
+    <s:String x:Key="L.Groups.Filter.Expiry">Expiry</s:String>
+    <s:String x:Key="L.Groups.Filter.PageSize">Per page</s:String>
+
+    <s:String x:Key="L.Groups.Menu.AddToGroup">Add to group</s:String>
+    <s:String x:Key="L.Groups.Menu.RemoveFromGroup">Remove from group</s:String>
+    <s:String x:Key="L.Groups.Menu.SetSystemType">Set system type</s:String>
+    <s:String x:Key="L.Groups.Menu.SetAlias">Change alias…</s:String>
+    <s:String x:Key="L.Groups.Menu.SetExpiry">Set expiry date…</s:String>
+    <s:String x:Key="L.Groups.Menu.ClearExpiry">Clear expiry date</s:String>
+    <s:String x:Key="L.Groups.Menu.SetNote">Edit note…</s:String>
+    <s:String x:Key="L.Groups.Menu.Wol">Wake-on-LAN (WOL)</s:String>
+    <s:String x:Key="L.Groups.WolTip">Sends a magic packet to wake a powered-off or sleeping machine (must be on the same broadcast domain)</s:String>
+    <s:String x:Key="L.Groups.Menu.Power">Power operations</s:String>
+    <s:String x:Key="L.Groups.Menu.PowerOn">Power on (wake-on-LAN)</s:String>
+    <s:String x:Key="L.Groups.PowerOnTip">Sends a WOL magic packet; requires the same broadcast domain and WOL enabled on the target</s:String>
+    <s:String x:Key="L.Groups.Menu.PowerOff">Shut down…</s:String>
+    <s:String x:Key="L.Groups.PowerOffTip">Shuts the target down over the network; requires an admin account on the target</s:String>
+    <s:String x:Key="L.Groups.Menu.Reboot">Restart…</s:String>
+    <s:String x:Key="L.Groups.RebootTip">Restarts the target over the network; requires an admin account on the target</s:String>
+    <s:String x:Key="L.Groups.Menu.Hibernate">Hibernate…</s:String>
+    <s:String x:Key="L.Groups.HibernateTip">Requires hibernation to be enabled on the target, otherwise it has no effect</s:String>
+    <s:String x:Key="L.Groups.Menu.Details">View details…</s:String>
+    <s:String x:Key="L.Groups.Menu.ScanHostVulns">Scan this host</s:String>
+    <s:String x:Key="L.Groups.ScanHostVulnsMenuTip">Runs a vulnerability match for this host (uses the service fingerprint in the asset database)</s:String>
+    <s:String x:Key="L.Groups.Menu.ScanSelectedVulns">Scan checked hosts</s:String>
+    <s:String x:Key="L.Groups.ScanSelectedVulnsMenuTip">Runs a vulnerability match on every checked host</s:String>
+    <s:String x:Key="L.Groups.Menu.ClearSelection">Clear all checks</s:String>
+    <s:String x:Key="L.Groups.Menu.ToggleAlive">Toggle online/offline</s:String>
+    <s:String x:Key="L.Groups.Menu.EditHost">Edit server…</s:String>
+    <s:String x:Key="L.Groups.Menu.DeleteHost">Delete server</s:String>
+
+    <s:String x:Key="L.Groups.SelectAllTip">Checks every host on the current page</s:String>
+    <s:String x:Key="L.Groups.RowSelectTip">Checked hosts can be batch-scanned via "Scan checked"</s:String>
+
+    <s:String x:Key="L.Groups.Column.Ip">IP address</s:String>
+    <s:String x:Key="L.Groups.Column.Alias">Alias</s:String>
+    <s:String x:Key="L.Groups.Column.Hostname">Host name</s:String>
+    <s:String x:Key="L.Groups.Column.System">System</s:String>
+    <s:String x:Key="L.Groups.Column.Fingerprint">Service fingerprint</s:String>
+    <s:String x:Key="L.Groups.Column.Mac">MAC / Vendor</s:String>
+    <s:String x:Key="L.Groups.Column.Group">Group</s:String>
+    <s:String x:Key="L.Groups.Column.Expiry">Expires</s:String>
+    <s:String x:Key="L.Groups.Column.Status">Status</s:String>
+    <s:String x:Key="L.Groups.Column.Note">Note</s:String>
+    <s:String x:Key="L.Groups.NoFingerprintTip">No fingerprint collected (ports closed, service returns no banner, or the host has not been scanned)</s:String>
+
+    <s:String x:Key="L.Groups.Btn.FirstPage">First</s:String>
+    <s:String x:Key="L.Groups.Btn.PrevPage">Prev</s:String>
+    <s:String x:Key="L.Groups.Btn.NextPage">Next</s:String>
+    <s:String x:Key="L.Groups.Btn.LastPage">Last</s:String>
+
+    <s:String x:Key="L.Groups.Credentials.Title">Credentials</s:String>
+    <s:String x:Key="L.Groups.Credentials.Subtitle">Passwords are encrypted with Windows DPAPI</s:String>
+    <s:String x:Key="L.Groups.Btn.AddCredential">New credential</s:String>
+    <s:String x:Key="L.Groups.Btn.Close">Close</s:String>
+    <s:String x:Key="L.Groups.CredColumn.Name">Name</s:String>
+    <s:String x:Key="L.Groups.CredColumn.Protocol">Protocol</s:String>
+    <s:String x:Key="L.Groups.CredColumn.UserName">User name</s:String>
+    <s:String x:Key="L.Groups.CredColumn.Domain">Domain</s:String>
+    <s:String x:Key="L.Groups.CredColumn.Password">Password</s:String>
+    <s:String x:Key="L.Groups.CredFooter">Credentials are encrypted with DPAPI on this machine and can only be decrypted by the current user.</s:String>
+
+    <!-- Groups: prompts and status -->
+    <s:String x:Key="L.Groups.Filter.AllSystems">All systems</s:String>
+    <s:String x:Key="L.Groups.Filter.AllExpiry">All states</s:String>
+    <s:String x:Key="L.Groups.Filter.Expired">Expired</s:String>
+    <s:String x:Key="L.Groups.Filter.NotExpired">Not expired</s:String>
+    <s:String x:Key="L.Groups.Filter.Permanent">No expiry</s:String>
+    <s:String x:Key="L.Groups.Status.Ready">Group data is ready.</s:String>
+    <s:String x:Key="L.Groups.Tip.Title">Notice</s:String>
+    <s:String x:Key="L.Groups.PageInfo">Page {0} / {1}, {2} hosts</s:String>
+    <s:String x:Key="L.Groups.SystemSummary">System breakdown: {0}</s:String>
+
+    <s:String x:Key="L.Groups.SelectHostFirst">Select a server first, then choose a group from the context menu.</s:String>
+    <s:String x:Key="L.Groups.ParentGroupBody">"{0}" is a parent group with {1} subgroups and cannot hold hosts directly.
+
+Choose one of its leaf subgroups, or delete its subgroups first.</s:String>
+    <s:String x:Key="L.Groups.ParentGroupTitle">Cannot assign to a parent group</s:String>
+    <s:String x:Key="L.Groups.Status.AddedToGroup">Added {0} to group: {1}</s:String>
+    <s:String x:Key="L.Groups.Status.AddToGroupFailed">Failed to add to group: {0}</s:String>
+    <s:String x:Key="L.Groups.AddToGroupFailed.Title">Failed to add to group</s:String>
+    <s:String x:Key="L.Groups.Status.RemovedFromGroup">Removed {0} from its group.</s:String>
+    <s:String x:Key="L.Groups.Status.RemoveFromGroupFailed">Failed to remove from group: {0}</s:String>
+    <s:String x:Key="L.Groups.RemoveFromGroupFailed.Title">Failed to remove from group</s:String>
+
+    <s:String x:Key="L.Groups.SelectGroupFirst">Select a group first, then create a subgroup.</s:String>
+    <s:String x:Key="L.Groups.LevelHint.Second">second-level group (e.g. business line)</s:String>
+    <s:String x:Key="L.Groups.LevelHint.Third">third-level group (e.g. system type)</s:String>
+    <s:String x:Key="L.Groups.LevelHint.Deeper">child</s:String>
+    <s:String x:Key="L.Groups.AddSubGroup.Title">Add subgroup under "{0}"</s:String>
+    <s:String x:Key="L.Groups.AddSubGroup.Prompt">Enter a name for the {0}:</s:String>
+    <s:String x:Key="L.Groups.Status.SubGroupAdded">Added subgroup under "{0}": {1}</s:String>
+    <s:String x:Key="L.Groups.Status.SubGroupAddFailed">Failed to add subgroup: {0}</s:String>
+    <s:String x:Key="L.Groups.SubGroupAddFailed.Title">Failed to add subgroup</s:String>
+    <s:String x:Key="L.Groups.AddRootGroup.Title">New top-level group</s:String>
+    <s:String x:Key="L.Groups.AddRootGroup.Prompt">Enter a group name (e.g. company name):</s:String>
+    <s:String x:Key="L.Groups.Status.RootGroupAdded">Created top-level group: {0}</s:String>
+    <s:String x:Key="L.Groups.Status.GroupAddFailed">Failed to create group: {0}</s:String>
+    <s:String x:Key="L.Groups.GroupAddFailed.Title">Failed to create group</s:String>
+    <s:String x:Key="L.Groups.Rename.Title">Rename group</s:String>
+    <s:String x:Key="L.Groups.Rename.Prompt">Enter the new group name:</s:String>
+    <s:String x:Key="L.Groups.Status.Renamed">Group renamed to: {0}</s:String>
+    <s:String x:Key="L.Groups.Status.RenameFailed">Rename failed: {0}</s:String>
+    <s:String x:Key="L.Groups.RenameFailed.Title">Rename failed</s:String>
+    <s:String x:Key="L.Groups.DeleteConfirm">Delete the group "{0}"? Hosts in it become ungrouped; the hosts themselves are not deleted.</s:String>
+    <s:String x:Key="L.Groups.DeleteConfirm.Title">Confirm deletion</s:String>
+    <s:String x:Key="L.Groups.Status.GroupDeleted">Group deleted.</s:String>
+    <s:String x:Key="L.Groups.Status.GroupDeleteFailed">Failed to delete group: {0}</s:String>
+    <s:String x:Key="L.Groups.GroupDeleteFailed.Title">Failed to delete group</s:String>
+
+    <!-- Host operations -->
+    <s:String x:Key="L.Groups.Wol.NoMac">Cannot get the MAC address of {0}, so it cannot be woken.
+
+MAC addresses are only read from the local ARP table, which requires:
+  · The target is on the same subnet / broadcast domain
+  · This machine has talked to the target recently (ping it once or rescan)
+
+Hosts on other subnets have no MAC here; that is a protocol limitation.</s:String>
+    <s:String x:Key="L.Groups.Wol.NoMac.Title">MAC address unavailable</s:String>
+    <s:String x:Key="L.Groups.Status.WolFailed">Wake failed: {0}</s:String>
+    <s:String x:Key="L.Groups.WolFailed.Title">Wake failed</s:String>
+    <s:String x:Key="L.Groups.Status.WolSent">Magic packet sent to {0} ({1}).</s:String>
+    <s:String x:Key="L.Groups.WolSent.Body">Magic packet sent to {0} (MAC {1}).
+
+Notes:
+  · Only works within the same broadcast domain; not across subnets
+  · WOL must be enabled in the target's BIOS and NIC, and power must stay connected
+  · Most wireless adapters do not support WOL
+  · Waking usually takes 10–30 seconds; click "Refresh" shortly after</s:String>
+    <s:String x:Key="L.Groups.WolSent.Title">Magic packet sent</s:String>
+    <s:String x:Key="L.Groups.Status.SystemTypeSet">System type set to {0}</s:String>
+    <s:String x:Key="L.Groups.Alias.Title">Change alias</s:String>
+    <s:String x:Key="L.Groups.Alias.Prompt">Enter an alias (leave empty to clear):</s:String>
+    <s:String x:Key="L.Groups.Status.AliasUpdated">Alias updated</s:String>
+    <s:String x:Key="L.Groups.Note.Title">Edit note</s:String>
+    <s:String x:Key="L.Groups.Note.Prompt">Enter a note (leave empty to clear):</s:String>
+    <s:String x:Key="L.Groups.Status.NoteUpdated">Note updated</s:String>
+    <s:String x:Key="L.Groups.Expiry.Title">Set expiry date</s:String>
+    <s:String x:Key="L.Groups.Expiry.Prompt">Enter an expiry date (yyyy-MM-dd, leave empty for no expiry):</s:String>
+    <s:String x:Key="L.Groups.Status.SetPermanent">Set to no expiry</s:String>
+    <s:String x:Key="L.Groups.InvalidDate">Invalid date format. Use yyyy-MM-dd.</s:String>
+    <s:String x:Key="L.Groups.InvalidInput.Title">Invalid input</s:String>
+    <s:String x:Key="L.Groups.Status.ExpirySet">Expiry date set to {0}</s:String>
+    <s:String x:Key="L.Groups.Status.MarkedAlive">Marked as online</s:String>
+    <s:String x:Key="L.Groups.Status.MarkedOffline">Marked as offline</s:String>
+    <s:String x:Key="L.Groups.Status.MarkFailed">Failed to update status: {0}</s:String>
+    <s:String x:Key="L.Groups.Status.UpdateFailed">Update failed: {0}</s:String>
+    <s:String x:Key="L.Groups.UpdateFailed.Title">Update failed</s:String>
+    <s:String x:Key="L.Groups.Status.HostAdded">Server added: {0}</s:String>
+    <s:String x:Key="L.Groups.Status.HostAddFailed">Failed to add server: {0}</s:String>
+    <s:String x:Key="L.Groups.HostAddFailed.Title">Failed to add server</s:String>
+    <s:String x:Key="L.Groups.Status.HostUpdated">Server updated: {0}</s:String>
+    <s:String x:Key="L.Groups.Status.HostUpdateFailed">Failed to update server: {0}</s:String>
+    <s:String x:Key="L.Groups.HostUpdateFailed.Title">Failed to update server</s:String>
+    <s:String x:Key="L.Groups.DeleteHostConfirm">Remove {0} from the list?</s:String>
+    <s:String x:Key="L.Groups.Status.HostDeleted">Server removed from the list.</s:String>
+    <s:String x:Key="L.Groups.Status.HostDeleteFailed">Failed to delete server: {0}</s:String>
+    <s:String x:Key="L.Groups.HostDeleteFailed.Title">Failed to delete server</s:String>
+
+    <!-- Credentials -->
+    <s:String x:Key="L.Groups.Status.CredentialSaved">Credential saved: {0}</s:String>
+    <s:String x:Key="L.Groups.Status.CredentialUpdated">Credential updated: {0}</s:String>
+    <s:String x:Key="L.Groups.SaveFailed.Title">Save failed</s:String>
+    <s:String x:Key="L.Groups.DeleteCredentialConfirm">Delete the credential "{0}"? This cannot be undone.</s:String>
+    <s:String x:Key="L.Groups.Status.CredentialDeleted">Credential deleted.</s:String>
+    <s:String x:Key="L.Groups.DeleteFailed.Title">Delete failed</s:String>
+
+    <!-- Connections -->
+    <s:String x:Key="L.Groups.SelectHostFirstShort">Select a server first.</s:String>
+    <s:String x:Key="L.Groups.Status.OpeningEmbeddedRdp">Opening embedded RDP: {0}</s:String>
+    <s:String x:Key="L.Groups.Status.ConnectionStarted">Connection started: {0} {1}</s:String>
+    <s:String x:Key="L.Groups.ConnectFailed.Title">Connection failed</s:String>
+    <s:String x:Key="L.Groups.NoCustomTool">Add a custom tool in Settings first.</s:String>
+    <s:String x:Key="L.Groups.Status.ToolLaunched">Tool launched: {0}</s:String>
+    <s:String x:Key="L.Groups.LaunchToolFailed.Title">Failed to launch tool</s:String>
+
+    <!-- Remote power -->
+    <s:String x:Key="L.Groups.Power.Shutdown">shutdown</s:String>
+    <s:String x:Key="L.Groups.Power.Reboot">restart</s:String>
+    <s:String x:Key="L.Groups.Power.Hibernate">hibernate</s:String>
+    <s:String x:Key="L.Groups.Power.ConfirmBody">This will {2} {0} ({1}).
+
+The target performs the action itself over the network and requires an admin account.
+Running programs on the target will be affected; make sure unsaved work is safe first.
+
+Continue?</s:String>
+    <s:String x:Key="L.Groups.Power.ConfirmTitle">Remote {0}</s:String>
+    <s:String x:Key="L.Groups.Power.Sending">Sending {1} command to {0}…</s:String>
+    <s:String x:Key="L.Groups.Power.Failed">Remote {0} failed: {1}</s:String>
+    <s:String x:Key="L.Groups.Power.HibernateHint">
+
+If hibernation is not enabled on the target, the command is ignored silently. Enable it with the admin command powercfg /hibernate on and try again.</s:String>
+    <s:String x:Key="L.Groups.Power.ShutdownHint">
+
+After shutdown, use "Power on" (wake-on-LAN) to wake it again, provided WOL is enabled on the target.</s:String>
+
+    <!-- Vulnerability scan -->
+    <s:String x:Key="L.Groups.Vuln.DbEmpty">Vulnerability database empty</s:String>
+    <s:String x:Key="L.Groups.Vuln.DbCount">{0} entries</s:String>
+    <s:String x:Key="L.Groups.Vuln.NoSelection">No hosts checked</s:String>
+    <s:String x:Key="L.Groups.Vuln.SelectedCount">{0} hosts checked</s:String>
+    <s:String x:Key="L.Groups.Vuln.DbEmptyBody">The vulnerability database is empty, so nothing can be matched.
+
+Go to the "Vulnerabilities" page (Ctrl+Shift+V) to sync NVD data or add entries manually.
+
+Until the database is synced, any "no vulnerabilities found" conclusion is unreliable.</s:String>
+    <s:String x:Key="L.Groups.Vuln.DbEmptyTitle">Vulnerability database empty</s:String>
+    <s:String x:Key="L.Groups.Vuln.NoHosts">No hosts to scan.</s:String>
+    <s:String x:Key="L.Groups.Vuln.Preparing">Preparing…</s:String>
+    <s:String x:Key="L.Groups.Vuln.Comparing">Matching {0}/{1}: {2}</s:String>
+    <s:String x:Key="L.Groups.Vuln.Failed">Vulnerability scan failed: {0}</s:String>
+    <s:String x:Key="L.Groups.Vuln.FailedTitle">Vulnerability scan failed</s:String>
+    <s:String x:Key="L.Groups.Vuln.ScopeSingle">Target: {0} ({1})</s:String>
+    <s:String x:Key="L.Groups.Vuln.ScopeMulti">Target: {0} selected hosts</s:String>
+    <s:String x:Key="L.Groups.Vuln.ScopeSkipped">; {0} had no usable fingerprint and were skipped</s:String>
+    <s:String x:Key="L.Groups.Vuln.ScopeInterrupted">; scan was interrupted ({0}/{1} done), results are incomplete</s:String>
+    <s:String x:Key="L.Groups.Vuln.Completed">Vulnerability scan complete: {0} matches ({1}).</s:String>
+    <s:String x:Key="L.Groups.Vuln.ReportPath"> Report: {0}</s:String>
 
 </ResourceDictionary>

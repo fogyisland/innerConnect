@@ -35,7 +35,7 @@ public sealed class RemoteViewModel : ObservableObject
     private string _portText = "3389";
     private string? _selectedKind = ConnectionKinds.Rdp;
     private string _searchText = string.Empty;
-    private string _statusMessage = "输入地址即可发起临时连接。";
+    private string _statusMessage = Core.LocalizationService.Get("L.Remote.Status.Ready");
     private HostInfo? _selectedHost;
     private HostGroup? _selectedGroup;
     private RdpSession? _selectedSession;
@@ -66,6 +66,10 @@ public sealed class RemoteViewModel : ObservableObject
         AppEvents.SettingsChanged += OnSettingsChanged;
         AppEvents.EmbeddedRdpRequested += OnEmbeddedRdpRequested;
         AppEvents.DirectConnectionRequested += OnDirectConnectionRequested;
+
+        // 会话标题、主机计数、状态栏都是现拼的，切语言要重算。
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
+
         RebuildKinds();
         ApplyPortForSelectedKind();
         RefreshGroups();
@@ -90,8 +94,8 @@ public sealed class RemoteViewModel : ObservableObject
 
     /// <summary>当前筛选结果的数量提示，显示在搜索栏右侧。</summary>
     public string HostCountText => Hosts.Count == _allHosts.Count
-        ? $"共 {Hosts.Count} 台"
-        : $"{Hosts.Count} / {_allHosts.Count} 台";
+        ? Core.LocalizationService.Format("L.Remote.Count.All", Hosts.Count)
+        : Core.LocalizationService.Format("L.Remote.Count.Filtered", Hosts.Count, _allHosts.Count);
 
     /// <summary>会话区子页：0=主机清单，1=RDP 会话，2=SSH 会话。</summary>
     public int SelectedInnerTabIndex
@@ -182,14 +186,14 @@ public sealed class RemoteViewModel : ObservableObject
             .ToList();
 
     /// <summary>活跃 RDP 会话数量，用于列表标题展示。</summary>
-    public string ActiveSessionHeader => $"活跃会话 ({ActiveSessions.Count})";
+    public string ActiveSessionHeader => Core.LocalizationService.Format("L.Remote.Header.ActiveSessions", ActiveSessions.Count);
 
     /// <summary>已断开 RDP 会话数量。</summary>
-    public string ClosedSessionHeader => $"已断开会话 ({ClosedSessions.Count})";
+    public string ClosedSessionHeader => Core.LocalizationService.Format("L.Remote.Header.ClosedSessions", ClosedSessions.Count);
 
-    public string ActiveSshSessionHeader => $"活跃会话 ({ActiveSshSessions.Count})";
+    public string ActiveSshSessionHeader => Core.LocalizationService.Format("L.Remote.Header.ActiveSessions", ActiveSshSessions.Count);
 
-    public string ClosedSshSessionHeader => $"已断开会话 ({ClosedSshSessions.Count})";
+    public string ClosedSshSessionHeader => Core.LocalizationService.Format("L.Remote.Header.ClosedSessions", ClosedSshSessions.Count);
 
     public RdpSession? SelectedSession
     {
@@ -257,6 +261,20 @@ public sealed class RemoteViewModel : ObservableObject
         AppEvents.HostsChanged -= OnHostsChanged;
         AppEvents.SettingsChanged -= OnSettingsChanged;
         AppEvents.EmbeddedRdpRequested -= OnEmbeddedRdpRequested;
+        Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
+    }
+
+    /// <summary>
+    /// 语言切换后刷新现拼的文案：会话数量标题、主机计数、状态栏。
+    /// </summary>
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(ActiveSessionHeader));
+        OnPropertyChanged(nameof(ClosedSessionHeader));
+        OnPropertyChanged(nameof(ActiveSshSessionHeader));
+        OnPropertyChanged(nameof(ClosedSshSessionHeader));
+        OnPropertyChanged(nameof(HostCountText));
+        OnPropertyChanged(nameof(StatusMessage));
     }
 
     private void RebuildKinds()
@@ -403,15 +421,15 @@ public sealed class RemoteViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(Address))
         {
-            StatusMessage = "请输入主机地址。";
-            MessageBox.Show("请输入主机地址。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            StatusMessage = Core.LocalizationService.Get("L.Remote.Status.NoAddress");
+            MessageBox.Show(Core.LocalizationService.Get("L.Remote.Status.NoAddress"), Core.LocalizationService.Get("L.Remote.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!int.TryParse(PortText, NumberStyles.None, CultureInfo.InvariantCulture, out int port) || port is < 1 or > 65535)
         {
-            StatusMessage = "端口无效。";
-            MessageBox.Show("端口必须是 1~65535 的整数。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            StatusMessage = Core.LocalizationService.Get("L.Remote.Status.InvalidPort");
+            MessageBox.Show(Core.LocalizationService.Get("L.Remote.PortMustBeInt"), Core.LocalizationService.Get("L.Remote.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -420,14 +438,14 @@ public sealed class RemoteViewModel : ObservableObject
         {
             AppServices.Remote.Connect(Address.Trim(), kind, port);
             RememberHost(Address.Trim(), port, kind);
-            LogConnectionEvent(kind, Address.Trim(), port, string.Empty, "外部连接", "已发起");
-            StatusMessage = $"已发起连接：{kind} {Address}:{port}";
+            LogConnectionEvent(kind, Address.Trim(), port, string.Empty, Core.LocalizationService.Get("L.Remote.Audit.External"), Core.LocalizationService.Get("L.Remote.Audit.Started"));
+            StatusMessage = Core.LocalizationService.Format("L.Remote.Status.SessionCreated", kind, Address, port);
         }
         catch (Exception exception)
         {
-            LogConnectionEvent(kind, Address.Trim(), port, string.Empty, "外部连接", "失败", exception.Message);
+            LogConnectionEvent(kind, Address.Trim(), port, string.Empty, Core.LocalizationService.Get("L.Remote.Audit.External"), Core.LocalizationService.Get("L.Remote.Audit.Failed"), exception.Message);
             StatusMessage = exception.Message;
-            MessageBox.Show(exception.Message, "连接失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Remote.ConnectFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -493,14 +511,14 @@ public sealed class RemoteViewModel : ObservableObject
         try
         {
             AppServices.Remote.Connect(host, kind);
-            LogConnectionEvent(kind, host.IpAddress, port, string.Empty, "外部连接", "已发起");
-            StatusMessage = $"已发起连接：{kind} {host.DisplayName}";
+            LogConnectionEvent(kind, host.IpAddress, port, string.Empty, Core.LocalizationService.Get("L.Remote.Audit.External"), Core.LocalizationService.Get("L.Remote.Audit.Started"));
+            StatusMessage = Core.LocalizationService.Format("L.Remote.Status.SessionCreatedNamed", kind, host.DisplayName);
         }
         catch (Exception exception)
         {
-            LogConnectionEvent(kind, host.IpAddress, port, string.Empty, "外部连接", "失败", exception.Message);
+            LogConnectionEvent(kind, host.IpAddress, port, string.Empty, Core.LocalizationService.Get("L.Remote.Audit.External"), Core.LocalizationService.Get("L.Remote.Audit.Failed"), exception.Message);
             StatusMessage = exception.Message;
-            MessageBox.Show(exception.Message, "连接失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Remote.ConnectFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -508,13 +526,13 @@ public sealed class RemoteViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(Address))
         {
-            MessageBox.Show("请输入主机地址。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Core.LocalizationService.Get("L.Remote.Status.NoAddress"), Core.LocalizationService.Get("L.Remote.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!int.TryParse(PortText, NumberStyles.None, CultureInfo.InvariantCulture, out int port) || port is < 1 or > 65535)
         {
-            MessageBox.Show("端口必须是 1~65535 的整数。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Core.LocalizationService.Get("L.Remote.PortMustBeInt"), Core.LocalizationService.Get("L.Remote.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -532,7 +550,7 @@ public sealed class RemoteViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(request.Host))
         {
             request.Succeeded = false;
-            request.Message = "目标主机地址不能为空。";
+            request.Message = Core.LocalizationService.Get("L.Remote.Mcp.HostRequired");
             return;
         }
 
@@ -554,10 +572,11 @@ public sealed class RemoteViewModel : ObservableObject
                 SelectedSession = session;
                 SelectedInnerTabIndex = 1;
                 AppEvents.RaiseTabRequested(TabIndexes.Remote);
-                LogConnectionEvent(ConnectionKinds.Rdp, host, port, request.UserName, "MCP 内置 RDP", "已创建");
-                StatusMessage = $"已通过 MCP 创建内置 RDP 会话：{session.DisplayName}";
+                LogConnectionEvent(ConnectionKinds.Rdp, host, port, request.UserName, Core.LocalizationService.Get("L.Remote.Audit.McpRdp"), Core.LocalizationService.Get("L.Remote.Audit.Created"));
+                StatusMessage = Core.LocalizationService.Format("L.Remote.Mcp.RdpCreated", session.DisplayName);
                 request.Succeeded = true;
-                request.Message = $"已打开内置 RDP 会话：{host}:{port}（账号：{(string.IsNullOrEmpty(request.UserName) ? "待输入" : request.UserName)}）";
+                request.Message = Core.LocalizationService.Format("L.Remote.Mcp.RdpOpened", host, port,
+                string.IsNullOrEmpty(request.UserName) ? Core.LocalizationService.Get("L.Remote.Mcp.UserPending") : request.UserName);
                 return;
             }
 
@@ -567,7 +586,7 @@ public sealed class RemoteViewModel : ObservableObject
                 if (string.IsNullOrWhiteSpace(request.UserName))
                 {
                     request.Succeeded = false;
-                    request.Message = "内置 SSH 会话必须提供用户名（或传入 credential_id 引用已保存凭据）。";
+                    request.Message = Core.LocalizationService.Get("L.Remote.Mcp.SshUserRequired");
                     return;
                 }
 
@@ -580,10 +599,10 @@ public sealed class RemoteViewModel : ObservableObject
                 SelectedSshSession = session;
                 SelectedInnerTabIndex = 2;
                 AppEvents.RaiseTabRequested(TabIndexes.Remote);
-                LogConnectionEvent(ConnectionKinds.Ssh, host, port, request.UserName, "MCP 内置 SSH", "已创建");
-                StatusMessage = $"已通过 MCP 创建内置 SSH 会话：{session.DisplayName}";
+                LogConnectionEvent(ConnectionKinds.Ssh, host, port, request.UserName, Core.LocalizationService.Get("L.Remote.Audit.McpSsh"), Core.LocalizationService.Get("L.Remote.Audit.Created"));
+                StatusMessage = Core.LocalizationService.Format("L.Remote.Mcp.SshCreated", session.DisplayName);
                 request.Succeeded = true;
-                request.Message = $"已打开内置 SSH 终端会话：{request.UserName}@{host}:{port}";
+                request.Message = Core.LocalizationService.Format("L.Remote.Mcp.SshOpened", request.UserName, host, port);
                 return;
             }
 
@@ -602,16 +621,16 @@ public sealed class RemoteViewModel : ObservableObject
                 SshPort = kind == ConnectionKinds.Ssh ? extPort : AppServices.Settings.Current.SshPort
             };
             AppServices.Remote.Connect(hostInfo, kind);
-            LogConnectionEvent(kind, host, extPort, request.UserName, "MCP 外部连接", "已发起");
-            StatusMessage = $"已通过 MCP 发起外部 {kind} 连接：{host}:{extPort}";
+            LogConnectionEvent(kind, host, extPort, request.UserName, Core.LocalizationService.Get("L.Remote.Audit.McpExternal"), Core.LocalizationService.Get("L.Remote.Audit.Started"));
+            StatusMessage = Core.LocalizationService.Format("L.Remote.Mcp.ExternalStarted", kind, host, extPort);
             request.Succeeded = true;
-            request.Message = $"已启动外部 {kind} 客户端连接 {host}:{extPort}";
+            request.Message = Core.LocalizationService.Format("L.Remote.Mcp.ExternalClientStarted", kind, host, extPort);
         }
         catch (Exception exception)
         {
-            LogConnectionEvent(protocol, host, request.Port, request.UserName, "MCP 连接", "失败", exception.Message);
+            LogConnectionEvent(protocol, host, request.Port, request.UserName, Core.LocalizationService.Get("L.Remote.Audit.McpConnect"), Core.LocalizationService.Get("L.Remote.Audit.Failed"), exception.Message);
             request.Succeeded = false;
-            request.Message = $"发起 {protocol} 连接失败：{exception.Message}";
+            request.Message = Core.LocalizationService.Format("L.Remote.Mcp.ConnectFailed", protocol, exception.Message);
         }
     }
 
@@ -656,13 +675,13 @@ public sealed class RemoteViewModel : ObservableObject
             SelectedSession = session;
             SelectedInnerTabIndex = 1; // 立即切到 RDP 会话页，否则用户看不到连接结果
             LogConnectionEvent(
-                ConnectionKinds.Rdp, host.IpAddress, port, window.UserName, "内置 RDP", "已创建");
-            StatusMessage = $"已创建内置 RDP 会话：{session.DisplayName}";
+                ConnectionKinds.Rdp, host.IpAddress, port, window.UserName, Core.LocalizationService.Get("L.Remote.Audit.RdpBuiltIn"), Core.LocalizationService.Get("L.Remote.Audit.Created"));
+            StatusMessage = Core.LocalizationService.Format("L.Remote.Status.RdpCreated", session.DisplayName);
         }
         catch (Exception exception)
         {
-            StatusMessage = "创建 RDP 会话失败：" + exception.Message;
-            MessageBox.Show(exception.Message, "创建会话失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Remote.Status.RdpCreateFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Remote.SessionFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -674,7 +693,7 @@ public sealed class RemoteViewModel : ObservableObject
         }
 
         SelectedSession.View.Disconnect();
-        SelectedSession.MarkDisconnected("已断开");
+        SelectedSession.MarkDisconnected(Core.LocalizationService.Get("L.Remote.Disconnected"));
         RefreshSessionGroups();
     }
 
@@ -690,8 +709,8 @@ public sealed class RemoteViewModel : ObservableObject
         SelectedInnerTabIndex = 1;
         session.Reconnect();
         LogConnectionEvent(
-            ConnectionKinds.Rdp, session.Host, session.Port, session.UserName, "内置 RDP", "重连");
-        StatusMessage = $"正在重新连接：{session.DisplayName}";
+            ConnectionKinds.Rdp, session.Host, session.Port, session.UserName, Core.LocalizationService.Get("L.Remote.Audit.RdpBuiltIn"), Core.LocalizationService.Get("L.Remote.Audit.Reconnect"));
+        StatusMessage = Core.LocalizationService.Format("L.Remote.Status.Reconnecting", session.DisplayName);
         RefreshSessionGroups();
     }
 
@@ -707,8 +726,8 @@ public sealed class RemoteViewModel : ObservableObject
         SelectedInnerTabIndex = 2;
         session.Reconnect();
         LogConnectionEvent(
-            ConnectionKinds.Ssh, session.Host, session.Port, session.UserName, "内置 SSH", "重连");
-        StatusMessage = $"正在重新连接：{session.DisplayName}";
+            ConnectionKinds.Ssh, session.Host, session.Port, session.UserName, Core.LocalizationService.Get("L.Remote.Audit.SshBuiltIn"), Core.LocalizationService.Get("L.Remote.Audit.Reconnect"));
+        StatusMessage = Core.LocalizationService.Format("L.Remote.Status.Reconnecting", session.DisplayName);
         RefreshSessionGroups();
     }
 
@@ -785,14 +804,14 @@ public sealed class RemoteViewModel : ObservableObject
         SelectedSession = _sessions.FirstOrDefault();
         session.Detach();
         session.View.DisposeControl();
-        StatusMessage = $"已关闭会话：{session.DisplayName}";
+        StatusMessage = Core.LocalizationService.Format("L.Remote.Status.SessionClosed", session.DisplayName);
     }
 
     private void ConnectEmbeddedSshQuick()
     {
         if (string.IsNullOrWhiteSpace(Address))
         {
-            MessageBox.Show("请输入主机地址。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Core.LocalizationService.Get("L.Remote.Status.NoAddress"), Core.LocalizationService.Get("L.Remote.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -837,13 +856,13 @@ public sealed class RemoteViewModel : ObservableObject
             SelectedSshSession = session;
             SelectedInnerTabIndex = 2; // 立即切到 SSH 会话页
             LogConnectionEvent(
-                ConnectionKinds.Ssh, host.IpAddress, window.Port, window.UserName, "内置 SSH", "已创建");
-            StatusMessage = $"已创建内置 SSH 会话：{session.DisplayName}";
+                ConnectionKinds.Ssh, host.IpAddress, window.Port, window.UserName, Core.LocalizationService.Get("L.Remote.Audit.SshBuiltIn"), Core.LocalizationService.Get("L.Remote.Audit.Created"));
+            StatusMessage = Core.LocalizationService.Format("L.Remote.Status.SshCreated", session.DisplayName);
         }
         catch (Exception exception)
         {
-            StatusMessage = "创建 SSH 会话失败：" + exception.Message;
-            MessageBox.Show(exception.Message, "创建会话失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Remote.Status.SshCreateFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Remote.SessionFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -855,7 +874,7 @@ public sealed class RemoteViewModel : ObservableObject
         }
 
         SelectedSshSession.View.Disconnect();
-        SelectedSshSession.MarkDisconnected("已断开");
+        SelectedSshSession.MarkDisconnected(Core.LocalizationService.Get("L.Remote.Disconnected"));
         RefreshSessionGroups();
     }
 
@@ -871,6 +890,6 @@ public sealed class RemoteViewModel : ObservableObject
         SelectedSshSession = _sshSessions.FirstOrDefault();
         session.Detach();
         session.View.DisposeControl();
-        StatusMessage = $"已关闭会话：{session.DisplayName}";
+        StatusMessage = Core.LocalizationService.Format("L.Remote.Status.SessionClosed", session.DisplayName);
     }
 }

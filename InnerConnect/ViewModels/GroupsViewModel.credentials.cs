@@ -73,12 +73,12 @@ public sealed partial class GroupsViewModel : ObservableObject
 
         if (AppServices.Credentials.Save(window.Result, out string error))
         {
-            StatusMessage = $"已保存凭据：{window.Result.Name}";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.CredentialSaved", window.Result.Name);
             LoadCredentials();
         }
         else
         {
-            MessageBox.Show(error, "保存失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(error, Core.LocalizationService.Get("L.Groups.SaveFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -100,12 +100,12 @@ public sealed partial class GroupsViewModel : ObservableObject
 
         if (AppServices.Credentials.Save(window.Result, out string error))
         {
-            StatusMessage = $"已更新凭据：{window.Result.Name}";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.CredentialUpdated", window.Result.Name);
             LoadCredentials();
         }
         else
         {
-            MessageBox.Show(error, "保存失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(error, Core.LocalizationService.Get("L.Groups.SaveFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -132,8 +132,8 @@ public sealed partial class GroupsViewModel : ObservableObject
         }
 
         MessageBoxResult confirm = MessageBox.Show(
-            $"确定删除凭据“{SelectedCredential.Name}”吗？此操作不可撤销。",
-            "确认删除", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Core.LocalizationService.Format("L.Groups.DeleteCredentialConfirm", SelectedCredential.Name),
+            Core.LocalizationService.Get("L.Groups.DeleteConfirm.Title"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes)
         {
             return;
@@ -142,12 +142,12 @@ public sealed partial class GroupsViewModel : ObservableObject
         try
         {
             AppServices.Credentials.Delete(SelectedCredential.Id);
-            StatusMessage = "凭据已删除。";
+            StatusMessage = Core.LocalizationService.Get("L.Groups.Status.CredentialDeleted");
             LoadCredentials();
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "删除失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.DeleteFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

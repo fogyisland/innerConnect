@@ -20,7 +20,7 @@
                 </Grid.RowDefinitions>
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="2,0,0,8">
-                        <TextBlock Text="分组" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{DynamicResource L.Groups.Section.Groups}" Style="{StaticResource SectionTitle}"/>
                         <Border Background="{StaticResource BrushSelected}" CornerRadius="9" Padding="7,1" Margin="8,0,0,0">
                             <TextBlock Text="{Binding VisibleGroupCount}" FontSize="12" FontWeight="SemiBold"
                                        Foreground="{StaticResource BrushAccent}"/>
@@ -30,7 +30,7 @@
                         <!-- Padding 左侧预留 24px 放搜索图标，图标叠在其上而不是挤在框外 -->
                         <TextBox x:Name="TbGroupFilter" Height="28" Padding="24,0,6,0"
                                  Text="{Binding GroupFilter, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="输入 2 个及以上字符筛选分组"/>
+                                 ToolTip="{DynamicResource L.Groups.GroupSearchTip}"/>
                         <TextBlock Text="🔍" FontSize="11" HorizontalAlignment="Left"
                                    Margin="7,0,0,0" VerticalAlignment="Center"
                                    Foreground="{StaticResource BrushTextSecondary}"
@@ -49,13 +49,13 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <StackPanel Grid.Row="2" Margin="0,10,0,0">
-                    <Button Content="全部主机" Command="{Binding ShowAllGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
-                    <Button x:Name="BtnAddGroup" Content="新增一级分组" Command="{Binding AddGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
-                    <Button x:Name="BtnAddSubGroup" Content="新增子分组" Command="{Binding AddSubGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"
-                            ToolTip="在选中的分组下新建下一级分组（如：公司 → 业务 → 系统）"/>
-                    <Button Content="重命名" Command="{Binding RenameGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
-                    <Button Content="删除分组" Command="{Binding DeleteGroupCommand}" Style="{StaticResource DangerButton}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
-                    <Button Content="凭据管理" Command="{Binding ShowCredentialPanelCommand}"
+                    <Button Content="{DynamicResource L.Groups.Btn.AllHosts}" Command="{Binding ShowAllGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
+                    <Button x:Name="BtnAddGroup" Content="{DynamicResource L.Groups.Btn.AddRootGroup}" Command="{Binding AddGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
+                    <Button x:Name="BtnAddSubGroup" Content="{DynamicResource L.Groups.Btn.AddSubGroup}" Command="{Binding AddSubGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"
+                            ToolTip="{DynamicResource L.Groups.AddSubGroupTip}"/>
+                    <Button Content="{DynamicResource L.Groups.Btn.RenameGroup}" Command="{Binding RenameGroupCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
+                    <Button Content="{DynamicResource L.Groups.Btn.DeleteGroup}" Command="{Binding DeleteGroupCommand}" Style="{StaticResource DangerButton}" Margin="0,0,0,6" HorizontalAlignment="Stretch"/>
+                    <Button Content="{DynamicResource L.Groups.Btn.Credentials}" Command="{Binding ShowCredentialPanelCommand}"
                             Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch"/>
                 </StackPanel>
             </Grid>
@@ -75,34 +75,34 @@
 
             <!-- 页头 -->
             <StackPanel Grid.Row="0" Margin="2,0,0,10">
-                <TextBlock Text="主机清单" Style="{StaticResource PageTitle}"/>
-                <TextBlock Text="按分组组织资产，支持批量连接与合规跟踪"
+                <TextBlock Text="{DynamicResource L.Groups.HostsTitle}" Style="{StaticResource PageTitle}"/>
+                <TextBlock Text="{DynamicResource L.Groups.HostsSubtitle}"
                            Style="{StaticResource HintText}" Margin="0,2,0,0"/>
             </StackPanel>
 
             <!-- 操作栏 -->
             <Border Grid.Row="1" Style="{StaticResource DenseCard}">
                 <WrapPanel>
-                    <Button x:Name="BtnAddHost" Content="新增服务器" Command="{Binding AddHostCommand}" Style="{StaticResource PrimaryButton}"/>
-                    <Button Content="编辑" Command="{Binding EditHostCommand}"/>
-                    <Button Content="删除" Command="{Binding DeleteHostCommand}" Style="{StaticResource DangerButton}"/>
+                    <Button x:Name="BtnAddHost" Content="{DynamicResource L.Groups.Btn.AddHost}" Command="{Binding AddHostCommand}" Style="{StaticResource PrimaryButton}"/>
+                    <Button Content="{DynamicResource L.Groups.Btn.Edit}" Command="{Binding EditHostCommand}"/>
+                    <Button Content="{DynamicResource L.Groups.Btn.Delete}" Command="{Binding DeleteHostCommand}" Style="{StaticResource DangerButton}"/>
                     <Border Width="1" Background="{StaticResource BrushBorder}" Margin="6,4,10,4"/>
-                    <Button Content="RDP 连接" Command="{Binding ConnectRdpCommand}" Style="{StaticResource SuccessButton}"/>
-                    <Button Content="SSH 连接" Command="{Binding ConnectSshCommand}" Style="{StaticResource SuccessButton}"/>
+                    <Button Content="{DynamicResource L.Groups.Btn.Rdp}" Command="{Binding ConnectRdpCommand}" Style="{StaticResource SuccessButton}"/>
+                    <Button Content="{DynamicResource L.Groups.Btn.Ssh}" Command="{Binding ConnectSshCommand}" Style="{StaticResource SuccessButton}"/>
                     <Button Content="Telnet" Command="{Binding ConnectTelnetCommand}" Style="{StaticResource SuccessButton}"/>
                     <ComboBox ItemsSource="{Binding CustomTools}" SelectedItem="{Binding SelectedCustomTool}"
                               DisplayMemberPath="Name" Width="132" Height="30" Margin="4,0,8,0"/>
-                    <Button Content="启动工具" Command="{Binding ConnectCustomCommand}"/>
-                    <Button Content="刷新" Command="{Binding RefreshCommand}"/>
+                    <Button Content="{DynamicResource L.Groups.Btn.LaunchTool}" Command="{Binding ConnectCustomCommand}"/>
+                    <Button Content="{DynamicResource L.Groups.Btn.Refresh}" Command="{Binding RefreshCommand}"/>
                     <Border Width="1" Background="{StaticResource BrushBorder}" Margin="6,4,10,4"/>
-                    <Button x:Name="BtnScanHostVulns" Content="扫描漏洞" Command="{Binding ScanHostVulnsCommand}"
-                            ToolTip="对当前选中行（单击选中）的主机执行漏洞比对"/>
-                    <Button x:Name="BtnScanSelectedVulns" Content="扫描勾选" Command="{Binding ScanSelectedVulnsCommand}"
+                    <Button x:Name="BtnScanHostVulns" Content="{DynamicResource L.Groups.Btn.ScanHostVulns}" Command="{Binding ScanHostVulnsCommand}"
+                            ToolTip="{DynamicResource L.Groups.ScanHostVulnsTip}"/>
+                    <Button x:Name="BtnScanSelectedVulns" Content="{DynamicResource L.Groups.Btn.ScanSelectedVulns}" Command="{Binding ScanSelectedVulnsCommand}"
                             Style="{StaticResource PrimaryButton}"
-                            ToolTip="对列表里勾选的主机执行漏洞比对（勾选可跨页保留）"/>
-                    <Button x:Name="BtnScanAllVulns" Content="扫描全部漏洞" Command="{Binding ScanAllVulnsCommand}"
-                            ToolTip="对资产库全部主机执行漏洞比对"/>
-                    <Button Content="停止" Command="{Binding StopVulnScanCommand}"
+                            ToolTip="{DynamicResource L.Groups.ScanSelectedVulnsTip}"/>
+                    <Button x:Name="BtnScanAllVulns" Content="{DynamicResource L.Groups.Btn.ScanAllVulns}" Command="{Binding ScanAllVulnsCommand}"
+                            ToolTip="{DynamicResource L.Groups.ScanAllVulnsTip}"/>
+                    <Button Content="{DynamicResource L.Groups.Btn.Stop}" Command="{Binding StopVulnScanCommand}"
                             IsEnabled="{Binding IsVulnScanning}"/>
                     <TextBlock Text="{Binding SelectionSummary}" Style="{StaticResource HintText}"
                                VerticalAlignment="Center" Margin="10,0,10,0" FontWeight="SemiBold"/>
@@ -136,13 +136,13 @@
                         <ColumnDefinition Width="80"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="搜索" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="{DynamicResource L.Groups.Filter.Search}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,12,0"/>
-                    <TextBlock Grid.Column="2" Text="系统" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Grid.Column="2" Text="{DynamicResource L.Groups.Filter.System}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <ComboBox Grid.Column="3" ItemsSource="{Binding SystemFilters}" SelectedItem="{Binding SystemFilter}" Margin="0,0,12,0"/>
-                    <TextBlock Grid.Column="4" Text="过期" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Grid.Column="4" Text="{DynamicResource L.Groups.Filter.Expiry}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <ComboBox Grid.Column="5" ItemsSource="{Binding ExpiryFilters}" SelectedItem="{Binding ExpiryFilter}" Margin="0,0,12,0"/>
-                    <TextBlock Grid.Column="6" Text="每页" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Grid.Column="6" Text="{DynamicResource L.Groups.Filter.PageSize}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <ComboBox Grid.Column="7" ItemsSource="{Binding PageSizeOptions}" SelectedItem="{Binding PageSize}"/>
                     <TextBlock Grid.Column="8" Text="{Binding SystemSummary}" VerticalAlignment="Center"
                                Foreground="{StaticResource BrushTextSecondary}" FontSize="12"
@@ -155,7 +155,7 @@
                       MouseDoubleClick="DgHosts_MouseDoubleClick" Sorting="DgHosts_Sorting">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="加入分组" ItemsSource="{Binding PlacementTarget.DataContext.AssignableGroups, RelativeSource={RelativeSource AncestorType=ContextMenu}}" DisplayMemberPath="Display">
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.AddToGroup}" ItemsSource="{Binding PlacementTarget.DataContext.AssignableGroups, RelativeSource={RelativeSource AncestorType=ContextMenu}}" DisplayMemberPath="Display">
                             <MenuItem.ItemContainerStyle>
                                 <Style TargetType="MenuItem">
                                     <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.AssignGroupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
@@ -163,9 +163,9 @@
                                 </Style>
                             </MenuItem.ItemContainerStyle>
                         </MenuItem>
-                        <MenuItem Header="移出分组" Command="{Binding PlacementTarget.DataContext.RemoveFromGroupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.RemoveFromGroup}" Command="{Binding PlacementTarget.DataContext.RemoveFromGroupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                         <Separator/>
-                        <MenuItem Header="设置系统类型" ItemsSource="{Binding PlacementTarget.DataContext.SystemTypeOptions, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.SetSystemType}" ItemsSource="{Binding PlacementTarget.DataContext.SystemTypeOptions, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                             <MenuItem.ItemContainerStyle>
                                 <Style TargetType="MenuItem">
                                     <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.SetSystemTypeCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
@@ -173,41 +173,41 @@
                                 </Style>
                             </MenuItem.ItemContainerStyle>
                         </MenuItem>
-                        <MenuItem Header="修改别名…" Command="{Binding PlacementTarget.DataContext.SetAliasCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                        <MenuItem Header="设置过期日期…" Command="{Binding PlacementTarget.DataContext.SetExpiryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                        <MenuItem Header="清除过期日期" Command="{Binding PlacementTarget.DataContext.ClearExpiryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                        <MenuItem Header="修改备注…" Command="{Binding PlacementTarget.DataContext.SetNoteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.SetAlias}" Command="{Binding PlacementTarget.DataContext.SetAliasCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.SetExpiry}" Command="{Binding PlacementTarget.DataContext.SetExpiryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.ClearExpiry}" Command="{Binding PlacementTarget.DataContext.ClearExpiryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.SetNote}" Command="{Binding PlacementTarget.DataContext.SetNoteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                         <Separator/>
-                        <MenuItem Header="网络唤醒（WOL）" Command="{Binding PlacementTarget.DataContext.WakeOnLanCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                  ToolTip="向该主机的网卡发送魔术包，用于唤醒关机/休眠的机器（需在同一广播域）"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.Wol}" Command="{Binding PlacementTarget.DataContext.WakeOnLanCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="{DynamicResource L.Groups.WolTip}"/>
                         <Separator/>
-                        <MenuItem Header="电源操作">
-                            <MenuItem Header="一键开机（网络唤醒）"
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.Power}">
+                            <MenuItem Header="{DynamicResource L.Groups.Menu.PowerOn}"
                                       Command="{Binding PlacementTarget.DataContext.PowerOnCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                      ToolTip="发 WOL 魔术包，需同一广播域且目标启用 WOL"/>
+                                      ToolTip="{DynamicResource L.Groups.PowerOnTip}"/>
                             <Separator/>
-                            <MenuItem Header="一键关机…"
+                            <MenuItem Header="{DynamicResource L.Groups.Menu.PowerOff}"
                                       Command="{Binding PlacementTarget.DataContext.PowerOffCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                      ToolTip="通过网络让目标关机，需要目标机管理员账号"/>
-                            <MenuItem Header="重启…"
+                                      ToolTip="{DynamicResource L.Groups.PowerOffTip}"/>
+                            <MenuItem Header="{DynamicResource L.Groups.Menu.Reboot}"
                                       Command="{Binding PlacementTarget.DataContext.RebootCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                      ToolTip="通过网络让目标重启，需要目标机管理员账号"/>
-                            <MenuItem Header="休眠…"
+                                      ToolTip="{DynamicResource L.Groups.RebootTip}"/>
+                            <MenuItem Header="{DynamicResource L.Groups.Menu.Hibernate}"
                                       Command="{Binding PlacementTarget.DataContext.HibernateCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                      ToolTip="需要目标机已启用休眠功能，否则不会生效"/>
+                                      ToolTip="{DynamicResource L.Groups.HibernateTip}"/>
                         </MenuItem>
                         <Separator/>
-                        <MenuItem Header="查看详情…" Command="{Binding PlacementTarget.DataContext.ShowHostDetailCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                        <MenuItem Header="网络唤醒（WOL）" Command="{Binding PlacementTarget.DataContext.WakeOnLanCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                  ToolTip="向该主机的网卡发送魔术包，用于唤醒关机/休眠的机器（需在同一广播域）"/>
-                        <MenuItem Header="扫描该主机漏洞" Command="{Binding PlacementTarget.DataContext.ScanHostVulnsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                  ToolTip="对这台主机执行漏洞比对（依赖主机库里的服务指纹）"/>
-                        <MenuItem Header="扫描勾选的主机" Command="{Binding PlacementTarget.DataContext.ScanSelectedVulnsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                  ToolTip="对列表里所有勾选的主机执行漏洞比对"/>
-                        <MenuItem Header="取消全部勾选" Command="{Binding PlacementTarget.DataContext.ClearSelectionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                        <MenuItem Header="标记在线/离线" Command="{Binding PlacementTarget.DataContext.ToggleAliveCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                        <MenuItem Header="编辑服务器…" Command="{Binding PlacementTarget.DataContext.EditHostCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                        <MenuItem Header="删除服务器" Command="{Binding PlacementTarget.DataContext.DeleteHostCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.Details}" Command="{Binding PlacementTarget.DataContext.ShowHostDetailCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.Wol}" Command="{Binding PlacementTarget.DataContext.WakeOnLanCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="{DynamicResource L.Groups.WolTip}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.ScanHostVulns}" Command="{Binding PlacementTarget.DataContext.ScanHostVulnsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="{DynamicResource L.Groups.ScanHostVulnsMenuTip}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.ScanSelectedVulns}" Command="{Binding PlacementTarget.DataContext.ScanSelectedVulnsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="{DynamicResource L.Groups.ScanSelectedVulnsMenuTip}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.ClearSelection}" Command="{Binding PlacementTarget.DataContext.ClearSelectionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.ToggleAlive}" Command="{Binding PlacementTarget.DataContext.ToggleAliveCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.EditHost}" Command="{Binding PlacementTarget.DataContext.EditHostCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.DeleteHost}" Command="{Binding PlacementTarget.DataContext.DeleteHostCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
@@ -217,21 +217,21 @@
                             <CheckBox x:Name="ChkSelectAll" HorizontalAlignment="Center"
                                       IsChecked="{Binding IsCurrentPageAllSelected, Mode=OneWay}"
                                       Command="{Binding SelectCurrentPageCommand}"
-                                      ToolTip="勾选当前页全部主机"/>
+                                      ToolTip="{DynamicResource L.Groups.SelectAllTip}"/>
                         </DataGridTemplateColumn.Header>
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          ToolTip="勾选后可用「扫描勾选」批量比对漏洞"/>
+                                          ToolTip="{DynamicResource L.Groups.RowSelectTip}"/>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="IP 地址" Binding="{Binding IpAddress}" Width="140"/>
-                    <DataGridTextColumn Header="别名" Binding="{Binding Alias}" Width="110"/>
-                    <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="150"/>
-                    <DataGridTextColumn Header="系统" Binding="{Binding SystemType}" Width="90"/>
-                    <DataGridTextColumn Header="服务指纹" Binding="{Binding Fingerprint}" Width="180">
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Ip}" Binding="{Binding IpAddress}" Width="140"/>
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Alias}" Binding="{Binding Alias}" Width="110"/>
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Hostname}" Binding="{Binding Hostname}" Width="150"/>
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.System}" Binding="{Binding SystemType}" Width="90"/>
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Fingerprint}" Binding="{Binding Fingerprint}" Width="180">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -240,13 +240,13 @@
                                     <DataTrigger Binding="{Binding HasFingerprint}" Value="False">
                                         <Setter Property="Text" Value="—"/>
                                         <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
-                                        <Setter Property="ToolTip" Value="未采集到指纹（端口未开放、服务不返回 banner，或该主机尚未被扫描过）"/>
+                                        <Setter Property="ToolTip" Value="{DynamicResource L.Groups.NoFingerprintTip}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="MAC / 厂商" Binding="{Binding MacDisplay}" Width="200">
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Mac}" Binding="{Binding MacDisplay}" Width="200">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -256,14 +256,14 @@
                                     <DataTrigger Binding="{Binding MacAddress}" Value="">
                                         <Setter Property="Text" Value="—"/>
                                         <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
-                                        <Setter Property="ToolTip" Value="跨网段或未通信过时无法获取 MAC"/>
+                                        <Setter Property="ToolTip" Value="{DynamicResource L.Remote.MacTip}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="分组" Binding="{Binding GroupName}" Width="110"/>
-                    <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="110">
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Group}" Binding="{Binding GroupName}" Width="110"/>
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Expiry}" Binding="{Binding ExpiryDisplay}" Width="110">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Style.Triggers>
@@ -275,10 +275,10 @@
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="90"/>
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Status}" Binding="{Binding StatusText}" Width="90"/>
                     <DataGridCheckBoxColumn Header="SSH" Binding="{Binding IsPort22Open}" Width="60" IsReadOnly="True"/>
                     <DataGridCheckBoxColumn Header="RDP" Binding="{Binding IsPort3389Open}" Width="60" IsReadOnly="True"/>
-                    <DataGridTextColumn Header="备注" Binding="{Binding Note}" Width="*"/>
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Note}" Binding="{Binding Note}" Width="*"/>
                 </DataGrid.Columns>
             </DataGrid>
 
@@ -290,10 +290,10 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="首页" Command="{Binding FirstPageCommand}"/>
-                        <Button Content="上一页" Command="{Binding PrevPageCommand}"/>
-                        <Button Content="下一页" Command="{Binding NextPageCommand}"/>
-                        <Button Content="末页" Command="{Binding LastPageCommand}"/>
+                        <Button Content="{DynamicResource L.Groups.Btn.FirstPage}" Command="{Binding FirstPageCommand}"/>
+                        <Button Content="{DynamicResource L.Groups.Btn.PrevPage}" Command="{Binding PrevPageCommand}"/>
+                        <Button Content="{DynamicResource L.Groups.Btn.NextPage}" Command="{Binding NextPageCommand}"/>
+                        <Button Content="{DynamicResource L.Groups.Btn.LastPage}" Command="{Binding LastPageCommand}"/>
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding PageInfo}" HorizontalAlignment="Right"
                                VerticalAlignment="Center" FontWeight="SemiBold"
@@ -319,23 +319,23 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="凭据管理" Style="{StaticResource SectionTitle}"/>
-                        <TextBlock Text="密码经 Windows DPAPI 加密存储" Style="{StaticResource HintText}"
+                        <TextBlock Text="{DynamicResource L.Groups.Credentials.Title}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{DynamicResource L.Groups.Credentials.Subtitle}" Style="{StaticResource HintText}"
                                    VerticalAlignment="Center" Margin="10,1,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,10">
-                        <Button Content="新增凭据" Command="{Binding AddCredentialCommand}" Style="{StaticResource PrimaryButton}"/>
-                        <Button Content="编辑" Command="{Binding EditCredentialCommand}"/>
-                        <Button Content="删除" Command="{Binding DeleteCredentialCommand}" Style="{StaticResource DangerButton}"/>
-                        <Button Content="关闭" Command="{Binding HideCredentialPanelCommand}" Margin="0"/>
+                        <Button Content="{DynamicResource L.Groups.Btn.AddCredential}" Command="{Binding AddCredentialCommand}" Style="{StaticResource PrimaryButton}"/>
+                        <Button Content="{DynamicResource L.Groups.Btn.Edit}" Command="{Binding EditCredentialCommand}"/>
+                        <Button Content="{DynamicResource L.Groups.Btn.Delete}" Command="{Binding DeleteCredentialCommand}" Style="{StaticResource DangerButton}"/>
+                        <Button Content="{DynamicResource L.Groups.Btn.Close}" Command="{Binding HideCredentialPanelCommand}" Margin="0"/>
                     </StackPanel>
                     <DataGrid Grid.Row="2" ItemsSource="{Binding Credentials}" SelectedItem="{Binding SelectedCredential}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="130"/>
-                            <DataGridTextColumn Header="协议" Binding="{Binding Protocol}" Width="70"/>
-                            <DataGridTextColumn Header="用户名" Binding="{Binding UserName}" Width="110"/>
-                            <DataGridTextColumn Header="域" Binding="{Binding Domain}" Width="90"/>
-                            <DataGridTextColumn Header="密码" Width="120">
+                            <DataGridTextColumn Header="{DynamicResource L.Groups.CredColumn.Name}" Binding="{Binding Name}" Width="130"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Groups.CredColumn.Protocol}" Binding="{Binding Protocol}" Width="70"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Groups.CredColumn.UserName}" Binding="{Binding UserName}" Width="110"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Groups.CredColumn.Domain}" Binding="{Binding Domain}" Width="90"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Groups.CredColumn.Password}" Width="120">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <!--
@@ -355,11 +355,11 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="备注" Binding="{Binding Note}" Width="*"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Note}" Binding="{Binding Note}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     <TextBlock Grid.Row="3" Style="{StaticResource HintText}" Margin="0,10,0,0"
-                               Text="凭据在本机经 DPAPI 加密，仅当前用户可解密。"/>
+                               Text="{DynamicResource L.Groups.CredFooter}"/>
                 </Grid>
             </Border>
         </Grid>

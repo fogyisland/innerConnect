@@ -21,6 +21,22 @@ public partial class GroupsView : UserControl
             System.Windows.Threading.DispatcherPriority.ContextIdle,
             new System.Action(() => GridFill.ApplyTo(this)));
         InitializeComponent();
+
+        // 列头不在可视化树里，DynamicResource 对它们无效，交给
+        // LocalizedColumns 在语言切换时统一重设。
+        LocalizedColumns.Bind(DgHosts, new[]
+        {
+            new LocalizedColumns.Binding("L.Groups.Column.Ip", 0),
+            new LocalizedColumns.Binding("L.Groups.Column.Alias", 1),
+            new LocalizedColumns.Binding("L.Groups.Column.Hostname", 2),
+            new LocalizedColumns.Binding("L.Groups.Column.System", 3),
+            new LocalizedColumns.Binding("L.Groups.Column.Fingerprint", 4),
+            new LocalizedColumns.Binding("L.Groups.Column.Mac", 5),
+            new LocalizedColumns.Binding("L.Groups.Column.Group", 6),
+            new LocalizedColumns.Binding("L.Groups.Column.Expiry", 7),
+            new LocalizedColumns.Binding("L.Groups.Column.Status", 8),
+            new LocalizedColumns.Binding("L.Groups.Column.Note", 9)
+        });
         // 右键菜单经常在未选中行时触发，这里先确保右键点中的行成为当前选中项，
         // 否则“加入分组/移出分组”会作用到上一次选中的主机。
         DgHosts.PreviewMouseRightButtonDown += OnGridPreviewRightButtonDown;

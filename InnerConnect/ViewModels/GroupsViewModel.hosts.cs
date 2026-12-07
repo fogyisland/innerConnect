@@ -127,7 +127,7 @@ public sealed partial class GroupsViewModel : ObservableObject
         private set => Set(ref _totalCount, value);
     }
 
-    public string PageInfo => $"第 {CurrentPage} / {TotalPages} 页，共 {TotalCount} 台";
+    public string PageInfo => Core.LocalizationService.Format("L.Groups.PageInfo", CurrentPage, TotalPages, TotalCount);
 
     /// <summary>
     /// 系统分布摘要。
@@ -163,7 +163,9 @@ public sealed partial class GroupsViewModel : ObservableObject
             }
         }
 
-        _systemSummary = parts.Count == 0 ? string.Empty : "系统分布：" + string.Join("   ", parts);
+        _systemSummary = parts.Count == 0
+                ? string.Empty
+                : Core.LocalizationService.Format("L.Groups.SystemSummary", string.Join("   ", parts));
     }
 
     public ICommand AddHostCommand { get; }
@@ -291,32 +293,23 @@ public sealed partial class GroupsViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(host.MacAddress))
         {
             MessageBox.Show(
-                $"无法获取 {host.DisplayName} 的 MAC 地址，因此无法唤醒。\r\n\r\n"
-                + "MAC 地址只能从本机 ARP 表读取，需要满足：\r\n"
-                + "  · 目标与本机在同一网段 / 同一广播域\r\n"
-                + "  · 本机最近与该目标通信过（可先 Ping 一次或重新扫描）\r\n\r\n"
-                + "跨网段的主机无法获取 MAC，这是协议限制。",
-                "缺少 MAC 地址", MessageBoxButton.OK, MessageBoxImage.Information);
+            Core.LocalizationService.Format("L.Groups.Wol.NoMac", host.DisplayName),
+            Core.LocalizationService.Get("L.Groups.Wol.NoMac.Title"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         bool ok = AppServices.WakeOnLan.Wake(host.MacAddress, null, out string error);
         if (!ok)
         {
-            StatusMessage = "唤醒失败：" + error;
-            MessageBox.Show(error, "唤醒失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.WolFailed", error);
+            MessageBox.Show(error, Core.LocalizationService.Get("L.Groups.WolFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
-        StatusMessage = $"已向 {host.DisplayName}（{host.MacAddress}）发送唤醒包。";
+        StatusMessage = Core.LocalizationService.Format("L.Groups.Status.WolSent", host.DisplayName, host.MacAddress);
         MessageBox.Show(
-            $"已向 {host.DisplayName} 发送唤醒包（MAC {host.MacAddress}）。\r\n\r\n"
-            + "注意事项：\r\n"
-            + "  · 只能在同一广播域内生效，跨网段默认不通\r\n"
-            + "  · 目标机需在 BIOS 与网卡里启用 WOL，且关机时保持供电\r\n"
-            + "  · 无线网卡多数不支持\r\n"
-            + "  · 唤醒通常需要 10~30 秒，稍后点「刷新」查看状态",
-            "唤醒包已发送", MessageBoxButton.OK, MessageBoxImage.Information);
+            Core.LocalizationService.Format("L.Groups.WolSent.Body", host.DisplayName, host.MacAddress),
+            Core.LocalizationService.Get("L.Groups.WolSent.Title"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void SetSystemType(string? systemType)
@@ -326,7 +319,8 @@ public sealed partial class GroupsViewModel : ObservableObject
             return;
         }
 
-        ApplyHostField("SystemType", systemType, $"系统类型设为 {systemType}");
+        ApplyHostField("SystemType", systemType,
+                Core.LocalizationService.Format("L.Groups.Status.SystemTypeSet", systemType));
     }
 
     private void SetAlias()
@@ -336,7 +330,10 @@ public sealed partial class GroupsViewModel : ObservableObject
             return;
         }
 
-        InputDialogWindow dialog = new("修改别名", "请输入别名（留空表示清除）：", SelectedHost.Alias)
+        InputDialogWindow dialog = new(
+            Core.LocalizationService.Get("L.Groups.Alias.Title"),
+            Core.LocalizationService.Get("L.Groups.Alias.Prompt"),
+            SelectedHost.Alias)
         {
             Owner = Application.Current.MainWindow
         };
@@ -345,7 +342,7 @@ public sealed partial class GroupsViewModel : ObservableObject
             return;
         }
 
-        ApplyHostField("Alias", dialog.ResultText, "别名已更新");
+        ApplyHostField("Alias", dialog.ResultText, Core.LocalizationService.Get("L.Groups.Status.AliasUpdated"));
     }
 
     private void SetNote()
@@ -355,7 +352,10 @@ public sealed partial class GroupsViewModel : ObservableObject
             return;
         }
 
-        InputDialogWindow dialog = new("修改备注", "请输入备注（留空表示清除）：", SelectedHost.Note)
+        InputDialogWindow dialog = new(
+            Core.LocalizationService.Get("L.Groups.Note.Title"),
+            Core.LocalizationService.Get("L.Groups.Note.Prompt"),
+            SelectedHost.Note)
         {
             Owner = Application.Current.MainWindow
         };
@@ -364,7 +364,7 @@ public sealed partial class GroupsViewModel : ObservableObject
             return;
         }
 
-        ApplyHostField("Note", dialog.ResultText, "备注已更新");
+        ApplyHostField("Note", dialog.ResultText, Core.LocalizationService.Get("L.Groups.Status.NoteUpdated"));
     }
 
     private void SetExpiry()
@@ -375,8 +375,8 @@ public sealed partial class GroupsViewModel : ObservableObject
         }
 
         InputDialogWindow dialog = new(
-            "设置过期日期",
-            "请输入过期日期（格式 yyyy-MM-dd，留空表示长期有效）：",
+            Core.LocalizationService.Get("L.Groups.Expiry.Title"),
+            Core.LocalizationService.Get("L.Groups.Expiry.Prompt"),
             SelectedHost.ExpiryDate?.ToString("yyyy-MM-dd") ?? string.Empty)
         {
             Owner = Application.Current.MainWindow
@@ -389,21 +389,22 @@ public sealed partial class GroupsViewModel : ObservableObject
         string text = dialog.ResultText;
         if (text.Length == 0)
         {
-            ApplyHostField("ExpiryDate", null, "已设为长期有效");
+            ApplyHostField("ExpiryDate", null, Core.LocalizationService.Get("L.Groups.Status.SetPermanent"));
             return;
         }
 
         if (!DateTime.TryParse(text, out DateTime expiry))
         {
-            MessageBox.Show("日期格式不正确，请使用 yyyy-MM-dd。", "输入无效",
+            MessageBox.Show(Core.LocalizationService.Get("L.Groups.InvalidDate"), Core.LocalizationService.Get("L.Groups.InvalidInput.Title"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        ApplyHostField("ExpiryDate", expiry.Date.ToString("o"), $"过期日期设为 {expiry:yyyy-MM-dd}");
+        ApplyHostField("ExpiryDate", expiry.Date.ToString("o"),
+            Core.LocalizationService.Format("L.Groups.Status.ExpirySet", expiry.ToString("yyyy-MM-dd")));
     }
 
-    private void ClearExpiry() => ApplyHostField("ExpiryDate", null, "已设为长期有效");
+    private void ClearExpiry() => ApplyHostField("ExpiryDate", null, Core.LocalizationService.Get("L.Groups.Status.SetPermanent"));
 
     private void ToggleAlive()
     {
@@ -417,13 +418,15 @@ public sealed partial class GroupsViewModel : ObservableObject
             bool target = !SelectedHost.IsAlive;
             AppServices.Database.SetHostAlive(SelectedHost.Id, target);
             SelectedHost.IsAlive = target;
-            StatusMessage = $"{SelectedHost.DisplayName} 标记为{(target ? "在线" : "离线")}";
+            StatusMessage = SelectedHost.DisplayName + " " + (target
+                ? Core.LocalizationService.Get("L.Groups.Status.MarkedAlive")
+                : Core.LocalizationService.Get("L.Groups.Status.MarkedOffline"));
             AppEvents.RaiseHostsChanged();
             RefreshData();
         }
         catch (Exception exception)
         {
-            StatusMessage = "更新状态失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.MarkFailed", exception.Message);
         }
     }
 
@@ -444,8 +447,8 @@ public sealed partial class GroupsViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            StatusMessage = "更新失败：" + exception.Message;
-            MessageBox.Show(exception.Message, "更新失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.UpdateFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.UpdateFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -476,11 +479,18 @@ public sealed partial class GroupsViewModel : ObservableObject
             query = query.Where(host => host.SystemType == SystemFilter);
         }
 
+        // 筛选值本身就是下拉框的显示文本，所以用当前语言的字符串比较。
+        // 这样「显示什么」和「按什么筛」永远是同一个值，不会因语言切换而错位。
+        string expired = Core.LocalizationService.Get("L.Groups.Filter.Expired");
+        string notExpired = Core.LocalizationService.Get("L.Groups.Filter.NotExpired");
+        string permanent = Core.LocalizationService.Get("L.Groups.Filter.Permanent");
+
         query = ExpiryFilter switch
         {
-            "已过期" => query.Where(host => host.IsExpired),
-            "未过期" => query.Where(host => host.ExpiryDate.HasValue && !host.IsExpired),
-            "长期有效" => query.Where(host => !host.ExpiryDate.HasValue),
+            _ when ExpiryFilter == expired => query.Where(host => host.IsExpired),
+            _ when ExpiryFilter == notExpired =>
+                query.Where(host => host.ExpiryDate.HasValue && !host.IsExpired),
+            _ when ExpiryFilter == permanent => query.Where(host => !host.ExpiryDate.HasValue),
             _ => query
         };
 
@@ -619,14 +629,14 @@ public sealed partial class GroupsViewModel : ObservableObject
         {
             HostInfo host = window.Result;
             host.Id = AppServices.Database.InsertHost(host);
-            StatusMessage = $"已添加服务器：{host.IpAddress}";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.HostAdded", host.IpAddress);
             AppEvents.RaiseHostsChanged();
             RefreshData();
         }
         catch (Exception exception)
         {
-            StatusMessage = $"添加服务器失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "添加服务器失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.HostAddFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.HostAddFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -661,14 +671,14 @@ public sealed partial class GroupsViewModel : ObservableObject
             HostInfo edited = window.Result;
             edited.Id = SelectedHost.Id;
             AppServices.Database.UpdateHost(edited);
-            StatusMessage = $"已更新服务器：{edited.IpAddress}";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.HostUpdated", edited.IpAddress);
             AppEvents.RaiseHostsChanged();
             RefreshData();
         }
         catch (Exception exception)
         {
-            StatusMessage = $"更新服务器失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "更新服务器失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.HostUpdateFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.HostUpdateFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -680,8 +690,8 @@ public sealed partial class GroupsViewModel : ObservableObject
         }
 
         MessageBoxResult confirm = MessageBox.Show(
-            $"确定从清单中删除 {SelectedHost.DisplayName} 吗？",
-            "确认删除", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Core.LocalizationService.Format("L.Groups.DeleteHostConfirm", SelectedHost.DisplayName),
+            Core.LocalizationService.Get("L.Groups.DeleteConfirm.Title"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes)
         {
             return;
@@ -691,14 +701,14 @@ public sealed partial class GroupsViewModel : ObservableObject
         {
             AppServices.Database.DeleteHost(SelectedHost.Id);
             SelectedHost = null;
-            StatusMessage = "服务器已从清单中删除。";
+            StatusMessage = Core.LocalizationService.Get("L.Groups.Status.HostDeleted");
             AppEvents.RaiseHostsChanged();
             RefreshData();
         }
         catch (Exception exception)
         {
-            StatusMessage = $"删除服务器失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "删除服务器失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.HostDeleteFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.HostDeleteFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

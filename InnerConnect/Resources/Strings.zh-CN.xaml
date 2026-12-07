@@ -261,5 +261,353 @@
     <s:String x:Key="L.Ports.Confirm.MaskHint">
 
 建议改用更小的掩码（例如把 /16 换成 /24），或减少端口数量。</s:String>
+    <!-- ===================== 远程连接 ===================== -->
+    <s:String x:Key="L.Remote.QuickConnect">快速连接</s:String>
+    <s:String x:Key="L.Remote.QuickConnectHint">凭证由目标工具或会话现场输入，程序不保存账号密码</s:String>
+    <s:String x:Key="L.Remote.ToggleQuick">展开/收起快速连接面板</s:String>
+    <s:String x:Key="L.Remote.ToggleFilter">展开/收起筛选与刷新面板</s:String>
+    <s:String x:Key="L.Remote.ToggleSessions">展开/收起会话列表</s:String>
+
+    <s:String x:Key="L.Remote.Label.Address">地址</s:String>
+    <s:String x:Key="L.Remote.Label.Port">端口</s:String>
+    <s:String x:Key="L.Remote.Label.Kind">方式</s:String>
+    <s:String x:Key="L.Remote.Label.Keyword">关键字</s:String>
+    <s:String x:Key="L.Remote.Btn.EmbeddedRdp">内置 RDP</s:String>
+    <s:String x:Key="L.Remote.Btn.EmbeddedSsh">内置 SSH</s:String>
+    <s:String x:Key="L.Remote.Btn.External">外部工具</s:String>
+    <s:String x:Key="L.Remote.Btn.ExternalShort">外部</s:String>
+    <s:String x:Key="L.Remote.Btn.ExternalTip">调用系统 mstsc / ssh / telnet，由外部程序现场输入凭证</s:String>
+    <s:String x:Key="L.Remote.Btn.ExternalRowTip">调用系统 mstsc / ssh / telnet</s:String>
+    <s:String x:Key="L.Remote.Btn.Refresh">刷新</s:String>
+    <s:String x:Key="L.Remote.Btn.AllHosts">全部主机</s:String>
+    <s:String x:Key="L.Remote.FilterPanel">筛选与刷新</s:String>
+
+    <s:String x:Key="L.Remote.Tab.Hosts">主机清单</s:String>
+    <s:String x:Key="L.Remote.Tab.RdpSessions">RDP 会话</s:String>
+    <s:String x:Key="L.Remote.Tab.SshSessions">SSH 会话</s:String>
+
+    <s:String x:Key="L.Remote.GroupFilter">分组（来自分组管理）</s:String>
+    <s:String x:Key="L.Remote.GroupFilterTip">点选父分组会列出其下所有子分组的主机</s:String>
+    <s:String x:Key="L.Remote.SearchTip">支持 IP / 别名 / 主机名 / 分组 / MAC</s:String>
+
+    <s:String x:Key="L.Remote.Column.Group">分组</s:String>
+    <s:String x:Key="L.Remote.Column.Ip">IP 地址</s:String>
+    <s:String x:Key="L.Remote.Column.Alias">别名</s:String>
+    <s:String x:Key="L.Remote.Column.Hostname">主机名</s:String>
+    <s:String x:Key="L.Remote.Column.System">系统</s:String>
+    <s:String x:Key="L.Remote.Column.Mac">MAC / 厂商</s:String>
+    <s:String x:Key="L.Remote.Column.Status">状态</s:String>
+    <s:String x:Key="L.Remote.Column.Expiry">过期日期</s:String>
+    <s:String x:Key="L.Remote.Column.Connect">连接</s:String>
+    <s:String x:Key="L.Remote.MacTip">跨网段或未通信过时无法获取 MAC</s:String>
+    <s:String x:Key="L.Remote.RowRdpTip">在程序内打开远程桌面</s:String>
+    <s:String x:Key="L.Remote.RowSshTip">在程序内打开 SSH 终端</s:String>
+    <s:String x:Key="L.Remote.HostsFooter">双击主机行 = 打开远程桌面；点「RDP / SSH」在程序内打开，点「外部」调用系统工具。</s:String>
+    <s:String x:Key="L.Remote.EmptyHosts">还没有主机</s:String>
+
+    <s:String x:Key="L.Remote.Btn.FullScreen">全屏</s:String>
+    <s:String x:Key="L.Remote.Btn.FullScreenTip">切换远程画面全屏（Esc 退出）</s:String>
+    <s:String x:Key="L.Remote.Btn.Disconnect">断开</s:String>
+    <s:String x:Key="L.Remote.Btn.DisconnectTip">断开当前会话，保留会话记录</s:String>
+    <s:String x:Key="L.Remote.Btn.CloseSession">关闭会话</s:String>
+    <s:String x:Key="L.Remote.Btn.CloseSessionTip">关闭会话并从列表移除</s:String>
+    <s:String x:Key="L.Remote.FocusMode">专注模式</s:String>
+    <s:String x:Key="L.Remote.FocusModeTip">隐藏上方的“快速连接”和“筛选与刷新”，把纵向空间全部留给远程画面</s:String>
+    <s:String x:Key="L.Remote.ReconnectTip">双击已断开的会话可重新连接</s:String>
+
+    <s:String x:Key="L.Remote.Status.Ready">输入地址即可发起临时连接。</s:String>
+    <s:String x:Key="L.Remote.Count.All">共 {0} 台</s:String>
+    <s:String x:Key="L.Remote.Count.Filtered">{0} / {1} 台</s:String>
+    <s:String x:Key="L.Remote.Header.ActiveSessions">活跃会话 ({0})</s:String>
+    <s:String x:Key="L.Remote.Header.ClosedSessions">已断开会话 ({0})</s:String>
+    <s:String x:Key="L.Remote.Status.NoAddress">请输入主机地址。</s:String>
+    <s:String x:Key="L.Remote.Tip.Title">提示</s:String>
+    <s:String x:Key="L.Remote.Status.InvalidPort">端口无效。</s:String>
+    <s:String x:Key="L.Remote.PortMustBeInt">端口必须是 1~65535 的整数。</s:String>
+    <s:String x:Key="L.Remote.Status.SessionCreated">已发起连接：{0} {1}:{2}</s:String>
+    <s:String x:Key="L.Remote.Status.SessionCreatedNamed">已发起连接：{0} {1}</s:String>
+    <s:String x:Key="L.Remote.ConnectFailed.Title">连接失败</s:String>
+    <s:String x:Key="L.Remote.SessionFailed.Title">创建会话失败</s:String>
+    <s:String x:Key="L.Remote.Status.RdpCreated">已创建内置 RDP 会话：{0}</s:String>
+    <s:String x:Key="L.Remote.Status.SshCreated">已创建内置 SSH 会话：{0}</s:String>
+    <s:String x:Key="L.Remote.Status.RdpCreateFailed">创建 RDP 会话失败：{0}</s:String>
+    <s:String x:Key="L.Remote.Status.SshCreateFailed">创建 SSH 会话失败：{0}</s:String>
+    <s:String x:Key="L.Remote.Status.Reconnecting">正在重新连接：{0}</s:String>
+    <s:String x:Key="L.Remote.Status.SessionClosed">已关闭会话：{0}</s:String>
+    <s:String x:Key="L.Remote.Disconnected">已断开</s:String>
+
+    <!-- MCP 相关状态与消息 -->
+    <s:String x:Key="L.Remote.Mcp.HostRequired">目标主机地址不能为空。</s:String>
+    <s:String x:Key="L.Remote.Mcp.SshUserRequired">内置 SSH 会话必须提供用户名（或传入 credential_id 引用已保存凭据）。</s:String>
+    <s:String x:Key="L.Remote.Mcp.RdpCreated">已通过 MCP 创建内置 RDP 会话：{0}</s:String>
+    <s:String x:Key="L.Remote.Mcp.SshCreated">已通过 MCP 创建内置 SSH 会话：{0}</s:String>
+    <s:String x:Key="L.Remote.Mcp.ExternalStarted">已通过 MCP 发起外部 {0} 连接：{1}:{2}</s:String>
+    <s:String x:Key="L.Remote.Mcp.ExternalClientStarted">已启动外部 {0} 客户端连接 {1}:{2}</s:String>
+    <s:String x:Key="L.Remote.Mcp.ConnectFailed">发起 {0} 连接失败：{1}</s:String>
+    <s:String x:Key="L.Remote.Mcp.UserPending">待输入</s:String>
+    <s:String x:Key="L.Remote.Mcp.RdpOpened">已打开内置 RDP 会话：{0}:{1}（账号：{2}）</s:String>
+    <s:String x:Key="L.Remote.Mcp.SshOpened">已打开内置 SSH 终端会话：{0}@{1}:{2}</s:String>
+
+    <!-- 审计标签 -->
+    <s:String x:Key="L.Remote.Audit.External">外部连接</s:String>
+    <s:String x:Key="L.Remote.Audit.Started">已发起</s:String>
+    <s:String x:Key="L.Remote.Audit.Failed">失败</s:String>
+    <s:String x:Key="L.Remote.Audit.RdpBuiltIn">内置 RDP</s:String>
+    <s:String x:Key="L.Remote.Audit.SshBuiltIn">内置 SSH</s:String>
+    <s:String x:Key="L.Remote.Audit.McpRdp">MCP 内置 RDP</s:String>
+    <s:String x:Key="L.Remote.Audit.McpSsh">MCP 内置 SSH</s:String>
+    <s:String x:Key="L.Remote.Audit.McpExternal">MCP 外部连接</s:String>
+    <s:String x:Key="L.Remote.Audit.McpConnect">MCP 连接</s:String>
+    <s:String x:Key="L.Remote.Audit.Created">已创建</s:String>
+    <s:String x:Key="L.Remote.Audit.Reconnect">重连</s:String>
+
+<!-- ===================== 分组管理 ===================== -->
+    <s:String x:Key="L.Groups.Section.Groups">分组</s:String>
+    <s:String x:Key="L.Groups.GroupSearchTip">输入 2 个及以上字符筛选分组</s:String>
+    <s:String x:Key="L.Groups.Btn.AllHosts">全部主机</s:String>
+    <s:String x:Key="L.Groups.Btn.AddRootGroup">新增一级分组</s:String>
+    <s:String x:Key="L.Groups.Btn.AddSubGroup">新增子分组</s:String>
+    <s:String x:Key="L.Groups.AddSubGroupTip">在选中的分组下新建下一级分组（如：公司 → 业务 → 系统）</s:String>
+    <s:String x:Key="L.Groups.Btn.RenameGroup">重命名</s:String>
+    <s:String x:Key="L.Groups.Btn.DeleteGroup">删除分组</s:String>
+    <s:String x:Key="L.Groups.Btn.Credentials">凭据管理</s:String>
+
+    <s:String x:Key="L.Groups.HostsTitle">主机清单</s:String>
+    <s:String x:Key="L.Groups.HostsSubtitle">按分组组织资产，支持批量连接与合规跟踪</s:String>
+    <s:String x:Key="L.Groups.Btn.AddHost">新增服务器</s:String>
+    <s:String x:Key="L.Groups.Btn.Edit">编辑</s:String>
+    <s:String x:Key="L.Groups.Btn.Delete">删除</s:String>
+    <s:String x:Key="L.Groups.Btn.Rdp">RDP 连接</s:String>
+    <s:String x:Key="L.Groups.Btn.Ssh">SSH 连接</s:String>
+    <s:String x:Key="L.Groups.Btn.LaunchTool">启动工具</s:String>
+    <s:String x:Key="L.Groups.Btn.Refresh">刷新</s:String>
+    <s:String x:Key="L.Groups.Btn.ScanHostVulns">扫描漏洞</s:String>
+    <s:String x:Key="L.Groups.ScanHostVulnsTip">对当前选中行（单击选中）的主机执行漏洞比对</s:String>
+    <s:String x:Key="L.Groups.Btn.ScanSelectedVulns">扫描勾选</s:String>
+    <s:String x:Key="L.Groups.ScanSelectedVulnsTip">对列表里勾选的主机执行漏洞比对（勾选可跨页保留）</s:String>
+    <s:String x:Key="L.Groups.Btn.ScanAllVulns">扫描全部漏洞</s:String>
+    <s:String x:Key="L.Groups.ScanAllVulnsTip">对资产库全部主机执行漏洞比对</s:String>
+    <s:String x:Key="L.Groups.Btn.Stop">停止</s:String>
+
+    <s:String x:Key="L.Groups.Filter.Search">搜索</s:String>
+    <s:String x:Key="L.Groups.Filter.System">系统</s:String>
+    <s:String x:Key="L.Groups.Filter.Expiry">过期</s:String>
+    <s:String x:Key="L.Groups.Filter.PageSize">每页</s:String>
+
+    <s:String x:Key="L.Groups.Menu.AddToGroup">加入分组</s:String>
+    <s:String x:Key="L.Groups.Menu.RemoveFromGroup">移出分组</s:String>
+    <s:String x:Key="L.Groups.Menu.SetSystemType">设置系统类型</s:String>
+    <s:String x:Key="L.Groups.Menu.SetAlias">修改别名…</s:String>
+    <s:String x:Key="L.Groups.Menu.SetExpiry">设置过期日期…</s:String>
+    <s:String x:Key="L.Groups.Menu.ClearExpiry">清除过期日期</s:String>
+    <s:String x:Key="L.Groups.Menu.SetNote">修改备注…</s:String>
+    <s:String x:Key="L.Groups.Menu.Wol">网络唤醒（WOL）</s:String>
+    <s:String x:Key="L.Groups.WolTip">向该主机的网卡发送魔术包，用于唤醒关机/休眠的机器（需在同一广播域）</s:String>
+    <s:String x:Key="L.Groups.Menu.Power">电源操作</s:String>
+    <s:String x:Key="L.Groups.Menu.PowerOn">一键开机（网络唤醒）</s:String>
+    <s:String x:Key="L.Groups.PowerOnTip">发 WOL 魔术包，需同一广播域且目标启用 WOL</s:String>
+    <s:String x:Key="L.Groups.Menu.PowerOff">一键关机…</s:String>
+    <s:String x:Key="L.Groups.PowerOffTip">通过网络让目标关机，需要目标机管理员账号</s:String>
+    <s:String x:Key="L.Groups.Menu.Reboot">重启…</s:String>
+    <s:String x:Key="L.Groups.RebootTip">通过网络让目标重启，需要目标机管理员账号</s:String>
+    <s:String x:Key="L.Groups.Menu.Hibernate">休眠…</s:String>
+    <s:String x:Key="L.Groups.HibernateTip">需要目标机已启用休眠功能，否则不会生效</s:String>
+    <s:String x:Key="L.Groups.Menu.Details">查看详情…</s:String>
+    <s:String x:Key="L.Groups.Menu.ScanHostVulns">扫描该主机漏洞</s:String>
+    <s:String x:Key="L.Groups.ScanHostVulnsMenuTip">对这台主机执行漏洞比对（依赖主机库里的服务指纹）</s:String>
+    <s:String x:Key="L.Groups.Menu.ScanSelectedVulns">扫描勾选的主机</s:String>
+    <s:String x:Key="L.Groups.ScanSelectedVulnsMenuTip">对列表里所有勾选的主机执行漏洞比对</s:String>
+    <s:String x:Key="L.Groups.Menu.ClearSelection">取消全部勾选</s:String>
+    <s:String x:Key="L.Groups.Menu.ToggleAlive">标记在线/离线</s:String>
+    <s:String x:Key="L.Groups.Menu.EditHost">编辑服务器…</s:String>
+    <s:String x:Key="L.Groups.Menu.DeleteHost">删除服务器</s:String>
+
+    <s:String x:Key="L.Groups.SelectAllTip">勾选当前页全部主机</s:String>
+    <s:String x:Key="L.Groups.RowSelectTip">勾选后可用「扫描勾选」批量比对漏洞</s:String>
+
+    <s:String x:Key="L.Groups.Column.Ip">IP 地址</s:String>
+    <s:String x:Key="L.Groups.Column.Alias">别名</s:String>
+    <s:String x:Key="L.Groups.Column.Hostname">主机名</s:String>
+    <s:String x:Key="L.Groups.Column.System">系统</s:String>
+    <s:String x:Key="L.Groups.Column.Fingerprint">服务指纹</s:String>
+    <s:String x:Key="L.Groups.Column.Mac">MAC / 厂商</s:String>
+    <s:String x:Key="L.Groups.Column.Group">分组</s:String>
+    <s:String x:Key="L.Groups.Column.Expiry">过期日期</s:String>
+    <s:String x:Key="L.Groups.Column.Status">状态</s:String>
+    <s:String x:Key="L.Groups.Column.Note">备注</s:String>
+    <s:String x:Key="L.Groups.NoFingerprintTip">未采集到指纹（端口未开放、服务不返回 banner，或该主机尚未被扫描过）</s:String>
+
+    <s:String x:Key="L.Groups.Btn.FirstPage">首页</s:String>
+    <s:String x:Key="L.Groups.Btn.PrevPage">上一页</s:String>
+    <s:String x:Key="L.Groups.Btn.NextPage">下一页</s:String>
+    <s:String x:Key="L.Groups.Btn.LastPage">末页</s:String>
+
+    <s:String x:Key="L.Groups.Credentials.Title">凭据管理</s:String>
+    <s:String x:Key="L.Groups.Credentials.Subtitle">密码经 Windows DPAPI 加密存储</s:String>
+    <s:String x:Key="L.Groups.Btn.AddCredential">新增凭据</s:String>
+    <s:String x:Key="L.Groups.Btn.Close">关闭</s:String>
+    <s:String x:Key="L.Groups.CredColumn.Name">名称</s:String>
+    <s:String x:Key="L.Groups.CredColumn.Protocol">协议</s:String>
+    <s:String x:Key="L.Groups.CredColumn.UserName">用户名</s:String>
+    <s:String x:Key="L.Groups.CredColumn.Domain">域</s:String>
+    <s:String x:Key="L.Groups.CredColumn.Password">密码</s:String>
+    <s:String x:Key="L.Groups.CredFooter">凭据在本机经 DPAPI 加密，仅当前用户可解密。</s:String>
+
+    <!-- 分组管理：提示与状态 -->
+    <s:String x:Key="L.Groups.Filter.AllSystems">全部系统</s:String>
+    <s:String x:Key="L.Groups.Filter.AllExpiry">全部状态</s:String>
+    <s:String x:Key="L.Groups.Filter.Expired">已过期</s:String>
+    <s:String x:Key="L.Groups.Filter.NotExpired">未过期</s:String>
+    <s:String x:Key="L.Groups.Filter.Permanent">长期有效</s:String>
+    <s:String x:Key="L.Groups.Status.Ready">分组数据已就绪。</s:String>
+    <s:String x:Key="L.Groups.Tip.Title">提示</s:String>
+    <s:String x:Key="L.Groups.PageInfo">第 {0} / {1} 页，共 {2} 台</s:String>
+    <s:String x:Key="L.Groups.SystemSummary">系统分布：{0}</s:String>
+
+    <s:String x:Key="L.Groups.SelectHostFirst">请先选中一台服务器，再从右键菜单选择分组。</s:String>
+    <s:String x:Key="L.Groups.ParentGroupBody">「{0}」是父分组，它下面还有 {1} 个子分组，不能直接挂主机。
+
+请选择它的子分组（叶子分组），或先删除它的子分组。</s:String>
+    <s:String x:Key="L.Groups.ParentGroupTitle">无法挂到父分组</s:String>
+    <s:String x:Key="L.Groups.Status.AddedToGroup">已将 {0} 加入分组：{1}</s:String>
+    <s:String x:Key="L.Groups.Status.AddToGroupFailed">加入分组失败：{0}</s:String>
+    <s:String x:Key="L.Groups.AddToGroupFailed.Title">加入分组失败</s:String>
+    <s:String x:Key="L.Groups.Status.RemovedFromGroup">已将 {0} 移出分组。</s:String>
+    <s:String x:Key="L.Groups.Status.RemoveFromGroupFailed">移出分组失败：{0}</s:String>
+    <s:String x:Key="L.Groups.RemoveFromGroupFailed.Title">移出分组失败</s:String>
+
+    <s:String x:Key="L.Groups.SelectGroupFirst">请先选中一个分组，再新建子分组。</s:String>
+    <s:String x:Key="L.Groups.LevelHint.Second">二级分组（如业务线）</s:String>
+    <s:String x:Key="L.Groups.LevelHint.Third">三级分组（如系统类型）</s:String>
+    <s:String x:Key="L.Groups.LevelHint.Deeper">下级分组</s:String>
+    <s:String x:Key="L.Groups.AddSubGroup.Title">在「{0}」下新增子分组</s:String>
+    <s:String x:Key="L.Groups.AddSubGroup.Prompt">请输入{0}名称：</s:String>
+    <s:String x:Key="L.Groups.Status.SubGroupAdded">已在「{0}」下新增子分组：{1}</s:String>
+    <s:String x:Key="L.Groups.Status.SubGroupAddFailed">新增子分组失败：{0}</s:String>
+    <s:String x:Key="L.Groups.SubGroupAddFailed.Title">新增子分组失败</s:String>
+    <s:String x:Key="L.Groups.AddRootGroup.Title">新增一级分组</s:String>
+    <s:String x:Key="L.Groups.AddRootGroup.Prompt">请输入分组名称（如公司名）：</s:String>
+    <s:String x:Key="L.Groups.Status.RootGroupAdded">已新增一级分组：{0}</s:String>
+    <s:String x:Key="L.Groups.Status.GroupAddFailed">新增分组失败：{0}</s:String>
+    <s:String x:Key="L.Groups.GroupAddFailed.Title">新增分组失败</s:String>
+    <s:String x:Key="L.Groups.Rename.Title">重命名分组</s:String>
+    <s:String x:Key="L.Groups.Rename.Prompt">请输入新的分组名称：</s:String>
+    <s:String x:Key="L.Groups.Status.Renamed">已将分组重命名为：{0}</s:String>
+    <s:String x:Key="L.Groups.Status.RenameFailed">重命名失败：{0}</s:String>
+    <s:String x:Key="L.Groups.RenameFailed.Title">重命名失败</s:String>
+    <s:String x:Key="L.Groups.DeleteConfirm">确定删除分组“{0}”吗？该分组下的主机将变为未分组，主机本身不会被删除。</s:String>
+    <s:String x:Key="L.Groups.DeleteConfirm.Title">确认删除</s:String>
+    <s:String x:Key="L.Groups.Status.GroupDeleted">分组已删除。</s:String>
+    <s:String x:Key="L.Groups.Status.GroupDeleteFailed">删除分组失败：{0}</s:String>
+    <s:String x:Key="L.Groups.GroupDeleteFailed.Title">删除分组失败</s:String>
+
+    <!-- 主机操作 -->
+    <s:String x:Key="L.Groups.Wol.NoMac">无法获取 {0} 的 MAC 地址，因此无法唤醒。
+
+MAC 地址只能从本机 ARP 表读取，需要满足：
+  · 目标与本机在同一网段 / 同一广播域
+  · 本机最近与该目标通信过（可先 Ping 一次或重新扫描）
+
+跨网段的主机无法获取 MAC，这是协议限制。</s:String>
+    <s:String x:Key="L.Groups.Wol.NoMac.Title">缺少 MAC 地址</s:String>
+    <s:String x:Key="L.Groups.Status.WolFailed">唤醒失败：{0}</s:String>
+    <s:String x:Key="L.Groups.WolFailed.Title">唤醒失败</s:String>
+    <s:String x:Key="L.Groups.Status.WolSent">已向 {0}（{1}）发送唤醒包。</s:String>
+    <s:String x:Key="L.Groups.WolSent.Body">已向 {0} 发送唤醒包（MAC {1}）。
+
+注意事项：
+  · 只能在同一广播域内生效，跨网段默认不通
+  · 目标机需在 BIOS 与网卡里启用 WOL，且关机时保持供电
+  · 无线网卡多数不支持
+  · 唤醒通常需要 10~30 秒，稍后点「刷新」查看状态</s:String>
+    <s:String x:Key="L.Groups.WolSent.Title">唤醒包已发送</s:String>
+    <s:String x:Key="L.Groups.Status.SystemTypeSet">系统类型设为 {0}</s:String>
+    <s:String x:Key="L.Groups.Alias.Title">修改别名</s:String>
+    <s:String x:Key="L.Groups.Alias.Prompt">请输入别名（留空表示清除）：</s:String>
+    <s:String x:Key="L.Groups.Status.AliasUpdated">别名已更新</s:String>
+    <s:String x:Key="L.Groups.Note.Title">修改备注</s:String>
+    <s:String x:Key="L.Groups.Note.Prompt">请输入备注（留空表示清除）：</s:String>
+    <s:String x:Key="L.Groups.Status.NoteUpdated">备注已更新</s:String>
+    <s:String x:Key="L.Groups.Expiry.Title">设置过期日期</s:String>
+    <s:String x:Key="L.Groups.Expiry.Prompt">请输入过期日期（格式 yyyy-MM-dd，留空表示长期有效）：</s:String>
+    <s:String x:Key="L.Groups.Status.SetPermanent">已设为长期有效</s:String>
+    <s:String x:Key="L.Groups.InvalidDate">日期格式不正确，请使用 yyyy-MM-dd。</s:String>
+    <s:String x:Key="L.Groups.InvalidInput.Title">输入无效</s:String>
+    <s:String x:Key="L.Groups.Status.ExpirySet">过期日期设为 {0}</s:String>
+    <s:String x:Key="L.Groups.Status.MarkedAlive">已标记为在线</s:String>
+    <s:String x:Key="L.Groups.Status.MarkedOffline">已标记为离线</s:String>
+    <s:String x:Key="L.Groups.Status.MarkFailed">更新状态失败：{0}</s:String>
+    <s:String x:Key="L.Groups.Status.UpdateFailed">更新失败：{0}</s:String>
+    <s:String x:Key="L.Groups.UpdateFailed.Title">更新失败</s:String>
+    <s:String x:Key="L.Groups.Status.HostAdded">已添加服务器：{0}</s:String>
+    <s:String x:Key="L.Groups.Status.HostAddFailed">添加服务器失败：{0}</s:String>
+    <s:String x:Key="L.Groups.HostAddFailed.Title">添加服务器失败</s:String>
+    <s:String x:Key="L.Groups.Status.HostUpdated">已更新服务器：{0}</s:String>
+    <s:String x:Key="L.Groups.Status.HostUpdateFailed">更新服务器失败：{0}</s:String>
+    <s:String x:Key="L.Groups.HostUpdateFailed.Title">更新服务器失败</s:String>
+    <s:String x:Key="L.Groups.DeleteHostConfirm">确定从清单中删除 {0} 吗？</s:String>
+    <s:String x:Key="L.Groups.Status.HostDeleted">服务器已从清单中删除。</s:String>
+    <s:String x:Key="L.Groups.Status.HostDeleteFailed">删除服务器失败：{0}</s:String>
+    <s:String x:Key="L.Groups.HostDeleteFailed.Title">删除服务器失败</s:String>
+
+    <!-- 凭据 -->
+    <s:String x:Key="L.Groups.Status.CredentialSaved">已保存凭据：{0}</s:String>
+    <s:String x:Key="L.Groups.Status.CredentialUpdated">已更新凭据：{0}</s:String>
+    <s:String x:Key="L.Groups.SaveFailed.Title">保存失败</s:String>
+    <s:String x:Key="L.Groups.DeleteCredentialConfirm">确定删除凭据“{0}”吗？此操作不可撤销。</s:String>
+    <s:String x:Key="L.Groups.Status.CredentialDeleted">凭据已删除。</s:String>
+    <s:String x:Key="L.Groups.DeleteFailed.Title">删除失败</s:String>
+
+    <!-- 连接 -->
+    <s:String x:Key="L.Groups.SelectHostFirstShort">请先选中一台服务器。</s:String>
+    <s:String x:Key="L.Groups.Status.OpeningEmbeddedRdp">正在打开嵌入式 RDP：{0}</s:String>
+    <s:String x:Key="L.Groups.Status.ConnectionStarted">已发起连接：{0} {1}</s:String>
+    <s:String x:Key="L.Groups.ConnectFailed.Title">连接失败</s:String>
+    <s:String x:Key="L.Groups.NoCustomTool">请先在“设置”中添加自定义工具。</s:String>
+    <s:String x:Key="L.Groups.Status.ToolLaunched">已启动工具：{0}</s:String>
+    <s:String x:Key="L.Groups.LaunchToolFailed.Title">启动工具失败</s:String>
+
+    <!-- 远程电源 -->
+    <s:String x:Key="L.Groups.Power.Shutdown">关机</s:String>
+    <s:String x:Key="L.Groups.Power.Reboot">重启</s:String>
+    <s:String x:Key="L.Groups.Power.Hibernate">休眠</s:String>
+    <s:String x:Key="L.Groups.Power.ConfirmBody">将对 {0}（{1}）执行「{2}」。
+
+该操作通过网络让目标系统自己执行，需要目标机的管理员账号。
+会影响目标机上正在运行的程序，请先确认没有未保存的工作。
+
+确定继续？</s:String>
+    <s:String x:Key="L.Groups.Power.ConfirmTitle">远程{0}</s:String>
+    <s:String x:Key="L.Groups.Power.Sending">正在向 {0} 发送{1}指令…</s:String>
+    <s:String x:Key="L.Groups.Power.Failed">远程{0}失败：{1}</s:String>
+    <s:String x:Key="L.Groups.Power.HibernateHint">
+
+若目标机没有启用休眠功能，该命令会被系统忽略且没有任何提示。可在目标机上用管理员命令 powercfg /hibernate on 启用后再试。</s:String>
+    <s:String x:Key="L.Groups.Power.ShutdownHint">
+
+关机后可用「一键开机」（网络唤醒）把它重新唤醒，前提是目标启用了 WOL。</s:String>
+
+    <!-- 漏洞扫描 -->
+    <s:String x:Key="L.Groups.Vuln.DbEmpty">漏洞库为空</s:String>
+    <s:String x:Key="L.Groups.Vuln.DbCount">漏洞库 {0} 条</s:String>
+    <s:String x:Key="L.Groups.Vuln.NoSelection">未勾选主机</s:String>
+    <s:String x:Key="L.Groups.Vuln.SelectedCount">已勾选 {0} 台</s:String>
+    <s:String x:Key="L.Groups.Vuln.DbEmptyBody">漏洞库为空，无法比对。
+
+请先前往「漏洞库」页（Ctrl+Shift+V）同步 NVD 数据或手动录入条目。
+
+在漏洞库同步之前，任何「未发现漏洞」的结论都不可信。</s:String>
+    <s:String x:Key="L.Groups.Vuln.DbEmptyTitle">漏洞库为空</s:String>
+    <s:String x:Key="L.Groups.Vuln.NoHosts">没有可扫描的主机。</s:String>
+    <s:String x:Key="L.Groups.Vuln.Preparing">准备扫描…</s:String>
+    <s:String x:Key="L.Groups.Vuln.Comparing">正在比对 {0}/{1}：{2}</s:String>
+    <s:String x:Key="L.Groups.Vuln.Failed">漏洞扫描失败：{0}</s:String>
+    <s:String x:Key="L.Groups.Vuln.FailedTitle">漏洞扫描失败</s:String>
+    <s:String x:Key="L.Groups.Vuln.ScopeSingle">目标：{0}（{1}）</s:String>
+    <s:String x:Key="L.Groups.Vuln.ScopeMulti">目标：选定的 {0} 台主机</s:String>
+    <s:String x:Key="L.Groups.Vuln.ScopeSkipped">；其中 {0} 台没有可用指纹，未参与比对</s:String>
+    <s:String x:Key="L.Groups.Vuln.ScopeInterrupted">；扫描被中断（已完成 {0}/{1} 台），结果不完整</s:String>
+    <s:String x:Key="L.Groups.Vuln.Completed">漏洞扫描完成：{0} 项命中（{1}）。</s:String>
+    <s:String x:Key="L.Groups.Vuln.ReportPath"> 报告：{0}</s:String>
 
 </ResourceDictionary>

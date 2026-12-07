@@ -32,19 +32,19 @@ public sealed partial class GroupsViewModel : ObservableObject
     {
         if (SelectedHost is null)
         {
-            MessageBox.Show("请先选中一台服务器。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Core.LocalizationService.Get("L.Groups.SelectHostFirstShort"), Core.LocalizationService.Get("L.Groups.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         AppEvents.RaiseEmbeddedRdpRequested(SelectedHost);
-        StatusMessage = $"正在打开嵌入式 RDP：{SelectedHost.DisplayName}";
+        StatusMessage = Core.LocalizationService.Format("L.Groups.Status.OpeningEmbeddedRdp", SelectedHost.DisplayName);
     }
 
     private void Connect(string kind)
     {
         if (SelectedHost is null)
         {
-            MessageBox.Show("请先选中一台服务器。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Core.LocalizationService.Get("L.Groups.SelectHostFirstShort"), Core.LocalizationService.Get("L.Groups.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -61,19 +61,19 @@ public sealed partial class GroupsViewModel : ObservableObject
     {
         if (SelectedHost is null)
         {
-            MessageBox.Show("请先选中一台服务器。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Core.LocalizationService.Get("L.Groups.SelectHostFirstShort"), Core.LocalizationService.Get("L.Groups.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         try
         {
             AppServices.Remote.Connect(SelectedHost, kind);
-            StatusMessage = $"已发起连接：{kind} {SelectedHost.DisplayName}";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.ConnectionStarted", kind, SelectedHost.DisplayName);
         }
         catch (Exception exception)
         {
             StatusMessage = exception.Message;
-            MessageBox.Show(exception.Message, "连接失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.ConnectFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -81,25 +81,25 @@ public sealed partial class GroupsViewModel : ObservableObject
     {
         if (SelectedHost is null)
         {
-            MessageBox.Show("请先选中一台服务器。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Core.LocalizationService.Get("L.Groups.SelectHostFirstShort"), Core.LocalizationService.Get("L.Groups.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (SelectedCustomTool is null)
         {
-            MessageBox.Show("请先在“设置”中添加自定义工具。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Core.LocalizationService.Get("L.Groups.NoCustomTool"), Core.LocalizationService.Get("L.Groups.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         try
         {
             AppServices.Remote.Connect(SelectedHost, SelectedCustomTool.Name);
-            StatusMessage = $"已启动工具：{SelectedCustomTool.Name}";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.ToolLaunched", SelectedCustomTool.Name);
         }
         catch (Exception exception)
         {
             StatusMessage = exception.Message;
-            MessageBox.Show(exception.Message, "启动工具失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.LaunchToolFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

@@ -17,15 +17,15 @@
         <Border x:Name="QuickConnectCard" Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,12">
             <StackPanel>
                 <ToggleButton x:Name="TgQuick" IsChecked="True" Cursor="Hand"
-                              AutomationProperties.Name="展开或收起快速连接面板"
+                              AutomationProperties.Name="{DynamicResource L.Remote.ToggleQuick}"
                               HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
                               Padding="4,2" MinHeight="24"
-                              ToolTip="展开/收起快速连接面板">
+                              ToolTip="{DynamicResource L.Remote.ToggleQuick}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="QuickArrow" Text="▼" FontSize="11" Margin="0,0,6,0"
                                    Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
-                        <TextBlock Text="快速连接" Style="{StaticResource SectionTitle}"/>
-                        <TextBlock Text="凭证由目标工具或会话现场输入，程序不保存账号密码"
+                        <TextBlock Text="{DynamicResource L.Remote.QuickConnect}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{DynamicResource L.Remote.QuickConnectHint}"
                                    Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,1,0,0"/>
                     </StackPanel>
                 </ToggleButton>
@@ -39,24 +39,24 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,10,0">
-                        <TextBlock Text="地址" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <TextBlock Text="{DynamicResource L.Remote.Label.Address}" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
                         <TextBox x:Name="TbAddress" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                        <TextBlock Text="端口" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <TextBlock Text="{DynamicResource L.Remote.Label.Port}" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
                         <TextBox x:Name="TbPort" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                        <TextBlock Text="方式" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <TextBlock Text="{DynamicResource L.Remote.Label.Kind}" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
                         <ComboBox x:Name="CbKind" ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}"/>
                     </StackPanel>
-                    <Button x:Name="BtnConnectEmbedded" Grid.Column="3" Content="内置 RDP" Command="{Binding ConnectEmbeddedCommand}"
+                    <Button x:Name="BtnConnectEmbedded" Grid.Column="3" Content="{DynamicResource L.Remote.Btn.EmbeddedRdp}" Command="{Binding ConnectEmbeddedCommand}"
                             Style="{StaticResource PrimaryButton}" Margin="0,17,8,0"/>
-                    <Button x:Name="BtnConnectEmbeddedSsh" Grid.Column="4" Content="内置 SSH" Command="{Binding ConnectEmbeddedSshCommand}"
+                    <Button x:Name="BtnConnectEmbeddedSsh" Grid.Column="4" Content="{DynamicResource L.Remote.Btn.EmbeddedSsh}" Command="{Binding ConnectEmbeddedSshCommand}"
                             Style="{StaticResource SuccessButton}" Margin="0,17,8,0"/>
-                    <Button Grid.Column="5" Content="外部工具" Command="{Binding ConnectCommand}"
+                    <Button Grid.Column="5" Content="{DynamicResource L.Remote.Btn.External}" Command="{Binding ConnectCommand}"
                             Style="{StaticResource BaseButton}" Margin="0,17,0,0"
-                            ToolTip="调用系统 mstsc / ssh / telnet，由外部程序现场输入凭证"/>
+                            ToolTip="{DynamicResource L.Remote.Btn.ExternalTip}"/>
                 </Grid>
             </StackPanel>
         </Border>
@@ -65,14 +65,14 @@
         <Border x:Name="FilterCard" Grid.Row="1" Style="{StaticResource DenseCard}">
             <StackPanel>
                 <ToggleButton x:Name="TgFilter" IsChecked="False" Cursor="Hand"
-                              AutomationProperties.Name="展开或收起筛选与刷新面板"
+                              AutomationProperties.Name="{DynamicResource L.Remote.ToggleFilter}"
                               HorizontalAlignment="Left" Background="Transparent" BorderThickness="0"
                               Padding="4,2" MinHeight="24"
-                              ToolTip="展开/收起筛选与刷新面板">
+                              ToolTip="{DynamicResource L.Remote.ToggleFilter}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="FilterArrow" Text="▶" FontSize="11" Margin="0,0,6,0"
                                    Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
-                        <TextBlock Text="筛选与刷新" Style="{StaticResource HintText}"
+                        <TextBlock Text="{DynamicResource L.Remote.FilterPanel}" Style="{StaticResource HintText}"
                                    FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </StackPanel>
                 </ToggleButton>
@@ -82,10 +82,10 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="关键字" Style="{StaticResource HintText}" VerticalAlignment="Center"
+                    <TextBlock Text="{DynamicResource L.Remote.Label.Keyword}" Style="{StaticResource HintText}" VerticalAlignment="Center"
                                Margin="0,0,8,0"/>
                     <TextBox Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,0"/>
-                    <Button Grid.Column="2" Content="刷新" Command="{Binding RefreshCommand}"/>
+                    <Button Grid.Column="2" Content="{DynamicResource L.Remote.Btn.Refresh}" Command="{Binding RefreshCommand}"/>
                 </Grid>
             </StackPanel>
         </Border>
@@ -94,7 +94,7 @@
         <Border x:Name="SessionAreaCard" Grid.Row="2" Style="{StaticResource DenseCard}">
             <TabControl x:Name="RemoteInnerTabs" Background="Transparent" BorderThickness="0" Padding="0"
                         SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}">
-                <TabItem Header="主机清单">
+                <TabItem Header="{DynamicResource L.Remote.Tab.Hosts}">
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="210"/>
@@ -109,12 +109,12 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="分组（来自分组管理）" Style="{StaticResource HintText}" Margin="4,2,0,6"
+                                <TextBlock Text="{DynamicResource L.Remote.GroupFilter}" Style="{StaticResource HintText}" Margin="4,2,0,6"
                                            FontWeight="SemiBold"/>
                                 <ListBox x:Name="RemoteGroups" Grid.Row="1" ItemsSource="{Binding Groups}"
                                          SelectedItem="{Binding SelectedGroup}"
                                          BorderThickness="0" Background="Transparent"
-                                         ToolTip="点选父分组会列出其下所有子分组的主机">
+                                         ToolTip="{DynamicResource L.Remote.GroupFilterTip}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal"
@@ -124,7 +124,7 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
-                                <Button Grid.Row="2" Content="全部主机" Command="{Binding ShowAllGroupCommand}"
+                                <Button Grid.Row="2" Content="{DynamicResource L.Remote.Btn.AllHosts}" Command="{Binding ShowAllGroupCommand}"
                                         Margin="0,6,0,0" HorizontalAlignment="Stretch"/>
                             </Grid>
                         </Border>
@@ -146,14 +146,14 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="搜索" Style="{StaticResource HintText}" VerticalAlignment="Center"
+                                    <TextBlock Text="{DynamicResource L.Remote.Label.Keyword}" Style="{StaticResource HintText}" VerticalAlignment="Center"
                                                Margin="0,0,8,0"/>
                                     <TextBox x:Name="TbRemoteSearch" Grid.Column="1"
                                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="支持 IP / 别名 / 主机名 / 分组 / MAC"/>
+                                             ToolTip="{DynamicResource L.Remote.SearchTip}"/>
                                     <TextBlock Grid.Column="2" Text="{Binding HostCountText}" Style="{StaticResource HintText}"
                                                VerticalAlignment="Center" Margin="10,0"/>
-                                    <Button Grid.Column="3" Content="刷新" Command="{Binding RefreshCommand}"/>
+                                    <Button Grid.Column="3" Content="{DynamicResource L.Remote.Btn.Refresh}" Command="{Binding RefreshCommand}"/>
                                 </Grid>
                             </Border>
 
@@ -161,12 +161,12 @@
                                       SelectedItem="{Binding SelectedHost}"
                                       MouseDoubleClick="DgRemoteHosts_MouseDoubleClick">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="分组" Binding="{Binding GroupName}" Width="100"/>
-                                    <DataGridTextColumn Header="IP 地址" Binding="{Binding IpAddress}" Width="130"/>
-                                    <DataGridTextColumn Header="别名" Binding="{Binding Alias}" Width="100"/>
-                                    <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="140"/>
-                                    <DataGridTextColumn Header="系统" Binding="{Binding SystemType}" Width="80"/>
-                                    <DataGridTextColumn Header="MAC / 厂商" Binding="{Binding MacDisplay}" Width="190">
+                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Group}" Binding="{Binding GroupName}" Width="100"/>
+                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Ip}" Binding="{Binding IpAddress}" Width="130"/>
+                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Alias}" Binding="{Binding Alias}" Width="100"/>
+                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Hostname}" Binding="{Binding Hostname}" Width="140"/>
+                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.System}" Binding="{Binding SystemType}" Width="80"/>
+                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Mac}" Binding="{Binding MacDisplay}" Width="190">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -175,30 +175,30 @@
                                                     <DataTrigger Binding="{Binding MacAddress}" Value="">
                                                         <Setter Property="Text" Value="—"/>
                                                         <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
-                                                        <Setter Property="ToolTip" Value="跨网段或未通信过时无法获取 MAC"/>
+                                                        <Setter Property="ToolTip" Value="{DynamicResource L.Remote.MacTip}"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="75"/>
-                                    <DataGridTextColumn Header="过期日期" Binding="{Binding ExpiryDisplay}" Width="100"/>
-                                    <DataGridTemplateColumn Header="连接" Width="*" MinWidth="230">
+                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Status}" Binding="{Binding StatusText}" Width="75"/>
+                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Expiry}" Binding="{Binding ExpiryDisplay}" Width="100"/>
+                                    <DataGridTemplateColumn Header="{DynamicResource L.Remote.Column.Connect}" Width="*" MinWidth="230">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">
                                                     <Button Content="RDP" Style="{StaticResource RowPrimaryButton}"
                                                             Command="{Binding DataContext.ConnectEmbeddedHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}"
-                                                            ToolTip="在程序内打开远程桌面"/>
+                                                            ToolTip="{DynamicResource L.Remote.RowRdpTip}"/>
                                                     <Button Content="SSH" Style="{StaticResource RowButton}"
                                                             Command="{Binding DataContext.ConnectEmbeddedSshHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}"
-                                                            ToolTip="在程序内打开 SSH 终端"/>
-                                                    <Button Content="外部" Style="{StaticResource RowButton}"
+                                                            ToolTip="{DynamicResource L.Remote.RowSshTip}"/>
+                                                    <Button Content="{DynamicResource L.Remote.Btn.ExternalShort}" Style="{StaticResource RowButton}"
                                                             Command="{Binding DataContext.ConnectHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}"
-                                                            ToolTip="调用系统 mstsc / ssh / telnet"/>
+                                                            ToolTip="{DynamicResource L.Remote.Btn.ExternalRowTip}"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
@@ -207,12 +207,12 @@
                             </DataGrid>
 
                             <TextBlock Grid.Row="2" Style="{StaticResource HintText}" Margin="2,6,0,0"
-                                       Text="双击主机行 = 打开远程桌面；点「RDP / SSH」在程序内打开，点「外部」调用系统工具。"
+                                       Text="{DynamicResource L.Remote.HostsFooter}"
                                        TextTrimming="CharacterEllipsis"/>
                         </Grid>
                     </Grid>
                 </TabItem>
-                <TabItem Header="RDP 会话">
+                <TabItem Header="{DynamicResource L.Remote.Tab.RdpSessions}">
                     <Grid x:Name="RdpTabRoot" Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -224,10 +224,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <ToggleButton x:Name="TgRdpList" IsChecked="True" Width="24" Cursor="Hand"
-                                          AutomationProperties.Name="展开或收起会话列表"
+                                          AutomationProperties.Name="{DynamicResource L.Remote.ToggleSessions}"
                                           Background="Transparent" BorderThickness="0" Padding="0"
                                           VerticalAlignment="Stretch"
-                                          ToolTip="展开/收起会话列表">
+                                          ToolTip="{DynamicResource L.Remote.ToggleSessions}">
                                 <TextBlock x:Name="RdpListArrow" Text="◀" FontSize="10"
                                            Foreground="{StaticResource BrushTextSecondary}"/>
                             </ToggleButton>
@@ -257,7 +257,7 @@
                                                  SelectionChanged="RdpClosedSessions_SelectionChanged"
                                                  BorderThickness="0" Background="Transparent"
                                                  MouseDoubleClick="RdpClosedSessions_MouseDoubleClick"
-                                                 ToolTip="双击已断开的会话可重新连接">
+                                                 ToolTip="{DynamicResource L.Remote.ReconnectTip}">
                                             <ListBox.ItemTemplate>
                                                 <DataTemplate>
                                                     <StackPanel Orientation="Horizontal">
@@ -298,29 +298,29 @@
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel Orientation="Horizontal">
-                                        <Button x:Name="BtnRdpFullScreen" Content="全屏" Click="BtnRdpFullScreen_Click"
+                                        <Button x:Name="BtnRdpFullScreen" Content="{DynamicResource L.Remote.Btn.FullScreen}" Click="BtnRdpFullScreen_Click"
                                                 Style="{StaticResource RowPrimaryButton}"
-                                                ToolTip="切换远程画面全屏（Esc 退出）"/>
-                                        <Button Content="断开" Command="{Binding DisconnectSessionCommand}"
+                                                ToolTip="{DynamicResource L.Remote.Btn.FullScreenTip}"/>
+                                        <Button Content="{DynamicResource L.Remote.Btn.Disconnect}" Command="{Binding DisconnectSessionCommand}"
                                                 Style="{StaticResource RowButton}"
-                                                ToolTip="断开当前会话，保留会话记录"/>
-                                        <Button Content="关闭会话" Command="{Binding CloseSessionCommand}"
+                                                ToolTip="{DynamicResource L.Remote.Btn.DisconnectTip}"/>
+                                        <Button Content="{DynamicResource L.Remote.Btn.CloseSession}" Command="{Binding CloseSessionCommand}"
                                                 Style="{StaticResource RowButton}"
-                                                ToolTip="关闭会话并从列表移除"/>
+                                                ToolTip="{DynamicResource L.Remote.Btn.CloseSessionTip}"/>
                                     </StackPanel>
 
                                     <TextBlock Grid.Column="1" Text="{Binding SelectedSession.StatusText}" Style="{StaticResource StatusText}" Margin="8,0"/>
 
                                     <ToggleButton x:Name="TgFocusMode" Grid.Column="2" Cursor="Hand"
-                                                  AutomationProperties.Name="切换专注模式"
+                                                  AutomationProperties.Name="{DynamicResource L.Remote.FocusMode}"
                                                   Background="Transparent" BorderThickness="0" Padding="4,0"
                                                   VerticalAlignment="Center"
-                                                  ToolTip="隐藏上方的“快速连接”和“筛选与刷新”，把纵向空间全部留给远程画面">
+                                                  ToolTip="{DynamicResource L.Remote.FocusModeTip}">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock x:Name="FocusArrow" Text="▲" FontSize="10" Margin="0,0,4,0"
                                                        Foreground="{StaticResource BrushTextSecondary}"
                                                        VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="FocusLabel" Text="专注模式"
+                                            <TextBlock x:Name="FocusLabel" Text="{DynamicResource L.Remote.FocusMode}"
                                                        Style="{StaticResource HintText}" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </ToggleButton>
@@ -329,7 +329,7 @@
                         </Grid>
                     </Grid>
                 </TabItem>
-                <TabItem x:Name="TabSshSessions" Header="SSH 会话">
+                <TabItem x:Name="TabSshSessions" Header="{DynamicResource L.Remote.Tab.SshSessions}">
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="200"/>
@@ -359,7 +359,7 @@
                                              SelectionChanged="SshClosedSessions_SelectionChanged"
                                              BorderThickness="0" Background="Transparent"
                                              MouseDoubleClick="SshClosedSessions_MouseDoubleClick"
-                                             ToolTip="双击已断开的会话可重新连接">
+                                             ToolTip="{DynamicResource L.Remote.ReconnectTip}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">
@@ -383,12 +383,12 @@
                                 <ContentControl Content="{Binding SelectedSshSession.View}"/>
                             </Border>
                             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button Content="断开" Command="{Binding DisconnectSshSessionCommand}"
+                                <Button Content="{DynamicResource L.Remote.Btn.Disconnect}" Command="{Binding DisconnectSshSessionCommand}"
                                         Style="{StaticResource RowButton}"
-                                        ToolTip="断开当前会话，保留会话记录"/>
-                                <Button Content="关闭会话" Command="{Binding CloseSshSessionCommand}"
+                                        ToolTip="{DynamicResource L.Remote.Btn.DisconnectTip}"/>
+                                <Button Content="{DynamicResource L.Remote.Btn.CloseSession}" Command="{Binding CloseSshSessionCommand}"
                                         Style="{StaticResource RowButton}"
-                                        ToolTip="关闭会话并从列表移除"/>
+                                        ToolTip="{DynamicResource L.Remote.Btn.CloseSessionTip}"/>
                                 <TextBlock Text="{Binding SelectedSshSession.StatusText}" Style="{StaticResource StatusText}"
                                            Margin="8,0,0,0"/>
                             </StackPanel>

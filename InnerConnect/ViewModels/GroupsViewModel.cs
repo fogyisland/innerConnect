@@ -20,7 +20,16 @@ namespace InnerConnect.ViewModels;
 /// </summary>
 public sealed partial class GroupsViewModel : ObservableObject
 {
-    private const string AllSystems = "全部系统";
+    /// <summary>
+    /// 「全部系统」筛选值。
+    ///
+    /// 不用 const：它同时是下拉框的显示文本与筛选判断值，
+    /// 必须随语言变化。用属性在访问时取当前语言即可两边一致。
+    /// </summary>
+    private static string AllSystems => Core.LocalizationService.Get("L.Groups.Filter.AllSystems");
+
+    /// <summary>「全部状态」筛选值，同样兼作显示文本。</summary>
+    private static string AllExpiry => Core.LocalizationService.Get("L.Groups.Filter.AllExpiry");
 
     private readonly ObservableCollection<HostGroup> _groups = new();
 
@@ -64,7 +73,7 @@ public sealed partial class GroupsViewModel : ObservableObject
 
     private string _systemFilter = AllSystems;
 
-    private string _expiryFilter = "全部状态";
+    private string _expiryFilter = AllExpiry;
 
     private int _pageSize = 30;
 
@@ -74,7 +83,7 @@ public sealed partial class GroupsViewModel : ObservableObject
 
     private int _totalCount;
 
-    private string _statusMessage = "分组数据已就绪。";
+    private string _statusMessage = Core.LocalizationService.Get("L.Groups.Status.Ready");
 
     private string _sortColumn = "IpAddress";
 
@@ -92,7 +101,13 @@ public sealed partial class GroupsViewModel : ObservableObject
             _systemFilters.Add(system);
         }
 
-        foreach (string expiry in new[] { "全部状态", "已过期", "未过期", "长期有效" })
+        foreach (string expiry in new[]
+            {
+                AllExpiry,
+                Core.LocalizationService.Get("L.Groups.Filter.Expired"),
+                Core.LocalizationService.Get("L.Groups.Filter.NotExpired"),
+                Core.LocalizationService.Get("L.Groups.Filter.Permanent")
+            })
         {
             _expiryFilters.Add(expiry);
         }

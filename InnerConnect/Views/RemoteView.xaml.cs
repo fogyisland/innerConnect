@@ -17,6 +17,21 @@ public partial class RemoteView : UserControl
     {
         InitializeComponent();
 
+        // 列头不在可视化树里，DynamicResource 对它们无效，必须交给
+        // LocalizedColumns 在语言切换时统一重设。
+        LocalizedColumns.Bind(DgRemoteHosts, new[]
+        {
+            new LocalizedColumns.Binding("L.Remote.Column.Group", 0),
+            new LocalizedColumns.Binding("L.Remote.Column.Ip", 1),
+            new LocalizedColumns.Binding("L.Remote.Column.Alias", 2),
+            new LocalizedColumns.Binding("L.Remote.Column.Hostname", 3),
+            new LocalizedColumns.Binding("L.Remote.Column.System", 4),
+            new LocalizedColumns.Binding("L.Remote.Column.Mac", 5),
+            new LocalizedColumns.Binding("L.Remote.Column.Status", 6),
+            new LocalizedColumns.Binding("L.Remote.Column.Expiry", 7),
+            new LocalizedColumns.Binding("L.Remote.Column.Connect", 8)
+        });
+
         // WPF 的 DataGridColumn.Width 写 Width="*" 会被解析成 Auto，
         // 列不会伸展剩余空间，这里在加载后统一把末列改成星号宽度。
         // 延后到空闲时机再处理：此时布局已完成，列宽才会重新计算。

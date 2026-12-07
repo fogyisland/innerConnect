@@ -77,7 +77,9 @@ public sealed partial class GroupsViewModel
         get
         {
             int count = AppServices.Database.GetVulnEntryCount();
-            return count == 0 ? "漏洞库为空" : $"漏洞库 {count} 条";
+            return count == 0
+            ? Core.LocalizationService.Get("L.Groups.Vuln.DbEmpty")
+            : Core.LocalizationService.Format("L.Groups.Vuln.DbCount", count);
         }
     }
 
@@ -92,8 +94,8 @@ public sealed partial class GroupsViewModel
     public int SelectedHostCount => _allHosts.Count(host => host.IsSelected);
 
     public string SelectionSummary => SelectedHostCount == 0
-        ? "未勾选主机"
-        : $"已勾选 {SelectedHostCount} 台";
+        ? Core.LocalizationService.Get("L.Groups.Vuln.NoSelection")
+        : Core.LocalizationService.Format("L.Groups.Vuln.SelectedCount", SelectedHostCount);
 
     /// <summary>当前页是否全部勾选（表头复选框的状态）。</summary>
     public bool IsCurrentPageAllSelected =>
@@ -211,16 +213,14 @@ public sealed partial class GroupsViewModel
         if (AppServices.Database.GetVulnEntryCount() == 0)
         {
             MessageBox.Show(
-                "漏洞库为空，无法比对。\r\n\r\n"
-                + "请先前往「漏洞库」页（Ctrl+Shift+V）同步 NVD 数据或手动录入条目。\r\n\r\n"
-                + "在漏洞库同步之前，任何「未发现漏洞」的结论都不可信。",
-                "漏洞库为空", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Get("L.Groups.Vuln.DbEmptyBody"),
+                Core.LocalizationService.Get("L.Groups.Vuln.DbEmptyTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (targets.Count == 0)
         {
-            StatusMessage = "没有可扫描的主机。";
+            StatusMessage = Core.LocalizationService.Get("L.Groups.Vuln.NoHosts");
             return;
         }
 
@@ -228,7 +228,7 @@ public sealed partial class GroupsViewModel
         _vulnCancellation = new CancellationTokenSource();
         IsVulnScanning = true;
         VulnScanPercent = 0;
-        VulnScanMessage = "准备扫描…";
+        VulnScanMessage = Core.LocalizationService.Get("L.Groups.Vuln.Preparing");
 
         List<VulnMatch> matches = new();
         int skippedNoFingerprint = 0;
@@ -281,7 +281,7 @@ public sealed partial class GroupsViewModel
 
                     int done = Interlocked.Increment(ref completed);
                     VulnScanPercent = targets.Count == 0 ? 100 : done * 100.0 / targets.Count;
-                    VulnScanMessage = $"正在比对 {done}/{targets.Count}：{host.DisplayName}";
+                    VulnScanMessage = Core.LocalizationService.Format("L.Groups.Vuln.Comparing", done, targets.Count, host.DisplayName);
                 }
             }, _vulnCancellation.Token).ConfigureAwait(true);
         }
@@ -291,8 +291,8 @@ public sealed partial class GroupsViewModel
         }
         catch (Exception exception)
         {
-            StatusMessage = $"漏洞扫描失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "漏洞扫描失败",
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Vuln.Failed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.Vuln.FailedTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
             IsVulnScanning = false;
             _vulnCancellation?.Dispose();
@@ -315,20 +315,20 @@ public sealed partial class GroupsViewModel
             .ToList();
 
         string scope = targets.Count == 1
-            ? $"目标：{targets[0].DisplayName}（{targets[0].IpAddress}）"
-            : $"目标：选定的 {targets.Count} 台主机";
+            ? Core.LocalizationService.Format("L.Groups.Vuln.ScopeSingle", targets[0].DisplayName, targets[0].IpAddress)
+            : Core.LocalizationService.Format("L.Groups.Vuln.ScopeMulti", targets.Count);
 
         if (skippedNoFingerprint > 0)
         {
-            scope += $"；其中 {skippedNoFingerprint} 台没有可用指纹，未参与比对";
+            scope += Core.LocalizationService.Format("L.Groups.Vuln.ScopeSkipped", skippedNoFingerprint);
         }
 
         if (canceled)
         {
-            scope += $"；扫描被中断（已完成 {completed}/{targets.Count} 台），结果不完整";
+            scope += Core.LocalizationService.Format("L.Groups.Vuln.ScopeInterrupted", completed, targets.Count);
         }
 
-        StatusMessage = $"漏洞扫描完成：{ordered.Count} 项命中（{scope}）。";
+        StatusMessage = Core.LocalizationService.Format("L.Groups.Vuln.Completed", ordered.Count, scope);
 
         Dictionary<string, HostInfo> hostMap = targets.ToDictionary(
             host => host.IpAddress, host => host, StringComparer.OrdinalIgnoreCase);
@@ -342,7 +342,7 @@ public sealed partial class GroupsViewModel
 
             if (archived.Succeeded)
             {
-                StatusMessage += $" 报告：{archived.ReportPath}";
+                StatusMessage += Core.LocalizationService.Format("L.Groups.Vuln.ReportPath", archived.ReportPath);
             }
             else
             {

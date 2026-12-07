@@ -108,7 +108,7 @@ public sealed partial class GroupsViewModel : ObservableObject
     {
         if (SelectedHost is null || group is null)
         {
-            MessageBox.Show("请先选中一台服务器，再从右键菜单选择分组。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Core.LocalizationService.Get("L.Groups.SelectHostFirst"), Core.LocalizationService.Get("L.Groups.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -125,14 +125,14 @@ public sealed partial class GroupsViewModel : ObservableObject
         try
         {
             AppServices.Database.SetHostGroup(SelectedHost.Id, group.Name);
-            StatusMessage = $"已将 {SelectedHost.DisplayName} 加入分组：{group.Name}";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.AddedToGroup", SelectedHost.DisplayName, group.Name);
             AppEvents.RaiseHostsChanged();
             RefreshData();
         }
         catch (Exception exception)
         {
-            StatusMessage = $"加入分组失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "加入分组失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.AddToGroupFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.AddToGroupFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -150,14 +150,14 @@ public sealed partial class GroupsViewModel : ObservableObject
         try
         {
             AppServices.Database.SetHostGroup(SelectedHost.Id, string.Empty);
-            StatusMessage = $"已将 {SelectedHost.DisplayName} 移出分组。";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.RemovedFromGroup", SelectedHost.DisplayName);
             AppEvents.RaiseHostsChanged();
             RefreshData();
         }
         catch (Exception exception)
         {
-            StatusMessage = $"移出分组失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "移出分组失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.RemoveFromGroupFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.RemoveFromGroupFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -296,7 +296,7 @@ public sealed partial class GroupsViewModel : ObservableObject
     {
         if (SelectedGroup is null)
         {
-            MessageBox.Show("请先选中一个分组，再新建子分组。", "提示",
+            MessageBox.Show(Core.LocalizationService.Get("L.Groups.SelectGroupFirst"), Core.LocalizationService.Get("L.Groups.Tip.Title"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -335,13 +335,13 @@ public sealed partial class GroupsViewModel : ObservableObject
                 ParentId = SelectedGroup.Id
             });
 
-            StatusMessage = $"已在「{SelectedGroup.Name}」下新增子分组：{name}";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.SubGroupAdded", SelectedGroup.Name, name);
             RefreshData();
         }
         catch (Exception exception)
         {
-            StatusMessage = $"新增子分组失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "新增子分组失败",
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.SubGroupAddFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.SubGroupAddFailed.Title"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -366,13 +366,13 @@ public sealed partial class GroupsViewModel : ObservableObject
         try
         {
             AppServices.Database.AddGroup(new HostGroup { Name = name, ParentId = null });
-            StatusMessage = $"已新增一级分组：{name}";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.RootGroupAdded", name);
             RefreshData();
         }
         catch (Exception exception)
         {
-            StatusMessage = $"新增分组失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "新增分组失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.GroupAddFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.GroupAddFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -398,14 +398,14 @@ public sealed partial class GroupsViewModel : ObservableObject
         try
         {
             AppServices.Database.RenameGroup(SelectedGroup.Id, name);
-            StatusMessage = $"已将分组重命名为：{name}";
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.Renamed", name);
             AppEvents.RaiseHostsChanged();
             RefreshData();
         }
         catch (Exception exception)
         {
-            StatusMessage = $"重命名失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "重命名失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.RenameFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.RenameFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -428,14 +428,14 @@ public sealed partial class GroupsViewModel : ObservableObject
         {
             AppServices.Database.DeleteGroup(SelectedGroup.Id);
             SelectedGroup = null;
-            StatusMessage = "分组已删除。";
+            StatusMessage = Core.LocalizationService.Get("L.Groups.Status.GroupDeleted");
             AppEvents.RaiseHostsChanged();
             RefreshData();
         }
         catch (Exception exception)
         {
-            StatusMessage = $"删除分组失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "删除分组失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Status.GroupDeleteFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Groups.GroupDeleteFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

@@ -42,15 +42,15 @@ public sealed partial class GroupsViewModel
         PowerOnCommand = new RelayCommand(_ => PowerOn(), _ => SelectedHost is not null);
 
         PowerOffCommand = new RelayCommand(
-            _ => _ = ExecutePowerAsync(RemotePowerService.PowerAction.Shutdown, "关机"),
+            _ => _ = ExecutePowerAsync(RemotePowerService.PowerAction.Shutdown, Core.LocalizationService.Get("L.Groups.Power.Shutdown")),
             _ => SelectedHost is not null);
 
         RebootCommand = new RelayCommand(
-            _ => _ = ExecutePowerAsync(RemotePowerService.PowerAction.Reboot, "重启"),
+            _ => _ = ExecutePowerAsync(RemotePowerService.PowerAction.Reboot, Core.LocalizationService.Get("L.Groups.Power.Reboot")),
             _ => SelectedHost is not null);
 
         HibernateCommand = new RelayCommand(
-            _ => _ = ExecutePowerAsync(RemotePowerService.PowerAction.Hibernate, "休眠"),
+            _ => _ = ExecutePowerAsync(RemotePowerService.PowerAction.Hibernate, Core.LocalizationService.Get("L.Groups.Power.Hibernate")),
             _ => SelectedHost is not null);
     }
 
@@ -79,11 +79,8 @@ public sealed partial class GroupsViewModel
 
         // 明确提示技术路径差异，避免用户以为和网络唤醒是一回事。
         MessageBoxResult confirm = MessageBox.Show(
-            $"将对 {host.DisplayName}（{host.IpAddress}）执行「{actionName}」。\r\n\r\n"
-            + "该操作通过网络让目标系统自己执行，需要目标机的管理员账号。\r\n"
-            + "会影响目标机上正在运行的程序，请先确认没有未保存的工作。\r\n\r\n"
-            + "确定继续？",
-            $"远程{actionName}", MessageBoxButton.OKCancel, MessageBoxImage.Warning,
+            Core.LocalizationService.Format("L.Groups.Power.ConfirmBody", host.DisplayName, host.IpAddress, actionName),
+            Core.LocalizationService.Format("L.Groups.Power.ConfirmTitle", actionName), MessageBoxButton.OKCancel, MessageBoxImage.Warning,
             MessageBoxResult.Cancel);
 
         if (confirm != MessageBoxResult.OK)
@@ -101,7 +98,7 @@ public sealed partial class GroupsViewModel
             return;
         }
 
-        StatusMessage = $"正在向 {host.DisplayName} 发送{actionName}指令…";
+        StatusMessage = Core.LocalizationService.Format("L.Groups.Power.Sending", host.DisplayName, actionName);
 
         RemotePowerOutcome outcome;
         try
@@ -116,16 +113,16 @@ public sealed partial class GroupsViewModel
         }
         catch (Exception exception)
         {
-            StatusMessage = $"远程{actionName}失败：{exception.Message}";
-            MessageBox.Show(exception.Message, $"远程{actionName}失败",
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Power.Failed", actionName, exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Format("L.Groups.Power.ConfirmTitle", actionName),
                 MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
         if (!outcome.Succeeded)
         {
-            StatusMessage = $"远程{actionName}失败：{outcome.Message}";
-            MessageBox.Show(outcome.Message, $"远程{actionName}失败",
+            StatusMessage = Core.LocalizationService.Format("L.Groups.Power.Failed", actionName, outcome.Message);
+            MessageBox.Show(outcome.Message, Core.LocalizationService.Format("L.Groups.Power.ConfirmTitle", actionName),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -134,17 +131,16 @@ public sealed partial class GroupsViewModel
 
         // 休眠/关机不受 WOL 前提限制，但休眠失败常因目标未启用休眠，要额外说明。
         string extra = action == RemotePowerService.PowerAction.Hibernate
-            ? "\r\n\r\n若目标机没有启用休眠功能，该命令会被系统忽略且没有任何提示。"
-                + "可在目标机上用管理员命令 `powercfg /hibernate on` 启用后再试。"
+            ? Core.LocalizationService.Get("L.Groups.Power.HibernateHint")
             : string.Empty;
 
         // 关机后无法再连接，提醒用「网络唤醒」把它开回来。
         string wakeHint = action == RemotePowerService.PowerAction.Shutdown
-            ? "\r\n\r\n关机后可用「一键开机」（网络唤醒）把它重新唤醒，前提是目标启用了 WOL。"
+            ? Core.LocalizationService.Get("L.Groups.Power.ShutdownHint")
             : string.Empty;
 
         MessageBox.Show(
             $"{host.DisplayName}：{outcome.Message}{extra}{wakeHint}",
-            $"远程{actionName}", MessageBoxButton.OK, MessageBoxImage.Information);
+            Core.LocalizationService.Format("L.Groups.Power.ConfirmTitle", actionName), MessageBoxButton.OK, MessageBoxImage.Information);
     }
 }
