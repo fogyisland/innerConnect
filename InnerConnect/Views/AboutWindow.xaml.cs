@@ -19,10 +19,6 @@ namespace InnerConnect.Views;
 /// </summary>
 public partial class AboutWindow : Window
 {
-    private const string Features =
-        "终端扫描 · 端口扫描 · 远程连接（内置远程桌面与 SSH 终端）· 分组管理\n"
-        + "命令审计 · AD 活动目录问题审计 · 安全检测 · 漏洞比对 · 安全报告 · 网络查询";
-
     public AboutWindow()
     {
         InitializeComponent();
@@ -32,12 +28,13 @@ public partial class AboutWindow : Window
         TbProduct.Text = ReadAttribute<AssemblyProductAttribute>(assembly)?.Product
             ?? Core.ProductInfo.DisplayName;
 
-        TbVersion.Text = "版本 " + (assembly.GetName().Version?.ToString(3) ?? "1.0.0");
+        TbVersion.Text = Core.LocalizationService.Format(
+            "L.About.Version", assembly.GetName().Version?.ToString(3) ?? "1.0.0");
 
         TbDescription.Text = ReadAttribute<AssemblyDescriptionAttribute>(assembly)?.Description
             ?? string.Empty;
 
-        TbFeatures.Text = Features;
+        TbFeatures.Text = Core.LocalizationService.Get("L.About.Features");
         TbAuthor.Text = Core.ProductInfo.Author;
 
         TbEmail.Text = Core.ProductInfo.AuthorEmail;
@@ -71,10 +68,14 @@ public partial class AboutWindow : Window
     }
 
     private void BtnCopyEmail_Click(object sender, RoutedEventArgs e) =>
-        CopyToClipboard(Core.ProductInfo.AuthorEmail, "邮箱地址");
+        CopyToClipboard(
+            Core.ProductInfo.AuthorEmail,
+            Core.LocalizationService.Get("L.About.CopiedLabel.Email"));
 
     private void BtnCopyRepo_Click(object sender, RoutedEventArgs e) =>
-        CopyToClipboard(Core.ProductInfo.RepositoryUrl, "仓库地址");
+        CopyToClipboard(
+            Core.ProductInfo.RepositoryUrl,
+            Core.LocalizationService.Get("L.About.CopiedLabel.Repository"));
 
     /// <summary>
     /// 复制到剪贴板。剪贴板可能被其它程序占用，失败时要如实提示而不是静默。
@@ -84,15 +85,17 @@ public partial class AboutWindow : Window
         try
         {
             WpfClipboard.SetText(text);
-            MessageBox.Show(this, $"{what}已复制：\r\n{text}", "已复制",
+            MessageBox.Show(this,
+                Core.LocalizationService.Format("L.About.Copied", what, text),
+                Core.LocalizationService.Get("L.About.CopiedTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception exception)
         {
             MessageBox.Show(this,
-                $"无法写入剪贴板（可能被其它程序占用）：{exception.Message}\r\n\r\n"
-                + $"请手动复制：{text}",
-                "复制失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format("L.About.CopyFailed", exception.Message, text),
+                Core.LocalizationService.Get("L.About.CopyFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -121,8 +124,9 @@ public partial class AboutWindow : Window
         {
             // 没有默认浏览器 / 邮件客户端时会失败：把地址显示出来让用户手动处理。
             MessageBox.Show(this,
-                $"无法打开链接：{exception.Message}\r\n\r\n请手动访问：{target}",
-                "打开失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format("L.About.OpenLinkFailed", exception.Message, target),
+                Core.LocalizationService.Get("L.Common.OpenFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

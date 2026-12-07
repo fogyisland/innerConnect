@@ -1760,6 +1760,64 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Groups.AddRootPrompt">请输入分组名称（如公司名）：</s:String>
     <s:String x:Key="L.Groups.RenameTitle">重命名分组</s:String>
     <s:String x:Key="L.Groups.RenamePrompt">请输入新的分组名称：</s:String>
+    <!-- 通用对话框按钮 -->
+    <s:String x:Key="L.Common.InvalidInputTitle">输入无效</s:String>
+    <s:String x:Key="L.Common.NoticeTitle">提示</s:String>
+    <s:String x:Key="L.Common.OpenFailedTitle">打开失败</s:String>
+    <!-- 关于窗口 -->
+    <s:String x:Key="L.About.Title">关于 InnerConnect</s:String>
+    <s:String x:Key="L.About.Section.Features">功能</s:String>
+    <s:String x:Key="L.About.Author">作者</s:String>
+    <s:String x:Key="L.About.Email">邮箱</s:String>
+    <s:String x:Key="L.About.CopyEmailTooltip">复制邮箱地址</s:String>
+    <s:String x:Key="L.About.Repository">仓库</s:String>
+    <s:String x:Key="L.About.CopyRepoTooltip">复制仓库地址</s:String>
+    <s:String x:Key="L.About.StarTooltip">点击打开项目仓库</s:String>
+    <s:String x:Key="L.About.StarInvite">如果你觉得很不错，记得为我的项目 Star 一下 ★</s:String>
+    <s:String x:Key="L.About.Disclaimer">本工具仅用于获得授权的内部网络管理与安全自查。请勿用于未授权的目标。连接密码仅用于建立会话，不写入日志；保存的凭据经 Windows 加密，仅当前用户可解密。</s:String>
+    <s:String x:Key="L.About.Features">终端扫描 · 端口扫描 · 远程连接（内置远程桌面与 SSH 终端）· 分组管理 · 命令审计 · AD 活动目录问题审计 · 安全检测 · 漏洞比对 · 安全报告 · 网络查询</s:String>
+    <s:String x:Key="L.About.Version">版本 {0}</s:String>
+    <s:String x:Key="L.About.CopiedLabel.Email">邮箱地址</s:String>
+    <s:String x:Key="L.About.CopiedLabel.Repository">仓库地址</s:String>
+    <s:String x:Key="L.About.Copied">{0}已复制：{1}</s:String>
+    <s:String x:Key="L.About.CopiedTitle">已复制</s:String>
+    <s:String x:Key="L.About.CopyFailed">无法写入剪贴板（可能被其它程序占用）：{0}。请手动复制：{1}</s:String>
+    <s:String x:Key="L.About.CopyFailedTitle">复制失败</s:String>
+    <s:String x:Key="L.About.OpenLinkFailed">无法打开链接：{0}。请手动访问：{1}</s:String>
+    <!-- 捐赠窗口 -->
+    <s:String x:Key="L.Donation.Title">支持作者</s:String>
+    <s:String x:Key="L.Donation.Headline">这个工具是免费的</s:String>
+    <s:String x:Key="L.Donation.Body">InnerConnect 完全免费且开源，没有广告，也不会收集你的任何数据。如果它帮你节省了时间，可以请作者喝杯咖啡。</s:String>
+    <s:String x:Key="L.Donation.ScanTooltip">微信扫一扫</s:String>
+    <s:String x:Key="L.Donation.SmallAmountOnly">仅接受 100 元以下的小额打赏。</s:String>
+    <s:String x:Key="L.Donation.Warning">大额转账请先与作者确认，谨防冒充。任何以本工具名义索要大额款项的行为均与作者无关。</s:String>
+    <!-- 输入对话框 -->
+    <s:String x:Key="L.InputDialog.Title">输入</s:String>
+    <!-- 全屏悬浮条 -->
+    <s:String x:Key="L.Overlay.Reconnect">重新连接</s:String>
+    <s:String x:Key="L.Overlay.ReconnectTooltip">断开后重新连到同一目标</s:String>
+    <s:String x:Key="L.Overlay.ExitFullScreen">退出全屏（Esc）</s:String>
+    <s:String x:Key="L.Overlay.ExitFullScreenTooltip">也可以直接按 Esc</s:String>
+    <s:String x:Key="L.Overlay.CloseSession">关闭会话 ✕</s:String>
+    <s:String x:Key="L.Overlay.CloseSessionTooltip">断开并移除这个会话</s:String>
+    <!-- 报告预览 -->
+    <s:String x:Key="L.PdfViewer.Title">报告预览</s:String>
+    <s:String x:Key="L.PdfViewer.TitleWithFile">报告预览 - {0}</s:String>
+    <s:String x:Key="L.PdfViewer.OpenExternal">用系统默认程序打开</s:String>
+    <s:String x:Key="L.PdfViewer.OpenExternalTooltip">脱离程序，用 Acrobat / 浏览器等外部程序打开</s:String>
+    <s:String x:Key="L.PdfViewer.OpenFolder">打开所在目录</s:String>
+    <s:String x:Key="L.PdfViewer.ZoomHint">滚轮缩放，Ctrl+滚轮调整页面</s:String>
+    <s:String x:Key="L.PdfViewer.Loading">正在加载报告…</s:String>
+    <s:String x:Key="L.PdfViewer.FileMissing">报告文件不存在。路径：{0}。可能被移动或删除。可以回到「安全历史」用当前数据重新生成。</s:String>
+    <s:String x:Key="L.PdfViewer.FolderUnknown">无法确定报告所在目录。</s:String>
+    <s:String x:Key="L.PdfViewer.WebViewMissing">无法初始化内置浏览器。本功能依赖 Microsoft WebView2 Runtime。Windows 11 与较新的 Windows 10 通常已内置；若缺失，请到微软官网下载「WebView2 Runtime（Evergreen）」安装后重试，或点上方「用系统默认程序打开」。错误详情：{0}</s:String>
+    <s:String x:Key="L.PdfViewer.FileMissingShort">报告文件不存在，无法用外部程序打开。</s:String>
+    <s:String x:Key="L.PdfViewer.FileMissingTitle">文件不存在</s:String>
+    <s:String x:Key="L.PdfViewer.OpenFailed">无法打开报告：{0}。路径：{1}</s:String>
+    <s:String x:Key="L.PdfViewer.FolderMissing">报告目录不存在。</s:String>
+    <s:String x:Key="L.PdfViewer.CannotOpenFolderTitle">无法打开目录</s:String>
+    <!-- 设置窗口 -->
+    <s:String x:Key="L.SettingsWindow.Title">设置</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

@@ -2,7 +2,7 @@
         x:Name="InputDialogWindowRoot"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="输入" Height="210" Width="440" MinHeight="200" MinWidth="400"
+        Title="{DynamicResource L.InputDialog.Title}" Height="210" Width="440" MinHeight="200" MinWidth="400"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
         Background="{StaticResource BrushCanvas}"
         FontFamily="{StaticResource AppFontFamily}">
@@ -15,8 +15,8 @@
         <TextBlock x:Name="TbPrompt" Text="" Margin="2,0,0,8" TextWrapping="Wrap" FontWeight="SemiBold"/>
         <TextBox x:Name="TbValue" Grid.Row="1" Margin="0,0,0,10"/>
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-            <Button x:Name="BtnOk" Content="确定" Click="BtnOk_Click" Style="{StaticResource PrimaryButton}" MinWidth="86" IsDefault="True"/>
-            <Button Content="取消" Click="BtnCancel_Click" MinWidth="80" Margin="0" IsCancel="True" Style="{StaticResource GhostButton}"/>
+            <Button x:Name="BtnOk" Content="{DynamicResource L.Common.Ok}" Click="BtnOk_Click" Style="{StaticResource PrimaryButton}" MinWidth="86" IsDefault="True"/>
+            <Button Content="{DynamicResource L.Common.Cancel}" Click="BtnCancel_Click" MinWidth="80" Margin="0" IsCancel="True" Style="{StaticResource GhostButton}"/>
         </StackPanel>
     </Grid>
 </Window>

@@ -37,7 +37,8 @@ public partial class PdfViewerWindow : Window
         InitializeComponent();
 
         _pdfPath = pdfPath ?? string.Empty;
-        Title = "报告预览 - " + Path.GetFileName(_pdfPath);
+        Title = Core.LocalizationService.Format(
+            "L.PdfViewer.TitleWithFile", Path.GetFileName(_pdfPath));
         TbPath.Text = _pdfPath;
 
         Loaded += async (_, _) => await LoadAsync();
@@ -47,10 +48,8 @@ public partial class PdfViewerWindow : Window
     {
         if (!File.Exists(_pdfPath))
         {
-            ShowPlaceholder(
-                "报告文件不存在。\r\n\r\n"
-                + $"路径：{_pdfPath}\r\n\r\n"
-                + "可能被移动或删除。可以回到「安全历史」用当前数据重新生成。");
+            ShowPlaceholder(Core.LocalizationService.Format(
+                "L.PdfViewer.FileMissing", _pdfPath));
             return;
         }
 
@@ -63,7 +62,7 @@ public partial class PdfViewerWindow : Window
             string folder = Path.GetDirectoryName(_pdfPath) ?? string.Empty;
             if (folder.Length == 0)
             {
-                ShowPlaceholder("无法确定报告所在目录。");
+                ShowPlaceholder(Core.LocalizationService.Get("L.PdfViewer.FolderUnknown"));
                 return;
             }
 
@@ -79,13 +78,8 @@ public partial class PdfViewerWindow : Window
         catch (Exception exception)
         {
             // WebView2 Runtime 缺失是常见情况（老版本 Win10），要给出可操作提示。
-            ShowPlaceholder(
-                "无法初始化内置浏览器。\r\n\r\n"
-                + "本功能依赖 Microsoft WebView2 Runtime。\r\n"
-                + "Windows 11 与较新的 Windows 10 通常已内置；\r\n"
-                + "若缺失，请到微软官网下载「WebView2 Runtime（Evergreen）」安装后重试，\r\n"
-                + "或点上方「用系统默认程序打开」。\r\n\r\n"
-                + "错误详情：" + exception.Message);
+            ShowPlaceholder(Core.LocalizationService.Format(
+                "L.PdfViewer.WebViewMissing", exception.Message));
         }
     }
 
@@ -101,7 +95,9 @@ public partial class PdfViewerWindow : Window
         {
             if (!File.Exists(_pdfPath))
             {
-                MessageBox.Show(this, "报告文件不存在，无法用外部程序打开。", "文件不存在",
+                MessageBox.Show(this,
+                    Core.LocalizationService.Get("L.PdfViewer.FileMissingShort"),
+                    Core.LocalizationService.Get("L.PdfViewer.FileMissingTitle"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -111,8 +107,10 @@ public partial class PdfViewerWindow : Window
         catch (Exception exception)
         {
             MessageBox.Show(this,
-                $"无法打开报告：{exception.Message}\r\n\r\n路径：{_pdfPath}",
-                "打开失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format(
+                    "L.PdfViewer.OpenFailed", exception.Message, _pdfPath),
+                Core.LocalizationService.Get("L.Common.OpenFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -123,7 +121,9 @@ public partial class PdfViewerWindow : Window
             string folder = Path.GetDirectoryName(_pdfPath) ?? string.Empty;
             if (folder.Length == 0 || !Directory.Exists(folder))
             {
-                MessageBox.Show(this, "报告目录不存在。", "提示",
+                MessageBox.Show(this,
+                    Core.LocalizationService.Get("L.PdfViewer.FolderMissing"),
+                    Core.LocalizationService.Get("L.Common.NoticeTitle"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -132,7 +132,8 @@ public partial class PdfViewerWindow : Window
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, exception.Message, "无法打开目录",
+            MessageBox.Show(this, exception.Message,
+                Core.LocalizationService.Get("L.PdfViewer.CannotOpenFolderTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

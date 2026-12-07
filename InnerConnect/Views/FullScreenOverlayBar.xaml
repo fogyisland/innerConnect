@@ -96,19 +96,19 @@
 
                 <!-- 右侧：操作 -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="BtnReconnect" Content="重新连接"
+                    <Button x:Name="BtnReconnect" Content="{DynamicResource L.Overlay.Reconnect}"
                             Style="{StaticResource OverlayButton}"
                             Click="BtnReconnect_Click"
-                            ToolTip="断开后重新连到同一目标"/>
-                    <Button x:Name="BtnExitFullScreen" Content="退出全屏（Esc）"
+                            ToolTip="{DynamicResource L.Overlay.ReconnectTooltip}"/>
+                    <Button x:Name="BtnExitFullScreen" Content="{DynamicResource L.Overlay.ExitFullScreen}"
                             Style="{StaticResource OverlayButton}"
                             Click="BtnExitFullScreen_Click"
-                            ToolTip="也可以直接按 Esc"/>
-                    <Button x:Name="BtnCloseSession" Content="关闭会话 ✕"
+                            ToolTip="{DynamicResource L.Overlay.ExitFullScreenTooltip}"/>
+                    <Button x:Name="BtnCloseSession" Content="{DynamicResource L.Overlay.CloseSession}"
                             Style="{StaticResource CloseOverlayButton}"
                             Margin="0"
                             Click="BtnCloseSession_Click"
-                            ToolTip="断开并移除这个会话"/>
+                            ToolTip="{DynamicResource L.Overlay.CloseSessionTooltip}"/>
                 </StackPanel>
             </Grid>
         </Border>

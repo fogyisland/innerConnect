@@ -1761,6 +1761,64 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Groups.AddRootPrompt">Enter a group name (for example the company name):</s:String>
     <s:String x:Key="L.Groups.RenameTitle">Rename group</s:String>
     <s:String x:Key="L.Groups.RenamePrompt">Enter the new group name:</s:String>
+    <!-- Common dialog buttons -->
+    <s:String x:Key="L.Common.InvalidInputTitle">Input is not valid</s:String>
+    <s:String x:Key="L.Common.NoticeTitle">Notice</s:String>
+    <s:String x:Key="L.Common.OpenFailedTitle">Could not open</s:String>
+    <!-- About window -->
+    <s:String x:Key="L.About.Title">About InnerConnect</s:String>
+    <s:String x:Key="L.About.Section.Features">Features</s:String>
+    <s:String x:Key="L.About.Author">Author</s:String>
+    <s:String x:Key="L.About.Email">Email</s:String>
+    <s:String x:Key="L.About.CopyEmailTooltip">Copy the email address</s:String>
+    <s:String x:Key="L.About.Repository">Repository</s:String>
+    <s:String x:Key="L.About.CopyRepoTooltip">Copy the repository URL</s:String>
+    <s:String x:Key="L.About.StarTooltip">Open the project repository</s:String>
+    <s:String x:Key="L.About.StarInvite">If you like it, please star the project ★</s:String>
+    <s:String x:Key="L.About.Disclaimer">This tool is for authorised internal network management and security self-assessment only. Do not use it on targets you are not authorised for. Connection passwords are used only to establish the session and are never written to logs; saved credentials are encrypted by Windows and only the current user can decrypt them.</s:String>
+    <s:String x:Key="L.About.Features">Terminal scan · Port scan · Remote connection (built-in Remote Desktop and SSH terminal) · Groups · Command audit · AD audit · Security scan · Vulnerability matching · Security report · Network tools</s:String>
+    <s:String x:Key="L.About.Version">Version {0}</s:String>
+    <s:String x:Key="L.About.CopiedLabel.Email">The email address</s:String>
+    <s:String x:Key="L.About.CopiedLabel.Repository">The repository URL</s:String>
+    <s:String x:Key="L.About.Copied">{0} copied: {1}</s:String>
+    <s:String x:Key="L.About.CopiedTitle">Copied</s:String>
+    <s:String x:Key="L.About.CopyFailed">Could not write to the clipboard (another program may be holding it): {0}. Copy it manually: {1}</s:String>
+    <s:String x:Key="L.About.CopyFailedTitle">Copy failed</s:String>
+    <s:String x:Key="L.About.OpenLinkFailed">Could not open the link: {0}. Visit it manually: {1}</s:String>
+    <!-- Donation window -->
+    <s:String x:Key="L.Donation.Title">Support the author</s:String>
+    <s:String x:Key="L.Donation.Headline">This tool is free</s:String>
+    <s:String x:Key="L.Donation.Body">InnerConnect is completely free and open source, has no ads, and collects none of your data. If it saved you time, you can buy the author a coffee.</s:String>
+    <s:String x:Key="L.Donation.ScanTooltip">Scan with WeChat</s:String>
+    <s:String x:Key="L.Donation.SmallAmountOnly">Only small tips under 100 CNY are accepted.</s:String>
+    <s:String x:Key="L.Donation.Warning">For larger transfers, confirm with the author first and beware of impersonators. Anyone asking for large sums in this tool's name has nothing to do with the author.</s:String>
+    <!-- Input dialog -->
+    <s:String x:Key="L.InputDialog.Title">Input</s:String>
+    <!-- Full-screen overlay bar -->
+    <s:String x:Key="L.Overlay.Reconnect">Reconnect</s:String>
+    <s:String x:Key="L.Overlay.ReconnectTooltip">Disconnect and connect to the same target again</s:String>
+    <s:String x:Key="L.Overlay.ExitFullScreen">Exit full screen (Esc)</s:String>
+    <s:String x:Key="L.Overlay.ExitFullScreenTooltip">You can also just press Esc</s:String>
+    <s:String x:Key="L.Overlay.CloseSession">Close session ✕</s:String>
+    <s:String x:Key="L.Overlay.CloseSessionTooltip">Disconnect and remove this session</s:String>
+    <!-- Report preview -->
+    <s:String x:Key="L.PdfViewer.Title">Report preview</s:String>
+    <s:String x:Key="L.PdfViewer.TitleWithFile">Report preview - {0}</s:String>
+    <s:String x:Key="L.PdfViewer.OpenExternal">Open with the system default program</s:String>
+    <s:String x:Key="L.PdfViewer.OpenExternalTooltip">Leave the program and open it with Acrobat, a browser or another external program</s:String>
+    <s:String x:Key="L.PdfViewer.OpenFolder">Open the containing folder</s:String>
+    <s:String x:Key="L.PdfViewer.ZoomHint">Scroll to zoom, Ctrl+scroll to change page</s:String>
+    <s:String x:Key="L.PdfViewer.Loading">Loading the report…</s:String>
+    <s:String x:Key="L.PdfViewer.FileMissing">The report file does not exist. Path: {0}. It may have been moved or deleted. Go back to "Security history" and regenerate it from the current data.</s:String>
+    <s:String x:Key="L.PdfViewer.FolderUnknown">Could not determine the folder the report is in.</s:String>
+    <s:String x:Key="L.PdfViewer.WebViewMissing">The built-in browser could not be initialised. This feature needs Microsoft WebView2 Runtime. Windows 11 and recent Windows 10 usually ship with it; if it is missing, download "WebView2 Runtime (Evergreen)" from Microsoft's website, install it and try again, or click "Open with the system default program" above. Error detail: {0}</s:String>
+    <s:String x:Key="L.PdfViewer.FileMissingShort">The report file does not exist, so it cannot be opened with an external program.</s:String>
+    <s:String x:Key="L.PdfViewer.FileMissingTitle">File not found</s:String>
+    <s:String x:Key="L.PdfViewer.OpenFailed">Could not open the report: {0}. Path: {1}</s:String>
+    <s:String x:Key="L.PdfViewer.FolderMissing">The report folder does not exist.</s:String>
+    <s:String x:Key="L.PdfViewer.CannotOpenFolderTitle">Cannot open the folder</s:String>
+    <!-- Settings window -->
+    <s:String x:Key="L.SettingsWindow.Title">Settings</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

@@ -105,8 +105,9 @@ public sealed class PdfViewerWindowTests
 
         string xaml = File.ReadAllText(xamlPath);
 
-        Assert.Contains("用系统默认程序打开", xaml);
-        Assert.Contains("打开所在目录", xaml);
+        // 文案已抽进资源字典，这里断言「引用了这个键」而不是「源码里有这句话」。
+        Assert.Contains("{DynamicResource L.PdfViewer.OpenExternal}", xaml);
+        Assert.Contains("{DynamicResource L.PdfViewer.OpenFolder}", xaml);
         Assert.Contains("BtnExternal_Click", xaml);
         Assert.Contains("BtnOpenFolder_Click", xaml);
     }
