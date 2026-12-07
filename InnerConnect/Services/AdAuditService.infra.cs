@@ -77,8 +77,8 @@ public sealed partial class AdAuditService
         6 => "Windows Server 2012 R2",
         7 => "Windows Server 2016",
         10 => "Windows Server 2025",
-        null => "未知",
-        _ => $"级别 {level.Value}"
+        null => Core.LocalizationService.Get("L.AdFinding.FunctionalLevel.Unknown"),
+        _ => Core.LocalizationService.Format("L.AdFinding.FunctionalLevel.Value", level.Value)
     };
 
     private static void EvaluateFunctionalLevels(
@@ -90,10 +90,12 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.DomainFunctionalLevelOld,
                 Category = "域基础设施",
-                Title = $"域功能级别偏旧（{FormatFunctionalLevel(domainLevel)}）",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.DomainFunctionalLevelOld.Title", FormatFunctionalLevel(domainLevel)),
                 Severity = domainLevel.Value <= 3 ? FindingSeverity.High : FindingSeverity.Medium,
-                Detail = "低于 Windows Server 2016 的域功能级别缺失多项现代 Kerberos 与特权访问保护特性（如基于时间的组成员资格与最新加密支持）。",
-                Recommendation = "确认域内无老旧域控后，将域与林功能级别逐步提升至 Windows Server 2016 或更高版本。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.DomainFunctionalLevelOld.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.DomainFunctionalLevelOld.Recommendation")
             });
         }
 
@@ -103,10 +105,12 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.ForestFunctionalLevelOld,
                 Category = "域基础设施",
-                Title = $"林功能级别偏旧（{FormatFunctionalLevel(forestLevel)}）",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.ForestFunctionalLevelOld.Title", FormatFunctionalLevel(forestLevel)),
                 Severity = forestLevel.Value <= 3 ? FindingSeverity.High : FindingSeverity.Medium,
-                Detail = "林功能级别决定了林级安全能力（如 AD 回收站、PAM 等）的可用性。",
-                Recommendation = "在所有子域升级完成后同步提升林功能级别。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.ForestFunctionalLevelOld.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.ForestFunctionalLevelOld.Recommendation")
             });
         }
     }
@@ -140,8 +144,11 @@ public sealed partial class AdAuditService
         {
             result.Findings.Add(UnknownFinding(
                 Models.AdFindingKeys.CannotReadMachineAccountQuota,
-                "域基础设施", "无法读取 MachineAccountQuota", exception.Message,
-                "确认查询账号具备读取域根对象属性的权限。"));
+                "域基础设施",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadMachineAccountQuota.Title"),
+                exception.Message,
+                Core.LocalizationService.Get(
+                    "L.AdFinding.CannotReadMachineAccountQuota.Recommendation")));
         }
     }
 
@@ -151,9 +158,11 @@ public sealed partial class AdAuditService
         {
             findings.Add(UnknownFinding(
                 Models.AdFindingKeys.CannotReadMachineAccountQuota,
-                "域基础设施", "无法读取 MachineAccountQuota",
-                "属性 ms-DS-MachineAccountQuota 未返回，无法判断普通用户是否能向域中添加计算机账号。",
-                "确认查询账号具备读取域根对象属性的权限。"));
+                "域基础设施",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadMachineAccountQuota.Title"),
+                Core.LocalizationService.Get("L.AdFinding.CannotReadMachineAccountQuota.Detail"),
+                Core.LocalizationService.Get(
+                    "L.AdFinding.CannotReadMachineAccountQuota.Recommendation")));
             return;
         }
 
@@ -163,10 +172,12 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.MachineAccountQuotaHigh,
                 Category = "域基础设施",
-                Title = $"普通域用户允许创建最多 {quota.Value} 个计算机账号（MachineAccountQuota={quota.Value}）",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.MachineAccountQuotaHigh.Title", quota.Value),
                 Severity = FindingSeverity.Medium,
-                Detail = "AD 默认允许任意 Authenticated Users 将计算机加入域。攻击者拿到普通域账号后可利用该配额注册恶意机器账号，配合 RBCD 或 Kerberos 漏洞（如 NoPac）实施域内提权。",
-                Recommendation = "将域根对象的 ms-DS-MachineAccountQuota 设为 0，并通过委派权限仅授权运维团队加域。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.MachineAccountQuotaHigh.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.MachineAccountQuotaHigh.Recommendation")
             });
         }
     }
@@ -223,8 +234,11 @@ public sealed partial class AdAuditService
         {
             result.Findings.Add(UnknownFinding(
                 Models.AdFindingKeys.CannotReadDomainControllers,
-                "域基础设施", "无法枚举域控制器列表", exception.Message,
-                "确认查询账号具备读取域控计算机对象的权限。"));
+                "域基础设施",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadDomainControllers.Title"),
+                exception.Message,
+                Core.LocalizationService.Get(
+                    "L.AdFinding.CannotReadDomainControllers.Recommendation")));
         }
     }
 
@@ -247,11 +261,13 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.DomainControllersEndOfLife,
                 Category = "域基础设施",
-                Title = $"{eolDcs.Count} 台域控制器运行已停止支持的操作系统",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.DomainControllersEndOfLife.Title", eolDcs.Count),
                 Severity = FindingSeverity.Critical,
-                Detail = "域控是整个活动目录的信任根，运行已停支的 Windows Server 系统无法获取安全补丁，一旦被利用将导致全域失陷。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.DomainControllersEndOfLife.Detail")
                     + FormatNameSamples(eolDcs, eolDcs.Count),
-                Recommendation = "尽快规划域控迁移升级至 Windows Server 2019/2022/2025，并下线老旧域控。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.DomainControllersEndOfLife.Recommendation"),
                 AffectedItems = eolDcs.Take(500).ToList()
             });
         }
@@ -323,11 +339,14 @@ public sealed partial class AdAuditService
                 {
                     Key = Models.AdFindingKeys.TrustWithoutSidFiltering,
                     Category = "域基础设施",
-                    Title = $"{noSidFilterPartners.Count} 条外部/跨林信任未启用 SID 过滤",
+                    Title = Core.LocalizationService.Format(
+                        "L.AdFinding.TrustWithoutSidFiltering.Title", noSidFilterPartners.Count),
                     Severity = FindingSeverity.High,
-                    Detail = "外部或跨林入站/双向信任未设置 QUARANTINED_DOMAIN / TREAT_AS_EXTERNAL，信任对端若被攻破可能利用 SID History 提权到本域。"
+                    Detail = Core.LocalizationService.Get(
+                            "L.AdFinding.TrustWithoutSidFiltering.Detail")
                         + FormatNameSamples(noSidFilterPartners, noSidFilterPartners.Count),
-                    Recommendation = "通过 netdom trust 启用 SID 过滤，仅保留必要的选择性身份验证，并清理不再使用的历史信任。",
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.AdFinding.TrustWithoutSidFiltering.Recommendation"),
                     AffectedItems = noSidFilterPartners.Take(500).ToList()
                 });
             }
@@ -338,11 +357,13 @@ public sealed partial class AdAuditService
                 {
                     Key = Models.AdFindingKeys.TrustsPresent,
                     Category = "域基础设施",
-                    Title = $"域内存在 {trusts.Count} 条信任关系",
+                    Title = Core.LocalizationService.Format(
+                        "L.AdFinding.TrustsPresent.Title", trusts.Count),
                     Severity = FindingSeverity.Info,
-                    Detail = "已识别域信任清单，建议定期核对信任范围与选择性身份验证配置。"
+                    Detail = Core.LocalizationService.Get("L.AdFinding.TrustsPresent.Detail")
                         + FormatNameSamples(partners, partners.Count),
-                    Recommendation = "确认每条信任均有明确业务需求，及时移除过期信任。",
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.AdFinding.TrustsPresent.Recommendation"),
                     AffectedItems = partners.Take(500).ToList()
                 });
             }
@@ -351,8 +372,10 @@ public sealed partial class AdAuditService
         {
             result.Findings.Add(UnknownFinding(
                 Models.AdFindingKeys.CannotReadTrusts,
-                "域基础设施", "无法读取域信任关系", exception.Message,
-                "确认查询账号具备读取 CN=System 容器的权限。"));
+                "域基础设施",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadTrusts.Title"),
+                exception.Message,
+                Core.LocalizationService.Get("L.AdFinding.CannotReadTrusts.Recommendation")));
         }
     }
 
@@ -402,10 +425,11 @@ public sealed partial class AdAuditService
                 {
                     Key = Models.AdFindingKeys.RecycleBinDisabled,
                     Category = "域基础设施",
-                    Title = "未启用 Active Directory 回收站",
+                    Title = Core.LocalizationService.Get("L.AdFinding.RecycleBinDisabled.Title"),
                     Severity = FindingSeverity.Low,
-                    Detail = "未启用 AD 回收站时，误删用户/组/OU 无法完整恢复其属性与组成员关系，会放大误操作或勒索破坏后的恢复成本。",
-                    Recommendation = "在确认林功能级别不低于 Windows Server 2008 R2 后启用 AD 回收站（启用后不可逆）。"
+                    Detail = Core.LocalizationService.Get("L.AdFinding.RecycleBinDisabled.Detail"),
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.AdFinding.RecycleBinDisabled.Recommendation")
                 });
             }
         }
@@ -488,12 +512,13 @@ public sealed partial class AdAuditService
                 {
                     Key = Models.AdFindingKeys.AdcsEsc1Templates,
                     Category = "AD CS 证书服务",
-                    Title = $"发现 {esc1Candidates.Count} 个具备 ESC1 高危特征的已发布证书模板（需核查注册权限）",
+                    Title = Core.LocalizationService.Format(
+                        "L.AdFinding.AdcsEsc1Templates.Title", esc1Candidates.Count),
                     Severity = FindingSeverity.High,
-                    Detail = "这些已发布模板同时满足：允许申请人指定 SAN（ENROLLEE_SUPPLIES_SUBJECT）、无需管理员审批、无需授权签名且可用于客户端身份认证。"
-                        + "若模板 ACL 允许 Domain Users / Authenticated Users 注册，攻击者可直接申请域管证书接管全域。"
+                    Detail = Core.LocalizationService.Get("L.AdFinding.AdcsEsc1Templates.Detail")
                         + FormatNameSamples(esc1Candidates, esc1Candidates.Count),
-                    Recommendation = "立即检查上述模板的安全权限（ACL），回收低权限用户的 Enroll 权限，或启用“CA 证书管理器审批”/关闭手动指定 SAN。",
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.AdFinding.AdcsEsc1Templates.Recommendation"),
                     AffectedItems = esc1Candidates.Take(500).ToList()
                 });
             }
@@ -506,8 +531,11 @@ public sealed partial class AdAuditService
         {
             result.Findings.Add(UnknownFinding(
                 Models.AdFindingKeys.CannotReadCertificateTemplates,
-                "AD CS 证书服务", "无法读取 AD CS 证书模板", exception.Message,
-                "确认查询账号具备读取 Configuration 分区 Public Key Services 的权限。"));
+                "AD CS 证书服务",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadCertificateTemplates.Title"),
+                exception.Message,
+                Core.LocalizationService.Get(
+                    "L.AdFinding.CannotReadCertificateTemplates.Recommendation")));
         }
     }
 

@@ -2282,6 +2282,55 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.AdFinding.ComputersResourceBasedConstrainedDelegation.Recommendation">逐台核对允许委派的源安全主体是否符合预期，及时清理异常授权。</s:String>
     <s:String x:Key="L.AdFinding.CannotCountGroups.Title">无法统计组数量</s:String>
     <s:String x:Key="L.AdFinding.CannotCountComputers.Title">无法统计计算机数量</s:String>
+    <!-- AD 域基础设施发现项 -->
+    <s:String x:Key="L.AdFinding.FunctionalLevel.Unknown">未知</s:String>
+    <s:String x:Key="L.AdFinding.FunctionalLevel.Value">级别 {0}</s:String>
+    <s:String x:Key="L.AdFinding.DomainFunctionalLevelOld.Title">域功能级别偏旧（{0}）</s:String>
+    <s:String x:Key="L.AdFinding.DomainFunctionalLevelOld.Detail">低于 Windows Server 2016 的域功能级别缺失多项现代 Kerberos 与特权访问保护特性（如基于时间的组成员资格与最新加密支持）。</s:String>
+    <s:String x:Key="L.AdFinding.DomainFunctionalLevelOld.Recommendation">确认域内无老旧域控后，将域与林功能级别逐步提升至 Windows Server 2016 或更高版本。</s:String>
+    <s:String x:Key="L.AdFinding.ForestFunctionalLevelOld.Title">林功能级别偏旧（{0}）</s:String>
+    <s:String x:Key="L.AdFinding.ForestFunctionalLevelOld.Detail">林功能级别决定了林级安全能力（如 AD 回收站、PAM 等）的可用性。</s:String>
+    <s:String x:Key="L.AdFinding.ForestFunctionalLevelOld.Recommendation">在所有子域升级完成后同步提升林功能级别。</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadMachineAccountQuota.Title">无法读取 MachineAccountQuota</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadMachineAccountQuota.Detail">属性 ms-DS-MachineAccountQuota 未返回，无法判断普通用户是否能向域中添加计算机账号。</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadMachineAccountQuota.Recommendation">确认查询账号具备读取域根对象属性的权限。</s:String>
+    <s:String x:Key="L.AdFinding.MachineAccountQuotaHigh.Title">普通域用户允许创建最多 {0} 个计算机账号（MachineAccountQuota={0}）</s:String>
+    <s:String x:Key="L.AdFinding.MachineAccountQuotaHigh.Detail">AD 默认允许任意 Authenticated Users 将计算机加入域。攻击者拿到普通域账号后可利用该配额注册恶意机器账号，配合 RBCD 或 Kerberos 漏洞（如 NoPac）实施域内提权。</s:String>
+    <s:String x:Key="L.AdFinding.MachineAccountQuotaHigh.Recommendation">将域根对象的 ms-DS-MachineAccountQuota 设为 0，并通过委派权限仅授权运维团队加域。</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadDomainControllers.Title">无法枚举域控制器列表</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadDomainControllers.Recommendation">确认查询账号具备读取域控计算机对象的权限。</s:String>
+    <s:String x:Key="L.AdFinding.DomainControllersEndOfLife.Title">{0} 台域控制器运行已停止支持的操作系统</s:String>
+    <s:String x:Key="L.AdFinding.DomainControllersEndOfLife.Detail">域控是整个活动目录的信任根，运行已停支的 Windows Server 系统无法获取安全补丁，一旦被利用将导致全域失陷。</s:String>
+    <s:String x:Key="L.AdFinding.DomainControllersEndOfLife.Recommendation">尽快规划域控迁移升级至 Windows Server 2019/2022/2025，并下线老旧域控。</s:String>
+    <s:String x:Key="L.AdFinding.TrustWithoutSidFiltering.Title">{0} 条外部/跨林信任未启用 SID 过滤</s:String>
+    <s:String x:Key="L.AdFinding.TrustWithoutSidFiltering.Detail">外部或跨林入站/双向信任未设置 QUARANTINED_DOMAIN / TREAT_AS_EXTERNAL，信任对端若被攻破可能利用 SID History 提权到本域。</s:String>
+    <s:String x:Key="L.AdFinding.TrustWithoutSidFiltering.Recommendation">通过 netdom trust 启用 SID 过滤，仅保留必要的选择性身份验证，并清理不再使用的历史信任。</s:String>
+    <s:String x:Key="L.AdFinding.TrustsPresent.Title">域内存在 {0} 条信任关系</s:String>
+    <s:String x:Key="L.AdFinding.TrustsPresent.Detail">已识别域信任清单，建议定期核对信任范围与选择性身份验证配置。</s:String>
+    <s:String x:Key="L.AdFinding.TrustsPresent.Recommendation">确认每条信任均有明确业务需求，及时移除过期信任。</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadTrusts.Title">无法读取域信任关系</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadTrusts.Recommendation">确认查询账号具备读取 CN=System 容器的权限。</s:String>
+    <s:String x:Key="L.AdFinding.RecycleBinDisabled.Title">未启用 Active Directory 回收站</s:String>
+    <s:String x:Key="L.AdFinding.RecycleBinDisabled.Detail">未启用 AD 回收站时，误删用户/组/OU 无法完整恢复其属性与组成员关系，会放大误操作或勒索破坏后的恢复成本。</s:String>
+    <s:String x:Key="L.AdFinding.RecycleBinDisabled.Recommendation">在确认林功能级别不低于 Windows Server 2008 R2 后启用 AD 回收站（启用后不可逆）。</s:String>
+    <s:String x:Key="L.AdFinding.AdcsEsc1Templates.Title">发现 {0} 个具备 ESC1 高危特征的已发布证书模板（需核查注册权限）</s:String>
+    <s:String x:Key="L.AdFinding.AdcsEsc1Templates.Detail">这些已发布模板同时满足：允许申请人指定 SAN（ENROLLEE_SUPPLIES_SUBJECT）、无需管理员审批、无需授权签名且可用于客户端身份认证。若模板 ACL 允许 Domain Users / Authenticated Users 注册，攻击者可直接申请域管证书接管全域。</s:String>
+    <s:String x:Key="L.AdFinding.AdcsEsc1Templates.Recommendation">立即检查上述模板的安全权限（ACL），回收低权限用户的 Enroll 权限，或启用“CA 证书管理器审批”/关闭手动指定 SAN。</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadCertificateTemplates.Title">无法读取 AD CS 证书模板</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadCertificateTemplates.Recommendation">确认查询账号具备读取 Configuration 分区 Public Key Services 的权限。</s:String>
+    <!-- AD 审计检查范围显示名（原值保持中文，PolicyGapService 按原值判断是否跳过） -->
+    <s:String x:Key="L.AdAudit.Scope.PasswordPolicy">密码与锁定策略</s:String>
+    <s:String x:Key="L.AdAudit.Scope.Users">用户账号与特权/Kerberos</s:String>
+    <s:String x:Key="L.AdAudit.Scope.Computers">计算机与成员服务器委派</s:String>
+    <s:String x:Key="L.AdAudit.Scope.Infrastructure">域基础设施与信任</s:String>
+    <s:String x:Key="L.AdAudit.Scope.Adcs">AD CS 证书模板</s:String>
+    <!-- AD 审计连接错误 -->
+    <s:String x:Key="L.AdAudit.Error.NeedServer">请填写域控地址。</s:String>
+    <s:String x:Key="L.AdAudit.Error.NeedUserName">请填写用于只读查询的账号，或勾选“使用当前 Windows 账号”。</s:String>
+    <s:String x:Key="L.AdAudit.Error.NeedPassword">请填写密码。密码只用于本次绑定，不会保存。</s:String>
+    <s:String x:Key="L.AdAudit.Error.BindFailed">绑定失败：账号或密码不正确（LDAP 49）。为避免触发账户锁定，程序不会重试。</s:String>
+    <s:String x:Key="L.AdAudit.Error.NoRootDse">无法读取根 DSE，确认目标是否为域控且 LDAP 端口可达。</s:String>
+    <s:String x:Key="L.AdAudit.Error.NoNamingContext">目标未返回 defaultNamingContext，可能不是域控制器。</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

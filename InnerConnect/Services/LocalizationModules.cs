@@ -125,3 +125,50 @@ public static class LocalizationAdCategories
     public static IReadOnlyList<string> KnownValues { get; } =
         Map.Select(item => item.Value).ToList();
 }
+
+/// <summary>
+/// AD 审计「检查范围」名称的显示映射。
+///
+/// ## 为什么需要它
+///
+/// <c>AdAuditService.ScopePasswordPolicy</c> 等 5 个常量会被写进
+/// <c>AdAuditResult.EnabledScopes</c> / <c>SkippedScopes</c>（并落盘成快照），
+/// <c>PolicyGapService</c> 按原值判断「用户是不是主动跳过了这一项」。
+/// 翻译它们会让「跳过」判定失效——用户明明取消勾选，基线却仍按已检查处理。
+///
+/// 所以与分类同一套约定：原值不动，PDF 里的「未勾选跳过」列表走映射显示。
+/// </summary>
+public static class LocalizationAdScopes
+{
+    private static readonly (string Value, string ResourceKey)[] Map =
+    {
+        ("密码与锁定策略", "L.AdAudit.Scope.PasswordPolicy"),
+        ("用户账号与特权/Kerberos", "L.AdAudit.Scope.Users"),
+        ("计算机与成员服务器委派", "L.AdAudit.Scope.Computers"),
+        ("域基础设施与信任", "L.AdAudit.Scope.Infrastructure"),
+        ("AD CS 证书模板", "L.AdAudit.Scope.Adcs")
+    };
+
+    /// <summary>取范围名的显示文本。未登记的原样返回——不猜、不丢。</summary>
+    public static string DisplayText(string? scope)
+    {
+        if (string.IsNullOrWhiteSpace(scope))
+        {
+            return string.Empty;
+        }
+
+        foreach ((string value, string resourceKey) in Map)
+        {
+            if (string.Equals(value, scope, StringComparison.Ordinal))
+            {
+                return Core.LocalizationService.Get(resourceKey, value);
+            }
+        }
+
+        return scope;
+    }
+
+    /// <summary>全部已登记的范围原值。用于校验映射是否覆盖完整。</summary>
+    public static IReadOnlyList<string> KnownValues { get; } =
+        Map.Select(item => item.Value).ToList();
+}

@@ -2283,6 +2283,55 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.AdFinding.ComputersResourceBasedConstrainedDelegation.Recommendation">Check each machine's allowed source security principals against what is expected, and clean up anomalous grants promptly.</s:String>
     <s:String x:Key="L.AdFinding.CannotCountGroups.Title">Could not count the groups</s:String>
     <s:String x:Key="L.AdFinding.CannotCountComputers.Title">Could not count the computers</s:String>
+    <!-- AD domain infrastructure findings -->
+    <s:String x:Key="L.AdFinding.FunctionalLevel.Unknown">Unknown</s:String>
+    <s:String x:Key="L.AdFinding.FunctionalLevel.Value">Level {0}</s:String>
+    <s:String x:Key="L.AdFinding.DomainFunctionalLevelOld.Title">The domain functional level is old ({0})</s:String>
+    <s:String x:Key="L.AdFinding.DomainFunctionalLevelOld.Detail">A domain functional level below Windows Server 2016 lacks several modern Kerberos and privileged-access protections (such as time-based group membership and the latest encryption support).</s:String>
+    <s:String x:Key="L.AdFinding.DomainFunctionalLevelOld.Recommendation">Once you have confirmed there are no old domain controllers left, raise the domain and forest functional levels step by step to Windows Server 2016 or later.</s:String>
+    <s:String x:Key="L.AdFinding.ForestFunctionalLevelOld.Title">The forest functional level is old ({0})</s:String>
+    <s:String x:Key="L.AdFinding.ForestFunctionalLevelOld.Detail">The forest functional level determines which forest-wide security capabilities are available (such as the AD Recycle Bin and PAM).</s:String>
+    <s:String x:Key="L.AdFinding.ForestFunctionalLevelOld.Recommendation">Raise the forest functional level once every child domain has been upgraded.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadMachineAccountQuota.Title">Could not read MachineAccountQuota</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadMachineAccountQuota.Detail">The ms-DS-MachineAccountQuota attribute was not returned, so it is impossible to tell whether ordinary users can add computer accounts to the domain.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadMachineAccountQuota.Recommendation">Check that the query account has permission to read attributes on the domain root object.</s:String>
+    <s:String x:Key="L.AdFinding.MachineAccountQuotaHigh.Title">Ordinary domain users may create up to {0} computer accounts (MachineAccountQuota={0})</s:String>
+    <s:String x:Key="L.AdFinding.MachineAccountQuotaHigh.Detail">AD lets any Authenticated Users join a computer to the domain by default. An attacker with an ordinary domain account can use this quota to register a malicious machine account and combine it with RBCD or a Kerberos flaw (such as NoPac) to escalate inside the domain.</s:String>
+    <s:String x:Key="L.AdFinding.MachineAccountQuotaHigh.Recommendation">Set ms-DS-MachineAccountQuota on the domain root object to 0, and grant the right to join machines only to the operations team through delegated permissions.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadDomainControllers.Title">Could not enumerate the domain controller list</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadDomainControllers.Recommendation">Check that the query account has permission to read domain controller computer objects.</s:String>
+    <s:String x:Key="L.AdFinding.DomainControllersEndOfLife.Title">{0} domain controllers run an operating system that is out of support</s:String>
+    <s:String x:Key="L.AdFinding.DomainControllersEndOfLife.Detail">A domain controller is the trust root of the whole directory. One running an out-of-support Windows Server receives no security patches, so exploiting it means losing the entire domain.</s:String>
+    <s:String x:Key="L.AdFinding.DomainControllersEndOfLife.Recommendation">Plan the migration to Windows Server 2019/2022/2025 as soon as possible, and decommission the old domain controllers.</s:String>
+    <s:String x:Key="L.AdFinding.TrustWithoutSidFiltering.Title">{0} external or cross-forest trusts do not have SID filtering enabled</s:String>
+    <s:String x:Key="L.AdFinding.TrustWithoutSidFiltering.Detail">The inbound or bidirectional external/cross-forest trust has no QUARANTINED_DOMAIN / TREAT_AS_EXTERNAL set, so if the other side is compromised it may use SID History to escalate into this domain.</s:String>
+    <s:String x:Key="L.AdFinding.TrustWithoutSidFiltering.Recommendation">Enable SID filtering with netdom trust, keep only the selective authentication you actually need, and clean up historical trusts that are no longer used.</s:String>
+    <s:String x:Key="L.AdFinding.TrustsPresent.Title">The domain has {0} trust relationships</s:String>
+    <s:String x:Key="L.AdFinding.TrustsPresent.Detail">The domain trust list has been identified. Review the trust scope and the selective authentication configuration regularly.</s:String>
+    <s:String x:Key="L.AdFinding.TrustsPresent.Recommendation">Confirm every trust has a clear business need, and remove expired trusts promptly.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadTrusts.Title">Could not read the domain trust relationships</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadTrusts.Recommendation">Check that the query account has permission to read the CN=System container.</s:String>
+    <s:String x:Key="L.AdFinding.RecycleBinDisabled.Title">The Active Directory Recycle Bin is not enabled</s:String>
+    <s:String x:Key="L.AdFinding.RecycleBinDisabled.Detail">Without the AD Recycle Bin, an accidentally deleted user, group or OU cannot be fully restored with its attributes and group memberships, which raises the recovery cost after a mistake or a ransomware attack.</s:String>
+    <s:String x:Key="L.AdFinding.RecycleBinDisabled.Recommendation">Enable the AD Recycle Bin once you have confirmed the forest functional level is at least Windows Server 2008 R2 (this cannot be undone).</s:String>
+    <s:String x:Key="L.AdFinding.AdcsEsc1Templates.Title">{0} published certificate templates have the high-risk ESC1 characteristics (enrolment permissions need review)</s:String>
+    <s:String x:Key="L.AdFinding.AdcsEsc1Templates.Detail">These published templates all allow the requester to specify the SAN (ENROLLEE_SUPPLIES_SUBJECT), need no administrator approval, need no authorised signature, and can be used for client authentication. If the template ACL lets Domain Users / Authenticated Users enrol, an attacker can request a domain admin certificate and take over the domain.</s:String>
+    <s:String x:Key="L.AdFinding.AdcsEsc1Templates.Recommendation">Review the security permissions (ACL) of these templates immediately: revoke Enroll from low-privilege users, or enable "CA certificate manager approval" / turn off manual SAN specification.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadCertificateTemplates.Title">Could not read the AD CS certificate templates</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadCertificateTemplates.Recommendation">Check that the query account has permission to read Public Key Services in the Configuration partition.</s:String>
+    <!-- AD audit scope display names (raw values stay Chinese; PolicyGapService matches on the raw value) -->
+    <s:String x:Key="L.AdAudit.Scope.PasswordPolicy">Password and lockout policy</s:String>
+    <s:String x:Key="L.AdAudit.Scope.Users">User accounts and privilege / Kerberos</s:String>
+    <s:String x:Key="L.AdAudit.Scope.Computers">Computers and member server delegation</s:String>
+    <s:String x:Key="L.AdAudit.Scope.Infrastructure">Domain infrastructure and trusts</s:String>
+    <s:String x:Key="L.AdAudit.Scope.Adcs">AD CS certificate templates</s:String>
+    <!-- AD audit connection errors -->
+    <s:String x:Key="L.AdAudit.Error.NeedServer">Enter the domain controller address.</s:String>
+    <s:String x:Key="L.AdAudit.Error.NeedUserName">Enter an account for the read-only query, or tick "Use the current Windows account".</s:String>
+    <s:String x:Key="L.AdAudit.Error.NeedPassword">Enter the password. It is used only for this bind and is never saved.</s:String>
+    <s:String x:Key="L.AdAudit.Error.BindFailed">Bind failed: the account or password is wrong (LDAP 49). The program does not retry, to avoid locking the account out.</s:String>
+    <s:String x:Key="L.AdAudit.Error.NoRootDse">Could not read the root DSE. Check that the target is a domain controller and that the LDAP port is reachable.</s:String>
+    <s:String x:Key="L.AdAudit.Error.NoNamingContext">The target did not return defaultNamingContext, so it may not be a domain controller.</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

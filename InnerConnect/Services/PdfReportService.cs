@@ -671,7 +671,8 @@ public sealed partial class PdfReportService
                           + (snapshot.AdAudit.SkippedScopes.Count > 0
                               ? Core.LocalizationService.Format(
                                   "L.Pdf.ScopeValue.Skipped",
-                                  string.Join("、", snapshot.AdAudit.SkippedScopes))
+                                  string.Join("、", snapshot.AdAudit.SkippedScopes
+                                      .Select(LocalizationAdScopes.DisplayText)))
                               : Core.LocalizationService.Format(
                                   "L.Pdf.ScopeValue.Thresholds",
                                   snapshot.AdAudit.StaleDaysThreshold,

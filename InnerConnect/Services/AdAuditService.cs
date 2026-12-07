@@ -98,7 +98,8 @@ public sealed partial class AdAuditService
 
         if (string.IsNullOrWhiteSpace(_options.Server))
         {
-            throw new InvalidOperationException("请填写域控地址。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.AdAudit.Error.NeedServer"));
         }
 
         using LdapConnection connection = CreateConnection();
@@ -210,12 +211,14 @@ public sealed partial class AdAuditService
 
         if (string.IsNullOrWhiteSpace(_options.UserName))
         {
-            throw new InvalidOperationException("请填写用于只读查询的账号，或勾选“使用当前 Windows 账号”。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.AdAudit.Error.NeedUserName"));
         }
 
         if (string.IsNullOrEmpty(_options.Password))
         {
-            throw new InvalidOperationException("请填写密码。密码只用于本次绑定，不会保存。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.AdAudit.Error.NeedPassword"));
         }
 
         // 显式账号用 Basic 绑定：凭据以 base64 明文过网，必须靠 TLS 保护。
@@ -238,7 +241,8 @@ public sealed partial class AdAuditService
         }
         catch (LdapException exception) when (exception.ErrorCode == LdapErrorInvalidCredentials)
         {
-            throw new InvalidOperationException("绑定失败：账号或密码不正确（LDAP 49）。为避免触发账户锁定，程序不会重试。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.AdAudit.Error.BindFailed"));
         }
 
         return connection;
@@ -256,14 +260,16 @@ public sealed partial class AdAuditService
         SearchResponse response = (SearchResponse)connection.SendRequest(request);
         if (response.Entries.Count == 0)
         {
-            throw new InvalidOperationException("无法读取根 DSE，确认目标是否为域控且 LDAP 端口可达。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.AdAudit.Error.NoRootDse"));
         }
 
         SearchResultEntry entry = response.Entries[0];
         string baseDn = GetString(entry, "defaultNamingContext") ?? string.Empty;
         if (string.IsNullOrEmpty(baseDn))
         {
-            throw new InvalidOperationException("目标未返回 defaultNamingContext，可能不是域控制器。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.AdAudit.Error.NoNamingContext"));
         }
 
         return new RootDseInfo
