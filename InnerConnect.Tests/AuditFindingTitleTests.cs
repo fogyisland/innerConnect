@@ -193,6 +193,73 @@ public sealed class SecurityModuleNameTests
         Assert.DoesNotContain("item.SeverityText == severity", security, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// AD 审计的分类显示映射必须覆盖 <c>AdAuditService</c> 产生的全部分类。
+    ///
+    /// 少一个就会在英文报告的分类小标题里露出中文——不报错，只是混排。
+    /// 这里直接从服务源码里扫出所有 <c>Category = "…"</c> 与
+    /// <c>UnknownFinding("…"</c>，避免新增检测项时忘记登记。
+    /// </summary>
+    [Fact]
+    public void 分类显示映射覆盖全部AD分类()
+    {
+        string service = ReadSource(Path.Combine("InnerConnect", "Services", "LocalizationModules.cs"));
+
+        HashSet<string> categories = new(StringComparer.Ordinal);
+        foreach (string fileName in new[]
+                 {
+                     "AdAuditService.cs",
+                     "AdAuditService.policy.cs",
+                     "AdAuditService.users.cs",
+                     "AdAuditService.helpers.cs",
+                     "AdAuditService.infra.cs"
+                 })
+        {
+            string source = ReadSource(Path.Combine("InnerConnect", "Services", fileName));
+
+            foreach (Match match in Regex.Matches(source, "Category\\s*=\\s*\"([^\"]+)\""))
+            {
+                categories.Add(match.Groups[1].Value);
+            }
+
+            foreach (Match match in Regex.Matches(source, "UnknownFinding\\(\\s*\"([^\"]+)\""))
+            {
+                categories.Add(match.Groups[1].Value);
+            }
+        }
+
+        Assert.NotEmpty(categories);
+
+        foreach (string category in categories)
+        {
+            Assert.Contains($"(\"{category}\",", service, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// 分类是 <c>GroupBy</c> 的键，报告里只能按原值分组、显示走映射。
+    /// </summary>
+    [Fact]
+    public void 报告按分类原值分组_显示走映射()
+    {
+        string report = ReadSource(Path.Combine("InnerConnect", "Services", "PdfReportService.ad.cs"));
+
+        Assert.Contains("GroupBy(item => item.Category)", report, StringComparison.Ordinal);
+        Assert.Contains("LocalizationAdCategories.DisplayText(group.Key)", report, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 漏洞条目的「需人工确认」是标题里的固定后缀（业务数据，不翻译）。
+    /// 报告按它统计——若哪天把标题整体搬进资源字典，这个统计会静默变成 0。
+    /// </summary>
+    [Fact]
+    public void 漏洞人工确认统计按业务数据标记而非资源()
+    {
+        string security = ReadSource(Path.Combine("InnerConnect", "Services", "PdfReportService.security.cs"));
+
+        Assert.Contains("item.Item.Contains(\"需人工确认\"", security, StringComparison.Ordinal);
+    }
+
     private static string ReadSource(string relativePath)
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

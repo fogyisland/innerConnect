@@ -346,12 +346,18 @@ public sealed partial class AdAuditService
         }
     }
 
+    /// <summary>
+    /// 信任方向的显示文本。
+    ///
+    /// 走资源字典：这个值只用于展示（报告的信任表与发现的受影响对象预览），
+    /// 不参与任何匹配或分组，可以安全地随语言变化。
+    /// </summary>
     private static string FormatTrustDirection(int direction) => direction switch
     {
-        1 => "入站",
-        2 => "出站",
-        3 => "双向",
-        _ => "未启用/未知"
+        1 => Core.LocalizationService.Get("L.Common.Trust.Inbound"),
+        2 => Core.LocalizationService.Get("L.Common.Trust.Outbound"),
+        3 => Core.LocalizationService.Get("L.Common.Trust.Bidirectional"),
+        _ => Core.LocalizationService.Get("L.Common.Trust.DirectionUnknown")
     };
 
     private static void CollectRecycleBinStatus(

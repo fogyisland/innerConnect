@@ -59,11 +59,11 @@ public sealed class SavedReportSnapshot
     [JsonIgnore]
     public string KindText => Kind switch
     {
-        SnapshotModuleKind.AdAudit => "AD 域审计",
-        SnapshotModuleKind.SecurityScan => "主机安全检测",
-        SnapshotModuleKind.VulnScan => "漏洞扫描",
-        SnapshotModuleKind.PasswordAudit => "口令强度审计",
-        _ => "其他"
+        SnapshotModuleKind.AdAudit => Core.LocalizationService.Get("L.Snapshot.Kind.AdAudit"),
+        SnapshotModuleKind.SecurityScan => Core.LocalizationService.Get("L.Snapshot.Kind.SecurityScan"),
+        SnapshotModuleKind.VulnScan => Core.LocalizationService.Get("L.Snapshot.Kind.VulnScan"),
+        SnapshotModuleKind.PasswordAudit => Core.LocalizationService.Get("L.Snapshot.Kind.PasswordAudit"),
+        _ => Core.LocalizationService.Get("L.Snapshot.Kind.Other")
     };
 
     [JsonIgnore]
@@ -165,12 +165,21 @@ public sealed class ReportSnapshotStore
             Id = NewSnapshotId("ad"),
             Kind = SnapshotModuleKind.AdAudit,
             CapturedAt = DateTime.Now,
-            Title = $"AD 域审计 · {audit.DomainName}",
-            ScopeSummary = $"域控 {audit.DomainController} | 用户 {audit.UserCount} · 计算机 {audit.ComputerCount}"
-                + (accountList.Count > 0 ? $" · 合规账号 {accountList.Count}" : string.Empty),
-            RiskSummary = $"发现 {audit.Findings.Count} 项（严重 {critical}、高 {high}"
-                + (unknown > 0 ? $"、未知 {unknown}" : string.Empty)
-                + "）" + (riskyAccounts > 0 ? $" · 风险账号 {riskyAccounts}" : string.Empty),
+            Title = Core.LocalizationService.Format("L.Snapshot.AdTitle", audit.DomainName),
+            ScopeSummary = Core.LocalizationService.Format(
+                "L.Snapshot.AdScope",
+                audit.DomainController, audit.UserCount, audit.ComputerCount)
+                + (accountList.Count > 0
+                    ? Core.LocalizationService.Format("L.Snapshot.AdScopeAccounts", accountList.Count)
+                    : string.Empty),
+            RiskSummary = Core.LocalizationService.Format(
+                    "L.Snapshot.AdRisk", audit.Findings.Count, critical, high)
+                + (unknown > 0
+                    ? Core.LocalizationService.Format("L.Snapshot.AdRiskUnknown", unknown)
+                    : string.Empty)
+                + (riskyAccounts > 0
+                    ? Core.LocalizationService.Format("L.Snapshot.AdRiskAccounts", riskyAccounts)
+                    : Core.LocalizationService.Get("L.Snapshot.AdRiskEnd")),
             AdAudit = audit,
             PolicyRead = policyRead,
             Accounts = accountList,
@@ -196,10 +205,11 @@ public sealed class ReportSnapshotStore
             Kind = SnapshotModuleKind.SecurityScan,
             CapturedAt = DateTime.Now,
             Title = targets.Count == 1
-                ? $"安全检测 · {targets[0]}"
-                : $"安全检测 · {targets.Count} 个目标",
+                ? Core.LocalizationService.Format("L.Snapshot.SecTitleOne", targets[0])
+                : Core.LocalizationService.Format("L.Snapshot.SecTitleMany", targets.Count),
             ScopeSummary = BuildTargetScopeSummary(targets, modules),
-            RiskSummary = $"发现 {findings.Count} 项（严重 {critical}、高 {high}、中 {medium}）",
+            RiskSummary = Core.LocalizationService.Format(
+                "L.Snapshot.SecRisk", findings.Count, critical, high, medium),
             SecurityFindings = findings.ToList(),
             SecurityTargets = targets.Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
             SecurityModules = modules.Distinct(StringComparer.Ordinal).ToList()
@@ -230,11 +240,15 @@ public sealed class ReportSnapshotStore
             Kind = SnapshotModuleKind.VulnScan,
             CapturedAt = DateTime.Now,
             Title = targets.Count == 1
-                ? $"漏洞扫描 · {targets[0].DisplayName}"
-                : $"漏洞扫描 · {targets.Count} 台主机",
+                ? Core.LocalizationService.Format("L.Snapshot.VulnTitleOne", targets[0].DisplayName)
+                : Core.LocalizationService.Format("L.Snapshot.VulnTitleMany", targets.Count),
             ScopeSummary = BuildTargetScopeSummary(targetList, new[] { VulnScanScanner.ModuleName }),
-            RiskSummary = $"命中 {findings.Count} 条（严重 {critical}、高 {high}"
-                + (uncertain > 0 ? $"、需人工确认 {uncertain}" : string.Empty) + "）",
+            RiskSummary = Core.LocalizationService.Format(
+                    "L.Snapshot.VulnRisk", findings.Count, critical, high)
+                + (uncertain > 0
+                    ? Core.LocalizationService.Format("L.Snapshot.VulnRiskUncertain", uncertain)
+                    : string.Empty)
+                + Core.LocalizationService.Get("L.Snapshot.AdRiskEnd"),
             SecurityFindings = findings,
             SecurityTargets = targetList,
             SecurityModules = new List<string> { VulnScanScanner.ModuleName }
@@ -256,9 +270,9 @@ public sealed class ReportSnapshotStore
             Id = NewSnapshotId("pwd"),
             Kind = SnapshotModuleKind.PasswordAudit,
             CapturedAt = DateTime.Now,
-            Title = $"口令强度审计 · {sourceLabel}",
-            ScopeSummary = $"共 {entries.Count} 条账号记录（脱敏保存，不含明文与完整哈希）",
-            RiskSummary = $"极弱 {critical}、弱 {weak}",
+            Title = Core.LocalizationService.Format("L.Snapshot.PwdTitle", sourceLabel),
+            ScopeSummary = Core.LocalizationService.Format("L.Snapshot.PwdScope", entries.Count),
+            RiskSummary = Core.LocalizationService.Format("L.Snapshot.PwdRisk", critical, weak),
             OfflineEntries = entries.ToList()
         };
 
@@ -555,13 +569,18 @@ public sealed class ReportSnapshotStore
         IReadOnlyList<string> targets, IReadOnlyList<string> modules)
     {
         string targetPart = targets.Count == 0
-            ? "无目标"
+            ? Core.LocalizationService.Get("L.History.NoTargets")
             : targets.Count <= 3
                 ? string.Join("、", targets)
-                : $"{string.Join("、", targets.Take(2))} 等 {targets.Count} 个目标";
+                : Core.LocalizationService.Format(
+                    "L.Snapshot.TargetsAndMore",
+                    string.Join("、", targets.Take(2)), targets.Count);
 
         return modules.Count > 0
-            ? $"{targetPart} | 模块：{string.Join("、", modules)}"
+            ? Core.LocalizationService.Format(
+                "L.Snapshot.TargetScope",
+                targetPart,
+                string.Join("、", modules.Select(Core.LocalizationService.GetModuleDisplayText)))
             : targetPart;
     }
 

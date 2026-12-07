@@ -72,8 +72,8 @@ public sealed class AdPasswordAuditService
         catch (LdapException exception)
         {
             result.FineGrainedAccessDenied = true;
-            result.FineGrainedNote = "读取细粒度密码策略失败（通常为权限不足）：" + exception.Message
-                + "。此时不能断言域内没有 PSO。";
+            result.FineGrainedNote = Core.LocalizationService.Format(
+                "L.AdAudit.Policy.FineGrainedReadFailed", exception.Message);
         }
 
         return result;

@@ -69,3 +69,59 @@ public static class LocalizationModules
     public static IReadOnlyList<string> KnownValues { get; } =
         Map.Select(item => item.Value).ToList();
 }
+
+/// <summary>
+/// AD 审计发现「分类」字段的显示映射。
+///
+/// ## 为什么需要它
+///
+/// <c>AdFinding.Category</c> 是中文业务数据，被两处按原值使用：
+/// <c>AdAuditService</c> 用它排序，<c>PdfReportService.ad.cs</c> 用它 <c>GroupBy</c> 分组。
+/// 翻译这个字段会让分组键变成分散的中英混合值——英文报告里每个分类各成一组，
+/// 汇总表直接散架。
+///
+/// 所以与模块名同一套约定：**原值不动，显示走映射**。
+/// 分类共 9 个，新增检测项时记得在这里补一条。
+/// </summary>
+public static class LocalizationAdCategories
+{
+    private static readonly (string Value, string ResourceKey)[] Map =
+    {
+        ("密码策略", "L.AdAudit.Category.PasswordPolicy"),
+        ("锁定策略", "L.AdAudit.Category.LockoutPolicy"),
+        ("域信息", "L.AdAudit.Category.DomainInfo"),
+        ("AD CS 证书服务", "L.AdAudit.Category.AdCs"),
+        ("Kerberos", "L.AdAudit.Category.Kerberos"),
+        ("权限", "L.AdAudit.Category.Permissions"),
+        ("委派", "L.AdAudit.Category.Delegation"),
+        ("域基础设施", "L.AdAudit.Category.Infrastructure"),
+        ("账号", "L.AdAudit.Category.Accounts")
+    };
+
+    /// <summary>
+    /// 取分类的显示文本。未登记的分类原样返回——不猜、不丢。
+    /// </summary>
+    public static string DisplayText(string? category)
+    {
+        if (string.IsNullOrWhiteSpace(category))
+        {
+            return string.Empty;
+        }
+
+        foreach ((string value, string resourceKey) in Map)
+        {
+            if (string.Equals(value, category, StringComparison.Ordinal))
+            {
+                return Core.LocalizationService.Get(resourceKey, value);
+            }
+        }
+
+        return category;
+    }
+
+    /// <summary>
+    /// 全部已登记的分类原值。用于校验映射是否覆盖完整。
+    /// </summary>
+    public static IReadOnlyList<string> KnownValues { get; } =
+        Map.Select(item => item.Value).ToList();
+}

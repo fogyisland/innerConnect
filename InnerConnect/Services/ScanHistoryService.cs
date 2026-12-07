@@ -102,7 +102,8 @@ public sealed class ScanHistoryService
             IncludeAccountCompliance = false,
             IncludePasswordAudit = false,
             IncludeSecurity = true,
-            ScopeDescription = $"安全检测专项：{entry.TargetSummary}"
+            ScopeDescription = Core.LocalizationService.Format(
+                "L.Pdf.Scope.SecurityScanOnly", entry.TargetSummary)
         };
 
         return Save(entry, input, options);
@@ -168,7 +169,8 @@ public sealed class ScanHistoryService
             IncludeAccountCompliance = false,
             IncludePasswordAudit = false,
             IncludeSecurity = true,
-            ScopeDescription = $"漏洞扫描专项：{entry.TargetSummary}"
+            ScopeDescription = Core.LocalizationService.Format(
+                "L.Pdf.Scope.VulnScanOnly", entry.TargetSummary)
         };
 
         return Save(entry, input, options);
@@ -189,7 +191,8 @@ public sealed class ScanHistoryService
         {
             ScannedAt = DateTime.Now,
             ScanType = TypeAdAudit,
-            TargetSummary = $"域 {audit.DomainName}（{audit.DomainController}）",
+            TargetSummary = Core.LocalizationService.Format(
+                "L.History.AdTarget", audit.DomainName, audit.DomainController),
             TargetCount = audit.UserCount,
             VulnDatabaseInfo = string.Empty
         };
@@ -238,8 +241,9 @@ public sealed class ScanHistoryService
             IncludeAccountCompliance = accounts is { Count: > 0 },
             IncludePasswordAudit = false,
             IncludeSecurity = false,
-            OrganizationName = $"域 {audit.DomainName}",
-            ScopeDescription = $"AD 活动目录专项审计：{audit.DomainName}（{audit.DomainController}）"
+            OrganizationName = Core.LocalizationService.Format("L.Pdf.OrgDomain", audit.DomainName),
+            ScopeDescription = Core.LocalizationService.Format(
+                "L.Pdf.Scope.AdAuditOnly", audit.DomainName, audit.DomainController)
         };
 
         return Save(entry, input, options);
@@ -279,7 +283,7 @@ public sealed class ScanHistoryService
                 Entry = entry,
                 ReportPath = reportPath,
                 Succeeded = false,
-                Message = "历史记录写入失败：" + exception.Message
+                Message = Core.LocalizationService.Format("L.History.WriteFailed", exception.Message)
             };
         }
 
@@ -289,8 +293,9 @@ public sealed class ScanHistoryService
             ReportPath = reportPath,
             Succeeded = error.Length == 0,
             Message = error.Length == 0
-                ? $"已归档并生成报告：{Path.GetFileName(reportPath)}"
-                : $"已归档，但报告生成失败：{error}"
+                ? Core.LocalizationService.Format(
+                    "L.History.ArchivedWithReport", Path.GetFileName(reportPath))
+                : Core.LocalizationService.Format("L.History.ArchivedReportFailed", error)
         };
     }
 
@@ -337,7 +342,9 @@ public sealed class ScanHistoryService
             {
                 ScannedAt = DateTime.Now,
                 ScanType = TypeManualReport,
-                TargetSummary = string.IsNullOrWhiteSpace(scopeSummary) ? "综合汇编报告" : scopeSummary,
+                TargetSummary = string.IsNullOrWhiteSpace(scopeSummary)
+                    ? Core.LocalizationService.Get("L.History.CompiledReport")
+                    : scopeSummary,
                 TargetCount = explicitSummary.ModuleCount,
                 CriticalCount = explicitSummary.CriticalCount,
                 HighCount = explicitSummary.HighCount,
@@ -381,7 +388,7 @@ public sealed class ScanHistoryService
                 Entry = entry,
                 ReportPath = reportPath ?? string.Empty,
                 Succeeded = false,
-                Message = "历史记录写入失败：" + exception.Message
+                Message = Core.LocalizationService.Format("L.History.WriteFailed", exception.Message)
             };
         }
 
@@ -390,7 +397,7 @@ public sealed class ScanHistoryService
             Entry = entry,
             ReportPath = reportPath ?? string.Empty,
             Succeeded = true,
-            Message = "报告已生成并归档到安全历史。"
+            Message = Core.LocalizationService.Get("L.History.ReportArchived")
         };
     }
 
@@ -424,27 +431,31 @@ public sealed class ScanHistoryService
         AdAuditResult? audit = ReportDataStore.LastAdAudit;
         if (audit is not null)
         {
-            parts.Add($"域 {audit.DomainName}");
+            parts.Add(Core.LocalizationService.Format("L.History.ManualDomain", audit.DomainName));
         }
 
         if (ReportDataStore.LastAccounts.Count > 0)
         {
-            parts.Add($"{ReportDataStore.LastAccounts.Count} 个账号");
+            parts.Add(Core.LocalizationService.Format(
+                "L.History.ManualAccounts", ReportDataStore.LastAccounts.Count));
         }
 
         if (securityFindingCount > 0)
         {
-            parts.Add($"{ReportDataStore.LastSecurityTargetCount} 个目标");
+            parts.Add(Core.LocalizationService.Format(
+                "L.History.ManualTargets", ReportDataStore.LastSecurityTargetCount));
         }
 
-        return parts.Count == 0 ? "手动生成" : "手动生成：" + string.Join(" · ", parts);
+        return parts.Count == 0
+            ? Core.LocalizationService.Get("L.History.Manual")
+            : Core.LocalizationService.Format("L.History.ManualWith", string.Join(" · ", parts));
     }
 
     private static string SummarizeTargets(IReadOnlyList<string> targets)
     {
         if (targets.Count == 0)
         {
-            return "无目标";
+            return Core.LocalizationService.Get("L.History.NoTargets");
         }
 
         if (targets.Count == 1)
@@ -452,22 +463,25 @@ public sealed class ScanHistoryService
             return targets[0];
         }
 
-        return $"{targets[0]} 等 {targets.Count} 个目标";
+        return Core.LocalizationService.Format(
+            "L.History.TargetsAndMore", targets[0], targets.Count);
     }
 
     private static string SummarizeHosts(IReadOnlyList<HostInfo> hosts)
     {
         if (hosts.Count == 0)
         {
-            return "无目标";
+            return Core.LocalizationService.Get("L.History.NoTargets");
         }
 
         if (hosts.Count == 1)
         {
-            return $"{hosts[0].DisplayName}（{hosts[0].IpAddress}）";
+            return Core.LocalizationService.Format(
+                "L.History.HostWithIp", hosts[0].DisplayName, hosts[0].IpAddress);
         }
 
-        return $"{hosts[0].DisplayName} 等 {hosts.Count} 台主机";
+        return Core.LocalizationService.Format(
+            "L.History.HostsAndMore", hosts[0].DisplayName, hosts.Count);
     }
 
     /// <summary>
@@ -483,11 +497,12 @@ public sealed class ScanHistoryService
             int count = AppServices.Database.GetVulnEntryCount();
             if (count == 0)
             {
-                return "漏洞库为空";
+                return Core.LocalizationService.Get("L.Security.Vuln.DbEmpty");
             }
 
             VulnUpdatePolicy policy = AppServices.Database.GetVulnPolicy();
-            return $"{count} 条，最后同步 {policy.LastUpdateText}";
+            return Core.LocalizationService.Format(
+                "L.History.VulnDbInfo", count, policy.LastUpdateText);
         }
         catch (Exception)
         {

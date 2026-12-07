@@ -452,9 +452,11 @@ public sealed class ReportViewModel : ObservableObject
             return;
         }
 
+        // 分组按 Kind 枚举（稳定），显示才用 KindText（随语言变化）。
         var kindCounts = selected
-            .GroupBy(s => s.KindText)
-            .Select(g => Core.LocalizationService.Format("L.Report.Status.KindCount", g.Key, g.Count()));
+            .GroupBy(s => s.Kind)
+            .Select(g => Core.LocalizationService.Format(
+                "L.Report.Status.KindCount", g.First().KindText, g.Count()));
 
         SummaryText = Core.LocalizationService.Format("L.Report.Status.Selected",
             selected.Count, _snapshots.Count, string.Join(" · ", kindCounts));
@@ -472,8 +474,9 @@ public sealed class ReportViewModel : ObservableObject
         {
             ReportInputData merged = ReportSnapshotStore.MergeSnapshots(selected);
             string scope = Core.LocalizationService.Format("L.Report.Scope.Compiled", selected.Count,
-                string.Join("、", selected.GroupBy(s => s.KindText)
-                    .Select(g => Core.LocalizationService.Format("L.Report.Status.KindCount", g.Key, g.Count()))));
+                string.Join("、", selected.GroupBy(s => s.Kind)
+                    .Select(g => Core.LocalizationService.Format(
+                        "L.Report.Status.KindCount", g.First().KindText, g.Count()))));
             return (merged, scope);
         }
 

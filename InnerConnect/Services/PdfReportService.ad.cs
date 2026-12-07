@@ -21,7 +21,12 @@ public sealed partial class PdfReportService
         container.Column(column =>
         {
             column.Spacing(8);
-            SectionTitle(column, $"{ChineseNumber(sectionNo)}、AD 活动目录安全审计");
+            SectionTitle(column, Core.LocalizationService.Format(
+                "L.Pdf.SectionTitleFormat",
+                ChineseNumber(sectionNo),
+                Core.LocalizationService.Get("L.Pdf.Section.AdAudit")));
+
+            string unknown = Core.LocalizationService.Get("L.Common.Severity.Unknown");
 
             // 域基础设施概览表
             column.Item().Table(table =>
@@ -34,23 +39,44 @@ public sealed partial class PdfReportService
                     columns.RelativeColumn(2.6f);
                 });
 
-                AddKvPair(table, "域名 / Base DN", $"{audit.DomainName}（{audit.BaseDn}）",
-                    "接入域控", audit.DomainController);
-                AddKvPair(table, "域功能级别",
-                    string.IsNullOrWhiteSpace(audit.DomainFunctionalLevel) ? "未知" : audit.DomainFunctionalLevel,
-                    "林功能级别",
-                    string.IsNullOrWhiteSpace(audit.ForestFunctionalLevel) ? "未知" : audit.ForestFunctionalLevel);
-                AddKvPair(table, "对象规模",
-                    $"用户 {audit.UserCount} · 组 {audit.GroupCount} · 计算机 {audit.ComputerCount}",
-                    "机器账号配额 / 回收站",
-                    $"MAQ={(audit.MachineAccountQuota.HasValue ? audit.MachineAccountQuota.Value.ToString(CultureInfo.InvariantCulture) : "未知")} / "
-                    + $"回收站 {(audit.RecycleBinEnabled.HasValue ? (audit.RecycleBinEnabled.Value ? "已启用" : "未启用") : "未知")}");
+                AddKvPair(table,
+                    Core.LocalizationService.Get("L.Pdf.Ad.DomainBaseDn"),
+                    Core.LocalizationService.Format(
+                        "L.Pdf.Ad.DomainValue", audit.DomainName, audit.BaseDn),
+                    Core.LocalizationService.Get("L.Pdf.Ad.DomainController"),
+                    audit.DomainController);
+                AddKvPair(table,
+                    Core.LocalizationService.Get("L.Pdf.Ad.DomainLevel"),
+                    string.IsNullOrWhiteSpace(audit.DomainFunctionalLevel) ? unknown : audit.DomainFunctionalLevel,
+                    Core.LocalizationService.Get("L.Pdf.Ad.ForestLevel"),
+                    string.IsNullOrWhiteSpace(audit.ForestFunctionalLevel) ? unknown : audit.ForestFunctionalLevel);
+                AddKvPair(table,
+                    Core.LocalizationService.Get("L.Pdf.Ad.ObjectScale"),
+                    Core.LocalizationService.Format(
+                        "L.Pdf.Ad.ObjectScaleValue",
+                        audit.UserCount, audit.GroupCount, audit.ComputerCount),
+                    Core.LocalizationService.Get("L.Pdf.Ad.MaqRecycleBin"),
+                    Core.LocalizationService.Format(
+                        "L.Pdf.Ad.MaqValue",
+                        audit.MachineAccountQuota.HasValue
+                            ? audit.MachineAccountQuota.Value.ToString(CultureInfo.InvariantCulture)
+                            : unknown)
+                    + " / "
+                    + Core.LocalizationService.Format(
+                        "L.Pdf.Ad.RecycleBinValue",
+                        audit.RecycleBinEnabled.HasValue
+                            ? Core.LocalizationService.Get(audit.RecycleBinEnabled.Value
+                                ? "L.Common.Enabled"
+                                : "L.Common.Disabled")
+                            : unknown));
             });
 
             // 域控制器清单
             if (audit.DomainControllers.Count > 0)
             {
-                column.Item().PaddingTop(4).Text($"域控制器清单（共 {audit.DomainControllers.Count} 台）")
+                column.Item().PaddingTop(4)
+                    .Text(Core.LocalizationService.Format(
+                        "L.Pdf.Ad.DcList", audit.DomainControllers.Count))
                     .FontSize(9.5f).SemiBold().FontColor("#1E3A5F");
 
                 column.Item().Table(table =>
@@ -65,10 +91,14 @@ public sealed partial class PdfReportService
 
                     table.Header(header =>
                     {
-                        header.Cell().Element(TableHeaderCell).Text("主机名 / FQDN");
-                        header.Cell().Element(TableHeaderCell).Text("角色");
-                        header.Cell().Element(TableHeaderCell).Text("操作系统");
-                        header.Cell().Element(TableHeaderCell).Text("版本号");
+                        header.Cell().Element(TableHeaderCell)
+                            .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableHost"));
+                        header.Cell().Element(TableHeaderCell)
+                            .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableRole"));
+                        header.Cell().Element(TableHeaderCell)
+                            .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableOs"));
+                        header.Cell().Element(TableHeaderCell)
+                            .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableVersion"));
                     });
 
                     foreach (AdDomainControllerInfo dc in audit.DomainControllers.Take(30))
@@ -76,7 +106,7 @@ public sealed partial class PdfReportService
                         bool unsupported = AdAuditService.IsUnsupportedServerOs(dc.OperatingSystem);
                         table.Cell().Element(TableCell).Text(string.IsNullOrWhiteSpace(dc.DnsHostName) ? dc.Name : dc.DnsHostName);
                         table.Cell().Element(TableCell).Text(dc.RoleText);
-                        table.Cell().Element(TableCell).Text(string.IsNullOrWhiteSpace(dc.OperatingSystem) ? "未知" : dc.OperatingSystem)
+                        table.Cell().Element(TableCell).Text(string.IsNullOrWhiteSpace(dc.OperatingSystem) ? unknown : dc.OperatingSystem)
                             .FontColor(unsupported ? "#DC2626" : "#1F2937");
                         table.Cell().Element(TableCell).Text(dc.OperatingSystemVersion);
                     }
@@ -86,7 +116,8 @@ public sealed partial class PdfReportService
             // 域信任关系清单
             if (audit.Trusts.Count > 0)
             {
-                column.Item().PaddingTop(4).Text($"域信任关系清单（共 {audit.Trusts.Count} 条）")
+                column.Item().PaddingTop(4)
+                    .Text(Core.LocalizationService.Format("L.Pdf.Ad.TrustList", audit.Trusts.Count))
                     .FontSize(9.5f).SemiBold().FontColor("#1E3A5F");
 
                 column.Item().Table(table =>
@@ -101,18 +132,28 @@ public sealed partial class PdfReportService
 
                     table.Header(header =>
                     {
-                        header.Cell().Element(TableHeaderCell).Text("信任伙伴域");
-                        header.Cell().Element(TableHeaderCell).Text("类型");
-                        header.Cell().Element(TableHeaderCell).Text("方向");
-                        header.Cell().Element(TableHeaderCell).Text("SID 过滤");
+                        header.Cell().Element(TableHeaderCell)
+                            .Text(Core.LocalizationService.Get("L.Pdf.Ad.TablePartner"));
+                        header.Cell().Element(TableHeaderCell)
+                            .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableType"));
+                        header.Cell().Element(TableHeaderCell)
+                            .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableDirection"));
+                        header.Cell().Element(TableHeaderCell)
+                            .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableSidFilter"));
                     });
+
+                    string enabled = Core.LocalizationService.Get("L.Common.Enabled");
+                    string disabled = Core.LocalizationService.Get("L.Common.Disabled");
 
                     foreach (AdTrustInfo trust in audit.Trusts.Take(30))
                     {
                         table.Cell().Element(TableCell).Text(trust.Partner);
                         table.Cell().Element(TableCell).Text(trust.TypeText);
                         table.Cell().Element(TableCell).Text(trust.DirectionText);
-                        table.Cell().Element(TableCell).Text(trust.IsWithinForest ? "林内默认" : (trust.SidFilteringEnabled ? "已启用" : "未启用"))
+                        table.Cell().Element(TableCell)
+                            .Text(trust.IsWithinForest
+                                ? Core.LocalizationService.Get("L.Pdf.Ad.SidFilterForestDefault")
+                                : (trust.SidFilteringEnabled ? enabled : disabled))
                             .FontColor(!trust.IsWithinForest && !trust.SidFilteringEnabled ? "#DC2626" : "#1F2937");
                     }
                 });
@@ -125,12 +166,14 @@ public sealed partial class PdfReportService
             }
 
             // 分类风险发现明细
-            column.Item().PaddingTop(6).Text($"风险与审计发现明细（共 {audit.Findings.Count} 项）")
+            column.Item().PaddingTop(6)
+                .Text(Core.LocalizationService.Format("L.Pdf.Ad.FindingList", audit.Findings.Count))
                 .FontSize(9.5f).SemiBold().FontColor("#1E3A5F");
 
             if (audit.Findings.Count == 0)
             {
-                column.Item().Text("未检出明显 AD 配置或账号风险。").FontColor("#15803D");
+                column.Item().Text(Core.LocalizationService.Get("L.Pdf.Ad.NoFindings"))
+                    .FontColor("#15803D");
                 return;
             }
 
@@ -139,7 +182,12 @@ public sealed partial class PdfReportService
                          .ThenBy(item => item.IsUnknown ? 1 : 0)
                          .GroupBy(item => item.Category))
             {
-                column.Item().PaddingTop(4).Text($"▶ {group.Key}（{group.Count()} 项）")
+                // 分组键是 Category 原值（不能翻译），标题显示走映射。
+                column.Item().PaddingTop(4)
+                    .Text(Core.LocalizationService.Format(
+                        "L.Pdf.Ad.CategoryHeading",
+                        LocalizationAdCategories.DisplayText(group.Key),
+                        group.Count()))
                     .FontSize(9.5f).SemiBold().FontColor("#0F294A");
 
                 foreach (AdFinding finding in group)
@@ -154,7 +202,8 @@ public sealed partial class PdfReportService
 
                             if (!string.IsNullOrWhiteSpace(finding.Detail))
                             {
-                                item.Item().PaddingTop(2).Text("事实依据：" + finding.Detail)
+                                item.Item().PaddingTop(2)
+                                    .Text(Core.LocalizationService.Get("L.Pdf.Ad.EvidenceLabel") + finding.Detail)
                                     .FontSize(8).LineHeight(1.35f).FontColor("#334155");
                             }
 
@@ -162,15 +211,18 @@ public sealed partial class PdfReportService
                             {
                                 string listText = string.Join("、", finding.AffectedItems.Take(30))
                                     + (finding.AffectedItems.Count > 30
-                                        ? $" 等共 {finding.AffectedItems.Count} 个对象（完整名单请导出整改 CSV）"
+                                        ? Core.LocalizationService.Format(
+                                            "L.Pdf.Ad.MoreObjects", finding.AffectedItems.Count)
                                         : string.Empty);
-                                item.Item().PaddingTop(2).Text("受影响对象：" + listText)
+                                item.Item().PaddingTop(2)
+                                    .Text(Core.LocalizationService.Get("L.Pdf.Ad.AffectedLabel") + listText)
                                     .FontSize(7.8f).FontColor("#475569");
                             }
 
                             if (!string.IsNullOrWhiteSpace(finding.Recommendation))
                             {
-                                item.Item().PaddingTop(2).Text("整改建议：" + finding.Recommendation)
+                                item.Item().PaddingTop(2)
+                                    .Text(Core.LocalizationService.Get("L.Pdf.Ad.RecommendationLabel") + finding.Recommendation)
                                     .FontSize(8).LineHeight(1.35f).FontColor("#0F294A");
                             }
                         });
@@ -187,7 +239,8 @@ public sealed partial class PdfReportService
         container.Column(column =>
         {
             column.Spacing(4);
-            column.Item().Text($"域密码策略与细粒度策略（PSO）明细（共 {all.Count} 条）")
+            column.Item()
+                .Text(Core.LocalizationService.Format("L.Pdf.Ad.PolicyList", all.Count))
                 .FontSize(9.5f).SemiBold().FontColor("#1E3A5F");
 
             if (policyRead.FineGrainedAccessDenied)
@@ -211,14 +264,22 @@ public sealed partial class PdfReportService
 
                 table.Header(header =>
                 {
-                    header.Cell().Element(TableHeaderCell).Text("策略名称");
-                    header.Cell().Element(TableHeaderCell).Text("类型");
-                    header.Cell().Element(TableHeaderCell).Text("复杂性");
-                    header.Cell().Element(TableHeaderCell).Text("最小长度");
-                    header.Cell().Element(TableHeaderCell).Text("历史次数");
-                    header.Cell().Element(TableHeaderCell).Text("最长使用期");
-                    header.Cell().Element(TableHeaderCell).Text("锁定阈值");
-                    header.Cell().Element(TableHeaderCell).Text("锁定时长");
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Ad.TablePolicyName"));
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Ad.TablePolicyType"));
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableComplexity"));
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableMinLength"));
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableHistory"));
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableMaxAge"));
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableLockThreshold"));
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Ad.TableLockDuration"));
                 });
 
                 foreach (AdPasswordPolicy p in all)
@@ -247,9 +308,15 @@ public sealed partial class PdfReportService
         container.Column(column =>
         {
             column.Spacing(8);
-            SectionTitle(column, $"{ChineseNumber(sectionNo)}、CIS / 等保 2.0 基线差距对照");
+            SectionTitle(column, Core.LocalizationService.Format(
+                "L.Pdf.SectionTitleFormat",
+                ChineseNumber(sectionNo),
+                Core.LocalizationService.Get("L.Pdf.Section.PolicyGap")));
 
-            column.Item().Text($"共对照 {snapshot.PolicyGaps.Count} 条核心域安全基线：符合 {passed} 条、不符合 {failed} 条、无法判定 {unknown} 条。")
+            column.Item()
+                .Text(Core.LocalizationService.Format(
+                    "L.Pdf.Gap.Summary",
+                    snapshot.PolicyGaps.Count, passed, failed, unknown))
                 .FontSize(8.5f).FontColor("#475569");
 
             column.Item().Table(table =>
@@ -265,11 +332,16 @@ public sealed partial class PdfReportService
 
                 table.Header(header =>
                 {
-                    header.Cell().Element(TableHeaderCell).Text("编号");
-                    header.Cell().Element(TableHeaderCell).Text("基线要求与参考标准");
-                    header.Cell().Element(TableHeaderCell).AlignCenter().Text("判定");
-                    header.Cell().Element(TableHeaderCell).Text("检查依据");
-                    header.Cell().Element(TableHeaderCell).Text("整改要求");
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Gap.TableId"));
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Gap.TableRequirement"));
+                    header.Cell().Element(TableHeaderCell).AlignCenter()
+                        .Text(Core.LocalizationService.Get("L.Pdf.Gap.TableVerdict"));
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Gap.TableEvidence"));
+                    header.Cell().Element(TableHeaderCell)
+                        .Text(Core.LocalizationService.Get("L.Pdf.Gap.TableAction"));
                 });
 
                 foreach (PolicyGapResult gap in snapshot.PolicyGaps)
@@ -283,7 +355,12 @@ public sealed partial class PdfReportService
                     });
                     table.Cell().Element(TableCell).AlignCenter().Text(gap.StatusText).SemiBold().FontColor(statusColor);
                     table.Cell().Element(TableCell).Text(gap.Evidence).FontSize(8).FontColor("#334155");
-                    table.Cell().Element(TableCell).Text(gap.IsFailed ? gap.Rule.Recommendation : (gap.IsUnknown ? "补齐查询权限后复测" : "保持现状"))
+                    table.Cell().Element(TableCell)
+                        .Text(gap.IsFailed
+                            ? gap.Rule.Recommendation
+                            : (gap.IsUnknown
+                                ? Core.LocalizationService.Get("L.Pdf.Gap.Retest")
+                                : Core.LocalizationService.Get("L.Pdf.Gap.Keep")))
                         .FontSize(8).FontColor("#475569");
                 }
             });
@@ -297,7 +374,10 @@ public sealed partial class PdfReportService
         container.Column(column =>
         {
             column.Spacing(8);
-            SectionTitle(column, $"{ChineseNumber(sectionNo)}、域账号合规与口令强度评估");
+            SectionTitle(column, Core.LocalizationService.Format(
+                "L.Pdf.SectionTitleFormat",
+                ChineseNumber(sectionNo),
+                Core.LocalizationService.Get("L.Pdf.Section.AccountsAndPassword")));
 
             if (snapshot.Accounts.Count > 0)
             {
@@ -309,13 +389,18 @@ public sealed partial class PdfReportService
 
                 int locked = snapshot.Accounts.Count(item => item.LockedOut);
                 column.Item().Text(
-                        $"域账号状态评估：共检查 {snapshot.Accounts.Count} 个账号，{risky.Count} 个启用账号存在风险项，{locked} 个处于锁定状态。"
-                        + (snapshot.AccountsTruncated ? "（注意：已触发读取上限截断，仅反映已加载样本）" : string.Empty))
+                        Core.LocalizationService.Format(
+                            "L.Pdf.Accounts.Summary",
+                            snapshot.Accounts.Count, risky.Count, locked)
+                        + (snapshot.AccountsTruncated
+                            ? Core.LocalizationService.Get("L.Pdf.Accounts.Truncated")
+                            : string.Empty))
                     .FontSize(8.5f).FontColor("#475569");
 
                 if (risky.Count == 0)
                 {
-                    column.Item().Text("已读取的启用账号均未检出高风险状态项。").FontColor("#15803D");
+                    column.Item().Text(Core.LocalizationService.Get("L.Pdf.Accounts.NoRisky"))
+                        .FontColor("#15803D");
                 }
                 else
                 {
@@ -332,11 +417,16 @@ public sealed partial class PdfReportService
 
                         table.Header(header =>
                         {
-                            header.Cell().Element(TableHeaderCell).Text("账号");
-                            header.Cell().Element(TableHeaderCell).Text("生效策略");
-                            header.Cell().Element(TableHeaderCell).Text("密码状态");
-                            header.Cell().Element(TableHeaderCell).AlignCenter().Text("失败次");
-                            header.Cell().Element(TableHeaderCell).Text("风险项明细");
+                            header.Cell().Element(TableHeaderCell)
+                                .Text(Core.LocalizationService.Get("L.Pdf.Accounts.TableAccount"));
+                            header.Cell().Element(TableHeaderCell)
+                                .Text(Core.LocalizationService.Get("L.Pdf.Accounts.TablePolicy"));
+                            header.Cell().Element(TableHeaderCell)
+                                .Text(Core.LocalizationService.Get("L.Pdf.Accounts.TablePasswordState"));
+                            header.Cell().Element(TableHeaderCell).AlignCenter()
+                                .Text(Core.LocalizationService.Get("L.Pdf.Accounts.TableBadCount"));
+                            header.Cell().Element(TableHeaderCell)
+                                .Text(Core.LocalizationService.Get("L.Pdf.Accounts.TableRisks"));
                         });
 
                         foreach (AdAccountCompliance account in risky.Take(200))
@@ -351,7 +441,9 @@ public sealed partial class PdfReportService
 
                     if (risky.Count > 200)
                     {
-                        column.Item().Text($"仅列出风险最高的 200 个账号，其余 {risky.Count - 200} 个请在程序界面查看。")
+                        column.Item()
+                            .Text(Core.LocalizationService.Format(
+                                "L.Pdf.Accounts.TopOnly", risky.Count - 200))
                             .FontSize(7.8f).FontColor("#64748B");
                     }
                 }
@@ -367,16 +459,17 @@ public sealed partial class PdfReportService
                 int strong = snapshot.OfflineEntries.Count(e => e.IsCracked && e.Strength == PasswordStrength.Strong);
                 int uncracked = snapshot.OfflineEntries.Count(e => !e.IsCracked);
 
-                column.Item().PaddingTop(6).Text($"口令强度审计分布（共 {total} 条，严格不含明文与完整哈希）")
+                column.Item().PaddingTop(6)
+                    .Text(Core.LocalizationService.Format("L.Pdf.Offline.Distribution", total))
                     .FontSize(9.5f).SemiBold().FontColor("#1E3A5F");
 
                 column.Item().Row(row =>
                 {
-                    SummaryCard(row, "极弱口令", critical, "#DC2626");
-                    SummaryCard(row, "弱口令", weak, "#EA580C");
-                    SummaryCard(row, "中等强度", medium, "#D97706");
-                    SummaryCard(row, "强口令", strong, "#15803D");
-                    SummaryCard(row, "未破解", uncracked, "#64748B");
+                    SummaryCard(row, Core.LocalizationService.Get("L.Pdf.Offline.CardCritical"), critical, "#DC2626");
+                    SummaryCard(row, Core.LocalizationService.Get("L.Pdf.Offline.CardWeak"), weak, "#EA580C");
+                    SummaryCard(row, Core.LocalizationService.Get("L.Pdf.Offline.CardMedium"), medium, "#D97706");
+                    SummaryCard(row, Core.LocalizationService.Get("L.Pdf.Offline.CardStrong"), strong, "#15803D");
+                    SummaryCard(row, Core.LocalizationService.Get("L.Pdf.Offline.CardUncracked"), uncracked, "#64748B");
                 });
 
                 List<OfflineAuditEntry> weakList = snapshot.OfflineEntries
@@ -400,11 +493,16 @@ public sealed partial class PdfReportService
 
                         table.Header(header =>
                         {
-                            header.Cell().Element(TableHeaderCell).Text("账号");
-                            header.Cell().Element(TableHeaderCell).Text("哈希前缀");
-                            header.Cell().Element(TableHeaderCell).AlignCenter().Text("长度");
-                            header.Cell().Element(TableHeaderCell).AlignCenter().Text("强度");
-                            header.Cell().Element(TableHeaderCell).Text("口令特征模式");
+                            header.Cell().Element(TableHeaderCell)
+                                .Text(Core.LocalizationService.Get("L.Pdf.Accounts.TableAccount"));
+                            header.Cell().Element(TableHeaderCell)
+                                .Text(Core.LocalizationService.Get("L.Pdf.Offline.TableHashPrefix"));
+                            header.Cell().Element(TableHeaderCell).AlignCenter()
+                                .Text(Core.LocalizationService.Get("L.Pdf.Offline.TableLength"));
+                            header.Cell().Element(TableHeaderCell).AlignCenter()
+                                .Text(Core.LocalizationService.Get("L.Pdf.Offline.TableStrength"));
+                            header.Cell().Element(TableHeaderCell)
+                                .Text(Core.LocalizationService.Get("L.Pdf.Offline.TablePattern"));
                         });
 
                         foreach (OfflineAuditEntry entry in weakList)
