@@ -111,6 +111,14 @@ internal sealed class StaTestContext
         {
             Source = new Uri("pack://application:,,,/InnerConnect;component/Themes/Controls.xaml")
         });
+
+        // 语言包同样必须加载：界面文案已改为 {DynamicResource L.*}，
+        // 不装语言包的话所有文字都会退化成键名（L.Scan.Start 之类），
+        // 断言「列标题是『连接』」这类测试会全部失败。
+        _application.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/InnerConnect;component/Resources/Strings.zh-CN.xaml")
+        });
     }
 
     /// <summary>当前 STA 线程上的 Application 实例。</summary>

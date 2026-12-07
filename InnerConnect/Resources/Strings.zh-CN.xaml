@@ -158,5 +158,108 @@
     <s:String x:Key="L.Dashboard.Risk.NotScanned">未检测</s:String>
     <s:String x:Key="L.Dashboard.Risk.HighCount">{0} 项高危</s:String>
     <s:String x:Key="L.Dashboard.Risk.None">无高危</s:String>
+    <!-- ===================== 终端扫描 ===================== -->
+    <s:String x:Key="L.Scan.Range">扫描范围</s:String>
+    <s:String x:Key="L.Scan.RangeHint">选择本机网卡以确定要扫描的网段，随后扫描该网段内的所有终端</s:String>
+    <s:String x:Key="L.Scan.RefreshAdapters">刷新网卡</s:String>
+    <s:String x:Key="L.Scan.Start">开始扫描</s:String>
+    <s:String x:Key="L.Scan.Stop">停止</s:String>
+    <s:String x:Key="L.Scan.Column.Ip">IP 地址</s:String>
+    <s:String x:Key="L.Scan.Column.Hostname">主机名</s:String>
+    <s:String x:Key="L.Scan.Column.Status">状态</s:String>
+    <s:String x:Key="L.Scan.Column.SystemType">系统类型</s:String>
+    <s:String x:Key="L.Scan.Column.Fingerprint">服务指纹</s:String>
+    <s:String x:Key="L.Scan.Column.Connect">连接</s:String>
+    <s:String x:Key="L.Scan.FingerprintUnknownTip">端口开放但未能识别协议特征（部分服务不返回 banner）</s:String>
+    <s:String x:Key="L.Scan.Empty">尚未扫描到主机</s:String>
+    <s:String x:Key="L.Scan.EmptyHint">选择网卡后点击「开始扫描」</s:String>
+
+    <s:String x:Key="L.Scan.Status.SelectAdapter">请选择网卡后开始扫描。</s:String>
+    <s:String x:Key="L.Scan.Status.NoAdapter">未选择网卡</s:String>
+    <s:String x:Key="L.Scan.AdapterInfo">网卡：{0}    地址：{1}    掩码：{2}    网段：{3}    可扫描地址：{4}</s:String>
+    <s:String x:Key="L.Scan.Status.AdaptersFound">已发现 {0} 个可用网卡。</s:String>
+    <s:String x:Key="L.Scan.Status.PickAdapter">请先选择一个网卡。</s:String>
+    <s:String x:Key="L.Scan.Status.NoAddress">该网卡没有可扫描的地址。</s:String>
+    <s:String x:Key="L.Scan.Status.TooLarge">网段过大：{0} 个地址，超过上限 {1}。</s:String>
+    <s:String x:Key="L.Scan.TooLarge.Title">网段过大</s:String>
+    <s:String x:Key="L.Scan.TooLarge.Body">{0} 包含 {1} 个地址，超过单次上限 {2} 个。
+
+该网段每个地址都要做 3 次探测，全量扫描会持续很久。
+建议改用更小掩码的网段，或用「端口扫描」页指定具体主机。</s:String>
+    <s:String x:Key="L.Scan.Status.Scanning">正在扫描 {0} 个地址...</s:String>
+    <s:String x:Key="L.Scan.Status.Stopped">扫描已停止：已扫描 {0}/{1} 个地址，发现 {2} 台主机，已写入数据库 {3} 条。</s:String>
+    <s:String x:Key="L.Scan.Status.Completed">扫描完成：发现 {0} 台主机，已写入数据库 {1} 条。</s:String>
+    <s:String x:Key="L.Scan.Status.Failed">扫描失败：{0}</s:String>
+    <s:String x:Key="L.Scan.Failed.Title">扫描失败</s:String>
+    <s:String x:Key="L.Scan.Status.Stopping">正在停止扫描，已完成的结果会保留...</s:String>
+    <s:String x:Key="L.Scan.ConnectFailed.Title">连接失败</s:String>
+    <!-- ===================== 端口扫描 ===================== -->
+    <s:String x:Key="L.Ports.Target">扫描目标</s:String>
+    <s:String x:Key="L.Ports.TargetHint">可手动输入主机或 CIDR 网段（如 10.0.1.0/24），或从 CSV 导入主机清单</s:String>
+    <s:String x:Key="L.Ports.HostLabel">主机或网段（逗号或换行分隔）</s:String>
+    <s:String x:Key="L.Ports.HostTip">支持 10.0.0.5、server01、以及 CIDR 网段 10.0.1.0/24；可用逗号或换行写多个</s:String>
+    <s:String x:Key="L.Ports.PortLabel">端口（如 22,80,8000-8100）</s:String>
+    <s:String x:Key="L.Ports.ImportCsv">导入 CSV</s:String>
+    <s:String x:Key="L.Ports.ImportCsvTip">支持带表头的 CSV（自动识别 IP/主机/地址列），或无表头取第一列</s:String>
+    <s:String x:Key="L.Ports.Start">开始扫描</s:String>
+    <s:String x:Key="L.Ports.Stop">停止</s:String>
+    <s:String x:Key="L.Ports.ConnectTip">点击结果行“连接”可调用对应工具（3389→远程桌面，22→SSH，23→Telnet）</s:String>
+    <s:String x:Key="L.Ports.Column.Host">主机</s:String>
+    <s:String x:Key="L.Ports.Column.Port">端口</s:String>
+    <s:String x:Key="L.Ports.Column.Service">服务</s:String>
+    <s:String x:Key="L.Ports.Column.Status">状态</s:String>
+    <s:String x:Key="L.Ports.Column.Action">操作</s:String>
+    <s:String x:Key="L.Ports.Column.Connect">连接</s:String>
+    <s:String x:Key="L.Ports.Empty">尚未扫描到开放端口</s:String>
+    <s:String x:Key="L.Ports.EmptyHint">填写目标与端口后点击「开始扫描」</s:String>
+
+    <s:String x:Key="L.Ports.Status.Ready">输入主机与端口后开始扫描。</s:String>
+    <s:String x:Key="L.Ports.ScaleHint">预计 {0} 个目标 × {1} 个端口 = {2} 项，{3}</s:String>
+    <s:String x:Key="L.Ports.Duration.Seconds">约 {0} 秒</s:String>
+    <s:String x:Key="L.Ports.Duration.Minutes">约 {0} 分钟</s:String>
+    <s:String x:Key="L.Ports.Duration.Hours">约 {0} 小时</s:String>
+    <s:String x:Key="L.Ports.ImportDialog.Title">导入主机清单（CSV）</s:String>
+    <s:String x:Key="L.Ports.ImportDialog.Filter">CSV 文件 (*.csv)|*.csv|文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*</s:String>
+    <s:String x:Key="L.Ports.Status.ImportNone">未从文件中识别出主机地址。</s:String>
+    <s:String x:Key="L.Ports.Status.Imported">已导入 {0} 个主机（{1}），当前共 {2} 个待扫描目标。</s:String>
+    <s:String x:Key="L.Ports.Status.ImportFailed">导入失败：{0}</s:String>
+    <s:String x:Key="L.Ports.ImportFailed.Title">导入失败</s:String>
+    <s:String x:Key="L.Ports.InvalidInput.Title">输入无效</s:String>
+    <s:String x:Key="L.Ports.Status.TooMany">组合数量过大（{0} 项），请缩小网段/主机范围或端口范围。</s:String>
+    <s:String x:Key="L.Ports.TooMany.Title">范围过大</s:String>
+    <s:String x:Key="L.Ports.TooMany.Body">当前需要检测 {0} 个目标 × {1} 个端口 = {2} 项，超过 50 万项。
+
+如果是 CIDR 网段，请改用更小的掩码（例如把 /16 换成 /24），
+或者缩小端口范围后再试。</s:String>
+    <s:String x:Key="L.Ports.Status.Cancelled">已取消扫描。</s:String>
+    <s:String x:Key="L.Ports.Status.Scanning">正在扫描 {0} 台主机 × {1} 个端口...</s:String>
+    <s:String x:Key="L.Ports.Status.Stopped">扫描已停止：已检测 {0}/{1} 项，开放 {2} 项。</s:String>
+    <s:String x:Key="L.Ports.Status.Completed">扫描完成：共检测 {0} 项，开放 {1} 项。</s:String>
+    <s:String x:Key="L.Ports.Status.Failed">扫描失败：{0}</s:String>
+    <s:String x:Key="L.Ports.Failed.Title">扫描失败</s:String>
+    <s:String x:Key="L.Ports.Status.Stopping">正在停止扫描，已完成的检测结果会保留...</s:String>
+    <s:String x:Key="L.Ports.NoConnector.Body">端口 {0}（{1}）没有对应的连接方式。
+
+本程序只支持 3389(远程桌面)、22(SSH)、23(Telnet)；其他端口请用对应客户端或“远程连接 → 外部工具”。</s:String>
+    <s:String x:Key="L.Ports.NoConnector.Title">无法直接连接</s:String>
+    <s:String x:Key="L.Ports.ConnectFailed.Title">连接失败</s:String>
+
+    <s:String x:Key="L.Ports.Error.NoHost">请输入至少一台主机地址。</s:String>
+    <s:String x:Key="L.Ports.Error.CidrFormat">网段格式无效：{0}。正确写法如 10.0.1.0/24（前缀长度 0~32）。</s:String>
+    <s:String x:Key="L.Ports.Error.TooManyTargets">展开后共有 {0} 个目标，超过单次上限 {1} 个。请缩小网段范围或减少主机数量。</s:String>
+    <s:String x:Key="L.Ports.Error.PortRangeFormat">端口范围格式无效：{0}</s:String>
+    <s:String x:Key="L.Ports.Error.PortFormat">端口格式无效：{0}</s:String>
+    <s:String x:Key="L.Ports.Error.NoPort">请输入至少一个端口。</s:String>
+    <s:String x:Key="L.Ports.Error.PortOutOfRange">端口 {0} 超出 1~65535 范围。</s:String>
+    <s:String x:Key="L.Ports.Confirm.Title">确认扫描范围</s:String>
+    <s:String x:Key="L.Ports.Confirm.Body">本次扫描规模较大：
+
+  目标 {0} 个 × 端口 {1} 个 = {2} 项
+  当前并发 {3}，预计耗时{4}{5}
+
+是否继续？扫描过程中可随时点击「停止」，已完成的结果会保留。</s:String>
+    <s:String x:Key="L.Ports.Confirm.MaskHint">
+
+建议改用更小的掩码（例如把 /16 换成 /24），或减少端口数量。</s:String>
 
 </ResourceDictionary>

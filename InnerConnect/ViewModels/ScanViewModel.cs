@@ -22,7 +22,7 @@ public sealed class ScanViewModel : ObservableObject
     private NetworkAdapterInfo? _selectedAdapter;
     private bool _isScanning;
     private double _progressPercent;
-    private string _statusMessage = "请选择网卡后开始扫描。";
+    private string _statusMessage = Core.LocalizationService.Get("L.Scan.Status.SelectAdapter");
     private CancellationTokenSource? _cancellation;
 
     public ScanViewModel()
@@ -32,8 +32,26 @@ public sealed class ScanViewModel : ObservableObject
         StopCommand = new RelayCommand(_ => Stop(), _ => IsScanning);
         ConnectRdpCommand = new RelayCommand(parameter => ConnectEmbeddedRdp(parameter as HostInfo));
         ConnectSshCommand = new RelayCommand(parameter => Connect(parameter as HostInfo, ConnectionKinds.Ssh));
+
+        // 网卡概要等提示是现拼的字符串，语言切换后要重算并通知界面。
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
+
         RefreshAdapters();
     }
+
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(NetworkSummary));
+        OnPropertyChanged(nameof(StatusMessage));
+    }
+
+    /// <summary>
+    /// 解除静态事件订阅。主窗口关闭时调用。
+    ///
+    /// 不解除的话，LocalizationService 会一直持有这个 ViewModel，
+    /// 程序运行期间每切一次语言就会多泄漏一个实例。
+    /// </summary>
+    public void Detach() => Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
 
     public ObservableCollection<NetworkAdapterInfo> Adapters => _adapters;
 
@@ -56,8 +74,10 @@ public sealed class ScanViewModel : ObservableObject
     }
 
     public string NetworkSummary => SelectedAdapter is null
-        ? "未选择网卡"
-        : $"网卡：{SelectedAdapter.Name}    地址：{SelectedAdapter.Address}    掩码：{SelectedAdapter.Mask}    网段：{SelectedAdapter.RangeText}    可扫描地址：{SelectedAdapter.HostCount}";
+        ? Core.LocalizationService.Get("L.Scan.Status.NoAdapter")
+        : Core.LocalizationService.Format("L.Scan.AdapterInfo",
+                SelectedAdapter.Name, SelectedAdapter.Address, SelectedAdapter.Mask,
+                SelectedAdapter.RangeText, SelectedAdapter.HostCount);
 
     public bool IsScanning
     {
@@ -103,7 +123,7 @@ public sealed class ScanViewModel : ObservableObject
         }
 
         SelectedAdapter = _adapters.FirstOrDefault();
-        StatusMessage = $"已发现 {_adapters.Count} 个可用网卡。";
+        StatusMessage = Core.LocalizationService.Format("L.Scan.Status.AdaptersFound", _adapters.Count);
     }
 
     /// <summary>单次扫描的地址上限。超过后探测耗时以小时计，先让用户换小网段。</summary>
@@ -113,32 +133,31 @@ public sealed class ScanViewModel : ObservableObject
     {
         if (SelectedAdapter is null)
         {
-            StatusMessage = "请先选择一个网卡。";
+            StatusMessage = Core.LocalizationService.Get("L.Scan.Status.PickAdapter");
             return;
         }
 
         long hostCount = SelectedAdapter.HostCount;
         if (hostCount <= 0)
         {
-            StatusMessage = "该网卡没有可扫描的地址。";
+            StatusMessage = Core.LocalizationService.Get("L.Scan.Status.NoAddress");
             return;
         }
 
         // 先按掩码算出规模再判断，避免对 /16 这种网段直接枚举 6 万多个地址。
         if (hostCount > MaxScanAddresses)
         {
-            string hint = $"{SelectedAdapter.RangeText} 包含 {hostCount} 个地址，超过单次上限 {MaxScanAddresses} 个。\r\n\r\n"
-                + "该网段每个地址都要做 3 次探测，全量扫描会持续很久。\r\n"
-                + "建议改用更小掩码的网段，或用「端口扫描」页指定具体主机。";
-            StatusMessage = $"网段过大：{hostCount} 个地址，超过上限 {MaxScanAddresses}。";
-            MessageBox.Show(hint, "网段过大", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string hint = Core.LocalizationService.Format(
+                "L.Scan.TooLarge.Body", SelectedAdapter.RangeText, hostCount, MaxScanAddresses);
+            StatusMessage = Core.LocalizationService.Format("L.Scan.Status.TooLarge", hostCount, MaxScanAddresses);
+            MessageBox.Show(hint, Core.LocalizationService.Get("L.Scan.TooLarge.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         List<string> addresses = AppServices.Adapters.EnumerateHostAddresses(SelectedAdapter).ToList();
         if (addresses.Count == 0)
         {
-            StatusMessage = "该网卡没有可扫描的地址。";
+            StatusMessage = Core.LocalizationService.Get("L.Scan.Status.NoAddress");
             return;
         }
 
@@ -150,7 +169,7 @@ public sealed class ScanViewModel : ObservableObject
         // 扫描过程中边发现边显示：先清空旧结果，再按批次追加。
         // 若等全部结束才刷新，用户在几千个地址的扫描里会盯着空表格好几分钟。
         Hosts = new ObservableCollection<HostInfo>();
-        StatusMessage = $"正在扫描 {addresses.Count} 个地址...";
+        StatusMessage = Core.LocalizationService.Format("L.Scan.Status.Scanning", addresses.Count);
 
         Progress<ScanProgress> progress = new(update =>
         {
@@ -184,19 +203,21 @@ public sealed class ScanViewModel : ObservableObject
                 ProgressPercent = outcome.TotalCount == 0
                     ? 0
                     : (double)outcome.ScannedCount / outcome.TotalCount * 100;
-                StatusMessage = $"扫描已停止：已扫描 {outcome.ScannedCount}/{outcome.TotalCount} 个地址，"
-                    + $"发现 {outcome.Items.Count} 台主机，已写入数据库 {saved} 条。";
+                StatusMessage = Core.LocalizationService.Format(
+                    "L.Scan.Status.Stopped",
+                    outcome.ScannedCount, outcome.TotalCount, outcome.Items.Count, saved);
             }
             else
             {
                 ProgressPercent = 100;
-                StatusMessage = $"扫描完成：发现 {outcome.Items.Count} 台主机，已写入数据库 {saved} 条。";
+                StatusMessage = Core.LocalizationService.Format(
+                    "L.Scan.Status.Completed", outcome.Items.Count, saved);
             }
         }
         catch (Exception exception)
         {
-            StatusMessage = $"扫描失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "扫描失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Scan.Status.Failed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Scan.Failed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -209,7 +230,7 @@ public sealed class ScanViewModel : ObservableObject
     private void Stop()
     {
         _cancellation?.Cancel();
-        StatusMessage = "正在停止扫描，已完成的结果会保留...";
+        StatusMessage = Core.LocalizationService.Get("L.Scan.Status.Stopping");
     }
 
     private static void ConnectEmbeddedRdp(HostInfo? host)
@@ -235,7 +256,7 @@ public sealed class ScanViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "连接失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Scan.ConnectFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

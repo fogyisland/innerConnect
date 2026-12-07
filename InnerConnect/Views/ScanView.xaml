@@ -20,8 +20,8 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                    <TextBlock Text="扫描范围" Style="{StaticResource SectionTitle}"/>
-                    <TextBlock Text="选择本机网卡以确定要扫描的网段，随后扫描该网段内的所有终端"
+                    <TextBlock Text="{DynamicResource L.Scan.Range}" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="{DynamicResource L.Scan.RangeHint}"
                                Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,1,0,0"/>
                 </StackPanel>
                 <Grid Grid.Row="1">
@@ -33,10 +33,10 @@
                     </Grid.ColumnDefinitions>
                     <ComboBox ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}"
                               DisplayMemberPath="Display"/>
-                    <Button Grid.Column="1" Content="刷新网卡" Command="{Binding RefreshAdaptersCommand}" Margin="8,0,0,0"/>
-                    <Button Grid.Column="2" Content="开始扫描" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}"
+                    <Button Grid.Column="1" Content="{DynamicResource L.Scan.RefreshAdapters}" Command="{Binding RefreshAdaptersCommand}" Margin="8,0,0,0"/>
+                    <Button Grid.Column="2" Content="{DynamicResource L.Scan.Start}" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}"
                             IsEnabled="{Binding IsScanning, Converter={StaticResource InverseBool}}"/>
-                    <Button Grid.Column="3" Content="停止" Command="{Binding StopCommand}" Style="{StaticResource GhostButton}"
+                    <Button Grid.Column="3" Content="{DynamicResource L.Scan.Stop}" Command="{Binding StopCommand}" Style="{StaticResource GhostButton}"
                             IsEnabled="{Binding IsScanning}"/>
                 </Grid>
             </Grid>
@@ -53,13 +53,13 @@
         <DataGrid ItemsSource="{Binding Hosts}"
                   Visibility="{Binding Hosts.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}" x:Name="DgScanResults">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="IP 地址" Binding="{Binding IpAddress}" Width="130"/>
-                <DataGridTextColumn Header="主机名" Binding="{Binding Hostname}" Width="150"/>
-                <DataGridTextColumn Header="状态" Binding="{Binding StatusText}" Width="80"/>
+                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.Ip}" Binding="{Binding IpAddress}" Width="130"/>
+                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.Hostname}" Binding="{Binding Hostname}" Width="150"/>
+                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.Status}" Binding="{Binding StatusText}" Width="80"/>
                 <DataGridCheckBoxColumn Header="22/SSH" Binding="{Binding IsPort22Open}" Width="70" IsReadOnly="True"/>
                 <DataGridCheckBoxColumn Header="3389/RDP" Binding="{Binding IsPort3389Open}" Width="80" IsReadOnly="True"/>
-                <DataGridTextColumn Header="系统类型" Binding="{Binding SystemType}" Width="90"/>
-                <DataGridTextColumn Header="服务指纹" Binding="{Binding Fingerprint}" Width="200">
+                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.SystemType}" Binding="{Binding SystemType}" Width="90"/>
+                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.Fingerprint}" Binding="{Binding Fingerprint}" Width="200">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -69,13 +69,13 @@
                                 <DataTrigger Binding="{Binding HasFingerprint}" Value="False">
                                     <Setter Property="Text" Value="—"/>
                                     <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
-                                    <Setter Property="ToolTip" Value="端口开放但未能识别协议特征（部分服务不返回 banner）"/>
+                                    <Setter Property="ToolTip" Value="{DynamicResource L.Scan.FingerprintUnknownTip}"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTemplateColumn Header="连接" Width="*">
+                <DataGridTemplateColumn Header="{DynamicResource L.Scan.Column.Connect}" Width="*">
                     <DataGridTemplateColumn.MinWidth>130</DataGridTemplateColumn.MinWidth>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
@@ -95,8 +95,8 @@
         <StackPanel Style="{StaticResource EmptyState}"
                     Visibility="{Binding Hosts.Count, Converter={StaticResource CountToVisibility}}">
             <TextBlock Style="{StaticResource EmptyStateIcon}"/>
-            <TextBlock Text="尚未扫描到主机" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
-            <TextBlock Text="选择网卡后点击「开始扫描」" Style="{StaticResource HintText}"
+            <TextBlock Text="{DynamicResource L.Scan.Empty}" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource L.Scan.EmptyHint}" Style="{StaticResource HintText}"
                        HorizontalAlignment="Center" Margin="0,4,0,0"/>
         </StackPanel>
         </Grid>

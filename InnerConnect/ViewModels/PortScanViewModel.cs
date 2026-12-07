@@ -23,7 +23,7 @@ public sealed class PortScanViewModel : ObservableObject
     private string _portsInput = "22,80,3389";
     private bool _isScanning;
     private double _progressPercent;
-    private string _statusMessage = "输入主机与端口后开始扫描。";
+    private string _statusMessage = Core.LocalizationService.Get("L.Ports.Status.Ready");
     private CancellationTokenSource? _cancellation;
 
     public PortScanViewModel()
@@ -33,9 +33,25 @@ public sealed class PortScanViewModel : ObservableObject
         ConnectCommand = new RelayCommand(parameter => Connect(parameter as PortScanResult));
         ImportHostsCsvCommand = new RelayCommand(_ => ImportHostsFromCsv());
 
+        // 规模提示里的「约 3 分钟」等文字是现拼的，语言切换后要重算。
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
+
         // 初始输入为空，但端口有默认值；算一次保证状态一致。
         UpdateScaleHint();
     }
+
+    private void OnLanguageChanged()
+    {
+        UpdateScaleHint();
+        OnPropertyChanged(nameof(StatusMessage));
+    }
+
+    /// <summary>
+    /// 解除静态事件订阅。主窗口关闭时调用。
+    ///
+    /// 不解除会让 LocalizationService 长期持有这个实例。
+    /// </summary>
+    public void Detach() => Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
 
     public string HostsInput
     {
@@ -108,7 +124,9 @@ public sealed class PortScanViewModel : ObservableObject
                 return;
             }
 
-            ScaleHint = $"预计 {hosts.Count:N0} 个目标 × {ports.Count:N0} 个端口 = {combinations:N0} 项，{EstimateDuration(combinations)}";
+            ScaleHint = Core.LocalizationService.Format("L.Ports.ScaleHint",
+                hosts.Count.ToString("N0"), ports.Count.ToString("N0"),
+                combinations.ToString("N0"), EstimateDuration(combinations));
             IsScaleHintError = false;
         }
         catch (FormatException exception)
@@ -142,10 +160,10 @@ public sealed class PortScanViewModel : ObservableObject
         double seconds = combinations / perSecond;
 
         return seconds < 60
-            ? $"约 {seconds:F0} 秒"
+            ? Core.LocalizationService.Format("L.Ports.Duration.Seconds", seconds.ToString("F0"))
             : seconds < 3600
-                ? $"约 {seconds / 60:F0} 分钟"
-                : $"约 {seconds / 3600:F1} 小时";
+                ? Core.LocalizationService.Format("L.Ports.Duration.Minutes", (seconds / 60).ToString("F0"))
+                : Core.LocalizationService.Format("L.Ports.Duration.Hours", (seconds / 3600).ToString("F1"));
     }
 
     public ObservableCollection<PortScanResult> Results
@@ -195,8 +213,8 @@ public sealed class PortScanViewModel : ObservableObject
     {
         OpenFileDialog dialog = new()
         {
-            Title = "导入主机清单（CSV）",
-            Filter = "CSV 文件 (*.csv)|*.csv|文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*",
+            Title = Core.LocalizationService.Get("L.Ports.ImportDialog.Title"),
+            Filter = Core.LocalizationService.Get("L.Ports.ImportDialog.Filter"),
             CheckFileExists = true
         };
 
@@ -212,7 +230,7 @@ public sealed class PortScanViewModel : ObservableObject
 
             if (imported.Count == 0)
             {
-                StatusMessage = "未从文件中识别出主机地址。";
+                StatusMessage = Core.LocalizationService.Get("L.Ports.Status.ImportNone");
                 return;
             }
 
@@ -228,12 +246,13 @@ public sealed class PortScanViewModel : ObservableObject
             }
 
             HostsInput = string.Join(Environment.NewLine, merged);
-            StatusMessage = $"已导入 {imported.Count} 个主机（{description}），当前共 {merged.Count} 个待扫描目标。";
+            StatusMessage = Core.LocalizationService.Format(
+                    "L.Ports.Status.Imported", imported.Count, description, merged.Count);
         }
         catch (Exception exception)
         {
-            StatusMessage = "导入失败：" + exception.Message;
-            MessageBox.Show(exception.Message, "导入失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Ports.Status.ImportFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Ports.ImportFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -268,7 +287,7 @@ public sealed class PortScanViewModel : ObservableObject
         catch (FormatException exception)
         {
             StatusMessage = exception.Message;
-            MessageBox.Show(exception.Message, "输入无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Ports.InvalidInput.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -276,12 +295,12 @@ public sealed class PortScanViewModel : ObservableObject
         long combinations = (long)hosts.Count * ports.Count;
         if (combinations > 500_000)
         {
-            StatusMessage = $"组合数量过大（{combinations} 项），请缩小网段/主机范围或端口范围。";
+            StatusMessage = Core.LocalizationService.Format("L.Ports.Status.TooMany", combinations);
             MessageBox.Show(
-                $"当前需要检测 {hosts.Count} 个目标 × {ports.Count} 个端口 = {combinations} 项，超过 50 万项。\r\n\r\n"
-                + "如果是 CIDR 网段，请改用更小的掩码（例如把 /16 换成 /24），\r\n"
-                + "或者缩小端口范围后再试。",
-                "范围过大", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format(
+                    "L.Ports.TooMany.Body", hosts.Count, ports.Count, combinations),
+                Core.LocalizationService.Get("L.Ports.TooMany.Title"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -289,7 +308,7 @@ public sealed class PortScanViewModel : ObservableObject
         //    否则输入 /16 或 /8 会直接开始扫描，长时间无响应，用户以为程序卡死。
         if (!ConfirmLargeScan(hosts.Count, ports.Count, combinations))
         {
-            StatusMessage = "已取消扫描。";
+            StatusMessage = Core.LocalizationService.Get("L.Ports.Status.Cancelled");
             return;
         }
 
@@ -298,7 +317,8 @@ public sealed class PortScanViewModel : ObservableObject
         IsScanning = true;
         ProgressPercent = 0;
         Results = new ObservableCollection<PortScanResult>();
-        StatusMessage = $"正在扫描 {hosts.Count} 台主机 × {ports.Count} 个端口...";
+        StatusMessage = Core.LocalizationService.Format(
+                    "L.Ports.Status.Scanning", hosts.Count, ports.Count);
 
         Progress<ScanProgress> progress = new(update =>
         {
@@ -322,18 +342,20 @@ public sealed class PortScanViewModel : ObservableObject
                 ProgressPercent = outcome.TotalCount == 0
                     ? 0
                     : (double)outcome.ScannedCount / outcome.TotalCount * 100;
-                StatusMessage = $"扫描已停止：已检测 {outcome.ScannedCount}/{outcome.TotalCount} 项，开放 {openCount} 项。";
+                StatusMessage = Core.LocalizationService.Format(
+                    "L.Ports.Status.Stopped", outcome.ScannedCount, outcome.TotalCount, openCount);
             }
             else
             {
                 ProgressPercent = 100;
-                StatusMessage = $"扫描完成：共检测 {outcome.Items.Count} 项，开放 {openCount} 项。";
+                StatusMessage = Core.LocalizationService.Format(
+                    "L.Ports.Status.Completed", outcome.Items.Count, openCount);
             }
         }
         catch (Exception exception)
         {
-            StatusMessage = $"扫描失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "扫描失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Ports.Status.Failed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Ports.Failed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -346,7 +368,7 @@ public sealed class PortScanViewModel : ObservableObject
     private void Stop()
     {
         _cancellation?.Cancel();
-        StatusMessage = "正在停止扫描，已完成的检测结果会保留...";
+        StatusMessage = Core.LocalizationService.Get("L.Ports.Status.Stopping");
     }
 
     /// <summary>
@@ -434,9 +456,10 @@ public sealed class PortScanViewModel : ObservableObject
         if (kind.Length == 0)
         {
             MessageBox.Show(
-                $"端口 {result.Port}（{result.Service}）没有对应的连接方式。\r\n"
-                + "本程序只支持 3389(远程桌面)、22(SSH)、23(Telnet)；其他端口请用对应客户端或“远程连接 → 外部工具”。",
-                "无法直接连接", MessageBoxButton.OK, MessageBoxImage.Information);
+                Core.LocalizationService.Format(
+                    "L.Ports.NoConnector.Body", result.Port, result.Service),
+                Core.LocalizationService.Get("L.Ports.NoConnector.Title"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -446,7 +469,7 @@ public sealed class PortScanViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "连接失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Ports.ConnectFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -465,7 +488,7 @@ public sealed class PortScanViewModel : ObservableObject
 
         if (tokens.Count == 0)
         {
-            throw new FormatException("请输入至少一台主机地址。");
+            throw new FormatException(Core.LocalizationService.Get("L.Ports.Error.NoHost"));
         }
 
         // 展开 CIDR 网段，普通 IP / 主机名原样保留。
@@ -483,7 +506,7 @@ public sealed class PortScanViewModel : ObservableObject
             if (LooksLikeMalformedCidr(token))
             {
                 throw new FormatException(
-                    $"网段格式无效：{token}。正确写法如 10.0.1.0/24（前缀长度 0~32）。");
+                    Core.LocalizationService.Format("L.Ports.Error.CidrFormat", token));
             }
 
             hosts.Add(token);
@@ -492,8 +515,8 @@ public sealed class PortScanViewModel : ObservableObject
         if (hosts.Count > MaxExpandTargets)
         {
             throw new FormatException(
-                $"展开后共有 {hosts.Count} 个目标，超过单次上限 {MaxExpandTargets} 个。" +
-                "请缩小网段范围或减少主机数量。");
+                Core.LocalizationService.Format(
+                    "L.Ports.Error.TooManyTargets", hosts.Count, MaxExpandTargets));
         }
 
         return hosts
@@ -522,16 +545,16 @@ public sealed class PortScanViewModel : ObservableObject
         string estimate = EstimateDuration(combinations);
 
         string advice = hostCount > 4096
-            ? "\r\n\r\n建议改用更小的掩码（例如把 /16 换成 /24），或减少端口数量。"
+            ? Core.LocalizationService.Get("L.Ports.Confirm.MaskHint")
             : string.Empty;
 
         MessageBoxResult choice = MessageBox.Show(
-            $"本次扫描规模较大：\r\n\r\n"
-            + $"  目标 {hostCount:N0} 个 × 端口 {portCount:N0} 个 = {combinations:N0} 项\r\n"
-            + $"  当前并发 {concurrency}，预计耗时{estimate}\r\n"
-            + advice
-            + "\r\n\r\n是否继续？扫描过程中可随时点击「停止」，已完成的结果会保留。",
-            "确认扫描范围", MessageBoxButton.YesNo, MessageBoxImage.Question,
+            Core.LocalizationService.Format(
+                "L.Ports.Confirm.Body",
+                hostCount.ToString("N0"), portCount.ToString("N0"),
+                combinations.ToString("N0"), concurrency, estimate, advice),
+            Core.LocalizationService.Get("L.Ports.Confirm.Title"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question,
             MessageBoxResult.No);
 
         return choice == MessageBoxResult.Yes;
@@ -563,7 +586,7 @@ public sealed class PortScanViewModel : ObservableObject
                 string[] parts = token.Split('-');
                 if (parts.Length != 2 || !int.TryParse(parts[0], out int start) || !int.TryParse(parts[1], out int end))
                 {
-                    throw new FormatException($"端口范围格式无效：{token}");
+                    throw new FormatException(Core.LocalizationService.Format("L.Ports.Error.PortRangeFormat", token));
                 }
 
                 if (start > end)
@@ -585,13 +608,13 @@ public sealed class PortScanViewModel : ObservableObject
             }
             else
             {
-                throw new FormatException($"端口格式无效：{token}");
+                throw new FormatException(Core.LocalizationService.Format("L.Ports.Error.PortFormat", token));
             }
         }
 
         if (ports.Count == 0)
         {
-            throw new FormatException("请输入至少一个端口。");
+            throw new FormatException(Core.LocalizationService.Get("L.Ports.Error.NoPort"));
         }
 
         return ports.ToList();
@@ -601,7 +624,8 @@ public sealed class PortScanViewModel : ObservableObject
     {
         if (port is < 1 or > 65535)
         {
-            throw new FormatException($"端口 {port.ToString(CultureInfo.InvariantCulture)} 超出 1~65535 范围。");
+            throw new FormatException(Core.LocalizationService.Format(
+                "L.Ports.Error.PortOutOfRange", port.ToString(CultureInfo.InvariantCulture)));
         }
     }
 }

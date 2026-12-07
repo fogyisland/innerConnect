@@ -167,6 +167,10 @@ public static class LocalizationService
             {
                 LanguageChanged?.Invoke();
             }
+
+            // DataGrid 列头不在可视化树里，DynamicResource 不会刷新它们。
+            // 这里统一重设一次，各视图只要在构造时登记过列头即可。
+            LocalizedColumns.RefreshAll();
         }
         catch (Exception exception)
         {

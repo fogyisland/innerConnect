@@ -17,6 +17,20 @@ public partial class ScanView : UserControl
         Loaded += (_, _) => this.Dispatcher.BeginInvoke(
             System.Windows.Threading.DispatcherPriority.ContextIdle,
             new System.Action(() => GridFill.ApplyTo(this)));
+
         InitializeComponent();
+
+        // 列头不在可视化树里，DynamicResource 对它们无效，必须登记到
+        // LocalizedColumns 由语言切换时统一重设。
+        // 注意：22/SSH 与 3389/RDP 是端口号，不是文案，不参与本地化。
+        LocalizedColumns.Bind(DgScanResults, new[]
+        {
+            new LocalizedColumns.Binding("L.Scan.Column.Ip", 0),
+            new LocalizedColumns.Binding("L.Scan.Column.Hostname", 1),
+            new LocalizedColumns.Binding("L.Scan.Column.Status", 2),
+            new LocalizedColumns.Binding("L.Scan.Column.SystemType", 4),
+            new LocalizedColumns.Binding("L.Scan.Column.Fingerprint", 5),
+            new LocalizedColumns.Binding("L.Scan.Column.Connect", 7)
+        });
     }
 }

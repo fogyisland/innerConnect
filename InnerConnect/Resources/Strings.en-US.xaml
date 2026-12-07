@@ -159,5 +159,108 @@
     <s:String x:Key="L.Dashboard.Risk.NotScanned">Not scanned</s:String>
     <s:String x:Key="L.Dashboard.Risk.HighCount">{0} critical/high</s:String>
     <s:String x:Key="L.Dashboard.Risk.None">No critical risks</s:String>
+    <!-- ===================== Host scan ===================== -->
+    <s:String x:Key="L.Scan.Range">Scan range</s:String>
+    <s:String x:Key="L.Scan.RangeHint">Pick a local network adapter to determine the subnet, then scan every host in it</s:String>
+    <s:String x:Key="L.Scan.RefreshAdapters">Refresh adapters</s:String>
+    <s:String x:Key="L.Scan.Start">Start scan</s:String>
+    <s:String x:Key="L.Scan.Stop">Stop</s:String>
+    <s:String x:Key="L.Scan.Column.Ip">IP address</s:String>
+    <s:String x:Key="L.Scan.Column.Hostname">Host name</s:String>
+    <s:String x:Key="L.Scan.Column.Status">Status</s:String>
+    <s:String x:Key="L.Scan.Column.SystemType">OS type</s:String>
+    <s:String x:Key="L.Scan.Column.Fingerprint">Service fingerprint</s:String>
+    <s:String x:Key="L.Scan.Column.Connect">Connect</s:String>
+    <s:String x:Key="L.Scan.FingerprintUnknownTip">Port is open but the protocol could not be identified (some services return no banner)</s:String>
+    <s:String x:Key="L.Scan.Empty">No hosts found yet</s:String>
+    <s:String x:Key="L.Scan.EmptyHint">Select an adapter and click "Start scan"</s:String>
+
+    <s:String x:Key="L.Scan.Status.SelectAdapter">Select a network adapter to start scanning.</s:String>
+    <s:String x:Key="L.Scan.Status.NoAdapter">No adapter selected</s:String>
+    <s:String x:Key="L.Scan.AdapterInfo">Adapter: {0}    Address: {1}    Mask: {2}    Subnet: {3}    Scannable addresses: {4}</s:String>
+    <s:String x:Key="L.Scan.Status.AdaptersFound">Found {0} usable network adapters.</s:String>
+    <s:String x:Key="L.Scan.Status.PickAdapter">Please select a network adapter first.</s:String>
+    <s:String x:Key="L.Scan.Status.NoAddress">This adapter has no scannable address.</s:String>
+    <s:String x:Key="L.Scan.Status.TooLarge">Subnet too large: {0} addresses, exceeding the limit of {1}.</s:String>
+    <s:String x:Key="L.Scan.TooLarge.Title">Subnet too large</s:String>
+    <s:String x:Key="L.Scan.TooLarge.Body">{0} contains {1} addresses, exceeding the single-run limit of {2}.
+
+Each address requires 3 probes, so a full scan would take a very long time.
+Use a smaller subnet mask, or specify individual hosts on the "Port Scan" page.</s:String>
+    <s:String x:Key="L.Scan.Status.Scanning">Scanning {0} addresses...</s:String>
+    <s:String x:Key="L.Scan.Status.Stopped">Scan stopped: {0}/{1} addresses scanned, {2} hosts found, {3} records saved.</s:String>
+    <s:String x:Key="L.Scan.Status.Completed">Scan complete: {0} hosts found, {1} records saved.</s:String>
+    <s:String x:Key="L.Scan.Status.Failed">Scan failed: {0}</s:String>
+    <s:String x:Key="L.Scan.Failed.Title">Scan failed</s:String>
+    <s:String x:Key="L.Scan.Status.Stopping">Stopping scan; results collected so far will be kept...</s:String>
+    <s:String x:Key="L.Scan.ConnectFailed.Title">Connection failed</s:String>
+    <!-- ===================== Port scan ===================== -->
+    <s:String x:Key="L.Ports.Target">Scan target</s:String>
+    <s:String x:Key="L.Ports.TargetHint">Enter hosts or a CIDR subnet (e.g. 10.0.1.0/24), or import a host list from CSV</s:String>
+    <s:String x:Key="L.Ports.HostLabel">Hosts or subnets (comma or line separated)</s:String>
+    <s:String x:Key="L.Ports.HostTip">Accepts 10.0.0.5, server01, and CIDR subnets like 10.0.1.0/24; separate multiple entries with commas or newlines</s:String>
+    <s:String x:Key="L.Ports.PortLabel">Ports (e.g. 22,80,8000-8100)</s:String>
+    <s:String x:Key="L.Ports.ImportCsv">Import CSV</s:String>
+    <s:String x:Key="L.Ports.ImportCsvTip">Accepts CSV with headers (auto-detects IP/host/address columns), or headerless files using the first column</s:String>
+    <s:String x:Key="L.Ports.Start">Start scan</s:String>
+    <s:String x:Key="L.Ports.Stop">Stop</s:String>
+    <s:String x:Key="L.Ports.ConnectTip">Click "Connect" on a result row to launch the matching tool (3389→RDP, 22→SSH, 23→Telnet)</s:String>
+    <s:String x:Key="L.Ports.Column.Host">Host</s:String>
+    <s:String x:Key="L.Ports.Column.Port">Port</s:String>
+    <s:String x:Key="L.Ports.Column.Service">Service</s:String>
+    <s:String x:Key="L.Ports.Column.Status">Status</s:String>
+    <s:String x:Key="L.Ports.Column.Action">Action</s:String>
+    <s:String x:Key="L.Ports.Column.Connect">Connect</s:String>
+    <s:String x:Key="L.Ports.Empty">No open ports found yet</s:String>
+    <s:String x:Key="L.Ports.EmptyHint">Enter targets and ports, then click "Start scan"</s:String>
+
+    <s:String x:Key="L.Ports.Status.Ready">Enter hosts and ports to start scanning.</s:String>
+    <s:String x:Key="L.Ports.ScaleHint">About {0} targets × {1} ports = {2} checks, {3}</s:String>
+    <s:String x:Key="L.Ports.Duration.Seconds">~{0} seconds</s:String>
+    <s:String x:Key="L.Ports.Duration.Minutes">~{0} minutes</s:String>
+    <s:String x:Key="L.Ports.Duration.Hours">~{0} hours</s:String>
+    <s:String x:Key="L.Ports.ImportDialog.Title">Import host list (CSV)</s:String>
+    <s:String x:Key="L.Ports.ImportDialog.Filter">CSV files (*.csv)|*.csv|Text files (*.txt)|*.txt|All files (*.*)|*.*</s:String>
+    <s:String x:Key="L.Ports.Status.ImportNone">No host addresses found in the file.</s:String>
+    <s:String x:Key="L.Ports.Status.Imported">Imported {0} hosts ({1}); {2} targets pending in total.</s:String>
+    <s:String x:Key="L.Ports.Status.ImportFailed">Import failed: {0}</s:String>
+    <s:String x:Key="L.Ports.ImportFailed.Title">Import failed</s:String>
+    <s:String x:Key="L.Ports.InvalidInput.Title">Invalid input</s:String>
+    <s:String x:Key="L.Ports.Status.TooMany">Too many combinations ({0}); narrow the host or port range.</s:String>
+    <s:String x:Key="L.Ports.TooMany.Title">Range too large</s:String>
+    <s:String x:Key="L.Ports.TooMany.Body">This scan would check {0} targets × {1} ports = {2} combinations, exceeding the 500,000 limit.
+
+For CIDR subnets, use a smaller mask (e.g. /24 instead of /16),
+or reduce the port range and try again.</s:String>
+    <s:String x:Key="L.Ports.Status.Cancelled">Scan cancelled.</s:String>
+    <s:String x:Key="L.Ports.Status.Scanning">Scanning {0} hosts × {1} ports...</s:String>
+    <s:String x:Key="L.Ports.Status.Stopped">Scan stopped: {0}/{1} checks done, {2} open.</s:String>
+    <s:String x:Key="L.Ports.Status.Completed">Scan complete: {0} checks done, {1} open.</s:String>
+    <s:String x:Key="L.Ports.Status.Failed">Scan failed: {0}</s:String>
+    <s:String x:Key="L.Ports.Failed.Title">Scan failed</s:String>
+    <s:String x:Key="L.Ports.Status.Stopping">Stopping scan; completed results will be kept...</s:String>
+    <s:String x:Key="L.Ports.NoConnector.Body">Port {0} ({1}) has no built-in connector.
+
+InnerConnect only handles 3389 (RDP), 22 (SSH) and 23 (Telnet). For other ports, use the appropriate client or "Remote → External tools".</s:String>
+    <s:String x:Key="L.Ports.NoConnector.Title">Cannot connect directly</s:String>
+    <s:String x:Key="L.Ports.ConnectFailed.Title">Connection failed</s:String>
+
+    <s:String x:Key="L.Ports.Error.NoHost">Enter at least one host address.</s:String>
+    <s:String x:Key="L.Ports.Error.CidrFormat">Invalid subnet format: {0}. Expected something like 10.0.1.0/24 (prefix length 0–32).</s:String>
+    <s:String x:Key="L.Ports.Error.TooManyTargets">Expanding gives {0} targets, exceeding the single-run limit of {1}. Narrow the subnet or reduce the host count.</s:String>
+    <s:String x:Key="L.Ports.Error.PortRangeFormat">Invalid port range format: {0}</s:String>
+    <s:String x:Key="L.Ports.Error.PortFormat">Invalid port format: {0}</s:String>
+    <s:String x:Key="L.Ports.Error.NoPort">Enter at least one port.</s:String>
+    <s:String x:Key="L.Ports.Error.PortOutOfRange">Port {0} is outside the valid range 1–65535.</s:String>
+    <s:String x:Key="L.Ports.Confirm.Title">Confirm scan scope</s:String>
+    <s:String x:Key="L.Ports.Confirm.Body">This is a large scan:
+
+  {0} targets × {1} ports = {2} checks
+  Concurrency {3}, estimated time {4}{5}
+
+Continue? You can click "Stop" at any time; completed results will be kept.</s:String>
+    <s:String x:Key="L.Ports.Confirm.MaskHint">
+
+Consider a smaller mask (e.g. /24 instead of /16), or fewer ports.</s:String>
 
 </ResourceDictionary>

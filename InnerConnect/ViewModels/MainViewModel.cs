@@ -78,6 +78,8 @@ public sealed class MainViewModel : ObservableObject
         AppEvents.ScanHistoryRequested -= OnScanHistoryRequested;
 
         Dashboard.Detach();
+        Scan.Detach();
+        PortScan.Detach();
         Groups.Detach();
         Remote.Detach();
         Audit.Detach();

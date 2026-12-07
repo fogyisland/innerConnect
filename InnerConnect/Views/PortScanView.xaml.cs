@@ -18,5 +18,16 @@ public partial class PortScanView : UserControl
             System.Windows.Threading.DispatcherPriority.ContextIdle,
             new System.Action(() => GridFill.ApplyTo(this)));
         InitializeComponent();
+
+        // 列头不在可视化树里，DynamicResource 对它们无效，
+        // 必须登记到 LocalizedColumns 由语言切换时统一重设。
+        LocalizedColumns.Bind(DgPortResults, new[]
+        {
+            new LocalizedColumns.Binding("L.Ports.Column.Host", 0),
+            new LocalizedColumns.Binding("L.Ports.Column.Port", 1),
+            new LocalizedColumns.Binding("L.Ports.Column.Service", 2),
+            new LocalizedColumns.Binding("L.Ports.Column.Status", 3),
+            new LocalizedColumns.Binding("L.Ports.Column.Action", 4)
+        });
     }
 }

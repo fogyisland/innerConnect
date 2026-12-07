@@ -20,8 +20,8 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                    <TextBlock Text="扫描目标" Style="{StaticResource SectionTitle}"/>
-                    <TextBlock Text="可手动输入主机或 CIDR 网段（如 10.0.1.0/24），或从 CSV 导入主机清单"
+                    <TextBlock Text="{DynamicResource L.Ports.Target}" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="{DynamicResource L.Ports.TargetHint}"
                                Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,1,0,0"/>
                 </StackPanel>
                 <Grid Grid.Row="1">
@@ -30,27 +30,27 @@
                         <ColumnDefinition Width="2*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="主机或网段（逗号或换行分隔）" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <TextBlock Text="{DynamicResource L.Ports.HostLabel}" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
                         <TextBox Text="{Binding HostsInput, UpdateSourceTrigger=PropertyChanged}"
                                  AcceptsReturn="True" Height="76" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                 ToolTip="支持 10.0.0.5、server01、以及 CIDR 网段 10.0.1.0/24；可用逗号或换行写多个"/>
+                                 ToolTip="{DynamicResource L.Ports.HostTip}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="端口（如 22,80,8000-8100）" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                        <TextBlock Text="{DynamicResource L.Ports.PortLabel}" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
                         <TextBox Text="{Binding PortsInput, UpdateSourceTrigger=PropertyChanged}"
                                  AcceptsReturn="True" Height="76" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
                     </StackPanel>
                 </Grid>
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
-                    <Button x:Name="BtnImportHostsCsv" Content="导入 CSV" Command="{Binding ImportHostsCsvCommand}"
-                            ToolTip="支持带表头的 CSV（自动识别 IP/主机/地址列），或无表头取第一列"/>
-                    <Button Content="开始扫描" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}"
+                    <Button x:Name="BtnImportHostsCsv" Content="{DynamicResource L.Ports.ImportCsv}" Command="{Binding ImportHostsCsvCommand}"
+                            ToolTip="{DynamicResource L.Ports.ImportCsvTip}"/>
+                    <Button Content="{DynamicResource L.Ports.Start}" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}"
                             IsEnabled="{Binding IsScanning, Converter={StaticResource InverseBool}}"/>
-                    <Button Content="停止" Command="{Binding StopCommand}" Style="{StaticResource GhostButton}"
+                    <Button Content="{DynamicResource L.Ports.Stop}" Command="{Binding StopCommand}" Style="{StaticResource GhostButton}"
                             IsEnabled="{Binding IsScanning}"/>
-                    <TextBlock Text="点击结果行“连接”可调用对应工具（3389→远程桌面，22→SSH，23→Telnet）"
+                    <TextBlock Text="{DynamicResource L.Ports.ConnectTip}"
                                Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="6,0,0,0"/>
                 </StackPanel>
 
@@ -109,15 +109,15 @@
         <DataGrid ItemsSource="{Binding Results}"
                   Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}" x:Name="DgPortResults">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="主机" Binding="{Binding IpAddress}" Width="190"/>
-                <DataGridTextColumn Header="端口" Binding="{Binding Port}" Width="90"/>
-                <DataGridTextColumn Header="服务" Binding="{Binding Service}" Width="100"/>
-                <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="90"/>
-                <DataGridTemplateColumn Header="操作" Width="*">
+                <DataGridTextColumn Header="{DynamicResource L.Ports.Column.Host}" Binding="{Binding IpAddress}" Width="190"/>
+                <DataGridTextColumn Header="{DynamicResource L.Ports.Column.Port}" Binding="{Binding Port}" Width="90"/>
+                <DataGridTextColumn Header="{DynamicResource L.Ports.Column.Service}" Binding="{Binding Service}" Width="100"/>
+                <DataGridTextColumn Header="{DynamicResource L.Ports.Column.Status}" Binding="{Binding Status}" Width="90"/>
+                <DataGridTemplateColumn Header="{DynamicResource L.Ports.Column.Action}" Width="*">
                     <DataGridTemplateColumn.MinWidth>80</DataGridTemplateColumn.MinWidth>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <Button Content="连接" Style="{StaticResource RowPrimaryButton}"
+                            <Button Content="{DynamicResource L.Ports.Column.Connect}" Style="{StaticResource RowPrimaryButton}"
                                     Command="{Binding DataContext.ConnectCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                     CommandParameter="{Binding}"
                                     Visibility="{Binding CanConnect, Converter={StaticResource BoolToVisibility}}"/>
@@ -129,8 +129,8 @@
         <StackPanel Style="{StaticResource EmptyState}"
                     Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}}">
             <TextBlock Style="{StaticResource EmptyStateIcon}"/>
-            <TextBlock Text="尚未扫描到开放端口" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
-            <TextBlock Text="填写目标与端口后点击「开始扫描」" Style="{StaticResource HintText}"
+            <TextBlock Text="{DynamicResource L.Ports.Empty}" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource L.Ports.EmptyHint}" Style="{StaticResource HintText}"
                        HorizontalAlignment="Center" Margin="0,4,0,0"/>
         </StackPanel>
         </Grid>
