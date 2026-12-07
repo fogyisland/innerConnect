@@ -36,7 +36,7 @@ public sealed class PortScanResult : ObservableObject
         set => Set(ref _service, value);
     }
 
-    public string Status => IsOpen ? "开放" : "关闭";
+    public string Status => Core.LocalizationService.Get(IsOpen ? "L.PortScan.Open" : "L.PortScan.Closed");
 
     /// <summary>
     /// 是否提供“连接”入口。只有 3389/22/23 有对应客户端，
@@ -56,7 +56,7 @@ public sealed class PortScanResult : ObservableObject
         445 => "SMB",
         1433 => "SQL Server",
         3306 => "MySQL",
-        3389 => "远程桌面",
+        3389 => Core.LocalizationService.Get("L.PortScan.Name.RemoteDesktop"),
         5900 => "VNC",
         8080 => "HTTP-Alt",
         _ => "-"

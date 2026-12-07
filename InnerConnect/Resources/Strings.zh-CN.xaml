@@ -2811,6 +2811,39 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Cidr.TooLarge">网段 {0} 包含 {1} 个地址，超过单次上限 {2} 个。请改用更小的网段（如 /24）。</s:String>
     <s:String x:Key="L.CertImport.Service.Expired">该证书已于 {0:yyyy-MM-dd} 过期，导入后仍不会受信任。</s:String>
     <s:String x:Key="L.CertImport.Service.ReadFailed">证书文件无法读取或密码错误。如果是 .pfx 文件，请确认密码正确；如果是 .cer / .crt，密码应留空。详细信息：{0}</s:String>
+    <!-- 会话与模型显示文本 -->
+    <s:String x:Key="L.Session.Reconnecting">正在重新连接...</s:String>
+    <s:String x:Key="L.Session.GroupActive">活跃会话</s:String>
+    <s:String x:Key="L.Session.GroupDisconnected">已断开会话</s:String>
+    <s:String x:Key="L.Session.BadgeActive">活跃</s:String>
+    <s:String x:Key="L.Session.BadgeDisconnected">已断开</s:String>
+    <s:String x:Key="L.Credential.PasswordUnavailable">⚠ 密码需重新录入</s:String>
+    <s:String x:Key="L.Credential.Saved">已保存</s:String>
+    <s:String x:Key="L.Credential.SavedDecryptOnView">已保存（点击查看时解密）</s:String>
+    <s:String x:Key="L.Credential.NoPassword">无密码</s:String>
+    <s:String x:Key="L.PortScan.Open">开放</s:String>
+    <s:String x:Key="L.PortScan.Closed">关闭</s:String>
+    <s:String x:Key="L.PortScan.Name.RemoteDesktop">远程桌面</s:String>
+    <s:String x:Key="L.Host.ExpiryNever">长期有效</s:String>
+    <s:String x:Key="L.Host.StatusOnline">在线</s:String>
+    <s:String x:Key="L.Host.StatusPortReachable">端口可达</s:String>
+    <s:String x:Key="L.Host.StatusUnknown">未知</s:String>
+    <s:String x:Key="L.History.ReportGenerated">已生成</s:String>
+    <s:String x:Key="L.History.ReportNotGenerated">未生成</s:String>
+    <s:String x:Key="L.History.Severity.Critical">严重 {0}</s:String>
+    <s:String x:Key="L.History.Severity.High">高 {0}</s:String>
+    <s:String x:Key="L.History.Severity.Medium">中 {0}</s:String>
+    <s:String x:Key="L.History.Severity.Low">低 {0}</s:String>
+    <s:String x:Key="L.History.Severity.Info">提示 {0}</s:String>
+    <s:String x:Key="L.History.NoFindings">无发现</s:String>
+    <s:String x:Key="L.CommandLog.Executed">已执行</s:String>
+    <s:String x:Key="L.ConnectionLog.Initiated">已发起</s:String>
+    <!-- 漏洞条目与同步 -->
+    <s:String x:Key="L.VulnEntry.AllVersions">全部版本</s:String>
+    <s:String x:Key="L.VulnEntry.RangeAnd">{0} 且 {1}</s:String>
+    <s:String x:Key="L.VulnEntry.NeverSynced">尚未同步</s:String>
+    <s:String x:Key="L.VulnEntry.FilterHintOn">只保留含 {0} 的条目，且丢弃无产品名的条目；换关键字需重新同步。</s:String>
+    <s:String x:Key="L.VulnEntry.FilterHintOff">不过滤：同步全量数据。填写厂商或产品名可大幅缩小库体积（如 microsoft 只占约两成）。</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

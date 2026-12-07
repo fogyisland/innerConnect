@@ -125,13 +125,13 @@ public sealed class CredentialEntry : ObservableObject
         && string.IsNullOrEmpty(Password);
 
     /// <summary>列表里显示的密码状态提示，不解密也能给出有意义的信息。</summary>
-    public string StatusHint => IsPasswordUnavailable
-        ? "⚠ 密码需重新录入"
+    public string StatusHint => Core.LocalizationService.Get(IsPasswordUnavailable
+        ? "L.Credential.PasswordUnavailable"
         : HasPassword
-            ? "已保存"
+            ? "L.Credential.Saved"
             : HasStoredPassword
-                ? "已保存（点击查看时解密）"
-                : "无密码";
+                ? "L.Credential.SavedDecryptOnView"
+                : "L.Credential.NoPassword");
 
     /// <summary>界面展示用，不含密码。</summary>
     public string Display => string.IsNullOrWhiteSpace(Domain)
@@ -140,7 +140,7 @@ public sealed class CredentialEntry : ObservableObject
 
     /// <summary>带状态的展示文案，用于下拉框等需要提示密码不可用的位置。</summary>
     public string DisplayWithStatus => IsPasswordUnavailable
-        ? Display + "  ⚠ 密码需重新录入"
+        ? Display + "  " + Core.LocalizationService.Get("L.Credential.PasswordUnavailable")
         : Display;
 
     public CredentialEntry Clone() => new()

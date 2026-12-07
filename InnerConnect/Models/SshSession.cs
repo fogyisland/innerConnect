@@ -9,7 +9,7 @@ namespace InnerConnect.Models;
 /// </summary>
 public sealed class SshSession : ObservableObject
 {
-    private string _statusText = "正在连接...";
+    private string _statusText = Core.LocalizationService.Get("L.Session.Connecting");
     private bool _isActive = true;
 
     public SshSession(string host, int port, string userName, string password, SshSessionView view)
@@ -56,9 +56,11 @@ public sealed class SshSession : ObservableObject
         }
     }
 
-    public string GroupTitle => IsActive ? "活跃会话" : "已断开会话";
+    public string GroupTitle => Core.LocalizationService.Get(
+        IsActive ? "L.Session.GroupActive" : "L.Session.GroupDisconnected");
 
-    public string StatusBadge => IsActive ? "活跃" : "已断开";
+    public string StatusBadge => Core.LocalizationService.Get(
+        IsActive ? "L.Session.BadgeActive" : "L.Session.BadgeDisconnected");
 
     /// <summary>会话变为非活跃的时间。用于“已断开会话”排序与只保留最近若干条。</summary>
     public DateTime? ClosedAt { get; private set; }
@@ -69,7 +71,7 @@ public sealed class SshSession : ObservableObject
     /// <summary>双击已断开会话时重连，复用原凭据。</summary>
     public void Reconnect()
     {
-        StatusText = "正在重新连接...";
+        StatusText = Core.LocalizationService.Get("L.Session.Reconnecting");
         IsActive = true;
         View.Reconnect();
     }

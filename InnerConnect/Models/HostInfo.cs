@@ -260,9 +260,12 @@ public sealed class HostInfo : ObservableObject
 
     public bool IsExpired => ExpiryDate.HasValue && ExpiryDate.Value.Date < DateTime.Today;
 
-    public string ExpiryDisplay => ExpiryDate?.ToString("yyyy-MM-dd") ?? "长期有效";
+    public string ExpiryDisplay =>
+        ExpiryDate?.ToString("yyyy-MM-dd") ?? Core.LocalizationService.Get("L.Host.ExpiryNever");
 
-    public string StatusText => IsAlive ? "在线" : (HasConnectablePort ? "端口可达" : "未知");
+    public string StatusText => Core.LocalizationService.Get(IsAlive
+        ? "L.Host.StatusOnline"
+        : (HasConnectablePort ? "L.Host.StatusPortReachable" : "L.Host.StatusUnknown"));
 
     public string DisplayName => string.IsNullOrWhiteSpace(Alias) ? IpAddress : Alias;
 

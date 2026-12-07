@@ -205,7 +205,8 @@ public sealed class ScanHistoryEntry : ObservableObject
 
     public bool HasReport => !string.IsNullOrWhiteSpace(ReportPath);
 
-    public string ReportStateText => HasReport ? "已生成" : "未生成";
+    public string ReportStateText => Core.LocalizationService.Get(
+        HasReport ? "L.History.ReportGenerated" : "L.History.ReportNotGenerated");
 
     /// <summary>一句话汇总各级别数量。只列非零项，避免一行全是 0。</summary>
     public string SeveritySummary
@@ -216,30 +217,37 @@ public sealed class ScanHistoryEntry : ObservableObject
 
             if (CriticalCount > 0)
             {
-                parts.Add($"严重 {CriticalCount}");
+                parts.Add(Core.LocalizationService.Format(
+                    "L.History.Severity.Critical", CriticalCount));
             }
 
             if (HighCount > 0)
             {
-                parts.Add($"高 {HighCount}");
+                parts.Add(Core.LocalizationService.Format(
+                    "L.History.Severity.High", HighCount));
             }
 
             if (MediumCount > 0)
             {
-                parts.Add($"中 {MediumCount}");
+                parts.Add(Core.LocalizationService.Format(
+                    "L.History.Severity.Medium", MediumCount));
             }
 
             if (LowCount > 0)
             {
-                parts.Add($"低 {LowCount}");
+                parts.Add(Core.LocalizationService.Format(
+                    "L.History.Severity.Low", LowCount));
             }
 
             if (InfoCount > 0)
             {
-                parts.Add($"提示 {InfoCount}");
+                parts.Add(Core.LocalizationService.Format(
+                    "L.History.Severity.Info", InfoCount));
             }
 
-            return parts.Count == 0 ? "无发现" : string.Join(" · ", parts);
+            return parts.Count == 0
+                ? Core.LocalizationService.Get("L.History.NoFindings")
+                : string.Join(" · ", parts);
         }
     }
 }

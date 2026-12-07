@@ -27,7 +27,7 @@ public sealed class ConnectionLog
     /// <summary>外部工具 / 嵌入式 RDP / 嵌入式 SSH。</summary>
     public string Mode { get; set; } = string.Empty;
 
-    public string Result { get; set; } = "已发起";
+    public string Result { get; set; } = Core.LocalizationService.Get("L.ConnectionLog.Initiated");
 
     public string Note { get; set; } = string.Empty;
 

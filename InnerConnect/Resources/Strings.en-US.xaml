@@ -2812,6 +2812,39 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Cidr.TooLarge">Subnet {0} contains {1} addresses, over the per-run limit of {2}. Use a smaller subnet (such as /24).</s:String>
     <s:String x:Key="L.CertImport.Service.Expired">This certificate expired on {0:yyyy-MM-dd}; importing it will not make it trusted.</s:String>
     <s:String x:Key="L.CertImport.Service.ReadFailed">The certificate file could not be read, or the password is wrong. For a .pfx file, confirm the password; for a .cer / .crt file, leave the password empty. Details: {0}</s:String>
+    <!-- Session and model display text -->
+    <s:String x:Key="L.Session.Reconnecting">Reconnecting...</s:String>
+    <s:String x:Key="L.Session.GroupActive">Active sessions</s:String>
+    <s:String x:Key="L.Session.GroupDisconnected">Disconnected sessions</s:String>
+    <s:String x:Key="L.Session.BadgeActive">Active</s:String>
+    <s:String x:Key="L.Session.BadgeDisconnected">Disconnected</s:String>
+    <s:String x:Key="L.Credential.PasswordUnavailable">⚠ Password must be re-entered</s:String>
+    <s:String x:Key="L.Credential.Saved">Saved</s:String>
+    <s:String x:Key="L.Credential.SavedDecryptOnView">Saved (decrypted when you view it)</s:String>
+    <s:String x:Key="L.Credential.NoPassword">No password</s:String>
+    <s:String x:Key="L.PortScan.Open">Open</s:String>
+    <s:String x:Key="L.PortScan.Closed">Closed</s:String>
+    <s:String x:Key="L.PortScan.Name.RemoteDesktop">Remote Desktop</s:String>
+    <s:String x:Key="L.Host.ExpiryNever">Never expires</s:String>
+    <s:String x:Key="L.Host.StatusOnline">Online</s:String>
+    <s:String x:Key="L.Host.StatusPortReachable">Port reachable</s:String>
+    <s:String x:Key="L.Host.StatusUnknown">Unknown</s:String>
+    <s:String x:Key="L.History.ReportGenerated">Generated</s:String>
+    <s:String x:Key="L.History.ReportNotGenerated">Not generated</s:String>
+    <s:String x:Key="L.History.Severity.Critical">Critical {0}</s:String>
+    <s:String x:Key="L.History.Severity.High">High {0}</s:String>
+    <s:String x:Key="L.History.Severity.Medium">Medium {0}</s:String>
+    <s:String x:Key="L.History.Severity.Low">Low {0}</s:String>
+    <s:String x:Key="L.History.Severity.Info">Informational {0}</s:String>
+    <s:String x:Key="L.History.NoFindings">No findings</s:String>
+    <s:String x:Key="L.CommandLog.Executed">Executed</s:String>
+    <s:String x:Key="L.ConnectionLog.Initiated">Initiated</s:String>
+    <!-- Vulnerability entries and sync -->
+    <s:String x:Key="L.VulnEntry.AllVersions">All versions</s:String>
+    <s:String x:Key="L.VulnEntry.RangeAnd">{0} and {1}</s:String>
+    <s:String x:Key="L.VulnEntry.NeverSynced">Not synced yet</s:String>
+    <s:String x:Key="L.VulnEntry.FilterHintOn">Keeps only entries containing {0}, and drops entries with no product name; changing the keyword needs another sync.</s:String>
+    <s:String x:Key="L.VulnEntry.FilterHintOff">No filter: syncs everything. Entering a vendor or product name shrinks the database a lot (for example microsoft is only about a fifth).</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

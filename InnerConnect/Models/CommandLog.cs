@@ -17,5 +17,5 @@ public sealed class CommandLog
 
     public DateTime ExecutedAt { get; set; }
 
-    public string Status { get; set; } = "已执行";
+    public string Status { get; set; } = Core.LocalizationService.Get("L.CommandLog.Executed");
 }
