@@ -174,9 +174,32 @@ public sealed class ScanHistoryEntry : ObservableObject
     /// 界面的 DataTrigger 按这个判断，不按 <see cref="VulnDatabaseInfo"/> 的文本：
     /// 那是显示文案，随语言变化——用它匹配的话，
     /// 切到英文后「库为空」的警示色就没了。
+    ///
+    /// ## 为什么比较的是中文哨兵值
+    ///
+    /// <c>VulnDatabaseInfo</c> 会落库。库里既存着升级前的中文行，
+    /// 也会存进之后用当前语言写的新行——拿「当前语言的文案」去比
+    /// 任何一边的行都会漏判。
+    ///
+    /// 所以约定：库为空时**写稳定的哨兵值 <see cref="VulnDatabaseEmptySentinel"/>**
+    /// （不随语言变化），显示时才映射成当前语言的文案（<see cref="VulnDatabaseInfoText"/>）。
+    /// 这与「模块名」「审计分类」是同一套做法。
     /// </summary>
     public bool IsVulnDatabaseEmpty =>
-        string.Equals(VulnDatabaseInfo, "漏洞库为空", StringComparison.Ordinal);
+        string.Equals(VulnDatabaseInfo, VulnDatabaseEmptySentinel, StringComparison.Ordinal);
+
+    /// <summary>库为空时写进 <see cref="VulnDatabaseInfo"/> 的稳定哨兵值。</summary>
+    public const string VulnDatabaseEmptySentinel = "漏洞库为空";
+
+    /// <summary>
+    /// 漏洞库信息的显示文本。
+    ///
+    /// 哨兵值映射成当前语言；其余内容（非空时的条目数与同步时间）是
+    /// 写入时按当时语言生成的，原样显示。
+    /// </summary>
+    public string VulnDatabaseInfoText => IsVulnDatabaseEmpty
+        ? Core.LocalizationService.Get("L.Security.Vuln.DbEmpty")
+        : VulnDatabaseInfo;
 
     public string ScannedAtText => ScannedAt.ToString("yyyy-MM-dd HH:mm:ss");
 

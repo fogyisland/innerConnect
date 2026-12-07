@@ -497,7 +497,10 @@ public sealed class ScanHistoryService
             int count = AppServices.Database.GetVulnEntryCount();
             if (count == 0)
             {
-                return Core.LocalizationService.Get("L.Security.Vuln.DbEmpty");
+                // 写稳定哨兵值而不是当前语言的文案：这个值会落库，
+                // 而 IsVulnDatabaseEmpty 要靠它判断——写语言相关文案的话，
+                // 英文界面下新写的行会被判成「库不为空」，警示色消失。
+                return Models.ScanHistoryEntry.VulnDatabaseEmptySentinel;
             }
 
             VulnUpdatePolicy policy = AppServices.Database.GetVulnPolicy();

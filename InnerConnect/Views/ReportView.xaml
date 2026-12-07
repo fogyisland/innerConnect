@@ -244,11 +244,11 @@
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
                                 <DataGridTextColumn Header="{DynamicResource L.Report.Column.Uncertain}" Binding="{Binding UncertainCount}" Width="70"/>
-                                <DataGridTextColumn Header="{DynamicResource L.Report.Column.VulnDb}" Binding="{Binding VulnDatabaseInfo}" Width="180">
+                                <DataGridTextColumn Header="{DynamicResource L.Report.Column.VulnDb}" Binding="{Binding VulnDatabaseInfoText}" Width="180">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-                                            <Setter Property="ToolTip" Value="{Binding VulnDatabaseInfo}"/>
+                                            <Setter Property="ToolTip" Value="{Binding VulnDatabaseInfoText}"/>
                                             <Style.Triggers>
                                                 <!-- 库为空意味着「没命中」不能说明「没漏洞」，必须标出来。
                                                      匹配稳定标识而非显示文本：后者随语言变化，
