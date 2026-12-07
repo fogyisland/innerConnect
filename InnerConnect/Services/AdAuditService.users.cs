@@ -76,8 +76,11 @@ public sealed partial class AdAuditService
         {
             result.Findings.Add(UnknownFinding(
                 Models.AdFindingKeys.CannotEnumerateDomainUsers,
-                "账号", "无法枚举域用户", exception.Message,
-                "确认查询账号具备读取用户对象的权限。"));
+                "账号",
+                Core.LocalizationService.Get("L.AdFinding.CannotEnumerateDomainUsers.Title"),
+                exception.Message,
+                Core.LocalizationService.Get(
+                    "L.AdFinding.CannotEnumerateDomainUsers.Recommendation")));
             return;
         }
 
@@ -303,16 +306,19 @@ public sealed partial class AdAuditService
             }
         }
 
+        string disableOrDelete = Core.LocalizationService.Get("L.AdFinding.Common.RecDisableOrDelete");
+
         if (guestEnabled)
         {
             findings.Add(new AdFinding
             {
                 Key = Models.AdFindingKeys.BuiltInGuestEnabled,
                 Category = "账号",
-                Title = "内置 Guest 账号处于启用状态",
+                Title = Core.LocalizationService.Get("L.AdFinding.BuiltInGuestEnabled.Title"),
                 Severity = FindingSeverity.High,
-                Detail = "域内置 Guest 账号已启用，可能允许未授权匿名或来宾访问域内共享与资源。",
-                Recommendation = "立即禁用域内置 Guest 账号。",
+                Detail = Core.LocalizationService.Get("L.AdFinding.BuiltInGuestEnabled.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.BuiltInGuestEnabled.Recommendation"),
                 AffectedItems = new List<string> { "Guest" }
             });
         }
@@ -323,12 +329,18 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.AccountsPasswordNeverExpires,
                 Category = "密码策略",
-                Title = $"{neverExpires} 个启用账号的密码永不过期",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsPasswordNeverExpires.Title", neverExpires),
                 Severity = neverExpires > 10 ? FindingSeverity.High : FindingSeverity.Medium,
-                Detail = "域策略允许永不过期，或账号单独设置了“密码永不过期”。历史泄露的口令可长期有效。"
-                    + (policy.PasswordNeverExpires ? "（域级 maxPwdAge 未设上限）" : string.Empty)
+                Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.AccountsPasswordNeverExpires.Detail")
+                    + (policy.PasswordNeverExpires
+                        ? Core.LocalizationService.Get(
+                            "L.AdFinding.AccountsPasswordNeverExpires.DetailDomainUnbounded")
+                        : string.Empty)
                     + FormatSamples(neverExpiresUsers, neverExpires),
-                Recommendation = "普通账号启用有效期；服务账号改用 gMSA 或托管凭据。智能卡账号已排除。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsPasswordNeverExpires.Recommendation"),
                 AffectedItems = ExtractNames(neverExpiresUsers)
             });
         }
@@ -339,11 +351,14 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.AccountsPasswordNotRequired,
                 Category = "账号",
-                Title = $"{passwordNotRequired} 个启用账号标记“密码非必需”",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsPasswordNotRequired.Title", passwordNotRequired),
                 Severity = FindingSeverity.High,
-                Detail = "userAccountControl 含 PASSWD_NOTREQD (0x20)，这些账号可设置空口令。"
+                Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.AccountsPasswordNotRequired.Detail")
                     + FormatSamples(passwordNotRequiredUsers, passwordNotRequired),
-                Recommendation = "取消该标志并强制设置强口令；服务账号改用 gMSA。智能卡账号已排除。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsPasswordNotRequired.Recommendation"),
                 AffectedItems = ExtractNames(passwordNotRequiredUsers)
             });
         }
@@ -354,11 +369,14 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.AccountsReversibleEncryption,
                 Category = "密码策略",
-                Title = $"{cleartextPassword} 个启用账号启用了可逆加密保存密码",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsReversibleEncryption.Title", cleartextPassword),
                 Severity = FindingSeverity.Critical,
-                Detail = "userAccountControl 含 ENCRYPTED_TEXT_PASSWORD_ALLOWED (0x80)，口令存储安全性等价于明文。"
+                Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.AccountsReversibleEncryption.Detail")
                     + FormatSamples(cleartextUsers, cleartextPassword),
-                Recommendation = "取消该账号的“使用可逆的加密来储存密码”选项，并立即强制重置其口令。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsReversibleEncryption.Recommendation"),
                 AffectedItems = ExtractNames(cleartextUsers)
             });
         }
@@ -369,11 +387,13 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.AccountsDesOnly,
                 Category = "Kerberos",
-                Title = $"{desOnly} 个启用账号仅使用弱加密算法 DES",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsDesOnly.Title", desOnly),
                 Severity = FindingSeverity.High,
-                Detail = "userAccountControl 含 USE_DES_KEY_ONLY (0x200000)，DES 密钥极易被离线暴力破解。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.AccountsDesOnly.Detail")
                     + FormatSamples(desOnlyUsers, desOnly),
-                Recommendation = "关闭“对此账户使用 Kerberos DES 加密类型”，切换为 AES-128/AES-256。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsDesOnly.Recommendation"),
                 AffectedItems = ExtractNames(desOnlyUsers)
             });
         }
@@ -384,11 +404,13 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.AccountsWithoutPreauth,
                 Category = "Kerberos",
-                Title = $"{noPreauth} 个启用账号未要求 Kerberos 预认证（AS-REP Roastable）",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsWithoutPreauth.Title", noPreauth),
                 Severity = FindingSeverity.Critical,
-                Detail = "关闭预认证的账号可被离线请求 AS-REP 并爆破，无需任何凭据。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.AccountsWithoutPreauth.Detail")
                     + FormatSamples(noPreauthUsers, noPreauth),
-                Recommendation = "为这些账号重新勾选“该账户要求 Kerberos 预认证”，除非有明确兼容性原因。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsWithoutPreauth.Recommendation"),
                 AffectedItems = ExtractNames(noPreauthUsers)
             });
         }
@@ -399,12 +421,14 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.AccountsUnconstrainedDelegation,
                 Category = "委派",
-                Title = $"{unconstrainedDelegation} 个启用账号配置了非约束委派",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsUnconstrainedDelegation.Title", unconstrainedDelegation),
                 Severity = FindingSeverity.Critical,
-                Detail = "userAccountControl 包含 TRUSTED_FOR_DELEGATION (0x80000)。"
-                    + "此类账号可缓存任意服务的 TGT，一旦被攻破将危及整个域。"
+                Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.AccountsUnconstrainedDelegation.Detail")
                     + FormatSamples(unconstrainedUsers, unconstrainedDelegation),
-                Recommendation = "改用约束委派（msDS-AllowedToDelegateTo）或基于资源的约束委派，并清理该标志位。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsUnconstrainedDelegation.Recommendation"),
                 AffectedItems = ExtractNames(unconstrainedUsers)
             });
         }
@@ -415,11 +439,15 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.AccountsProtocolTransitionDelegation,
                 Category = "委派",
-                Title = $"{protocolTransitionDelegation} 个启用账号配置了协议转换委派（S4U2Self）",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsProtocolTransitionDelegation.Title",
+                    protocolTransitionDelegation),
                 Severity = FindingSeverity.High,
-                Detail = "userAccountControl 包含 TRUSTED_TO_AUTH_FOR_DELEGATION (0x1000000)，允许模拟任意未受保护用户访问目标 SPN。"
+                Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.AccountsProtocolTransitionDelegation.Detail")
                     + FormatSamples(protocolTransitionUsers, protocolTransitionDelegation),
-                Recommendation = "如无跨协议认证需求，改为“仅使用 Kerberos”约束委派，并确保特权账号加入 Protected Users 或标记为敏感不可委派。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsProtocolTransitionDelegation.Recommendation"),
                 AffectedItems = ExtractNames(protocolTransitionUsers)
             });
         }
@@ -430,11 +458,14 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.AccountsConstrainedDelegation,
                 Category = "委派",
-                Title = $"{constrainedDelegation} 个账号配置了约束委派目标",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsConstrainedDelegation.Title", constrainedDelegation),
                 Severity = FindingSeverity.Info,
-                Detail = "msDS-AllowedToDelegateTo 有值（仅 Kerberos）。约束委派本身是相对安全的做法，此处仅作资产信息记录。"
+                Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.AccountsConstrainedDelegation.Detail")
                     + FormatSamples(constrainedUsers, constrainedDelegation),
-                Recommendation = "确认目标服务范围最小化，避免指向域控高危服务（如 LDAP/CIFS）。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsConstrainedDelegation.Recommendation"),
                 AffectedItems = ExtractNames(constrainedUsers)
             });
         }
@@ -445,12 +476,17 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.SpnKerberoastable,
                 Category = "Kerberos",
-                Title = $"{spnUsers} 个账号配置了 SPN（Kerberoastable）",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.SpnKerberoastable.Title", spnUsers),
                 Severity = spnUsers > 5 ? FindingSeverity.High : FindingSeverity.Medium,
-                Detail = "配置 SPN 的账号其服务票据可被离线破解，弱口令风险显著放大。"
-                    + (noPreauth > 0 ? $" 另有 {noPreauth} 个账号未要求预认证。" : string.Empty)
+                Detail = Core.LocalizationService.Get("L.AdFinding.SpnKerberoastable.Detail")
+                    + (noPreauth > 0
+                        ? Core.LocalizationService.Format(
+                            "L.AdFinding.SpnKerberoastable.DetailNoPreauth", noPreauth)
+                        : string.Empty)
                     + FormatSamples(spnList, spnUsers),
-                Recommendation = "服务账号使用 25 位以上随机口令或 gMSA，并定期核查 SPN 归属。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.SpnKerberoastable.Recommendation"),
                 AffectedItems = ExtractNames(spnList)
             });
         }
@@ -461,11 +497,13 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.OrphanedAdminCount,
                 Category = "权限",
-                Title = $"{orphanedAdminCount} 个账号残留 adminCount=1 标记（疑似历史特权遗留）",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.OrphanedAdminCount.Title", orphanedAdminCount),
                 Severity = FindingSeverity.Medium,
-                Detail = "这些账号带有 adminCount=1 但当前未直接属于常见特权组，其 ACL 仍受 AdminSDHolder 保护且可能残留历史权限（嵌套组成员需人工复核）。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.OrphanedAdminCount.Detail")
                     + FormatSamples(orphanedAdminList, orphanedAdminCount),
-                Recommendation = "核对是否仍通过嵌套组持有特权；对已降权的账号清除 adminCount 并恢复默认 ACL 继承。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.OrphanedAdminCount.Recommendation"),
                 AffectedItems = ExtractNames(orphanedAdminList)
             });
         }
@@ -476,11 +514,13 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.PrivilegedMembers,
                 Category = "权限",
-                Title = $"发现 {privilegedMembers} 个当前特权组成员账号",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.PrivilegedMembers.Title", privilegedMembers),
                 Severity = FindingSeverity.Info,
-                Detail = "memberOf 或 primaryGroupID 直接指向已知特权组（含 Domain/Enterprise/Schema Admins、Administrators、DnsAdmins 等）。嵌套组需人工复核。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.PrivilegedMembers.Detail")
                     + FormatSamples(privilegedList, privilegedMembers),
-                Recommendation = "坚持最小特权原则定期审计成员名单，建议将高权限账号加入 Protected Users 组。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.PrivilegedMembers.Recommendation"),
                 AffectedItems = ExtractNames(privilegedList)
             });
 
@@ -490,11 +530,14 @@ public sealed partial class AdAuditService
                 {
                     Key = Models.AdFindingKeys.PrivilegedNotInProtectedUsers,
                     Category = "权限",
-                    Title = $"{unprotectedPrivileged} 个特权账号未加入 Protected Users 组",
+                    Title = Core.LocalizationService.Format(
+                        "L.AdFinding.PrivilegedNotInProtectedUsers.Title", unprotectedPrivileged),
                     Severity = FindingSeverity.Medium,
-                    Detail = "未加入 Protected Users 的特权账号允许使用 NTLM、弱加密算法及凭据缓存，容易遭遇哈希传递（PtH）与委派窃取。"
+                    Detail = Core.LocalizationService.Get(
+                            "L.AdFinding.PrivilegedNotInProtectedUsers.Detail")
                         + FormatSamples(unprotectedPrivilegedList, unprotectedPrivileged),
-                    Recommendation = "在确认业务兼容的前提下，将日常管理员账号加入内置 Protected Users 安全组（注意：内置 Administrator 与服务账号需谨慎评估）。",
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.AdFinding.PrivilegedNotInProtectedUsers.Recommendation"),
                     AffectedItems = ExtractNames(unprotectedPrivilegedList)
                 });
             }
@@ -506,11 +549,14 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.AccountsPasswordNeverSet,
                 Category = "账号",
-                Title = $"{pwdNeverSet} 个账号的密码从未设置或要求下次登录更改",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsPasswordNeverSet.Title", pwdNeverSet),
                 Severity = FindingSeverity.High,
-                Detail = $"pwdLastSet=0 且账号创建已超过 {graceDays} 天。"
+                Detail = Core.LocalizationService.Format(
+                        "L.AdFinding.AccountsPasswordNeverSet.Detail", graceDays)
                     + FormatSamples(pwdNotSetList, pwdNeverSet),
-                Recommendation = "确认账号是否仍在使用；要求使用者尽快设置强口令，或由管理员重置。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsPasswordNeverSet.Recommendation"),
                 AffectedItems = ExtractNames(pwdNotSetList)
             });
         }
@@ -521,11 +567,13 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.AccountsNeverLoggedOn,
                 Category = "账号",
-                Title = $"{neverLoggedOn} 个账号自创建以来从未登录",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsNeverLoggedOn.Title", neverLoggedOn),
                 Severity = FindingSeverity.Medium,
-                Detail = $"lastLogonTimestamp 为空且账号创建已超过 {staleDays} 天。"
+                Detail = Core.LocalizationService.Format(
+                        "L.AdFinding.AccountsNeverLoggedOn.Detail", staleDays)
                     + FormatSamples(neverLogonList, neverLoggedOn),
-                Recommendation = "按流程停用或删除，纳入定期账号回收。",
+                Recommendation = disableOrDelete,
                 AffectedItems = ExtractNames(neverLogonList)
             });
         }
@@ -536,11 +584,12 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.StaleAccounts,
                 Category = "账号",
-                Title = $"{staleUsers} 个启用账号超过 {staleDays} 天未登录",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.StaleAccounts.Title", staleUsers, staleDays),
                 Severity = FindingSeverity.Medium,
-                Detail = "lastLogonTimestamp 是复制属性，可能有 9~14 天更新延迟，结果仅供筛选。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.StaleAccounts.Detail")
                     + FormatSamples(staleList, staleUsers),
-                Recommendation = "按流程停用或删除，并纳入定期账号回收。",
+                Recommendation = disableOrDelete,
                 AffectedItems = ExtractNames(staleList)
             });
         }
@@ -549,9 +598,13 @@ public sealed partial class AdAuditService
         {
             findings.Add(UnknownFinding(
                 Models.AdFindingKeys.AccountsWithUnknownPasswordOrLogon,
-                "账号", $"{unknownAccounts.Count} 个账号无法判断密码或登录历史",
-                "pwdLastSet 不可读，或 pwdLastSet/lastLogonTimestamp 为空且 whenCreated 未返回或格式无法识别。",
-                "确认查询账号具备读取这些属性的权限，或人工核查这些账号。"));
+                "账号",
+                Core.LocalizationService.Format(
+                    "L.AdFinding.AccountsWithUnknownPasswordOrLogon.Title", unknownAccounts.Count),
+                Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsWithUnknownPasswordOrLogon.Detail"),
+                Core.LocalizationService.Get(
+                    "L.AdFinding.AccountsWithUnknownPasswordOrLogon.Recommendation")));
         }
     }
 
@@ -581,10 +634,16 @@ public sealed partial class AdAuditService
                 {
                     Key = Models.AdFindingKeys.KrbtgtPasswordNotRotated,
                     Category = "Kerberos",
-                    Title = $"内置账号 {user.SamAccountName} 密码已 {ageDays} 天未轮换",
+                    Title = Core.LocalizationService.Format(
+                        "L.AdFinding.KrbtgtPasswordNotRotated.Title",
+                        user.SamAccountName, ageDays),
                     Severity = FindingSeverity.High,
-                    Detail = $"krbtgt 是域内 Kerberos TGT 签名根密钥（上次修改：{pwdSetAt.Value:yyyy-MM-dd}，当前阈值：{rotationDays} 天）。长期不轮换会显著放大黄金票据（Golden Ticket）持久化风险。",
-                    Recommendation = $"按微软官方规范分两次间隔至少 10 小时轮换 krbtgt 密码，并建议每 {rotationDays} 天定期轮换。",
+                    Detail = Core.LocalizationService.Format(
+                        "L.AdFinding.KrbtgtPasswordNotRotated.Detail",
+                        pwdSetAt.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                        rotationDays),
+                    Recommendation = Core.LocalizationService.Format(
+                        "L.AdFinding.KrbtgtPasswordNotRotated.Recommendation", rotationDays),
                     AffectedItems = new List<string> { user.SamAccountName }
                 });
             }
@@ -645,11 +704,14 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.ComputersUnconstrainedDelegation,
                 Category = "委派",
-                Title = $"{unconstrained} 台非域控计算机配置了非约束委派",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.ComputersUnconstrainedDelegation.Title", unconstrained),
                 Severity = FindingSeverity.Critical,
-                Detail = "成员服务器设置了 TRUSTED_FOR_DELEGATION (0x80000)，攻击者控制该主机后可通过强制认证窃取域管 TGT。"
+                Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.ComputersUnconstrainedDelegation.Detail")
                     + FormatNameSamples(unconstrainedNames, unconstrained),
-                Recommendation = "移除成员服务器的非约束委派，改用约束委派（仅 Kerberos）或基于资源的约束委派。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.ComputersUnconstrainedDelegation.Recommendation"),
                 AffectedItems = unconstrainedNames
             });
         }
@@ -660,11 +722,14 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.ComputersProtocolTransitionDelegation,
                 Category = "委派",
-                Title = $"{protocolTransition} 台非域控计算机配置了协议转换委派（S4U2Self）",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.ComputersProtocolTransitionDelegation.Title", protocolTransition),
                 Severity = FindingSeverity.High,
-                Detail = "成员服务器包含 TRUSTED_TO_AUTH_FOR_DELEGATION (0x1000000)，被攻陷后可冒充任意未受保护用户访问授权的 SPN。"
+                Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.ComputersProtocolTransitionDelegation.Detail")
                     + FormatNameSamples(protocolTransitionNames, protocolTransition),
-                Recommendation = "核查是否必须开启协议转换，优先改为“仅使用 Kerberos”并收紧目标 SPN。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.ComputersProtocolTransitionDelegation.Recommendation"),
                 AffectedItems = protocolTransitionNames
             });
         }
@@ -675,11 +740,14 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.ComputersResourceBasedConstrainedDelegation,
                 Category = "委派",
-                Title = $"{rbcd} 台计算机配置了基于资源的约束委派（RBCD）",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.ComputersResourceBasedConstrainedDelegation.Title", rbcd),
                 Severity = FindingSeverity.Medium,
-                Detail = "msDS-AllowedToActOnBehalfOfOtherIdentity 非空。该属性常被滥用于横向移动与提权，需确认是否为合法业务配置。"
+                Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.ComputersResourceBasedConstrainedDelegation.Detail")
                     + FormatNameSamples(rbcdNames, rbcd),
-                Recommendation = "逐台核对允许委派的源安全主体是否符合预期，及时清理异常授权。",
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.ComputersResourceBasedConstrainedDelegation.Recommendation"),
                 AffectedItems = rbcdNames
             });
         }
@@ -743,8 +811,10 @@ public sealed partial class AdAuditService
         catch (LdapException exception)
         {
             result.Findings.Add(UnknownFinding(Models.AdFindingKeys.CannotCountGroups,
-                "域信息", "无法统计组数量", exception.Message,
-                "确认查询账号权限，或忽略此项。"));
+                "域信息",
+                Core.LocalizationService.Get("L.AdFinding.CannotCountGroups.Title"),
+                exception.Message,
+                Core.LocalizationService.Get("L.AdFinding.Common.RecCountOrIgnore")));
         }
 
         try
@@ -792,8 +862,10 @@ public sealed partial class AdAuditService
         catch (LdapException exception)
         {
             result.Findings.Add(UnknownFinding(Models.AdFindingKeys.CannotCountComputers,
-                "域信息", "无法统计计算机数量", exception.Message,
-                "确认查询账号权限，或忽略此项。"));
+                "域信息",
+                Core.LocalizationService.Get("L.AdFinding.CannotCountComputers.Title"),
+                exception.Message,
+                Core.LocalizationService.Get("L.AdFinding.Common.RecCountOrIgnore")));
         }
     }
 

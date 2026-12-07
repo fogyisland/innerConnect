@@ -2213,6 +2213,76 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.AdFinding.LockoutDurationValue.Title">The account lockout duration is {0} minutes</s:String>
     <s:String x:Key="L.AdFinding.LockoutDurationValue.Detail">A long lockout amplifies the business impact of a mistaken lockout.</s:String>
     <s:String x:Key="L.AdFinding.LockoutDurationValue.Recommendation">Usually paired with a low threshold; confirm the help desk has an unlock process.</s:String>
+    <!-- AD account and delegation findings -->
+    <s:String x:Key="L.AdFinding.CannotEnumerateDomainUsers.Title">Could not enumerate domain users</s:String>
+    <s:String x:Key="L.AdFinding.CannotEnumerateDomainUsers.Recommendation">Check that the query account has permission to read user objects.</s:String>
+    <s:String x:Key="L.AdFinding.Common.RecCountOrIgnore">Check the query account's permissions, or ignore this item.</s:String>
+    <s:String x:Key="L.AdFinding.Common.RecDisableOrDelete">Disable or delete them through the normal process, and include them in periodic account clean-up.</s:String>
+    <s:String x:Key="L.AdFinding.BuiltInGuestEnabled.Title">The built-in Guest account is enabled</s:String>
+    <s:String x:Key="L.AdFinding.BuiltInGuestEnabled.Detail">The domain's built-in Guest account is enabled, which may allow unauthorised anonymous or guest access to domain shares and resources.</s:String>
+    <s:String x:Key="L.AdFinding.BuiltInGuestEnabled.Recommendation">Disable the domain's built-in Guest account immediately.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverExpires.Title">{0} enabled accounts have passwords that never expire</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverExpires.Detail">The domain policy allows passwords to never expire, or the accounts have "Password never expires" set individually. A leaked password stays valid indefinitely.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverExpires.DetailDomainUnbounded" xml:space="preserve"> (domain-level maxPwdAge has no upper bound)</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverExpires.Recommendation">Give ordinary accounts an expiry; move service accounts to gMSA or managed credentials. Smart-card accounts are excluded.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNotRequired.Title">{0} enabled accounts are marked "password not required"</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNotRequired.Detail">userAccountControl contains PASSWD_NOTREQD (0x20), so these accounts can have an empty password.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNotRequired.Recommendation">Clear the flag and enforce a strong password; move service accounts to gMSA. Smart-card accounts are excluded.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsReversibleEncryption.Title">{0} enabled accounts store passwords with reversible encryption</s:String>
+    <s:String x:Key="L.AdFinding.AccountsReversibleEncryption.Detail">userAccountControl contains ENCRYPTED_TEXT_PASSWORD_ALLOWED (0x80), so the stored password is effectively plain text.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsReversibleEncryption.Recommendation">Clear "Store password using reversible encryption" on these accounts and force a password reset immediately.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsDesOnly.Title">{0} enabled accounts use only the weak DES algorithm</s:String>
+    <s:String x:Key="L.AdFinding.AccountsDesOnly.Detail">userAccountControl contains USE_DES_KEY_ONLY (0x200000); DES keys are trivial to brute-force offline.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsDesOnly.Recommendation">Turn off "Use Kerberos DES encryption types for this account" and switch to AES-128/AES-256.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithoutPreauth.Title">{0} enabled accounts do not require Kerberos pre-authentication (AS-REP Roastable)</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithoutPreauth.Detail">Accounts with pre-authentication off can have their AS-REP requested and cracked offline, without any credentials.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithoutPreauth.Recommendation">Re-tick "This account requires Kerberos pre-authentication" for these accounts, unless there is a clear compatibility reason.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsUnconstrainedDelegation.Title">{0} enabled accounts are configured for unconstrained delegation</s:String>
+    <s:String x:Key="L.AdFinding.AccountsUnconstrainedDelegation.Detail">userAccountControl contains TRUSTED_FOR_DELEGATION (0x80000). Such accounts can cache the TGT of any service, so compromising one endangers the whole domain.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsUnconstrainedDelegation.Recommendation">Switch to constrained delegation (msDS-AllowedToDelegateTo) or resource-based constrained delegation, and clear the flag.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsProtocolTransitionDelegation.Title">{0} enabled accounts are configured for protocol transition delegation (S4U2Self)</s:String>
+    <s:String x:Key="L.AdFinding.AccountsProtocolTransitionDelegation.Detail">userAccountControl contains TRUSTED_TO_AUTH_FOR_DELEGATION (0x1000000), allowing impersonation of any unprotected user against the target SPN.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsProtocolTransitionDelegation.Recommendation">Unless cross-protocol authentication is needed, change to "Kerberos only" constrained delegation, and make sure privileged accounts are in Protected Users or marked as sensitive and not delegatable.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsConstrainedDelegation.Title">{0} accounts have constrained delegation targets configured</s:String>
+    <s:String x:Key="L.AdFinding.AccountsConstrainedDelegation.Detail">msDS-AllowedToDelegateTo has a value (Kerberos only). Constrained delegation is itself a relatively safe practice; this is recorded as asset information only.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsConstrainedDelegation.Recommendation">Make sure the target service scope is minimal, and avoid pointing at high-risk services on a domain controller (such as LDAP/CIFS).</s:String>
+    <s:String x:Key="L.AdFinding.SpnKerberoastable.Title">{0} accounts have an SPN configured (Kerberoastable)</s:String>
+    <s:String x:Key="L.AdFinding.SpnKerberoastable.Detail">The service ticket of an account with an SPN can be cracked offline, which greatly amplifies the risk of a weak password.</s:String>
+    <s:String x:Key="L.AdFinding.SpnKerberoastable.DetailNoPreauth" xml:space="preserve"> Another {0} accounts do not require pre-authentication.</s:String>
+    <s:String x:Key="L.AdFinding.SpnKerberoastable.Recommendation">Use a random password of 25 characters or more, or gMSA, for service accounts, and review SPN ownership regularly.</s:String>
+    <s:String x:Key="L.AdFinding.OrphanedAdminCount.Title">{0} accounts still carry the adminCount=1 flag (probably historical privilege leftovers)</s:String>
+    <s:String x:Key="L.AdFinding.OrphanedAdminCount.Detail">These accounts have adminCount=1 but are not currently direct members of the usual privileged groups. Their ACL is still protected by AdminSDHolder and may retain historical permissions (nested group membership needs manual review).</s:String>
+    <s:String x:Key="L.AdFinding.OrphanedAdminCount.Recommendation">Check whether they still hold privilege through nested groups; for accounts that have been de-privileged, clear adminCount and restore default ACL inheritance.</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedMembers.Title">{0} accounts are currently members of privileged groups</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedMembers.Detail">memberOf or primaryGroupID points directly at a known privileged group (including Domain/Enterprise/Schema Admins, Administrators, DnsAdmins and so on). Nested groups need manual review.</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedMembers.Recommendation">Audit the membership list regularly under least privilege, and consider adding high-privilege accounts to the Protected Users group.</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedNotInProtectedUsers.Title">{0} privileged accounts are not in the Protected Users group</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedNotInProtectedUsers.Detail">Privileged accounts outside Protected Users can still use NTLM, weak encryption and credential caching, which makes them easy targets for pass-the-hash (PtH) and delegation theft.</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedNotInProtectedUsers.Recommendation">Once business compatibility is confirmed, add day-to-day administrator accounts to the built-in Protected Users security group (note: the built-in Administrator and service accounts need careful assessment).</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverSet.Title">{0} accounts have never had a password set, or must change it at next logon</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverSet.Detail">pwdLastSet=0 and the account was created more than {0} days ago.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverSet.Recommendation">Confirm whether the account is still in use; ask the user to set a strong password soon, or reset it as an administrator.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsNeverLoggedOn.Title">{0} accounts have never logged on since they were created</s:String>
+    <s:String x:Key="L.AdFinding.AccountsNeverLoggedOn.Detail">lastLogonTimestamp is empty and the account was created more than {0} days ago.</s:String>
+    <s:String x:Key="L.AdFinding.StaleAccounts.Title">{0} enabled accounts have not logged on for more than {1} days</s:String>
+    <s:String x:Key="L.AdFinding.StaleAccounts.Detail">lastLogonTimestamp is a replicated attribute and may lag by 9–14 days, so the result is for screening only.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithUnknownPasswordOrLogon.Title">{0} accounts have an undeterminable password or logon history</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithUnknownPasswordOrLogon.Detail">pwdLastSet is unreadable, or pwdLastSet/lastLogonTimestamp are empty and whenCreated was not returned or could not be parsed.</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithUnknownPasswordOrLogon.Recommendation">Check that the query account has permission to read these attributes, or review these accounts manually.</s:String>
+    <s:String x:Key="L.AdFinding.KrbtgtPasswordNotRotated.Title">The built-in account {0} has not had its password rotated for {1} days</s:String>
+    <s:String x:Key="L.AdFinding.KrbtgtPasswordNotRotated.Detail">krbtgt is the root key that signs Kerberos TGTs in the domain (last changed: {0}, current threshold: {1} days). Not rotating it for a long time greatly amplifies the risk of Golden Ticket persistence.</s:String>
+    <s:String x:Key="L.AdFinding.KrbtgtPasswordNotRotated.Recommendation">Rotate the krbtgt password twice with at least 10 hours in between, following Microsoft's guidance, and rotate it every {0} days.</s:String>
+    <s:String x:Key="L.AdFinding.ComputersUnconstrainedDelegation.Title">{0} non-domain-controller computers are configured for unconstrained delegation</s:String>
+    <s:String x:Key="L.AdFinding.ComputersUnconstrainedDelegation.Detail">The member server has TRUSTED_FOR_DELEGATION (0x80000) set; once an attacker controls it, they can steal a domain admin TGT through forced authentication.</s:String>
+    <s:String x:Key="L.AdFinding.ComputersUnconstrainedDelegation.Recommendation">Remove unconstrained delegation from member servers and switch to constrained delegation (Kerberos only) or resource-based constrained delegation.</s:String>
+    <s:String x:Key="L.AdFinding.ComputersProtocolTransitionDelegation.Title">{0} non-domain-controller computers are configured for protocol transition delegation (S4U2Self)</s:String>
+    <s:String x:Key="L.AdFinding.ComputersProtocolTransitionDelegation.Detail">The member server has TRUSTED_TO_AUTH_FOR_DELEGATION (0x1000000); once compromised it can impersonate any unprotected user against the authorised SPN.</s:String>
+    <s:String x:Key="L.AdFinding.ComputersProtocolTransitionDelegation.Recommendation">Check whether protocol transition is really needed; prefer "Kerberos only" and tighten the target SPN.</s:String>
+    <s:String x:Key="L.AdFinding.ComputersResourceBasedConstrainedDelegation.Title">{0} computers are configured for resource-based constrained delegation (RBCD)</s:String>
+    <s:String x:Key="L.AdFinding.ComputersResourceBasedConstrainedDelegation.Detail">msDS-AllowedToActOnBehalfOfOtherIdentity is not empty. This attribute is often abused for lateral movement and privilege escalation, so confirm it is a legitimate business configuration.</s:String>
+    <s:String x:Key="L.AdFinding.ComputersResourceBasedConstrainedDelegation.Recommendation">Check each machine's allowed source security principals against what is expected, and clean up anomalous grants promptly.</s:String>
+    <s:String x:Key="L.AdFinding.CannotCountGroups.Title">Could not count the groups</s:String>
+    <s:String x:Key="L.AdFinding.CannotCountComputers.Title">Could not count the computers</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

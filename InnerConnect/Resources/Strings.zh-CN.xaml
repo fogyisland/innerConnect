@@ -2212,6 +2212,76 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.AdFinding.LockoutDurationValue.Title">账户锁定时长为 {0} 分钟</s:String>
     <s:String x:Key="L.AdFinding.LockoutDurationValue.Detail">较长锁定时间会放大误锁定造成的业务影响。</s:String>
     <s:String x:Key="L.AdFinding.LockoutDurationValue.Recommendation">常与低阈值配合；确认帮助台有解锁流程。</s:String>
+    <!-- AD 账号与委派发现项 -->
+    <s:String x:Key="L.AdFinding.CannotEnumerateDomainUsers.Title">无法枚举域用户</s:String>
+    <s:String x:Key="L.AdFinding.CannotEnumerateDomainUsers.Recommendation">确认查询账号具备读取用户对象的权限。</s:String>
+    <s:String x:Key="L.AdFinding.Common.RecCountOrIgnore">确认查询账号权限，或忽略此项。</s:String>
+    <s:String x:Key="L.AdFinding.Common.RecDisableOrDelete">按流程停用或删除，纳入定期账号回收。</s:String>
+    <s:String x:Key="L.AdFinding.BuiltInGuestEnabled.Title">内置 Guest 账号处于启用状态</s:String>
+    <s:String x:Key="L.AdFinding.BuiltInGuestEnabled.Detail">域内置 Guest 账号已启用，可能允许未授权匿名或来宾访问域内共享与资源。</s:String>
+    <s:String x:Key="L.AdFinding.BuiltInGuestEnabled.Recommendation">立即禁用域内置 Guest 账号。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverExpires.Title">{0} 个启用账号的密码永不过期</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverExpires.Detail">域策略允许永不过期，或账号单独设置了“密码永不过期”。历史泄露的口令可长期有效。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverExpires.DetailDomainUnbounded">（域级 maxPwdAge 未设上限）</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverExpires.Recommendation">普通账号启用有效期；服务账号改用 gMSA 或托管凭据。智能卡账号已排除。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNotRequired.Title">{0} 个启用账号标记“密码非必需”</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNotRequired.Detail">userAccountControl 含 PASSWD_NOTREQD (0x20)，这些账号可设置空口令。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNotRequired.Recommendation">取消该标志并强制设置强口令；服务账号改用 gMSA。智能卡账号已排除。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsReversibleEncryption.Title">{0} 个启用账号启用了可逆加密保存密码</s:String>
+    <s:String x:Key="L.AdFinding.AccountsReversibleEncryption.Detail">userAccountControl 含 ENCRYPTED_TEXT_PASSWORD_ALLOWED (0x80)，口令存储安全性等价于明文。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsReversibleEncryption.Recommendation">取消该账号的“使用可逆的加密来储存密码”选项，并立即强制重置其口令。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsDesOnly.Title">{0} 个启用账号仅使用弱加密算法 DES</s:String>
+    <s:String x:Key="L.AdFinding.AccountsDesOnly.Detail">userAccountControl 含 USE_DES_KEY_ONLY (0x200000)，DES 密钥极易被离线暴力破解。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsDesOnly.Recommendation">关闭“对此账户使用 Kerberos DES 加密类型”，切换为 AES-128/AES-256。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithoutPreauth.Title">{0} 个启用账号未要求 Kerberos 预认证（AS-REP Roastable）</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithoutPreauth.Detail">关闭预认证的账号可被离线请求 AS-REP 并爆破，无需任何凭据。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithoutPreauth.Recommendation">为这些账号重新勾选“该账户要求 Kerberos 预认证”，除非有明确兼容性原因。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsUnconstrainedDelegation.Title">{0} 个启用账号配置了非约束委派</s:String>
+    <s:String x:Key="L.AdFinding.AccountsUnconstrainedDelegation.Detail">userAccountControl 包含 TRUSTED_FOR_DELEGATION (0x80000)。此类账号可缓存任意服务的 TGT，一旦被攻破将危及整个域。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsUnconstrainedDelegation.Recommendation">改用约束委派（msDS-AllowedToDelegateTo）或基于资源的约束委派，并清理该标志位。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsProtocolTransitionDelegation.Title">{0} 个启用账号配置了协议转换委派（S4U2Self）</s:String>
+    <s:String x:Key="L.AdFinding.AccountsProtocolTransitionDelegation.Detail">userAccountControl 包含 TRUSTED_TO_AUTH_FOR_DELEGATION (0x1000000)，允许模拟任意未受保护用户访问目标 SPN。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsProtocolTransitionDelegation.Recommendation">如无跨协议认证需求，改为“仅使用 Kerberos”约束委派，并确保特权账号加入 Protected Users 或标记为敏感不可委派。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsConstrainedDelegation.Title">{0} 个账号配置了约束委派目标</s:String>
+    <s:String x:Key="L.AdFinding.AccountsConstrainedDelegation.Detail">msDS-AllowedToDelegateTo 有值（仅 Kerberos）。约束委派本身是相对安全的做法，此处仅作资产信息记录。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsConstrainedDelegation.Recommendation">确认目标服务范围最小化，避免指向域控高危服务（如 LDAP/CIFS）。</s:String>
+    <s:String x:Key="L.AdFinding.SpnKerberoastable.Title">{0} 个账号配置了 SPN（Kerberoastable）</s:String>
+    <s:String x:Key="L.AdFinding.SpnKerberoastable.Detail">配置 SPN 的账号其服务票据可被离线破解，弱口令风险显著放大。</s:String>
+    <s:String x:Key="L.AdFinding.SpnKerberoastable.DetailNoPreauth" xml:space="preserve"> 另有 {0} 个账号未要求预认证。</s:String>
+    <s:String x:Key="L.AdFinding.SpnKerberoastable.Recommendation">服务账号使用 25 位以上随机口令或 gMSA，并定期核查 SPN 归属。</s:String>
+    <s:String x:Key="L.AdFinding.OrphanedAdminCount.Title">{0} 个账号残留 adminCount=1 标记（疑似历史特权遗留）</s:String>
+    <s:String x:Key="L.AdFinding.OrphanedAdminCount.Detail">这些账号带有 adminCount=1 但当前未直接属于常见特权组，其 ACL 仍受 AdminSDHolder 保护且可能残留历史权限（嵌套组成员需人工复核）。</s:String>
+    <s:String x:Key="L.AdFinding.OrphanedAdminCount.Recommendation">核对是否仍通过嵌套组持有特权；对已降权的账号清除 adminCount 并恢复默认 ACL 继承。</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedMembers.Title">发现 {0} 个当前特权组成员账号</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedMembers.Detail">memberOf 或 primaryGroupID 直接指向已知特权组（含 Domain/Enterprise/Schema Admins、Administrators、DnsAdmins 等）。嵌套组需人工复核。</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedMembers.Recommendation">坚持最小特权原则定期审计成员名单，建议将高权限账号加入 Protected Users 组。</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedNotInProtectedUsers.Title">{0} 个特权账号未加入 Protected Users 组</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedNotInProtectedUsers.Detail">未加入 Protected Users 的特权账号允许使用 NTLM、弱加密算法及凭据缓存，容易遭遇哈希传递（PtH）与委派窃取。</s:String>
+    <s:String x:Key="L.AdFinding.PrivilegedNotInProtectedUsers.Recommendation">在确认业务兼容的前提下，将日常管理员账号加入内置 Protected Users 安全组（注意：内置 Administrator 与服务账号需谨慎评估）。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverSet.Title">{0} 个账号的密码从未设置或要求下次登录更改</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverSet.Detail">pwdLastSet=0 且账号创建已超过 {0} 天。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsPasswordNeverSet.Recommendation">确认账号是否仍在使用；要求使用者尽快设置强口令，或由管理员重置。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsNeverLoggedOn.Title">{0} 个账号自创建以来从未登录</s:String>
+    <s:String x:Key="L.AdFinding.AccountsNeverLoggedOn.Detail">lastLogonTimestamp 为空且账号创建已超过 {0} 天。</s:String>
+    <s:String x:Key="L.AdFinding.StaleAccounts.Title">{0} 个启用账号超过 {1} 天未登录</s:String>
+    <s:String x:Key="L.AdFinding.StaleAccounts.Detail">lastLogonTimestamp 是复制属性，可能有 9~14 天更新延迟，结果仅供筛选。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithUnknownPasswordOrLogon.Title">{0} 个账号无法判断密码或登录历史</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithUnknownPasswordOrLogon.Detail">pwdLastSet 不可读，或 pwdLastSet/lastLogonTimestamp 为空且 whenCreated 未返回或格式无法识别。</s:String>
+    <s:String x:Key="L.AdFinding.AccountsWithUnknownPasswordOrLogon.Recommendation">确认查询账号具备读取这些属性的权限，或人工核查这些账号。</s:String>
+    <s:String x:Key="L.AdFinding.KrbtgtPasswordNotRotated.Title">内置账号 {0} 密码已 {1} 天未轮换</s:String>
+    <s:String x:Key="L.AdFinding.KrbtgtPasswordNotRotated.Detail">krbtgt 是域内 Kerberos TGT 签名根密钥（上次修改：{0}，当前阈值：{1} 天）。长期不轮换会显著放大黄金票据（Golden Ticket）持久化风险。</s:String>
+    <s:String x:Key="L.AdFinding.KrbtgtPasswordNotRotated.Recommendation">按微软官方规范分两次间隔至少 10 小时轮换 krbtgt 密码，并建议每 {0} 天定期轮换。</s:String>
+    <s:String x:Key="L.AdFinding.ComputersUnconstrainedDelegation.Title">{0} 台非域控计算机配置了非约束委派</s:String>
+    <s:String x:Key="L.AdFinding.ComputersUnconstrainedDelegation.Detail">成员服务器设置了 TRUSTED_FOR_DELEGATION (0x80000)，攻击者控制该主机后可通过强制认证窃取域管 TGT。</s:String>
+    <s:String x:Key="L.AdFinding.ComputersUnconstrainedDelegation.Recommendation">移除成员服务器的非约束委派，改用约束委派（仅 Kerberos）或基于资源的约束委派。</s:String>
+    <s:String x:Key="L.AdFinding.ComputersProtocolTransitionDelegation.Title">{0} 台非域控计算机配置了协议转换委派（S4U2Self）</s:String>
+    <s:String x:Key="L.AdFinding.ComputersProtocolTransitionDelegation.Detail">成员服务器包含 TRUSTED_TO_AUTH_FOR_DELEGATION (0x1000000)，被攻陷后可冒充任意未受保护用户访问授权的 SPN。</s:String>
+    <s:String x:Key="L.AdFinding.ComputersProtocolTransitionDelegation.Recommendation">核查是否必须开启协议转换，优先改为“仅使用 Kerberos”并收紧目标 SPN。</s:String>
+    <s:String x:Key="L.AdFinding.ComputersResourceBasedConstrainedDelegation.Title">{0} 台计算机配置了基于资源的约束委派（RBCD）</s:String>
+    <s:String x:Key="L.AdFinding.ComputersResourceBasedConstrainedDelegation.Detail">msDS-AllowedToActOnBehalfOfOtherIdentity 非空。该属性常被滥用于横向移动与提权，需确认是否为合法业务配置。</s:String>
+    <s:String x:Key="L.AdFinding.ComputersResourceBasedConstrainedDelegation.Recommendation">逐台核对允许委派的源安全主体是否符合预期，及时清理异常授权。</s:String>
+    <s:String x:Key="L.AdFinding.CannotCountGroups.Title">无法统计组数量</s:String>
+    <s:String x:Key="L.AdFinding.CannotCountComputers.Title">无法统计计算机数量</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->
