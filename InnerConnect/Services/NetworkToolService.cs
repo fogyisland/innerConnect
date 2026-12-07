@@ -93,9 +93,10 @@ public sealed class NetworkToolService
         {
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = "主机名过长",
-                Detail = $"长度为 {target.Length} 字符，超过 DNS 上限 {MaxHostNameLength}。"
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Get("L.NetTool.HostNameTooLong"),
+                Detail = Core.LocalizationService.Format(
+                    "L.NetTool.HostNameTooLongDetail", target.Length, MaxHostNameLength)
             });
             return results;
         }
@@ -109,7 +110,7 @@ public sealed class NetworkToolService
                 {
                     Category = address.AddressFamily == AddressFamily.InterNetwork ? "IPv4" : "IPv6",
                     Value = address.ToString(),
-                    Detail = "TTL 与权威解析需在 DNS 服务器上查看"
+                    Detail = Core.LocalizationService.Get("L.NetTool.TtlNote")
                 });
             }
 
@@ -117,9 +118,9 @@ public sealed class NetworkToolService
             {
                 results.Add(new NetworkQueryResult
                 {
-                    Category = "解析",
-                    Value = "无结果",
-                    Detail = "系统解析器未返回任何地址，域名可能存在但无 A/AAAA 记录。"
+                    Category = Core.LocalizationService.Get("L.NetTool.Category.Resolve"),
+                    Value = Core.LocalizationService.Get("L.NetTool.NoResult"),
+                    Detail = Core.LocalizationService.Get("L.NetTool.NoResultDetail")
                 });
             }
         }
@@ -131,8 +132,8 @@ public sealed class NetworkToolService
         {
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = "解析失败",
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Get("L.NetTool.ResolveFailed"),
                 Detail = DescribeSocketError(exception)
             });
         }
@@ -148,9 +149,9 @@ public sealed class NetworkToolService
         {
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = "不是合法的 IP 地址",
-                Detail = "请输入形如 192.168.1.10 的地址"
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Get("L.NetTool.NotAnIp"),
+                Detail = Core.LocalizationService.Get("L.NetTool.NotAnIpDetail")
             });
             return results;
         }
@@ -169,18 +170,26 @@ public sealed class NetworkToolService
             {
                 results.Add(new NetworkQueryResult
                 {
-                    Category = "PTR",
-                    Value = "无 PTR 记录",
-                    Detail = "该地址在 DNS 中未配置反向解析。"
+                    Category = Core.LocalizationService.Get("L.NetTool.Category.Ptr"),
+                    Value = Core.LocalizationService.Get("L.NetTool.NoPtr"),
+                    Detail = Core.LocalizationService.Get("L.NetTool.NoPtrDetail")
                 });
                 return results;
             }
 
-            results.Add(new NetworkQueryResult { Category = "PTR", Value = hostName });
+            results.Add(new NetworkQueryResult
+            {
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Ptr"),
+                Value = hostName
+            });
 
             foreach (string alias in entry.Aliases)
             {
-                results.Add(new NetworkQueryResult { Category = "别名", Value = alias });
+                results.Add(new NetworkQueryResult
+                {
+                    Category = Core.LocalizationService.Get("L.NetTool.Category.Alias"),
+                    Value = alias
+                });
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -196,8 +205,12 @@ public sealed class NetworkToolService
 
             results.Add(new NetworkQueryResult
             {
-                Category = noRecord ? "PTR" : "错误",
-                Value = noRecord ? "无 PTR 记录" : "反向解析失败",
+                Category = Core.LocalizationService.Get(noRecord
+                    ? "L.NetTool.Category.Ptr"
+                    : "L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Get(noRecord
+                    ? "L.NetTool.NoPtr"
+                    : "L.NetTool.ReverseFailed"),
                 Detail = DescribeSocketError(exception)
             });
         }
@@ -235,9 +248,10 @@ public sealed class NetworkToolService
         {
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = "域名过长",
-                Detail = $"长度为 {name.Length} 字符，超过 DNS 上限 {MaxHostNameLength}。"
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Get("L.NetTool.DomainTooLong"),
+                Detail = Core.LocalizationService.Format(
+                    "L.NetTool.HostNameTooLongDetail", name.Length, MaxHostNameLength)
             });
             return results;
         }
@@ -255,9 +269,10 @@ public sealed class NetworkToolService
             {
                 results.Add(new NetworkQueryResult
                 {
-                    Category = "错误",
-                    Value = $"{label} 查询失败",
-                    Detail = $"DNS 服务返回 HTTP {(int)response.StatusCode}。"
+                    Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                    Value = Core.LocalizationService.Format("L.NetTool.QueryFailed", label),
+                    Detail = Core.LocalizationService.Format(
+                        "L.NetTool.QueryHttpFailed", (int)response.StatusCode)
                 });
                 return results;
             }
@@ -272,9 +287,9 @@ public sealed class NetworkToolService
             {
                 results.Add(new NetworkQueryResult
                 {
-                    Category = "错误",
-                    Value = "域名不存在",
-                    Detail = $"DNS 返回 NXDOMAIN（Status=3），{name} 没有对应的域名记录。"
+                    Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                    Value = Core.LocalizationService.Get("L.NetTool.NxDomain"),
+                    Detail = Core.LocalizationService.Format("L.NetTool.NxDomainDetail", name)
                 });
                 return results;
             }
@@ -323,12 +338,13 @@ public sealed class NetworkToolService
                 results.Add(new NetworkQueryResult
                 {
                     Category = label,
-                    Value = $"未查询到 {label} 记录",
+                    Value = Core.LocalizationService.Format("L.NetTool.NoRecords", label),
                     Detail = skipped.Count > 0
-                        ? $"域名存在，但返回的是其他类型记录：{string.Join("；", skipped)}。"
+                        ? Core.LocalizationService.Format(
+                            "L.NetTool.NoRecordsOtherTypes", string.Join("；", skipped))
                         : label == "MX"
-                            ? "该域可能不收邮件，或使用 A 记录回落。"
-                            : "该域可能使用上级域的 NS 记录。"
+                            ? Core.LocalizationService.Get("L.NetTool.NoMailHint")
+                            : Core.LocalizationService.Get("L.NetTool.NoNsHint")
                 });
             }
             else if (skipped.Count > 0)
@@ -336,8 +352,9 @@ public sealed class NetworkToolService
                 // 把被过滤掉的记录如实说明，避免用户以为漏查。
                 results.Add(new NetworkQueryResult
                 {
-                    Category = "说明",
-                    Value = $"另有 {skipped.Count} 条非 {label} 记录未计入",
+                    Category = Core.LocalizationService.Get("L.NetTool.Category.Note"),
+                    Value = Core.LocalizationService.Format(
+                        "L.NetTool.SkippedRecords", skipped.Count, label),
                     Detail = string.Join("；", skipped)
                 });
             }
@@ -353,17 +370,18 @@ public sealed class NetworkToolService
             // 若不在上面用 when 过滤，超时会被当成"用户已取消"向上抛。
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = $"{label} 查询超时",
-                Detail = $"DNS 服务在 {_http.Timeout.TotalSeconds:F0} 秒内未响应。"
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Format("L.NetTool.QueryTimeout", label),
+                Detail = Core.LocalizationService.Format(
+                    "L.NetTool.QueryTimeoutDetail", _http.Timeout.TotalSeconds)
             });
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException)
         {
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = $"{label} 查询失败",
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Format("L.NetTool.QueryFailed", label),
                 Detail = exception.Message
             });
         }
@@ -383,10 +401,14 @@ public sealed class NetworkToolService
     {
         List<NetworkQueryResult> results = new()
         {
-            new NetworkQueryResult { Category = "主机名", Value = Environment.MachineName },
             new NetworkQueryResult
             {
-                Category = "登录用户",
+                Category = Core.LocalizationService.Get("L.NetTool.Category.HostName"),
+                Value = Environment.MachineName
+            },
+            new NetworkQueryResult
+            {
+                Category = Core.LocalizationService.Get("L.NetTool.Category.LogonUser"),
                 Value = $"{Environment.UserDomainName}\\{Environment.UserName}"
             }
         };
@@ -409,9 +431,10 @@ public sealed class NetworkToolService
                     {
                         results.Add(new NetworkQueryResult
                         {
-                            Category = "本机地址",
+                            Category = Core.LocalizationService.Get("L.NetTool.Category.LocalAddress"),
                             Value = address.Address.ToString(),
-                            Detail = $"{nic.Name}  掩码 {address.IPv4Mask}"
+                            Detail = Core.LocalizationService.Format(
+                                "L.NetTool.NicMask", nic.Name, address.IPv4Mask)
                         });
                     }
                 }
@@ -422,8 +445,8 @@ public sealed class NetworkToolService
         {
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = "读取本机网络信息失败",
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Get("L.NetTool.LocalInfoFailed"),
                 Detail = exception.Message
             });
         }
@@ -455,9 +478,9 @@ public sealed class NetworkToolService
         {
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = "网址格式不正确",
-                Detail = "请输入形如 example.com 或 http://example.com 的地址。"
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Get("L.NetTool.BadUrl"),
+                Detail = Core.LocalizationService.Get("L.NetTool.BadUrlDetail")
             });
             return results;
         }
@@ -469,15 +492,17 @@ public sealed class NetworkToolService
 
             results.Add(new NetworkQueryResult
             {
-                Category = "状态",
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Status"),
                 Value = $"{(int)response.StatusCode} {response.ReasonPhrase}"
             });
+
+            string headerCategory = Core.LocalizationService.Get("L.NetTool.Category.Header");
 
             foreach (KeyValuePair<string, IEnumerable<string>> header in response.Headers)
             {
                 results.Add(new NetworkQueryResult
                 {
-                    Category = "响应头",
+                    Category = headerCategory,
                     Value = header.Key,
                     Detail = string.Join(", ", header.Value)
                 });
@@ -488,7 +513,7 @@ public sealed class NetworkToolService
             {
                 results.Add(new NetworkQueryResult
                 {
-                    Category = "响应头",
+                    Category = headerCategory,
                     Value = header.Key,
                     Detail = string.Join(", ", header.Value)
                 });
@@ -496,9 +521,9 @@ public sealed class NetworkToolService
 
             results.Add(new NetworkQueryResult
             {
-                Category = "服务器",
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Server"),
                 Value = string.IsNullOrWhiteSpace(response.Headers.Server?.ToString())
-                    ? "未声明 Server 头"
+                    ? Core.LocalizationService.Get("L.NetTool.NoServerHeader")
                     : response.Headers.Server!.ToString()
             });
         }
@@ -510,17 +535,18 @@ public sealed class NetworkToolService
         {
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = "请求超时",
-                Detail = $"在 {_http.Timeout.TotalSeconds:F0} 秒内未收到响应。"
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Get("L.NetTool.RequestTimeout"),
+                Detail = Core.LocalizationService.Format(
+                    "L.NetTool.RequestTimeoutDetail", _http.Timeout.TotalSeconds)
             });
         }
         catch (HttpRequestException exception)
         {
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = "请求失败",
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Get("L.NetTool.RequestFailed"),
                 Detail = exception.Message
             });
         }
@@ -529,9 +555,9 @@ public sealed class NetworkToolService
             // 兜底：按字符串前缀判断通过的输入，仍可能在内部拼接时才暴露格式问题。
             results.Add(new NetworkQueryResult
             {
-                Category = "错误",
-                Value = "网址格式不正确",
-                Detail = "请输入形如 example.com 或 http://example.com 的地址。"
+                Category = Core.LocalizationService.Get("L.NetTool.Category.Error"),
+                Value = Core.LocalizationService.Get("L.NetTool.BadUrl"),
+                Detail = Core.LocalizationService.Get("L.NetTool.BadUrlDetail")
             });
         }
 
@@ -568,10 +594,10 @@ public sealed class NetworkToolService
     /// </summary>
     internal static string DescribeSocketError(SocketException exception) => exception.SocketErrorCode switch
     {
-        SocketError.HostNotFound => "域名不存在（HostNotFound）。",
-        SocketError.NoData => "域名存在但没有对应的记录（NoData）。",
-        SocketError.TryAgain => "DNS 服务器暂时无法应答（TryAgain），多为网络或 DNS 服务异常。",
-        SocketError.NoRecovery => "DNS 服务器无法完成解析（NoRecovery）。",
+        SocketError.HostNotFound => Core.LocalizationService.Get("L.NetTool.Socket.HostNotFound"),
+        SocketError.NoData => Core.LocalizationService.Get("L.NetTool.Socket.NoData"),
+        SocketError.TryAgain => Core.LocalizationService.Get("L.NetTool.Socket.TryAgain"),
+        SocketError.NoRecovery => Core.LocalizationService.Get("L.NetTool.Socket.NoRecovery"),
         _ => $"{exception.SocketErrorCode}：{exception.Message}"
     };
 
@@ -582,13 +608,14 @@ public sealed class NetworkToolService
         {
             IPHostEntry entry = Dns.GetHostEntry(Environment.MachineName);
             return entry.AddressList.Length > 0
-                ? "本机 DNS 解析正常。"
-                : "本机 DNS 未返回地址，可能是配置问题。";
+                ? Core.LocalizationService.Get("L.NetTool.DnsSelfTestOk")
+                : Core.LocalizationService.Get("L.NetTool.DnsSelfTestNoAddress");
         }
         catch (SocketException exception)
         {
             Debug.WriteLine($"DNS 环境检查失败: {exception.Message}");
-            return "本机 DNS 解析异常：" + DescribeSocketError(exception);
+            return Core.LocalizationService.Format(
+                "L.NetTool.DnsSelfTestFailed", DescribeSocketError(exception));
         }
     }
 }

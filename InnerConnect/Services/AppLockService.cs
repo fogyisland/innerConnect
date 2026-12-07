@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Management;
@@ -65,14 +65,14 @@ public sealed class AppLockService
         error = string.Empty;
         if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
         {
-            error = "启动密码至少 6 位。";
+            error = Core.LocalizationService.Get("L.AppLock.TooShort");
             return false;
         }
 
         LockConfiguration existing = Load();
         if (existing.Enabled && !Verify(currentPassword ?? string.Empty))
         {
-            error = "当前启动密码不正确，无法修改。";
+            error = Core.LocalizationService.Get("L.AppLock.WrongCurrentForChange");
             return false;
         }
 
@@ -143,7 +143,7 @@ public sealed class AppLockService
         error = string.Empty;
         if (!Verify(currentPassword))
         {
-            error = "当前密码不正确。";
+            error = Core.LocalizationService.Get("L.AppLock.WrongCurrent");
             return false;
         }
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
@@ -49,15 +49,14 @@ public static class CidrParser
     {
         if (!TryParse(cidr, out IPAddress? network, out int prefixLength))
         {
-            throw new FormatException($"网段格式无效：{cidr}，应为形如 10.0.1.0/24 的写法。");
+            throw new FormatException(Core.LocalizationService.Format("L.Cidr.BadFormat", cidr));
         }
 
         long hostCount = CountHosts(prefixLength);
         if (hostCount > MaxAddressesPerCidr)
         {
-            throw new FormatException(
-                $"网段 {cidr} 包含 {hostCount} 个地址，超过单次上限 {MaxAddressesPerCidr} 个。" +
-                "请改用更小的网段（如 /24）。");
+            throw new FormatException(Core.LocalizationService.Format(
+                "L.Cidr.TooLarge", cidr, hostCount, MaxAddressesPerCidr));
         }
 
         uint networkValue = ToUInt(network!.GetAddressBytes());

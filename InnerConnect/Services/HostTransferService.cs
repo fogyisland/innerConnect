@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -73,7 +73,7 @@ public sealed class HostTransferService
 
         if (hosts.Count == 0)
         {
-            throw new InvalidOperationException("文件中没有可导入的主机记录。");
+            throw new InvalidOperationException(Core.LocalizationService.Get("L.HostTransfer.NoRecords"));
         }
 
         return _database.UpsertHostMetadata(hosts);
@@ -96,12 +96,12 @@ public sealed class HostTransferService
             // 原始消息形如 "LineNumber: 3 | BytePositionInLine: 15."，对使用者没有意义。
             // 调用方直接把 message 弹进 MessageBox，所以这里要换成人能读懂的话。
             throw new InvalidOperationException(
-                "JSON 解析失败，请确认文件是服务器清单数组格式（可用本程序导出的一份作为模板）。", exception);
+                Core.LocalizationService.Get("L.HostTransfer.JsonParseFailed"), exception);
         }
 
         if (hosts is null)
         {
-            throw new InvalidOperationException("JSON 格式不正确，应为服务器清单数组。");
+            throw new InvalidOperationException(Core.LocalizationService.Get("L.HostTransfer.JsonNotArray"));
         }
 
         return hosts.Where(host => !string.IsNullOrWhiteSpace(host.IpAddress)).ToList();

@@ -50,7 +50,7 @@ public sealed class PasswordComplianceService
         {
             result.InLocalDictionary = true;
             result.Strength = PasswordStrength.Weak;
-            result.Reasons.Add("命中本地弱口令字典。");
+            result.Reasons.Add(Core.LocalizationService.Get("L.PasswordCheck.InLocalDictionary"));
         }
 
         string? accountName = ExtractAccountName(account);
@@ -59,7 +59,7 @@ public sealed class PasswordComplianceService
         {
             result.MatchesUserName = true;
             result.Strength = (PasswordStrength)Math.Min((int)result.Strength, (int)PasswordStrength.Weak);
-            result.Reasons.Add("口令包含账号名。");
+            result.Reasons.Add(Core.LocalizationService.Get("L.PasswordCheck.ContainsAccount"));
         }
 
         // 弱模式判定统一由 OfflineAuditService 提供，避免两套标准给出矛盾结论。
@@ -77,7 +77,8 @@ public sealed class PasswordComplianceService
             if (count is > 0)
             {
                 result.Strength = PasswordStrength.Critical;
-                result.Reasons.Add($"该口令在已知泄露库中出现 {count} 次。");
+                result.Reasons.Add(Core.LocalizationService.Format(
+                    "L.PasswordCheck.HibpHit", count.Value));
             }
         }
 
@@ -117,11 +118,11 @@ public sealed class PasswordComplianceService
                     && parts[0].Equals(suffix, StringComparison.OrdinalIgnoreCase)
                     && int.TryParse(parts[1], out int count))
                 {
-                    return (count, "已比对 HIBP 泄露库。");
+                    return (count, Core.LocalizationService.Get("L.PasswordCheck.HibpChecked"));
                 }
             }
 
-            return (0, "HIBP 未命中。");
+            return (0, Core.LocalizationService.Get("L.PasswordCheck.HibpClean"));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -129,11 +130,12 @@ public sealed class PasswordComplianceService
         }
         catch (TaskCanceledException)
         {
-            return (null, "HIBP 查询超时。");
+            return (null, Core.LocalizationService.Get("L.PasswordCheck.HibpTimeout"));
         }
         catch (HttpRequestException exception)
         {
-            return (null, "HIBP 查询失败（网络不可用）：" + exception.Message);
+            return (null, Core.LocalizationService.Format(
+                "L.PasswordCheck.HibpFailed", exception.Message));
         }
     }
 }

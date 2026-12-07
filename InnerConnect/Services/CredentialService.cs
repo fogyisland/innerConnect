@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Management;
@@ -159,13 +159,13 @@ public sealed class CredentialService
         error = string.Empty;
         if (string.IsNullOrWhiteSpace(entry.Name))
         {
-            error = "请填写凭据名称。";
+            error = Core.LocalizationService.Get("L.Credential.NeedName");
             return false;
         }
 
         if (string.IsNullOrWhiteSpace(entry.UserName))
         {
-            error = "请填写用户名。";
+            error = Core.LocalizationService.Get("L.Credential.NeedUserName");
             return false;
         }
 
@@ -202,12 +202,12 @@ public sealed class CredentialService
         }
         catch (CryptographicException exception)
         {
-            error = "加密失败：" + exception.Message;
+            error = Core.LocalizationService.Format("L.Credential.EncryptFailed", exception.Message);
             return false;
         }
         catch (Exception exception)
         {
-            error = "保存失败：" + exception.Message;
+            error = Core.LocalizationService.Format("L.Credential.SaveFailed", exception.Message);
             return false;
         }
     }

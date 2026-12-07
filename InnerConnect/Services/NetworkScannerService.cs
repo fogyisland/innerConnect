@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -92,7 +92,7 @@ public sealed class NetworkScannerService
         CancellationToken cancellationToken)
     {
         List<string> targets = hosts.ToList();
-        progress.Report(new ScanProgress { Total = targets.Count, Message = "正在初始化扫描..." });
+        progress.Report(new ScanProgress { Total = targets.Count, Message = Core.LocalizationService.Get("L.Scan.InitHostScan") });
 
         ConcurrentBag<HostInfo> found = new();
         int scanned = 0;
@@ -171,7 +171,7 @@ public sealed class NetworkScannerService
                         Found = foundCount,
                         Current = target,
                         NewHosts = batch,
-                        Message = $"已扫描 {completed}/{targets.Count}，发现 {foundCount} 台"
+                        Message = Core.LocalizationService.Format("L.Scan.HostProgress", completed, targets.Count, foundCount)
                     });
                 }
             }).ConfigureAwait(false);
@@ -198,8 +198,8 @@ public sealed class NetworkScannerService
             Current = string.Empty,
             NewHosts = tail,
             Message = canceled
-                ? $"已停止，共扫描 {scanned}/{targets.Count}，发现 {foundCount} 台"
-                : $"扫描完成，共 {targets.Count} 个目标，发现 {foundCount} 台"
+                ? Core.LocalizationService.Format("L.Scan.HostStopped", scanned, targets.Count, foundCount)
+                : Core.LocalizationService.Format("L.Scan.HostDone", targets.Count, foundCount)
         });
 
         return new ScanOutcome<HostInfo>
@@ -262,7 +262,7 @@ public sealed class NetworkScannerService
     {
         List<string> targets = hosts.ToList();
         int total = targets.Count * ports.Count;
-        progress.Report(new ScanProgress { Total = total, Message = "正在初始化端口扫描..." });
+        progress.Report(new ScanProgress { Total = total, Message = Core.LocalizationService.Get("L.Scan.InitPortScan") });
 
         // 先把全部组合摊平，才能让每个“主机+端口”独立占用一个并发槽位。
         List<(string Host, int Port)> pairs = new(total);
@@ -315,7 +315,7 @@ public sealed class NetworkScannerService
                         Scanned = completed,
                         Found = foundCount,
                         Current = $"{pair.Host}:{pair.Port}",
-                        Message = $"已检测 {completed}/{total}，开放 {foundCount} 个端口"
+                        Message = Core.LocalizationService.Format("L.Scan.PortProgress", completed, total, foundCount)
                     });
                 }
             }).ConfigureAwait(false);
@@ -332,8 +332,8 @@ public sealed class NetworkScannerService
             Found = foundCount,
             Current = string.Empty,
             Message = canceled
-                ? $"已停止，共检测 {scanned}/{total}，开放 {foundCount} 个端口"
-                : $"扫描完成，共 {total} 项，开放 {foundCount} 个端口"
+                ? Core.LocalizationService.Format("L.Scan.PortStopped", scanned, total, foundCount)
+                : Core.LocalizationService.Format("L.Scan.PortDone", total, foundCount)
         });
 
         return new ScanOutcome<PortScanResult>

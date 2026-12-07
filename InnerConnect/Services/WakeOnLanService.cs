@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Net;
 using System.Net.Sockets;
 
@@ -38,13 +38,13 @@ public sealed class WakeOnLanService
         byte[]? mac = MacAddressService.TryParseMacBytes(macAddress);
         if (mac is null)
         {
-            error = "MAC 地址格式无效，应为 AA-BB-CC-DD-EE-FF。";
+            error = Core.LocalizationService.Get("L.Wol.BadMac");
             return false;
         }
 
         if (MacAddressService.IsMulticastOrBroadcast(macAddress))
         {
-            error = "该地址是组播/广播地址，不能用于网络唤醒。";
+            error = Core.LocalizationService.Get("L.Wol.Multicast");
             return false;
         }
 
@@ -57,7 +57,7 @@ public sealed class WakeOnLanService
         }
         else if (!IPAddress.TryParse(broadcastAddress.Trim(), out IPAddress? parsed))
         {
-            error = $"广播地址无效：{broadcastAddress}";
+            error = Core.LocalizationService.Format("L.Wol.BadBroadcast", broadcastAddress);
             return false;
         }
         else
@@ -78,12 +78,12 @@ public sealed class WakeOnLanService
         }
         catch (SocketException exception)
         {
-            error = "发送唤醒包失败：" + exception.Message;
+            error = Core.LocalizationService.Format("L.Wol.SendFailed", exception.Message);
             return false;
         }
         catch (ObjectDisposedException exception)
         {
-            error = "发送唤醒包失败：" + exception.Message;
+            error = Core.LocalizationService.Format("L.Wol.SendFailed", exception.Message);
             return false;
         }
     }
@@ -96,7 +96,7 @@ public sealed class WakeOnLanService
     {
         if (mac.Length != 6)
         {
-            throw new ArgumentException("MAC 必须是 6 字节。", nameof(mac));
+            throw new ArgumentException(Core.LocalizationService.Get("L.Wol.MacMustBe6Bytes"), nameof(mac));
         }
 
         byte[] packet = new byte[6 + 16 * 6];

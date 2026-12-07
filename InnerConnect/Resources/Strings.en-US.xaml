@@ -2604,6 +2604,214 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.PolicyGap.Evidence.AdminCountPass">No leftover adminCount flag was found.</s:String>
     <s:String x:Key="L.PolicyGap.Evidence.DelegationUnknown">Domain users or domain computers could not be fully enumerated, so it cannot be confirmed whether unconstrained delegation is configured.</s:String>
     <s:String x:Key="L.PolicyGap.Evidence.DelegationPass">No unconstrained delegation configuration was found.</s:String>
+    <!-- Network tools -->
+    <s:String x:Key="L.NetTool.Category.Error">Error</s:String>
+    <s:String x:Key="L.NetTool.Category.Resolve">Resolution</s:String>
+    <s:String x:Key="L.NetTool.Category.Alias">Alias</s:String>
+    <s:String x:Key="L.NetTool.Category.Note">Note</s:String>
+    <s:String x:Key="L.NetTool.Category.Ptr">PTR</s:String>
+    <s:String x:Key="L.NetTool.Category.HostName">Host name</s:String>
+    <s:String x:Key="L.NetTool.Category.LogonUser">Logged-on user</s:String>
+    <s:String x:Key="L.NetTool.Category.LocalAddress">Local address</s:String>
+    <s:String x:Key="L.NetTool.Category.Status">Status</s:String>
+    <s:String x:Key="L.NetTool.Category.Header">Response header</s:String>
+    <s:String x:Key="L.NetTool.Category.Server">Server</s:String>
+    <s:String x:Key="L.NetTool.HostNameTooLong">Host name too long</s:String>
+    <s:String x:Key="L.NetTool.HostNameTooLongDetail">The length is {0} characters, over the DNS limit of {1}.</s:String>
+    <s:String x:Key="L.NetTool.DomainTooLong">Domain name too long</s:String>
+    <s:String x:Key="L.NetTool.TtlNote">TTL and authoritative resolution must be checked on the DNS server</s:String>
+    <s:String x:Key="L.NetTool.NoResult">No result</s:String>
+    <s:String x:Key="L.NetTool.NoResultDetail">The system resolver returned no address; the domain may exist but have no A/AAAA record.</s:String>
+    <s:String x:Key="L.NetTool.ResolveFailed">Resolution failed</s:String>
+    <s:String x:Key="L.NetTool.NotAnIp">Not a valid IP address</s:String>
+    <s:String x:Key="L.NetTool.NotAnIpDetail">Enter an address such as 192.168.1.10</s:String>
+    <s:String x:Key="L.NetTool.NoPtr">No PTR record</s:String>
+    <s:String x:Key="L.NetTool.NoPtrDetail">This address has no reverse lookup configured in DNS.</s:String>
+    <s:String x:Key="L.NetTool.ReverseFailed">Reverse lookup failed</s:String>
+    <s:String x:Key="L.NetTool.QueryFailed">{0} query failed</s:String>
+    <s:String x:Key="L.NetTool.QueryHttpFailed">The DNS service returned HTTP {0}.</s:String>
+    <s:String x:Key="L.NetTool.NxDomain">The domain does not exist</s:String>
+    <s:String x:Key="L.NetTool.NxDomainDetail">DNS returned NXDOMAIN (Status=3); {0} has no domain record.</s:String>
+    <s:String x:Key="L.NetTool.NoRecords">No {0} records were found</s:String>
+    <s:String x:Key="L.NetTool.NoRecordsOtherTypes">The domain exists, but the records returned are of other types: {0}.</s:String>
+    <s:String x:Key="L.NetTool.NoMailHint">This domain may not accept mail, or it falls back to an A record.</s:String>
+    <s:String x:Key="L.NetTool.NoNsHint">This domain may use the parent domain's NS records.</s:String>
+    <s:String x:Key="L.NetTool.SkippedRecords">{0} records that are not {1} were left out</s:String>
+    <s:String x:Key="L.NetTool.QueryTimeout">{0} query timed out</s:String>
+    <s:String x:Key="L.NetTool.QueryTimeoutDetail">The DNS service did not respond within {0:F0} seconds.</s:String>
+    <s:String x:Key="L.NetTool.LocalInfoFailed">Could not read this machine's network information</s:String>
+    <s:String x:Key="L.NetTool.NicMask">{0}  mask {1}</s:String>
+    <s:String x:Key="L.NetTool.BadUrl">The web address is not in the right format</s:String>
+    <s:String x:Key="L.NetTool.BadUrlDetail">Enter an address such as example.com or http://example.com.</s:String>
+    <s:String x:Key="L.NetTool.NoServerHeader">No Server header declared</s:String>
+    <s:String x:Key="L.NetTool.RequestTimeout">The request timed out</s:String>
+    <s:String x:Key="L.NetTool.RequestTimeoutDetail">No response was received within {0:F0} seconds.</s:String>
+    <s:String x:Key="L.NetTool.RequestFailed">The request failed</s:String>
+    <s:String x:Key="L.NetTool.Socket.HostNotFound">The domain does not exist (HostNotFound).</s:String>
+    <s:String x:Key="L.NetTool.Socket.NoData">The domain exists but has no matching record (NoData).</s:String>
+    <s:String x:Key="L.NetTool.Socket.TryAgain">The DNS server could not answer for now (TryAgain); this is usually a network or DNS service problem.</s:String>
+    <s:String x:Key="L.NetTool.Socket.NoRecovery">The DNS server could not complete the resolution (NoRecovery).</s:String>
+    <s:String x:Key="L.NetTool.DnsSelfTestOk">Local DNS resolution is working.</s:String>
+    <s:String x:Key="L.NetTool.DnsSelfTestNoAddress">Local DNS returned no address; this may be a configuration problem.</s:String>
+    <s:String x:Key="L.NetTool.DnsSelfTestFailed">Local DNS resolution failed: {0}</s:String>
+    <!-- Offline audit -->
+    <s:String x:Key="L.OfflineAudit.FileNotFound">The result file was not found.</s:String>
+    <s:String x:Key="L.OfflineAudit.UnknownAccount">Unknown account</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.Digits">Digits only</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.Lower">Lowercase letters only</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.Letters">Letters only</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.AllFour">All four character classes</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.LettersAndDigits">Letters and digits</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.Other">Other</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.Empty">The password is empty.</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.TooShort">Only {0} characters, below the 8-character minimum.</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.Shortish">{0} characters; at least 12 is recommended.</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.SingleClass">Only one character class is used.</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.DigitsOnly">A digits-only password can be enumerated extremely quickly.</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.Common">It matches a common weak password.</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.CommonDigits">It matches a common weak password (digits only, rated critical).</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.KeyboardRun">It contains a keyboard run (such as qwerty / 123456).</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.Repeated">It contains repeated characters (such as aaa / 111).</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.ContainsAccount">It contains the account name.</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.DateLike">It looks like a date.</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.NoWeakness">No obvious weakness was found.</s:String>
+    <s:String x:Key="L.OfflineAudit.Policy.BelowMinLength">Below the domain policy's minimum length of {0} characters.</s:String>
+    <s:String x:Key="L.OfflineAudit.Policy.ComplexityNotMet">Does not meet the domain policy's complexity requirement (several character classes are needed).</s:String>
+    <s:String x:Key="L.OfflineAudit.Policy.ComplexityOff">Note: the domain policy does not require complexity, so the overall baseline is weak even if the password itself is strong.</s:String>
+    <!-- Password compliance check -->
+    <s:String x:Key="L.PasswordCheck.InLocalDictionary">It matches the local weak-password dictionary.</s:String>
+    <s:String x:Key="L.PasswordCheck.ContainsAccount">The password contains the account name.</s:String>
+    <s:String x:Key="L.PasswordCheck.HibpHit">This password appears {0} times in known breach data.</s:String>
+    <s:String x:Key="L.PasswordCheck.HibpChecked">Checked against the HIBP breach database.</s:String>
+    <s:String x:Key="L.PasswordCheck.HibpClean">Not found in HIBP.</s:String>
+    <s:String x:Key="L.PasswordCheck.HibpTimeout">The HIBP query timed out.</s:String>
+    <s:String x:Key="L.PasswordCheck.HibpFailed">The HIBP query failed (network unavailable): {0}</s:String>
+    <!-- Scan progress -->
+    <s:String x:Key="L.Scan.InitHostScan">Initialising the scan...</s:String>
+    <s:String x:Key="L.Scan.HostProgress">Scanned {0}/{1}, found {2}</s:String>
+    <s:String x:Key="L.Scan.HostStopped">Stopped; scanned {0}/{1}, found {2}</s:String>
+    <s:String x:Key="L.Scan.HostDone">Scan complete; {0} targets, found {1}</s:String>
+    <s:String x:Key="L.Scan.InitPortScan">Initialising the port scan...</s:String>
+    <s:String x:Key="L.Scan.PortProgress">Checked {0}/{1}, {2} ports open</s:String>
+    <s:String x:Key="L.Scan.PortStopped">Stopped; checked {0}/{1}, {2} ports open</s:String>
+    <s:String x:Key="L.Scan.PortDone">Scan complete; {0} items, {1} ports open</s:String>
+    <!-- Remote power -->
+    <s:String x:Key="L.RemotePower.EmptyTarget">The target host is empty.</s:String>
+    <s:String x:Key="L.RemotePower.CannotReadSystemInfo">Could not read the target's system information; the remote management service may be off, or permission is insufficient.</s:String>
+    <s:String x:Key="L.RemotePower.CredentialRejected">The credentials were rejected. Check that the account and password are correct and that the account is an administrator on the target.</s:String>
+    <s:String x:Key="L.RemotePower.ConnectFailed">Could not connect to the target: {0}</s:String>
+    <s:String x:Key="L.RemotePower.HibernateSent">The hibernate command was sent. If hibernation is not enabled on the target, the command fails silently.</s:String>
+    <s:String x:Key="L.RemotePower.NoShutdownCommand">The system shutdown command was not found on the target.</s:String>
+    <s:String x:Key="L.RemotePower.CommandRejected">The target rejected the command (return code {0}).</s:String>
+    <s:String x:Key="L.RemotePower.HibernateCredentialRejected">The credentials were rejected. Hibernation also needs administrator rights on the target.</s:String>
+    <s:String x:Key="L.RemotePower.NoResult">The target returned no result.</s:String>
+    <s:String x:Key="L.RemotePower.Accepted">The target accepted the operation; shutdown and reboot take seconds to tens of seconds, so click "Refresh" afterwards to confirm.</s:String>
+    <s:String x:Key="L.RemotePower.AccessDenied">The target refused to run it: insufficient account permissions.</s:String>
+    <s:String x:Key="L.RemotePower.NotSupported">The target does not support this operation (invalid parameter).</s:String>
+    <s:String x:Key="L.RemotePower.Unreachable">The target is offline or refused the connection.</s:String>
+    <s:String x:Key="L.RemotePower.ErrorCode">The target returned error code {0}.</s:String>
+    <s:String x:Key="L.RemotePower.ServiceUnavailable">The target's remote management service is unavailable (it may be blocked by a firewall, or the service is not started).</s:String>
+    <s:String x:Key="L.RemotePower.HostNotFound">The target host was not found; confirm the address is correct and the device is online.</s:String>
+    <s:String x:Key="L.RemotePower.Timeout">Connecting to the target timed out. It may be offline or blocked by a firewall.</s:String>
+    <s:String x:Key="L.RemotePower.CallFailed">The remote call failed ({0}): {1}</s:String>
+    <!-- Jump host -->
+    <s:String x:Key="L.SshJump.NotEnabled">The jump host is not enabled.</s:String>
+    <s:String x:Key="L.SshJump.NeedHostAndUser">The jump host address and account cannot be empty.</s:String>
+    <s:String x:Key="L.SshJump.CannotConnectJump">Could not connect to the jump host {0}:{1}.</s:String>
+    <s:String x:Key="L.SshJump.ConnectTargetFailed">Connecting to {0}:{1} through the jump host failed.</s:String>
+    <s:String x:Key="L.SshJump.JumpAuthFailed">Authentication to the jump host {0} failed. Check the jump host account and password, or confirm the account is allowed to log in.</s:String>
+    <s:String x:Key="L.SshJump.JumpRefused">The jump host {0} refused the connection; confirm the SSH service is running and the port is correct.</s:String>
+    <s:String x:Key="L.SshJump.JumpTimeout">Connecting to the jump host {0} timed out; a firewall may be blocking it.</s:String>
+    <s:String x:Key="L.SshJump.JumpNotFound">The jump host {0} was not found; check the address.</s:String>
+    <s:String x:Key="L.SshJump.JumpFailed">Connecting to the jump host {0} failed: {1}</s:String>
+    <s:String x:Key="L.SshJump.CredentialRejected">Rejected: the account or password for the jump host {0} or the target {1} may be wrong.</s:String>
+    <s:String x:Key="L.SshJump.CannotResolve">The host name could not be resolved. Confirm both {0} and {1} resolve correctly. Note that the target address is resolved **from the jump host's point of view**, so it may differ from a name your own machine can resolve.</s:String>
+    <s:String x:Key="L.SshJump.ConnectionDropped">The connection to the jump host {0} dropped: {1}</s:String>
+    <s:String x:Key="L.SshJump.Timeout">The connection timed out. The jump host {0} or the target {1} may be unreachable.</s:String>
+    <s:String x:Key="L.SshJump.GenericFailed">Connecting through the jump host failed: {0}</s:String>
+    <s:String x:Key="L.SshJump.LoopbackHint">The target address is a loopback address. Through a jump host it is interpreted as **the jump host itself**, not your computer. Enter a target IP the jump host can reach.</s:String>
+    <!-- RDP gateway -->
+    <s:String x:Key="L.RdpGateway.NotInitialised">The RDP control is not initialised, so the gateway configuration was not applied.</s:String>
+    <s:String x:Key="L.RdpGateway.NotSupported">This RDP control does not support gateway configuration, so the connection will be direct.</s:String>
+    <s:String x:Key="L.RdpGateway.Direct">No gateway (direct connection).</s:String>
+    <s:String x:Key="L.RdpGateway.DisableFailed">Turning off the gateway failed; the previous gateway setting may still be in effect.</s:String>
+    <s:String x:Key="L.RdpGateway.EnabledButNoHost">A gateway is enabled but no gateway address was entered, so the connection will be direct.</s:String>
+    <s:String x:Key="L.RdpGateway.SystemNotSupported">This system or component does not support a Remote Desktop gateway, so the connection will be direct.</s:String>
+    <s:String x:Key="L.RdpGateway.CredentialInterfaceUnavailable">The gateway credential interface is unavailable (only up to TransportSettings2), so the gateway will use the current logon credentials.</s:String>
+    <s:String x:Key="L.RdpGateway.UsingCurrentLogin">Using gateway {0}, with the current Windows logon account as credentials.</s:String>
+    <s:String x:Key="L.RdpGateway.CredentialSameAsHost">same credentials as the target</s:String>
+    <s:String x:Key="L.RdpGateway.CredentialAccount">account {0}</s:String>
+    <s:String x:Key="L.RdpGateway.Applied">Using gateway {0} ({1}).</s:String>
+    <s:String x:Key="L.RdpGateway.ApplyFailed">The gateway configuration failed, so the connection may be direct: {0}</s:String>
+    <!-- Settings validation -->
+    <s:String x:Key="L.Settings.Validate.PingTimeout">The ping timeout must be between 50 and 10000 milliseconds.</s:String>
+    <s:String x:Key="L.Settings.Validate.PortTimeout">The port timeout must be between 50 and 10000 milliseconds.</s:String>
+    <s:String x:Key="L.Settings.Validate.DnsTimeout">The DNS timeout must be between 100 and 30000 milliseconds.</s:String>
+    <s:String x:Key="L.Settings.Validate.MaxConcurrency">The concurrency must be between 1 and 512.</s:String>
+    <s:String x:Key="L.Settings.Validate.PageSize">Rows per page must be between 5 and 500.</s:String>
+    <s:String x:Key="L.Settings.Validate.McpPort">The MCP service port must be between 1024 and 65535.</s:String>
+    <s:String x:Key="L.Settings.Validate.AutoLockMinutes">The auto-lock time must be between 0 and 1440 minutes (0 means never auto-lock).</s:String>
+    <s:String x:Key="L.Settings.Validate.Port">The port must be between 1 and 65535.</s:String>
+    <s:String x:Key="L.Settings.Validate.RdpPort">The default RDP port</s:String>
+    <s:String x:Key="L.Settings.Validate.SshPort">The default SSH port</s:String>
+    <s:String x:Key="L.Settings.Validate.TelnetPort">The default Telnet port</s:String>
+    <s:String x:Key="L.Settings.Validate.SensitiveField">The settings contain a field that looks like a credential, "{0}", so saving was refused. Store passwords under "Groups → Credentials", where they are encrypted with Windows DPAPI.</s:String>
+    <s:String x:Key="L.Settings.Validate.DeserializeFailed">Deserialising the settings failed ({0}); defaults will be used: {1}</s:String>
+    <!-- Certificate import -->
+    <s:String x:Key="L.CertImport.Store.TrustedRoot">Current user → Trusted Root Certification Authorities</s:String>
+    <s:String x:Key="L.CertImport.Store.My">Current user → Personal</s:String>
+    <s:String x:Key="L.CertImport.FileNotFound">The certificate file was not found: {0}</s:String>
+    <s:String x:Key="L.CertImport.AlreadyExists">The certificate already exists, so there is no need to import it again ({0}).</s:String>
+    <s:String x:Key="L.CertImport.Imported">Imported into {0}.</s:String>
+    <s:String x:Key="L.CertImport.NoStorePermission">There is no permission to write to the certificate store. Confirm the current user may modify the "Current user" certificate store. Details: {0}</s:String>
+    <s:String x:Key="L.CertImport.ReadFailedShort">Reading the certificate failed: {0}</s:String>
+    <!-- List import and export -->
+    <s:String x:Key="L.HostTransfer.NoRecords">The file contains no host records to import.</s:String>
+    <s:String x:Key="L.HostTransfer.JsonParseFailed">Parsing the JSON failed. Confirm the file is a server-list array (you can use one exported from this program as a template).</s:String>
+    <s:String x:Key="L.HostTransfer.JsonNotArray">The JSON format is wrong; it should be a server-list array.</s:String>
+    <!-- Vulnerability database sync -->
+    <s:String x:Key="L.VulnDb.BadSource">The data source address is invalid: only https NVD feed addresses are allowed.</s:String>
+    <s:String x:Key="L.VulnDb.DownloadingYear">Downloading {0} data…</s:String>
+    <s:String x:Key="L.VulnDb.YearKept">{0}: kept {1} entries</s:String>
+    <s:String x:Key="L.VulnDb.YearFailed">{0}: {1}</s:String>
+    <s:String x:Key="L.VulnDb.Writing">Writing to the local database ({0} entries)…</s:String>
+    <s:String x:Key="L.VulnDb.FilterNote" xml:space="preserve"> (filtered by "{0}")</s:String>
+    <s:String x:Key="L.VulnDb.SyncDone">Sync complete: {0} entries stored{1} ({2}–{3}).</s:String>
+    <s:String x:Key="L.VulnDb.SyncDoneWithFailures">Sync complete: {0} entries stored{1}; {2} years failed — {3}</s:String>
+    <s:String x:Key="L.VulnDb.CompressedTooLarge">The archive is {0} MB, over the limit of {1} MB.</s:String>
+    <s:String x:Key="L.VulnDb.DecompressedTooLarge">The decompressed data exceeds the limit of {0} MB, so reading was aborted.</s:String>
+    <s:String x:Key="L.VulnDb.TooLarge">The data exceeds the size limit of {0} MB, so reading was aborted.</s:String>
+    <!-- Remote connection -->
+    <s:String x:Key="L.RemoteConn.ToolNotFound">The custom tool "{0}" does not exist; check it under "Settings".</s:String>
+    <s:String x:Key="L.RemoteConn.ToolDisabled">The custom tool "{0}" is disabled.</s:String>
+    <s:String x:Key="L.RemoteConn.TelnetNotFound">telnet.exe was not found. Set the correct path under "Settings", or run this as an administrator: dism /online /Enable-Feature /FeatureName:TelnetClient</s:String>
+    <s:String x:Key="L.RemoteConn.ToolNotConfigured">The custom tool "{0}" has no command or address configured.</s:String>
+    <s:String x:Key="L.RemoteConn.CannotStart">Could not start the tool "{0}": {1}</s:String>
+    <s:String x:Key="L.RemoteConn.ToolFileMissing">The tool file does not exist: {0}. Correct the path under "Settings".</s:String>
+    <!-- Wake on LAN -->
+    <s:String x:Key="L.Wol.BadMac">The MAC address format is invalid; it should be AA-BB-CC-DD-EE-FF.</s:String>
+    <s:String x:Key="L.Wol.Multicast">That address is a multicast or broadcast address, so it cannot be used to wake a machine.</s:String>
+    <s:String x:Key="L.Wol.BadBroadcast">The broadcast address is invalid: {0}</s:String>
+    <s:String x:Key="L.Wol.SendFailed">Sending the wake packet failed: {0}</s:String>
+    <s:String x:Key="L.Wol.MacMustBe6Bytes">The MAC must be 6 bytes.</s:String>
+    <!-- Target list parsing -->
+    <s:String x:Key="L.TargetList.EmptyFile">The file is empty</s:String>
+    <s:String x:Key="L.TargetList.HeaderDetected">Header column detected: {0}</s:String>
+    <s:String x:Key="L.TargetList.NoHeader">No header; using the first column</s:String>
+    <!-- Credential service -->
+    <s:String x:Key="L.Credential.NeedName">Enter a credential name.</s:String>
+    <s:String x:Key="L.Credential.NeedUserName">Enter a user name.</s:String>
+    <s:String x:Key="L.Credential.EncryptFailed">Encryption failed: {0}</s:String>
+    <s:String x:Key="L.Credential.SaveFailed">Saving failed: {0}</s:String>
+    <!-- Application lock -->
+    <s:String x:Key="L.AppLock.TooShort">The startup password must be at least 6 characters.</s:String>
+    <s:String x:Key="L.AppLock.WrongCurrentForChange">The current startup password is wrong, so it cannot be changed.</s:String>
+    <s:String x:Key="L.AppLock.WrongCurrent">The current password is wrong.</s:String>
+    <!-- CIDR -->
+    <s:String x:Key="L.Cidr.BadFormat">The subnet format is invalid: {0}. It should look like 10.0.1.0/24.</s:String>
+    <s:String x:Key="L.Cidr.TooLarge">Subnet {0} contains {1} addresses, over the per-run limit of {2}. Use a smaller subnet (such as /24).</s:String>
+    <s:String x:Key="L.CertImport.Service.Expired">This certificate expired on {0:yyyy-MM-dd}; importing it will not make it trusted.</s:String>
+    <s:String x:Key="L.CertImport.Service.ReadFailed">The certificate file could not be read, or the password is wrong. For a .pfx file, confirm the password; for a .cer / .crt file, leave the password empty. Details: {0}</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

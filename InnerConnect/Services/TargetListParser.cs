@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -111,7 +111,7 @@ public static class TargetListParser
         List<string> targets = new();
         if (lines.Length == 0)
         {
-            return (targets, "文件为空");
+            return (targets, Core.LocalizationService.Get("L.TargetList.EmptyFile"));
         }
 
         string[] firstRow = SplitCsvLine(lines[0]);
@@ -161,8 +161,8 @@ public static class TargetListParser
         }
 
         string description = hasHeader
-            ? $"识别表头列：{firstRow[ipColumn].Trim()}"
-            : "无表头，取第一列";
+            ? Core.LocalizationService.Format("L.TargetList.HeaderDetected", firstRow[ipColumn].Trim())
+            : Core.LocalizationService.Get("L.TargetList.NoHeader");
 
         return (targets, description);
     }

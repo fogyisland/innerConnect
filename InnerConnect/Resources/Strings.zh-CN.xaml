@@ -2603,6 +2603,214 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.PolicyGap.Evidence.AdminCountPass">未发现 adminCount 标记残留。</s:String>
     <s:String x:Key="L.PolicyGap.Evidence.DelegationUnknown">无法完整枚举域用户或域内计算机，无法确认是否存在非约束委派配置。</s:String>
     <s:String x:Key="L.PolicyGap.Evidence.DelegationPass">未发现非约束委派配置。</s:String>
+    <!-- 网络查询 -->
+    <s:String x:Key="L.NetTool.Category.Error">错误</s:String>
+    <s:String x:Key="L.NetTool.Category.Resolve">解析</s:String>
+    <s:String x:Key="L.NetTool.Category.Alias">别名</s:String>
+    <s:String x:Key="L.NetTool.Category.Note">说明</s:String>
+    <s:String x:Key="L.NetTool.Category.Ptr">PTR</s:String>
+    <s:String x:Key="L.NetTool.Category.HostName">主机名</s:String>
+    <s:String x:Key="L.NetTool.Category.LogonUser">登录用户</s:String>
+    <s:String x:Key="L.NetTool.Category.LocalAddress">本机地址</s:String>
+    <s:String x:Key="L.NetTool.Category.Status">状态</s:String>
+    <s:String x:Key="L.NetTool.Category.Header">响应头</s:String>
+    <s:String x:Key="L.NetTool.Category.Server">服务器</s:String>
+    <s:String x:Key="L.NetTool.HostNameTooLong">主机名过长</s:String>
+    <s:String x:Key="L.NetTool.HostNameTooLongDetail">长度为 {0} 字符，超过 DNS 上限 {1}。</s:String>
+    <s:String x:Key="L.NetTool.DomainTooLong">域名过长</s:String>
+    <s:String x:Key="L.NetTool.TtlNote">TTL 与权威解析需在 DNS 服务器上查看</s:String>
+    <s:String x:Key="L.NetTool.NoResult">无结果</s:String>
+    <s:String x:Key="L.NetTool.NoResultDetail">系统解析器未返回任何地址，域名可能存在但无 A/AAAA 记录。</s:String>
+    <s:String x:Key="L.NetTool.ResolveFailed">解析失败</s:String>
+    <s:String x:Key="L.NetTool.NotAnIp">不是合法的 IP 地址</s:String>
+    <s:String x:Key="L.NetTool.NotAnIpDetail">请输入形如 192.168.1.10 的地址</s:String>
+    <s:String x:Key="L.NetTool.NoPtr">无 PTR 记录</s:String>
+    <s:String x:Key="L.NetTool.NoPtrDetail">该地址在 DNS 中未配置反向解析。</s:String>
+    <s:String x:Key="L.NetTool.ReverseFailed">反向解析失败</s:String>
+    <s:String x:Key="L.NetTool.QueryFailed">{0} 查询失败</s:String>
+    <s:String x:Key="L.NetTool.QueryHttpFailed">DNS 服务返回 HTTP {0}。</s:String>
+    <s:String x:Key="L.NetTool.NxDomain">域名不存在</s:String>
+    <s:String x:Key="L.NetTool.NxDomainDetail">DNS 返回 NXDOMAIN（Status=3），{0} 没有对应的域名记录。</s:String>
+    <s:String x:Key="L.NetTool.NoRecords">未查询到 {0} 记录</s:String>
+    <s:String x:Key="L.NetTool.NoRecordsOtherTypes">域名存在，但返回的是其他类型记录：{0}。</s:String>
+    <s:String x:Key="L.NetTool.NoMailHint">该域可能不收邮件，或使用 A 记录回落。</s:String>
+    <s:String x:Key="L.NetTool.NoNsHint">该域可能使用上级域的 NS 记录。</s:String>
+    <s:String x:Key="L.NetTool.SkippedRecords">另有 {0} 条非 {1} 记录未计入</s:String>
+    <s:String x:Key="L.NetTool.QueryTimeout">{0} 查询超时</s:String>
+    <s:String x:Key="L.NetTool.QueryTimeoutDetail">DNS 服务在 {0:F0} 秒内未响应。</s:String>
+    <s:String x:Key="L.NetTool.LocalInfoFailed">读取本机网络信息失败</s:String>
+    <s:String x:Key="L.NetTool.NicMask">{0}  掩码 {1}</s:String>
+    <s:String x:Key="L.NetTool.BadUrl">网址格式不正确</s:String>
+    <s:String x:Key="L.NetTool.BadUrlDetail">请输入形如 example.com 或 http://example.com 的地址。</s:String>
+    <s:String x:Key="L.NetTool.NoServerHeader">未声明 Server 头</s:String>
+    <s:String x:Key="L.NetTool.RequestTimeout">请求超时</s:String>
+    <s:String x:Key="L.NetTool.RequestTimeoutDetail">在 {0:F0} 秒内未收到响应。</s:String>
+    <s:String x:Key="L.NetTool.RequestFailed">请求失败</s:String>
+    <s:String x:Key="L.NetTool.Socket.HostNotFound">域名不存在（HostNotFound）。</s:String>
+    <s:String x:Key="L.NetTool.Socket.NoData">域名存在但没有对应的记录（NoData）。</s:String>
+    <s:String x:Key="L.NetTool.Socket.TryAgain">DNS 服务器暂时无法应答（TryAgain），多为网络或 DNS 服务异常。</s:String>
+    <s:String x:Key="L.NetTool.Socket.NoRecovery">DNS 服务器无法完成解析（NoRecovery）。</s:String>
+    <s:String x:Key="L.NetTool.DnsSelfTestOk">本机 DNS 解析正常。</s:String>
+    <s:String x:Key="L.NetTool.DnsSelfTestNoAddress">本机 DNS 未返回地址，可能是配置问题。</s:String>
+    <s:String x:Key="L.NetTool.DnsSelfTestFailed">本机 DNS 解析异常：{0}</s:String>
+    <!-- 离线审计 -->
+    <s:String x:Key="L.OfflineAudit.FileNotFound">找不到结果文件。</s:String>
+    <s:String x:Key="L.OfflineAudit.UnknownAccount">未知账号</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.Digits">纯数字</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.Lower">纯小写字母</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.Letters">纯字母</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.AllFour">四类字符组合</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.LettersAndDigits">字母+数字</s:String>
+    <s:String x:Key="L.OfflineAudit.Pattern.Other">其他</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.Empty">密码为空。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.TooShort">长度仅 {0} 位，低于 8 位最低要求。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.Shortish">长度 {0} 位，建议不少于 12 位。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.SingleClass">仅使用一类字符。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.DigitsOnly">纯数字口令可被极快穷举。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.Common">命中常见弱口令。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.CommonDigits">命中常见弱口令（纯数字，判定为极弱）。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.KeyboardRun">包含连续键盘序列（如 qwerty / 123456）。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.Repeated">包含重复字符（如 aaa / 111）。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.ContainsAccount">包含账号名。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.DateLike">疑似日期格式。</s:String>
+    <s:String x:Key="L.OfflineAudit.Reason.NoWeakness">未发现明显弱点。</s:String>
+    <s:String x:Key="L.OfflineAudit.Policy.BelowMinLength">低于域策略要求的最小长度 {0} 位。</s:String>
+    <s:String x:Key="L.OfflineAudit.Policy.ComplexityNotMet">不满足域策略的复杂性要求（需包含多类字符）。</s:String>
+    <s:String x:Key="L.OfflineAudit.Policy.ComplexityOff">提示：域策略未启用复杂性要求，即使口令本身较强，整体基线仍偏弱。</s:String>
+    <!-- 口令合规校验 -->
+    <s:String x:Key="L.PasswordCheck.InLocalDictionary">命中本地弱口令字典。</s:String>
+    <s:String x:Key="L.PasswordCheck.ContainsAccount">口令包含账号名。</s:String>
+    <s:String x:Key="L.PasswordCheck.HibpHit">该口令在已知泄露库中出现 {0} 次。</s:String>
+    <s:String x:Key="L.PasswordCheck.HibpChecked">已比对 HIBP 泄露库。</s:String>
+    <s:String x:Key="L.PasswordCheck.HibpClean">HIBP 未命中。</s:String>
+    <s:String x:Key="L.PasswordCheck.HibpTimeout">HIBP 查询超时。</s:String>
+    <s:String x:Key="L.PasswordCheck.HibpFailed">HIBP 查询失败（网络不可用）：{0}</s:String>
+    <!-- 扫描进度 -->
+    <s:String x:Key="L.Scan.InitHostScan">正在初始化扫描...</s:String>
+    <s:String x:Key="L.Scan.HostProgress">已扫描 {0}/{1}，发现 {2} 台</s:String>
+    <s:String x:Key="L.Scan.HostStopped">已停止，共扫描 {0}/{1}，发现 {2} 台</s:String>
+    <s:String x:Key="L.Scan.HostDone">扫描完成，共 {0} 个目标，发现 {1} 台</s:String>
+    <s:String x:Key="L.Scan.InitPortScan">正在初始化端口扫描...</s:String>
+    <s:String x:Key="L.Scan.PortProgress">已检测 {0}/{1}，开放 {2} 个端口</s:String>
+    <s:String x:Key="L.Scan.PortStopped">已停止，共检测 {0}/{1}，开放 {2} 个端口</s:String>
+    <s:String x:Key="L.Scan.PortDone">扫描完成，共 {0} 项，开放 {1} 个端口</s:String>
+    <!-- 远程电源 -->
+    <s:String x:Key="L.RemotePower.EmptyTarget">目标主机为空。</s:String>
+    <s:String x:Key="L.RemotePower.CannotReadSystemInfo">无法读取目标的系统信息，可能是远程管理服务未开启或权限不足。</s:String>
+    <s:String x:Key="L.RemotePower.CredentialRejected">凭据被拒绝。请确认账号密码正确，且该账号在目标机上有管理员权限。</s:String>
+    <s:String x:Key="L.RemotePower.ConnectFailed">连接目标失败：{0}</s:String>
+    <s:String x:Key="L.RemotePower.HibernateSent">休眠命令已下发。若目标未启用休眠，命令会失败且不会有提示。</s:String>
+    <s:String x:Key="L.RemotePower.NoShutdownCommand">目标上找不到系统关机命令。</s:String>
+    <s:String x:Key="L.RemotePower.CommandRejected">目标拒绝了命令（返回码 {0}）。</s:String>
+    <s:String x:Key="L.RemotePower.HibernateCredentialRejected">凭据被拒绝。休眠同样需要目标机的管理员权限。</s:String>
+    <s:String x:Key="L.RemotePower.NoResult">目标没有返回结果。</s:String>
+    <s:String x:Key="L.RemotePower.Accepted">操作已被目标接受，关机/重启需要几秒到几十秒，稍后点「刷新」确认状态。</s:String>
+    <s:String x:Key="L.RemotePower.AccessDenied">目标拒绝执行：账号权限不足。</s:String>
+    <s:String x:Key="L.RemotePower.NotSupported">目标不支持该操作（参数无效）。</s:String>
+    <s:String x:Key="L.RemotePower.Unreachable">目标已离线或拒绝连接。</s:String>
+    <s:String x:Key="L.RemotePower.ErrorCode">目标返回错误码 {0}。</s:String>
+    <s:String x:Key="L.RemotePower.ServiceUnavailable">目标的远程管理服务不可用（可能被防火墙拦截，或服务未启动）。</s:String>
+    <s:String x:Key="L.RemotePower.HostNotFound">找不到目标主机，请确认地址正确且设备在线。</s:String>
+    <s:String x:Key="L.RemotePower.Timeout">连接目标超时。目标可能已离线，或被防火墙拦截。</s:String>
+    <s:String x:Key="L.RemotePower.CallFailed">远程调用失败（{0}）：{1}</s:String>
+    <!-- 跳板 -->
+    <s:String x:Key="L.SshJump.NotEnabled">跳板未启用。</s:String>
+    <s:String x:Key="L.SshJump.NeedHostAndUser">跳板地址与账号不能为空。</s:String>
+    <s:String x:Key="L.SshJump.CannotConnectJump">无法连接到跳板机 {0}:{1}。</s:String>
+    <s:String x:Key="L.SshJump.ConnectTargetFailed">经跳板连接到 {0}:{1} 失败。</s:String>
+    <s:String x:Key="L.SshJump.JumpAuthFailed">跳板机 {0} 认证失败。请检查跳板的账号密码，或确认该账号允许登录。</s:String>
+    <s:String x:Key="L.SshJump.JumpRefused">跳板机 {0} 拒绝连接，请确认 SSH 服务已启动、端口正确。</s:String>
+    <s:String x:Key="L.SshJump.JumpTimeout">连接跳板机 {0} 超时，可能被防火墙拦截。</s:String>
+    <s:String x:Key="L.SshJump.JumpNotFound">找不到跳板机 {0}，请检查地址。</s:String>
+    <s:String x:Key="L.SshJump.JumpFailed">连接跳板机 {0} 失败：{1}</s:String>
+    <s:String x:Key="L.SshJump.CredentialRejected">被拒绝：跳板机 {0} 或目标机 {1} 的账号密码可能不正确。</s:String>
+    <s:String x:Key="L.SshJump.CannotResolve">无法解析主机名。请确认 {0} 与 {1} 都能被正确解析。注意：目标机地址是从**跳板机视角**解析的，可能与你本机能解析的名称不同。</s:String>
+    <s:String x:Key="L.SshJump.ConnectionDropped">与跳板机 {0} 的连接中断：{1}</s:String>
+    <s:String x:Key="L.SshJump.Timeout">连接超时。跳板机 {0} 或目标机 {1} 可能不可达。</s:String>
+    <s:String x:Key="L.SshJump.GenericFailed">经跳板连接失败：{0}</s:String>
+    <s:String x:Key="L.SshJump.LoopbackHint">目标地址是本机回环地址。经跳板连接时，这个地址会被解释为**跳板机自己**，而不是你的电脑。请填写从跳板机可达的目标 IP。</s:String>
+    <!-- RDP 网关 -->
+    <s:String x:Key="L.RdpGateway.NotInitialised">RDP 控件未初始化，网关配置未应用。</s:String>
+    <s:String x:Key="L.RdpGateway.NotSupported">当前 RDP 控件不支持网关配置，连接将走直连。</s:String>
+    <s:String x:Key="L.RdpGateway.Direct">未使用网关（直连）。</s:String>
+    <s:String x:Key="L.RdpGateway.DisableFailed">关闭网关失败，可能仍在沿用上次的网关设置。</s:String>
+    <s:String x:Key="L.RdpGateway.EnabledButNoHost">已启用网关但未填写网关地址，连接将走直连。</s:String>
+    <s:String x:Key="L.RdpGateway.SystemNotSupported">当前系统或组件不支持远程桌面网关，连接将走直连。</s:String>
+    <s:String x:Key="L.RdpGateway.CredentialInterfaceUnavailable">网关凭据接口不可用（仅到 TransportSettings2），网关将使用当前登录凭据。</s:String>
+    <s:String x:Key="L.RdpGateway.UsingCurrentLogin">已使用网关 {0}，凭据使用当前 Windows 登录账号。</s:String>
+    <s:String x:Key="L.RdpGateway.CredentialSameAsHost">凭据与目标机相同</s:String>
+    <s:String x:Key="L.RdpGateway.CredentialAccount">凭据账号 {0}</s:String>
+    <s:String x:Key="L.RdpGateway.Applied">已使用网关 {0}（{1}）。</s:String>
+    <s:String x:Key="L.RdpGateway.ApplyFailed">网关配置失败，连接可能走直连：{0}</s:String>
+    <!-- 设置校验 -->
+    <s:String x:Key="L.Settings.Validate.PingTimeout">Ping 超时需在 50~10000 毫秒之间。</s:String>
+    <s:String x:Key="L.Settings.Validate.PortTimeout">端口超时需在 50~10000 毫秒之间。</s:String>
+    <s:String x:Key="L.Settings.Validate.DnsTimeout">DNS 超时需在 100~30000 毫秒之间。</s:String>
+    <s:String x:Key="L.Settings.Validate.MaxConcurrency">并发数需在 1~512 之间。</s:String>
+    <s:String x:Key="L.Settings.Validate.PageSize">每页条数需在 5~500 之间。</s:String>
+    <s:String x:Key="L.Settings.Validate.McpPort">MCP 服务端口需在 1024~65535 之间。</s:String>
+    <s:String x:Key="L.Settings.Validate.AutoLockMinutes">自动锁定时间需在 0~1440 分钟之间（0 表示不自动锁定）。</s:String>
+    <s:String x:Key="L.Settings.Validate.Port">端口需在 1~65535 之间。</s:String>
+    <s:String x:Key="L.Settings.Validate.RdpPort">RDP 默认端口</s:String>
+    <s:String x:Key="L.Settings.Validate.SshPort">SSH 默认端口</s:String>
+    <s:String x:Key="L.Settings.Validate.TelnetPort">Telnet 默认端口</s:String>
+    <s:String x:Key="L.Settings.Validate.SensitiveField">设置中包含疑似凭据字段“{0}”，已拒绝保存。密码类信息请使用「分组管理 → 凭据管理」，那里会用 Windows DPAPI 加密存储。</s:String>
+    <s:String x:Key="L.Settings.Validate.DeserializeFailed">设置反序列化失败（{0}），将使用默认值：{1}</s:String>
+    <!-- 证书导入 -->
+    <s:String x:Key="L.CertImport.Store.TrustedRoot">当前用户 → 受信任的根证书颁发机构</s:String>
+    <s:String x:Key="L.CertImport.Store.My">当前用户 → 个人</s:String>
+    <s:String x:Key="L.CertImport.FileNotFound">找不到证书文件：{0}</s:String>
+    <s:String x:Key="L.CertImport.AlreadyExists">证书已存在，无需重复导入（{0}）。</s:String>
+    <s:String x:Key="L.CertImport.Imported">已导入到 {0}。</s:String>
+    <s:String x:Key="L.CertImport.NoStorePermission">没有写入证书存储的权限。请确认当前用户有权限修改「当前用户」证书存储。详细信息：{0}</s:String>
+    <s:String x:Key="L.CertImport.ReadFailedShort">读取证书失败：{0}</s:String>
+    <!-- 清单导入导出 -->
+    <s:String x:Key="L.HostTransfer.NoRecords">文件中没有可导入的主机记录。</s:String>
+    <s:String x:Key="L.HostTransfer.JsonParseFailed">JSON 解析失败，请确认文件是服务器清单数组格式（可用本程序导出的一份作为模板）。</s:String>
+    <s:String x:Key="L.HostTransfer.JsonNotArray">JSON 格式不正确，应为服务器清单数组。</s:String>
+    <!-- 漏洞库同步 -->
+    <s:String x:Key="L.VulnDb.BadSource">数据源地址无效：只允许 https 协议的 NVD feed 地址。</s:String>
+    <s:String x:Key="L.VulnDb.DownloadingYear">正在下载 {0} 年数据…</s:String>
+    <s:String x:Key="L.VulnDb.YearKept">{0} 年保留 {1} 条</s:String>
+    <s:String x:Key="L.VulnDb.YearFailed">{0} 年：{1}</s:String>
+    <s:String x:Key="L.VulnDb.Writing">正在写入本地库（{0} 条）…</s:String>
+    <s:String x:Key="L.VulnDb.FilterNote">（已按「{0}」筛选）</s:String>
+    <s:String x:Key="L.VulnDb.SyncDone">同步完成：入库 {0} 条{1}（{2}~{3} 年）。</s:String>
+    <s:String x:Key="L.VulnDb.SyncDoneWithFailures">同步完成：入库 {0} 条{1}；{2} 个年份失败 —— {3}</s:String>
+    <s:String x:Key="L.VulnDb.CompressedTooLarge">压缩包 {0} MB 超过上限 {1} MB。</s:String>
+    <s:String x:Key="L.VulnDb.DecompressedTooLarge">解压后数据超过上限 {0} MB，已中断读取。</s:String>
+    <s:String x:Key="L.VulnDb.TooLarge">数据超过大小上限 {0} MB，已中断读取。</s:String>
+    <!-- 远程连接 -->
+    <s:String x:Key="L.RemoteConn.ToolNotFound">自定义工具“{0}”不存在，请到“设置”中检查。</s:String>
+    <s:String x:Key="L.RemoteConn.ToolDisabled">自定义工具“{0}”已被禁用。</s:String>
+    <s:String x:Key="L.RemoteConn.TelnetNotFound">未找到 telnet.exe。请在“设置”中指定正确路径，或以管理员身份执行：dism /online /Enable-Feature /FeatureName:TelnetClient</s:String>
+    <s:String x:Key="L.RemoteConn.ToolNotConfigured">自定义工具“{0}”未配置命令或地址。</s:String>
+    <s:String x:Key="L.RemoteConn.CannotStart">无法启动工具“{0}”：{1}</s:String>
+    <s:String x:Key="L.RemoteConn.ToolFileMissing">工具文件不存在：{0}，请在“设置”中修正路径。</s:String>
+    <!-- 网络唤醒 -->
+    <s:String x:Key="L.Wol.BadMac">MAC 地址格式无效，应为 AA-BB-CC-DD-EE-FF。</s:String>
+    <s:String x:Key="L.Wol.Multicast">该地址是组播/广播地址，不能用于网络唤醒。</s:String>
+    <s:String x:Key="L.Wol.BadBroadcast">广播地址无效：{0}</s:String>
+    <s:String x:Key="L.Wol.SendFailed">发送唤醒包失败：{0}</s:String>
+    <s:String x:Key="L.Wol.MacMustBe6Bytes">MAC 必须是 6 字节。</s:String>
+    <!-- 目标清单解析 -->
+    <s:String x:Key="L.TargetList.EmptyFile">文件为空</s:String>
+    <s:String x:Key="L.TargetList.HeaderDetected">识别表头列：{0}</s:String>
+    <s:String x:Key="L.TargetList.NoHeader">无表头，取第一列</s:String>
+    <!-- 凭据服务 -->
+    <s:String x:Key="L.Credential.NeedName">请填写凭据名称。</s:String>
+    <s:String x:Key="L.Credential.NeedUserName">请填写用户名。</s:String>
+    <s:String x:Key="L.Credential.EncryptFailed">加密失败：{0}</s:String>
+    <s:String x:Key="L.Credential.SaveFailed">保存失败：{0}</s:String>
+    <!-- 程序锁 -->
+    <s:String x:Key="L.AppLock.TooShort">启动密码至少 6 位。</s:String>
+    <s:String x:Key="L.AppLock.WrongCurrentForChange">当前启动密码不正确，无法修改。</s:String>
+    <s:String x:Key="L.AppLock.WrongCurrent">当前密码不正确。</s:String>
+    <!-- CIDR -->
+    <s:String x:Key="L.Cidr.BadFormat">网段格式无效：{0}，应为形如 10.0.1.0/24 的写法。</s:String>
+    <s:String x:Key="L.Cidr.TooLarge">网段 {0} 包含 {1} 个地址，超过单次上限 {2} 个。请改用更小的网段（如 /24）。</s:String>
+    <s:String x:Key="L.CertImport.Service.Expired">该证书已于 {0:yyyy-MM-dd} 过期，导入后仍不会受信任。</s:String>
+    <s:String x:Key="L.CertImport.Service.ReadFailed">证书文件无法读取或密码错误。如果是 .pfx 文件，请确认密码正确；如果是 .cer / .crt，密码应留空。详细信息：{0}</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

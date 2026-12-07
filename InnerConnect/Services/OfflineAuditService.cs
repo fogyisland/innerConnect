@@ -37,7 +37,8 @@ public sealed class OfflineAuditService
     {
         if (!File.Exists(filePath))
         {
-            throw new FileNotFoundException("找不到结果文件。", filePath);
+            throw new FileNotFoundException(
+                Core.LocalizationService.Get("L.OfflineAudit.FileNotFound"), filePath);
         }
 
         // 结果文件可能是 UTF-8，也可能是本地代码页（Windows 上的 hashcat 输出常见）。
@@ -75,7 +76,7 @@ public sealed class OfflineAuditService
             if (pot.Success && seenHashes.Add(pot.Groups["hash"].Value))
             {
                 entries.Add(BuildEntry(
-                    account: "未知账号",
+                    account: Core.LocalizationService.Get("L.OfflineAudit.UnknownAccount"),
                     hash: pot.Groups["hash"].Value,
                     clearText: pot.Groups["clear"].Value));
             }
@@ -143,12 +144,14 @@ public sealed class OfflineAuditService
     {
         if (password.All(char.IsDigit))
         {
-            return "纯数字";
+            return Core.LocalizationService.Get("L.OfflineAudit.Pattern.Digits");
         }
 
         if (password.All(char.IsLetter))
         {
-            return password.All(char.IsLower) ? "纯小写字母" : "纯字母";
+            return Core.LocalizationService.Get(password.All(char.IsLower)
+                ? "L.OfflineAudit.Pattern.Lower"
+                : "L.OfflineAudit.Pattern.Letters");
         }
 
         bool hasDigit = password.Any(char.IsDigit);
@@ -158,15 +161,15 @@ public sealed class OfflineAuditService
 
         if (hasDigit && hasUpper && hasLower && hasSymbol)
         {
-            return "四类字符组合";
+            return Core.LocalizationService.Get("L.OfflineAudit.Pattern.AllFour");
         }
 
         if (hasDigit && (hasUpper || hasLower))
         {
-            return "字母+数字";
+            return Core.LocalizationService.Get("L.OfflineAudit.Pattern.LettersAndDigits");
         }
 
-        return "其他";
+        return Core.LocalizationService.Get("L.OfflineAudit.Pattern.Other");
     }
 
     /// <summary>
@@ -178,7 +181,7 @@ public sealed class OfflineAuditService
         List<string> reasons = new();
         if (string.IsNullOrEmpty(password))
         {
-            reasons.Add("密码为空。");
+            reasons.Add(Core.LocalizationService.Get("L.OfflineAudit.Reason.Empty"));
             return (PasswordStrength.Critical, reasons);
         }
 
@@ -188,12 +191,12 @@ public sealed class OfflineAuditService
         if (length < 8)
         {
             score += 0;
-            reasons.Add($"长度仅 {length} 位，低于 8 位最低要求。");
+            reasons.Add(Core.LocalizationService.Format("L.OfflineAudit.Reason.TooShort", length));
         }
         else if (length < 12)
         {
             score += 1;
-            reasons.Add($"长度 {length} 位，建议不少于 12 位。");
+            reasons.Add(Core.LocalizationService.Format("L.OfflineAudit.Reason.Shortish", length));
         }
         else if (length < 16)
         {
@@ -222,36 +225,36 @@ public sealed class OfflineAuditService
 
         if (classes <= 1)
         {
-            reasons.Add("仅使用一类字符。");
+            reasons.Add(Core.LocalizationService.Get("L.OfflineAudit.Reason.SingleClass"));
         }
 
         if (password.All(char.IsDigit))
         {
             score = Math.Min(score, 1);
-            reasons.Add("纯数字口令可被极快穷举。");
+            reasons.Add(Core.LocalizationService.Get("L.OfflineAudit.Reason.DigitsOnly"));
         }
 
         // 命中常见弱口令：降为「弱」。纯数字等极端情况仍保留「极弱」。
         if (IsCommonWeak(password) && !password.All(char.IsDigit))
         {
             score = Math.Max(score - 2, 2);
-            reasons.Add("命中常见弱口令。");
+            reasons.Add(Core.LocalizationService.Get("L.OfflineAudit.Reason.Common"));
         }
         else if (IsCommonWeak(password))
         {
-            reasons.Add("命中常见弱口令（纯数字，判定为极弱）。");
+            reasons.Add(Core.LocalizationService.Get("L.OfflineAudit.Reason.CommonDigits"));
         }
 
         if (HasKeyboardRun(password))
         {
             score = Math.Max(0, score - 1);
-            reasons.Add("包含连续键盘序列（如 qwerty / 123456）。");
+            reasons.Add(Core.LocalizationService.Get("L.OfflineAudit.Reason.KeyboardRun"));
         }
 
         if (HasRepeatedChar(password))
         {
             score = Math.Max(0, score - 1);
-            reasons.Add("包含重复字符（如 aaa / 111）。");
+            reasons.Add(Core.LocalizationService.Get("L.OfflineAudit.Reason.Repeated"));
         }
 
         if (!string.IsNullOrEmpty(account))
@@ -265,14 +268,14 @@ public sealed class OfflineAuditService
                 && password.Contains(normalizedAccount, StringComparison.OrdinalIgnoreCase))
             {
                 score = Math.Max(0, score - 2);
-                reasons.Add("包含账号名。");
+                reasons.Add(Core.LocalizationService.Get("L.OfflineAudit.Reason.ContainsAccount"));
             }
         }
 
         if (LooksLikeDate(password))
         {
             score = Math.Max(0, score - 1);
-            reasons.Add("疑似日期格式。");
+            reasons.Add(Core.LocalizationService.Get("L.OfflineAudit.Reason.DateLike"));
         }
 
         PasswordStrength strength = score switch
@@ -285,7 +288,7 @@ public sealed class OfflineAuditService
 
         if (reasons.Count == 0)
         {
-            reasons.Add("未发现明显弱点。");
+            reasons.Add(Core.LocalizationService.Get("L.OfflineAudit.Reason.NoWeakness"));
         }
 
         return (strength, reasons);
@@ -307,19 +310,20 @@ public sealed class OfflineAuditService
         int requiredLength = Math.Max(8, policyMinLength);
         if (password.Length < requiredLength)
         {
-            adjusted.Add($"低于域策略要求的最小长度 {policyMinLength} 位。");
+            adjusted.Add(Core.LocalizationService.Format(
+                "L.OfflineAudit.Policy.BelowMinLength", policyMinLength));
             return (PasswordStrength.Critical, adjusted);
         }
 
         if (policyComplexityEnabled && !MeetsComplexity(password))
         {
-            adjusted.Add("不满足域策略的复杂性要求（需包含多类字符）。");
+            adjusted.Add(Core.LocalizationService.Get("L.OfflineAudit.Policy.ComplexityNotMet"));
             return ((PasswordStrength)Math.Min((int)baseStrength, (int)PasswordStrength.Weak), adjusted);
         }
 
         if (!policyComplexityEnabled && baseStrength == PasswordStrength.Strong)
         {
-            adjusted.Add("提示：域策略未启用复杂性要求，即使口令本身较强，整体基线仍偏弱。");
+            adjusted.Add(Core.LocalizationService.Get("L.OfflineAudit.Policy.ComplexityOff"));
         }
 
         return (baseStrength, adjusted);
