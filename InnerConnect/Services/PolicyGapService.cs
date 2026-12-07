@@ -37,89 +37,20 @@ public sealed class PolicyGapService
 
     internal const int BaselineStaleDays = 180;
 
-    private static readonly List<PolicyRule> Rules = new()
+    /// <summary>
+    /// 全部基线编号。
+    ///
+    /// 规则内容（分类、要求、参考标准、整改建议）不再在这里写死——
+    /// <see cref="PolicyRule"/> 会按 <c>L.PolicyGap.{Id}.{字段}</c> 现取，
+    /// 这样切换语言后规则表自动跟着变，也不会出现两处漂移。
+    /// </summary>
+    private static readonly string[] RuleIds =
     {
-        new PolicyRule
-        {
-            Id = "POL-01",
-            Category = "密码策略",
-            Requirement = "最小密码长度不少于 8 位（推荐 12 位以上）",
-            Reference = "CIS 1.1.4 / 等保 2.0 身份鉴别",
-            Recommendation = "将最小长度提升到 14 位以上，并配合禁用弱口令清单。"
-        },
-        new PolicyRule
-        {
-            Id = "POL-02",
-            Category = "密码策略",
-            Requirement = "启用密码复杂性要求",
-            Reference = "CIS 1.1.5",
-            Recommendation = "启用复杂性，或改为更长的最小长度并校验泄露库。"
-        },
-        new PolicyRule
-        {
-            Id = "POL-03",
-            Category = "密码策略",
-            Requirement = "密码历史不少于 10 次（推荐 24 次）",
-            Reference = "CIS 1.1.6",
-            Recommendation = "提高历史记录数量，避免口令循环复用。"
-        },
-        new PolicyRule
-        {
-            Id = "POL-04",
-            Category = "锁定策略",
-            Requirement = "设置账户锁定阈值（不超过 20 次，推荐 5~10 次）",
-            Reference = "CIS 1.2.1 / 等保 2.0 登录失败处理",
-            Recommendation = "设置 5~10 次锁定阈值并确认帮助台解锁流程。"
-        },
-        new PolicyRule
-        {
-            Id = "POL-05",
-            Category = "账号管理",
-            Requirement = "不存在密码永不过期的启用账号",
-            Reference = "CIS 1.1.1 / 等保 2.0",
-            Recommendation = "普通账号启用有效期，服务账号迁移到 gMSA。"
-        },
-        new PolicyRule
-        {
-            Id = "POL-06",
-            Category = "Kerberos",
-            Requirement = "不存在未要求 Kerberos 预认证的账号",
-            Reference = "CIS 2.3.4 / AS-REP Roasting 防护",
-            Recommendation = "重新启用预认证，确需关闭的账号单独审批并加监控。"
-        },
-        new PolicyRule
-        {
-            Id = "POL-07",
-            Category = "Kerberos",
-            Requirement = "SPN 账号使用长随机口令或 gMSA",
-            Reference = "Kerberoasting 防护",
-            Recommendation = "服务账号口令不少于 25 位随机字符，或改用 gMSA。"
-        },
-        new PolicyRule
-        {
-            Id = "POL-08",
-            Category = "账号管理",
-            Requirement = "不存在超过 180 天未登录的启用账号",
-            Reference = "等保 2.0 账号生命周期",
-            Recommendation = "建立定期账号回收流程，及时停用闲置账号。"
-        },
-        new PolicyRule
-        {
-            Id = "POL-09",
-            Category = "权限",
-            Requirement = "adminCount=1 账号与当前特权组成员一致",
-            Reference = "CIS 2.2.x / AdminSDHolder",
-            Recommendation = "清理历史遗留标记与冗余 ACL。"
-        },
-        new PolicyRule
-        {
-            Id = "POL-10",
-            Category = "委派",
-            Requirement = "无不受限的委派配置",
-            Reference = "CIS 2.3.x",
-            Recommendation = "改用约束委派并限定目标服务。"
-        }
+        "POL-01", "POL-02", "POL-03", "POL-04", "POL-05",
+        "POL-06", "POL-07", "POL-08", "POL-09", "POL-10"
     };
+
+    private static List<PolicyRule> Rules => RuleIds.Select(id => new PolicyRule { Id = id }).ToList();
 
     public IReadOnlyList<PolicyRule> AllRules => Rules;
 
@@ -183,8 +114,9 @@ public sealed class PolicyGapService
         }
 
         return policyUnreadable || HasUnknown(findings, AdFindingKeys.CannotReadMinPasswordLength)
-            ? Unknown("POL-01", "域密码策略未读取到（属性 minPwdLength 不可读），无法判断最小长度是否达标。")
-            : Pass("POL-01", $"最小密码长度不低于 {BaselineMinPasswordLength} 位。");
+            ? Unknown("POL-01", Core.LocalizationService.Get("L.PolicyGap.Evidence.MinLengthUnknown"))
+            : Pass("POL-01", Core.LocalizationService.Format(
+                "L.PolicyGap.Evidence.MinLengthPass", BaselineMinPasswordLength));
     }
 
     private static PolicyGapResult EvaluateComplexity(List<AdFinding> findings, bool policyUnreadable)
@@ -196,8 +128,8 @@ public sealed class PolicyGapService
         }
 
         return policyUnreadable || HasUnknown(findings, AdFindingKeys.CannotReadPasswordComplexity)
-            ? Unknown("POL-02", "密码复杂性设置未读取到（属性 pwdProperties 不可读），无法判断。")
-            : Pass("POL-02", "密码复杂性要求已启用。");
+            ? Unknown("POL-02", Core.LocalizationService.Get("L.PolicyGap.Evidence.ComplexityUnknown"))
+            : Pass("POL-02", Core.LocalizationService.Get("L.PolicyGap.Evidence.ComplexityPass"));
     }
 
     private static PolicyGapResult EvaluateHistory(List<AdFinding> findings, bool policyUnreadable)
@@ -209,8 +141,9 @@ public sealed class PolicyGapService
         }
 
         return policyUnreadable || HasUnknown(findings, AdFindingKeys.CannotReadPasswordHistory)
-            ? Unknown("POL-03", "密码历史长度未读取到（属性 pwdHistoryLength 不可读），无法判断。")
-            : Pass("POL-03", $"密码历史记录不少于 {BaselineMinHistory} 次。");
+            ? Unknown("POL-03", Core.LocalizationService.Get("L.PolicyGap.Evidence.HistoryUnknown"))
+            : Pass("POL-03", Core.LocalizationService.Format(
+                "L.PolicyGap.Evidence.HistoryPass", BaselineMinHistory));
     }
 
     // ---------- 锁定策略 ----------
@@ -220,13 +153,13 @@ public sealed class PolicyGapService
         // 阈值读不到 → 无法判定（不能因为"没看到告警"就说符合）
         if (policyUnreadable || HasUnknown(findings, AdFindingKeys.CannotReadLockoutThreshold))
         {
-            return Unknown("POL-04", "账户锁定阈值未读取到（属性 lockoutThreshold 不可读），无法判断。");
+            return Unknown("POL-04", Core.LocalizationService.Get("L.PolicyGap.Evidence.LockoutUnknown"));
         }
 
         AdFinding? none = FindKnown(findings, AdFindingKeys.LockoutThresholdNotSet);
         if (none is not null)
         {
-            return Fail("POL-04", "未配置锁定阈值，可无限次尝试口令。");
+            return Fail("POL-04", Core.LocalizationService.Get("L.PolicyGap.Evidence.LockoutNotSet"));
         }
 
         AdFinding? tooHigh = FindKnown(findings, AdFindingKeys.LockoutThresholdTooHigh);
@@ -235,7 +168,8 @@ public sealed class PolicyGapService
             return Fail("POL-04", tooHigh.Title);
         }
 
-        return Pass("POL-04", $"已设置锁定阈值且不超过 {BaselineMaxLockoutThreshold} 次。");
+        return Pass("POL-04", Core.LocalizationService.Format(
+            "L.PolicyGap.Evidence.LockoutPass", BaselineMaxLockoutThreshold));
     }
 
     // ---------- 账号与 Kerberos ----------
@@ -254,10 +188,11 @@ public sealed class PolicyGapService
 
         if (policyUnreadable || HasUnknown(findings, AdFindingKeys.CannotReadMaxPasswordAge) || usersUnreadable)
         {
-            return Unknown("POL-05", "域密码最长使用期或域用户清单未读取到，无法确认是否存在永不过期账号。");
+            return Unknown("POL-05", Core.LocalizationService.Get(
+                "L.PolicyGap.Evidence.NeverExpiresUnknown"));
         }
 
-        return Pass("POL-05", "未发现密码永不过期的账号。");
+        return Pass("POL-05", Core.LocalizationService.Get("L.PolicyGap.Evidence.NeverExpiresPass"));
     }
 
     private static PolicyGapResult EvaluateNoPreauth(List<AdFinding> findings, bool usersUnreadable)
@@ -269,8 +204,8 @@ public sealed class PolicyGapService
         }
 
         return usersUnreadable
-            ? Unknown("POL-06", "无法枚举域用户，无法判断是否关闭了 Kerberos 预认证。")
-            : Pass("POL-06", "所有启用账号均要求 Kerberos 预认证。");
+            ? Unknown("POL-06", Core.LocalizationService.Get("L.PolicyGap.Evidence.PreauthUnknown"))
+            : Pass("POL-06", Core.LocalizationService.Get("L.PolicyGap.Evidence.PreauthPass"));
     }
 
     private static PolicyGapResult EvaluateSpn(List<AdFinding> findings, bool usersUnreadable)
@@ -282,8 +217,8 @@ public sealed class PolicyGapService
         }
 
         return usersUnreadable
-            ? Unknown("POL-07", "无法枚举域用户，无法判断是否存在可 Kerberoast 的 SPN 账号。")
-            : Pass("POL-07", "未发现可 Kerberoast 的 SPN 账号。");
+            ? Unknown("POL-07", Core.LocalizationService.Get("L.PolicyGap.Evidence.SpnUnknown"))
+            : Pass("POL-07", Core.LocalizationService.Get("L.PolicyGap.Evidence.SpnPass"));
     }
 
     private static PolicyGapResult EvaluateStale(List<AdFinding> findings, bool usersUnreadable, int staleDays)
@@ -298,10 +233,11 @@ public sealed class PolicyGapService
 
         if (usersUnreadable || HasUnknown(findings, AdFindingKeys.AccountsWithUnknownPasswordOrLogon))
         {
-            return Unknown("POL-08", "部分或全部账号的登录历史无法读取或未启用账号检查，无法确认是否存在长期未登录账号。");
+            return Unknown("POL-08", Core.LocalizationService.Get("L.PolicyGap.Evidence.StaleUnknown"));
         }
 
-        return Pass("POL-08", $"未发现超过 {staleDays} 天未登录的启用账号。");
+        return Pass("POL-08", Core.LocalizationService.Format(
+            "L.PolicyGap.Evidence.StalePass", staleDays));
     }
 
     private static PolicyGapResult EvaluateAdminCount(List<AdFinding> findings, bool usersUnreadable)
@@ -313,8 +249,8 @@ public sealed class PolicyGapService
         }
 
         return usersUnreadable
-            ? Unknown("POL-09", "无法枚举域用户，无法核对 adminCount 标记残留。")
-            : Pass("POL-09", "未发现 adminCount 标记残留。");
+            ? Unknown("POL-09", Core.LocalizationService.Get("L.PolicyGap.Evidence.AdminCountUnknown"))
+            : Pass("POL-09", Core.LocalizationService.Get("L.PolicyGap.Evidence.AdminCountPass"));
     }
 
     private static PolicyGapResult EvaluateDelegation(
@@ -331,10 +267,11 @@ public sealed class PolicyGapService
 
         if (usersUnreadable || computersUnreadable)
         {
-            return Unknown("POL-10", "无法完整枚举域用户或域内计算机，无法确认是否存在非约束委派配置。");
+            return Unknown("POL-10", Core.LocalizationService.Get(
+                "L.PolicyGap.Evidence.DelegationUnknown"));
         }
 
-        return Pass("POL-10", "未发现非约束委派配置。");
+        return Pass("POL-10", Core.LocalizationService.Get("L.PolicyGap.Evidence.DelegationPass"));
     }
 
     // ---------- 辅助 ----------

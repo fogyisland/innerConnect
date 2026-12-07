@@ -87,18 +87,41 @@ public sealed class PasswordCheckResult
     };
 }
 
-/// <summary>策略合规项（对标 CIS / 等保 2.0 的常见要求）。</summary>
+/// <summary>
+/// 策略合规项（对标 CIS / 等保 2.0 的常见要求）。
+///
+/// ## 为什么显示属性按 Id 派生
+///
+/// 规则表原本是静态初始化的中文字面量。语言切换后界面与报告都会拿到
+/// 旧语言的文案，而且没有任何地方会重算它。
+///
+/// 现在只存 <see cref="Id"/>（POL-01 ~ POL-10，稳定且是基线编号），
+/// 其余四项按 <c>L.PolicyGap.{Id}.{字段}</c> 现取：
+/// 切换语言后规则表自动跟着变，也不会出现「改了资源忘了改规则表」的两处漂移。
+/// </summary>
 public sealed class PolicyRule
 {
+    /// <summary>基线编号（POL-01 ~ POL-10）。稳定标识，也是资源键的一部分。</summary>
     public string Id { get; set; } = string.Empty;
 
-    public string Category { get; set; } = string.Empty;
+    public string Category => Text("Category");
 
-    public string Requirement { get; set; } = string.Empty;
+    public string Requirement => Text("Requirement");
 
-    public string Reference { get; set; } = string.Empty;
+    public string Reference => Text("Reference");
 
-    public string Recommendation { get; set; } = string.Empty;
+    public string Recommendation => Text("Recommendation");
+
+    /// <summary>
+    /// 取某个字段的显示文本。
+    ///
+    /// Id 为空（<see cref="PolicyGapResult.Rule"/> 的默认值）时返回空串，
+    /// 而不是把资源键名漏到界面上。
+    /// </summary>
+    private string Text(string field) =>
+        Id.Length == 0
+            ? string.Empty
+            : Core.LocalizationService.Get($"L.PolicyGap.{Id}.{field}");
 }
 
 /// <summary>策略合规评估结论。</summary>
