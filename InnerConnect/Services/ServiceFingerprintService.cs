@@ -27,6 +27,17 @@ namespace InnerConnect.Services;
 /// - RDP（3389）：发送 TPKT/X.224 连接请求，读协商响应
 ///   → 判定确实是 RDP；结合证书主题可判断是否 Windows
 /// - SMB（445）：读 SMB2 协商响应确认 Windows 文件服务
+///
+/// ## 本服务产生的文案**不本地化**
+///
+/// <c>Product</c> / <c>Detail</c> / <c>RawBanner</c> 会拼成
+/// <c>HostInfo.Fingerprint</c> 摘要并落库，而 <c>VulnMatcher.ExtractIdentities</c>
+/// 要**解析这个摘要**来提取可与漏洞库比对的软件标识
+/// （<c>FromSshSummary</c> / <c>FromHttpServerHeader</c>）。
+///
+/// 翻译摘要会让解析失效——英文界面下扫描的主机「一个漏洞都匹配不上」，
+/// 而且不报错。所以这里的设备名（"海康设备"）、服务名（"远程桌面服务"）
+/// 一律保持原样，与「模块名」「审计发现标题」同一套约定。
 /// </summary>
 public sealed class ServiceFingerprintService
 {

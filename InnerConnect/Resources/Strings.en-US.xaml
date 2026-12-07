@@ -2364,6 +2364,36 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <!-- Reasons a vulnerability match is uncertain -->
     <s:String x:Key="L.VulnMatcher.NoVersionRange">The entry gives no affected version range (NVD marks it as all versions), so it cannot be confirmed whether the current version is in range. Manual verification is needed.</s:String>
     <s:String x:Key="L.VulnMatcher.TruncatedVersion">The scan only got version {0}, while the vulnerability range uses a fuller version number ({1}). The missing part is usually the patch revision, so "patched" cannot be told apart from "not patched". Verify on the host.</s:String>
+    <!-- Windows lifecycle evaluation -->
+    <s:String x:Key="L.WindowsSupport.CannotParseBuild">Could not parse the internal build number from BuildNumber=[{0}] / Version=[{1}], so support status cannot be determined</s:String>
+    <s:String x:Key="L.WindowsSupport.Win10Family">Internal build {0} belongs to the Windows 10 family; the whole family lost support on {1:yyyy-MM-dd}.</s:String>
+    <s:String x:Key="L.WindowsSupport.NotInTable">Internal build {0} ({1}, ProductType={2}) is not in the built-in lifecycle table, so support status cannot be determined</s:String>
+    <s:String x:Key="L.WindowsSupport.ProductType.Server">server</s:String>
+    <s:String x:Key="L.WindowsSupport.ProductType.Workstation">workstation</s:String>
+    <s:String x:Key="L.WindowsSupport.Ambiguous">{0}: Home/Pro lost support on {1:yyyy-MM-dd}, while Enterprise/Education is supported until {2:yyyy-MM-dd}. WMI cannot tell the editions apart, so confirm against the actual SKU.</s:String>
+    <s:String x:Key="L.WindowsSupport.ExpiredAll">{0}: every edition lost support by {1:yyyy-MM-dd} (Home/Pro on {2:yyyy-MM-dd}).</s:String>
+    <s:String x:Key="L.WindowsSupport.Expired">{0}: lost support on {1:yyyy-MM-dd}.</s:String>
+    <s:String x:Key="L.WindowsSupport.Supported">{0}: supported until {1:yyyy-MM-dd}.</s:String>
+    <!-- Scan orchestration: a module that did not finish -->
+    <s:String x:Key="L.ScanRunner.ModuleIncomplete.Item">The {0} module did not complete</s:String>
+    <s:String x:Key="L.ScanRunner.ModuleIncomplete.Recommendation">This module reached no conclusion, so the report must not be read as "those items are safe". Retry, or verify by hand.</s:String>
+    <s:String x:Key="L.ScanRunner.MultiTarget">{0} targets</s:String>
+    <!-- Asset fingerprint -->
+    <s:String x:Key="L.Fingerprint.Evidence.Unknown">System inferred: unknown, role: not identified</s:String>
+    <s:String x:Key="L.Fingerprint.Evidence.Known">System inferred: {0}, role: {1}</s:String>
+    <s:String x:Key="L.Fingerprint.Evidence.NoPorts">None of the probed ports are reachable.</s:String>
+    <s:String x:Key="L.Fingerprint.Evidence.OpenPorts">Open ports: {0}</s:String>
+    <s:String x:Key="L.Fingerprint.Recommendation.Offline">The host may be powered off, blocked by a firewall, or on another subnet; confirm whether it is alive.</s:String>
+    <s:String x:Key="L.Fingerprint.Recommendation.Ok">This can be used to fill in the group and system type; confirm by hand before saving it.</s:String>
+    <s:String x:Key="L.Fingerprint.System.Mixed">Both Windows and Linux traits are present (possibly a jump host or a hypervisor)</s:String>
+    <s:String x:Key="L.Fingerprint.System.Unknown">Unknown</s:String>
+    <s:String x:Key="L.Fingerprint.Role.Database">Database server</s:String>
+    <s:String x:Key="L.Fingerprint.Role.Cache">Cache / search middleware</s:String>
+    <s:String x:Key="L.Fingerprint.Role.Web">Web server</s:String>
+    <s:String x:Key="L.Fingerprint.Role.Rdp">Remote Desktop available</s:String>
+    <s:String x:Key="L.Fingerprint.Role.FileShare">File sharing</s:String>
+    <s:String x:Key="L.Fingerprint.Role.Unidentified">Not identified</s:String>
+    <s:String x:Key="L.Fingerprint.PortName.Unknown">Unknown</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

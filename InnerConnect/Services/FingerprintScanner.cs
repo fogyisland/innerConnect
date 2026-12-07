@@ -79,15 +79,19 @@ public sealed class FingerprintScanner
                 Module = "资产指纹",
                 Target = target,
                 Item = open.Count == 0
-                    ? "系统推断：未知，角色：未识别"
-                    : $"系统推断：{InferSystem(open)}，角色：{InferRole(open)}",
+                    ? Core.LocalizationService.Get("L.Fingerprint.Evidence.Unknown")
+                    : Core.LocalizationService.Format(
+                        "L.Fingerprint.Evidence.Known", InferSystem(open), InferRole(open)),
                 Severity = SecuritySeverity.Info,
                 Evidence = open.Count == 0
-                    ? "所有探测端口均不可达。"
-                    : "开放端口：" + string.Join(", ", open.Select(port => $"{port}({NameOf(port)})")),
+                    ? Core.LocalizationService.Get("L.Fingerprint.Evidence.NoPorts")
+                    : Core.LocalizationService.Format(
+                        "L.Fingerprint.Evidence.OpenPorts",
+                        string.Join(", ", open.Select(port => $"{port}({NameOf(port)})"))),
                 Recommendation = open.Count == 0
-                    ? "主机可能已关机、被防火墙拦截，或不在该网段；建议确认存活状态。"
-                    : "可用于补全分组与系统类型；建议人工确认后再落库。"
+                    ? Core.LocalizationService.Get("L.Fingerprint.Recommendation.Offline")
+                    : Core.LocalizationService.Get("L.Fingerprint.Recommendation.Ok"),
+                IsUncertain = false
             });
 
             completed++;
@@ -147,7 +151,7 @@ public sealed class FingerprintScanner
 
         if (windows && linux)
         {
-            return "Windows 与 Linux 特征并存（可能为跳板机或虚拟化宿主）";
+            return Core.LocalizationService.Get("L.Fingerprint.System.Mixed");
         }
 
         if (windows)
@@ -160,7 +164,7 @@ public sealed class FingerprintScanner
             return "Linux / Unix";
         }
 
-        return "未知";
+        return Core.LocalizationService.Get("L.Fingerprint.System.Unknown");
     }
 
     private static string InferRole(List<int> open)
@@ -168,32 +172,35 @@ public sealed class FingerprintScanner
         List<string> roles = new();
         if (open.Contains(1433) || open.Contains(3306))
         {
-            roles.Add("数据库服务器");
+            roles.Add(Core.LocalizationService.Get("L.Fingerprint.Role.Database"));
         }
 
         if (open.Contains(6379) || open.Contains(9200))
         {
-            roles.Add("缓存/检索中间件");
+            roles.Add(Core.LocalizationService.Get("L.Fingerprint.Role.Cache"));
         }
 
         if (open.Contains(80) || open.Contains(443))
         {
-            roles.Add("Web 服务器");
+            roles.Add(Core.LocalizationService.Get("L.Fingerprint.Role.Web"));
         }
 
         if (open.Contains(3389))
         {
-            roles.Add("可远程桌面");
+            roles.Add(Core.LocalizationService.Get("L.Fingerprint.Role.Rdp"));
         }
 
         if (open.Contains(445) || open.Contains(139))
         {
-            roles.Add("文件共享");
+            roles.Add(Core.LocalizationService.Get("L.Fingerprint.Role.FileShare"));
         }
 
-        return roles.Count == 0 ? "未识别" : string.Join("、", roles);
+        return roles.Count == 0
+            ? Core.LocalizationService.Get("L.Fingerprint.Role.Unidentified")
+            : string.Join("、", roles);
     }
 
     private static string NameOf(int port) =>
-        Probes.FirstOrDefault(item => item.Port == port).Name ?? "未知";
+        Probes.FirstOrDefault(item => item.Port == port).Name
+        ?? Core.LocalizationService.Get("L.Fingerprint.PortName.Unknown");
 }

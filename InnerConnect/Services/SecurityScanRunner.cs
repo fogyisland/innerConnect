@@ -107,11 +107,16 @@ public sealed class SecurityScanRunner
             all.Add(new SecurityFinding
             {
                 Module = moduleName,
-                Target = targets.Count == 1 ? targets[0] : $"{targets.Count} 个目标",
-                Item = $"{moduleName}模块未能完成",
+                Target = targets.Count == 1
+                    ? targets[0]
+                    : Core.LocalizationService.Format("L.ScanRunner.MultiTarget", targets.Count),
+                Item = Core.LocalizationService.Format(
+                    "L.ScanRunner.ModuleIncomplete.Item", moduleName),
                 Severity = SecuritySeverity.Info,
                 Evidence = exception.Message,
-                Recommendation = "该模块未得出任何结论，报告中不应据此认为相关项安全；请重试或手工核实。"
+                Recommendation = Core.LocalizationService.Get(
+                    "L.ScanRunner.ModuleIncomplete.Recommendation"),
+                IsUncertain = false
             });
         }
     }

@@ -354,7 +354,7 @@ public static class VersionNormalizer
                 Vendor = "microsoft",
                 Product = product,
                 Version = resolvedVersion,
-                Evidence = $"{caption.Trim()} / {version ?? "版本未知"}",
+                Evidence = $"{caption.Trim()} / {version ?? Core.LocalizationService.Get("L.Fingerprint.System.Unknown")}",
                 HasReliableVersion = resolvedVersion.Length > 0
             };
         }

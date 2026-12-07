@@ -2363,6 +2363,36 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <!-- 漏洞比对的不确定原因 -->
     <s:String x:Key="L.VulnMatcher.NoVersionRange">漏洞条目未给出受影响版本范围（NVD 标记为全部版本），无法确认当前版本是否在范围内，需人工核实。</s:String>
     <s:String x:Key="L.VulnMatcher.TruncatedVersion">扫描只拿到版本 {0}，而漏洞区间用的是更完整的版本号（{1}）。缺少的部分通常是补丁修订号，无法区分「已打补丁」与「未打补丁」，需在主机上核实。</s:String>
+    <!-- Windows 生命周期判定 -->
+    <s:String x:Key="L.WindowsSupport.CannotParseBuild">无法从 BuildNumber=[{0}] / Version=[{1}] 解析内部版本号，无法判定是否仍受支持</s:String>
+    <s:String x:Key="L.WindowsSupport.Win10Family">内部版本 {0} 属于 Windows 10 家族，全系列已于 {1:yyyy-MM-dd} 终止支持。</s:String>
+    <s:String x:Key="L.WindowsSupport.NotInTable">内部版本 {0}（{1}，ProductType={2}）不在内置生命周期表内，无法判定是否仍受支持</s:String>
+    <s:String x:Key="L.WindowsSupport.ProductType.Server">服务器</s:String>
+    <s:String x:Key="L.WindowsSupport.ProductType.Workstation">工作站</s:String>
+    <s:String x:Key="L.WindowsSupport.Ambiguous">{0}：家庭版/专业版已于 {1:yyyy-MM-dd} 停止支持，企业版/教育版至 {2:yyyy-MM-dd}。WMI 无法区分具体版本，需按实际 SKU 确认。</s:String>
+    <s:String x:Key="L.WindowsSupport.ExpiredAll">{0}：全部版本已于 {1:yyyy-MM-dd} 前停止支持（家庭版/专业版 {2:yyyy-MM-dd}）。</s:String>
+    <s:String x:Key="L.WindowsSupport.Expired">{0}：已于 {1:yyyy-MM-dd} 停止支持。</s:String>
+    <s:String x:Key="L.WindowsSupport.Supported">{0}：支持至 {1:yyyy-MM-dd}。</s:String>
+    <!-- 扫描编排：模块未完成 -->
+    <s:String x:Key="L.ScanRunner.ModuleIncomplete.Item">{0}模块未能完成</s:String>
+    <s:String x:Key="L.ScanRunner.ModuleIncomplete.Recommendation">该模块未得出任何结论，报告中不应据此认为相关项安全；请重试或手工核实。</s:String>
+    <s:String x:Key="L.ScanRunner.MultiTarget">{0} 个目标</s:String>
+    <!-- 资产指纹 -->
+    <s:String x:Key="L.Fingerprint.Evidence.Unknown">系统推断：未知，角色：未识别</s:String>
+    <s:String x:Key="L.Fingerprint.Evidence.Known">系统推断：{0}，角色：{1}</s:String>
+    <s:String x:Key="L.Fingerprint.Evidence.NoPorts">所有探测端口均不可达。</s:String>
+    <s:String x:Key="L.Fingerprint.Evidence.OpenPorts">开放端口：{0}</s:String>
+    <s:String x:Key="L.Fingerprint.Recommendation.Offline">主机可能已关机、被防火墙拦截，或不在该网段；建议确认存活状态。</s:String>
+    <s:String x:Key="L.Fingerprint.Recommendation.Ok">可用于补全分组与系统类型；建议人工确认后再落库。</s:String>
+    <s:String x:Key="L.Fingerprint.System.Mixed">Windows 与 Linux 特征并存（可能为跳板机或虚拟化宿主）</s:String>
+    <s:String x:Key="L.Fingerprint.System.Unknown">未知</s:String>
+    <s:String x:Key="L.Fingerprint.Role.Database">数据库服务器</s:String>
+    <s:String x:Key="L.Fingerprint.Role.Cache">缓存/检索中间件</s:String>
+    <s:String x:Key="L.Fingerprint.Role.Web">Web 服务器</s:String>
+    <s:String x:Key="L.Fingerprint.Role.Rdp">可远程桌面</s:String>
+    <s:String x:Key="L.Fingerprint.Role.FileShare">文件共享</s:String>
+    <s:String x:Key="L.Fingerprint.Role.Unidentified">未识别</s:String>
+    <s:String x:Key="L.Fingerprint.PortName.Unknown">未知</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

@@ -87,8 +87,8 @@ public static class WindowsSupportPolicy
         if (build <= 0)
         {
             return WindowsSupportVerdict.Unrecognized(
-                $"无法从 BuildNumber=[{buildNumber}] / Version=[{version}] 解析内部版本号，"
-                + "无法判定是否仍受支持");
+                Core.LocalizationService.Format(
+                    "L.WindowsSupport.CannotParseBuild", buildNumber, version));
         }
 
         // 域控（2）与服务器（3）都按服务器产品线处理。
@@ -110,14 +110,19 @@ public static class WindowsSupportPolicy
                 EndOfSupport = Windows10EndOfSupport,
                 Severity = SecuritySeverity.High,
                 IsExpired = now.Date >= Windows10EndOfSupport,
-                Evidence = $"内部版本 {build} 属于 Windows 10 家族，全系列已于 "
-                    + $"{Windows10EndOfSupport:yyyy-MM-dd} 终止支持。"
+                Evidence = Core.LocalizationService.Format(
+                    "L.WindowsSupport.Win10Family", build, Windows10EndOfSupport)
             };
         }
 
         return WindowsSupportVerdict.Unrecognized(
-            $"内部版本 {build}（{(isServer ? "服务器" : "工作站")}，ProductType={productType}）"
-            + "不在内置生命周期表内，无法判定是否仍受支持");
+            Core.LocalizationService.Format(
+                "L.WindowsSupport.NotInTable",
+                build,
+                Core.LocalizationService.Get(isServer
+                    ? "L.WindowsSupport.ProductType.Server"
+                    : "L.WindowsSupport.ProductType.Workstation"),
+                productType));
     }
 
     private static WindowsSupportVerdict FromEntry(Entry entry, DateTime now)
@@ -132,21 +137,25 @@ public static class WindowsSupportPolicy
         string evidence;
         if (ambiguous)
         {
-            evidence =
-                $"{entry.ProductName}：家庭版/专业版已于 {entry.EndOfSupport:yyyy-MM-dd} 停止支持，"
-                + $"企业版/教育版至 {entry.OtherEditionEndOfSupport:yyyy-MM-dd}。"
-                + "WMI 无法区分具体版本，需按实际 SKU 确认。";
+            evidence = Core.LocalizationService.Format(
+                "L.WindowsSupport.Ambiguous",
+                entry.ProductName,
+                entry.EndOfSupport,
+                entry.OtherEditionEndOfSupport!.Value);
         }
         else if (expired)
         {
             evidence = entry.OtherEditionEndOfSupport is DateTime later
-                ? $"{entry.ProductName}：全部版本已于 {later:yyyy-MM-dd} 前停止支持"
-                    + $"（家庭版/专业版 {entry.EndOfSupport:yyyy-MM-dd}）。"
-                : $"{entry.ProductName}：已于 {entry.EndOfSupport:yyyy-MM-dd} 停止支持。";
+                ? Core.LocalizationService.Format(
+                    "L.WindowsSupport.ExpiredAll",
+                    entry.ProductName, later, entry.EndOfSupport)
+                : Core.LocalizationService.Format(
+                    "L.WindowsSupport.Expired", entry.ProductName, entry.EndOfSupport);
         }
         else
         {
-            evidence = $"{entry.ProductName}：支持至 {entry.EndOfSupport:yyyy-MM-dd}。";
+            evidence = Core.LocalizationService.Format(
+                "L.WindowsSupport.Supported", entry.ProductName, entry.EndOfSupport);
         }
 
         return new WindowsSupportVerdict
