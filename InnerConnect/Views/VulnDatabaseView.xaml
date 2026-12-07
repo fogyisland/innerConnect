@@ -187,7 +187,7 @@
                     </DataGridTextColumn>
                     <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.VersionRange}" Binding="{Binding VersionRangeText}" Width="150"/>
                     <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.Published}" Binding="{Binding PublishedText}" Width="92"/>
-                    <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.Source}" Binding="{Binding Source}" Width="66"/>
+                    <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.Source}" Binding="{Binding SourceText}" Width="66"/>
                     <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.Description}" Binding="{Binding Description}" Width="*">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">

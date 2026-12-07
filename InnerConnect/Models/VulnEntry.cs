@@ -24,8 +24,14 @@ public sealed class VulnEntry : ObservableObject
     private bool _startInclusive = true;
     private bool _endInclusive;
     private DateTime? _publishedAt;
-    private string _source = "手动";
+    private string _source = SourceManual;
     private DateTime _createdAt = DateTime.Now;
+
+    /// <summary>手动录入条目的来源原值（会落库，不能翻译）。</summary>
+    public const string SourceManual = "手动";
+
+    /// <summary>同步入库条目的来源原值。</summary>
+    public const string SourceNvd = "NVD";
 
     public int Id { get; set; }
 
@@ -139,6 +145,16 @@ public sealed class VulnEntry : ObservableObject
         get => _source;
         set => Set(ref _source, value);
     }
+
+    /// <summary>
+    /// 来源的显示文本。
+    ///
+    /// <see cref="Source"/> 会落库（手动 / NVD），所以原值不翻译；
+    /// 界面显示时把「手动」映射成当前语言，其余（如 NVD）原样显示。
+    /// </summary>
+    public string SourceText => string.Equals(Source, SourceManual, StringComparison.Ordinal)
+        ? Core.LocalizationService.Get("L.Vuln.Source.Manual", Source)
+        : Source;
 
     public DateTime CreatedAt
     {

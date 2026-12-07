@@ -81,7 +81,8 @@ public sealed partial class DatabaseService
         if (oldName is null)
         {
             transaction.Rollback();
-            throw new InvalidOperationException("分组不存在，可能已被删除。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.Groups.Err.NotFound"));
         }
 
         using (SqliteCommand updateGroup = connection.CreateCommand())

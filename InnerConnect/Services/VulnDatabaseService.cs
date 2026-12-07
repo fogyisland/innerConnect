@@ -394,7 +394,7 @@ public sealed class VulnDatabaseService
                 CvssScore = score,
                 Description = description,
                 PublishedAt = published,
-                Source = "NVD",
+                Source = Models.VulnEntry.SourceNvd,
                 CreatedAt = DateTime.Now
             });
             return;
@@ -416,7 +416,7 @@ public sealed class VulnDatabaseService
                 StartInclusive = startInc,
                 EndInclusive = endInc,
                 PublishedAt = published,
-                Source = "NVD",
+                Source = Models.VulnEntry.SourceNvd,
                 CreatedAt = DateTime.Now
             });
         }

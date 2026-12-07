@@ -232,6 +232,29 @@ public sealed class LocalizationDisplayMapTests
             McpServerService.BuildUsagePromptExample("127.0.0.1", 18920));
     }
 
+    /// <summary>
+    /// 漏洞条目来源：原值落库（手动 / NVD），显示走映射。
+    /// </summary>
+    [Fact]
+    public void 漏洞来源原值稳定显示走映射()
+    {
+        VulnEntry manual = new() { Source = VulnEntry.SourceManual };
+        VulnEntry nvd = new() { Source = VulnEntry.SourceNvd };
+
+        Assert.Equal("手动", manual.Source);
+        Assert.Equal("手动", manual.SourceText);
+        Assert.Equal("NVD", nvd.SourceText);
+
+        // 列表必须绑显示文本，不能直接绑落库原值。
+        string view = ReadSource(Path.Combine("InnerConnect", "Views", "VulnDatabaseView.xaml"));
+        Assert.Contains("Binding=\"{Binding SourceText}\"", view, StringComparison.Ordinal);
+
+        // 写入方必须用常量，不能各写一份字面量。
+        string service = ReadSource(
+            Path.Combine("InnerConnect", "Services", "VulnDatabaseService.cs"));
+        Assert.DoesNotContain("Source = \"NVD\"", service, StringComparison.Ordinal);
+    }
+
     private static string ReadSource(string relativePath)
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

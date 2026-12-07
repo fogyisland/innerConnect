@@ -114,7 +114,7 @@ public partial class VulnEntryEditorWindow : Window
             StartInclusive = CmbStartOp.SelectedIndex == 0,
             EndInclusive = CmbEndOp.SelectedIndex == 1,
             PublishedAt = null,
-            Source = "手动",
+            Source = VulnEntry.SourceManual,
             CreatedAt = DateTime.Now
         };
 

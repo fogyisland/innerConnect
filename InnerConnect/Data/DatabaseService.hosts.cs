@@ -139,7 +139,8 @@ public sealed partial class DatabaseService
             "SystemType" => "SystemType",
             "Note" => "Note",
             "ExpiryDate" => "ExpiryDate",
-            _ => throw new ArgumentException("不支持的字段：" + field, nameof(field))
+            _ => throw new ArgumentException(
+                Core.LocalizationService.Format("L.Db.Err.UnsupportedField", field), nameof(field))
         };
 
         using LockedConnection writeLock = OpenWriteConnection();

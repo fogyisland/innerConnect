@@ -254,7 +254,7 @@ public sealed partial class DatabaseService
         policy.LastUpdateAt = ReadDate(values, "LastUpdateAt");
         policy.LastUpdateStatus = values.TryGetValue("LastUpdateStatus", out string? status)
             ? status
-            : "尚未同步";
+            : Core.LocalizationService.Get("L.VulnEntry.NeverSynced");
         policy.LastImportedCount = ReadInt(values, "LastImportedCount", 0);
 
         return policy;
@@ -293,7 +293,7 @@ public sealed partial class DatabaseService
         command.Parameters.AddWithValue("@pub", entry.PublishedAt.HasValue
             ? entry.PublishedAt.Value.ToString("o", CultureInfo.InvariantCulture)
             : DBNull.Value);
-        command.Parameters.AddWithValue("@source", entry.Source ?? "手动");
+        command.Parameters.AddWithValue("@source", entry.Source ?? Models.VulnEntry.SourceManual);
         command.Parameters.AddWithValue("@created", entry.CreatedAt.ToString("o", CultureInfo.InvariantCulture));
     }
 
