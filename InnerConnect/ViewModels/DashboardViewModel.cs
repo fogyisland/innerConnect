@@ -260,10 +260,12 @@ public sealed class DashboardViewModel : ObservableObject
             _hostTotal,
             maxItems: 8);
 
+        // 分组键用原值（保证同一类型合并成一片），显示名在 BuildSlices 里映射。
         SystemSlices = BuildSlices(
             hosts.GroupBy(h => string.IsNullOrWhiteSpace(h.SystemType) ? SystemTypes.Unknown : h.SystemType),
             _hostTotal,
-            maxItems: 6);
+            maxItems: 6,
+            Services.LocalizationSystemTypes.DisplayText);
 
         RecentConnections = AppServices.Database
             .GetConnectionLogs(string.Empty, null, null, RecentConnectionCount);
@@ -286,9 +288,15 @@ public sealed class DashboardViewModel : ObservableObject
     ///
     /// 超过 maxItems 时把剩余的合并成「其他」，而不是直接截断——
     /// 截断会让用户以为分组只有这几个，合并则保留了总量信息。
+    ///
+    /// <paramref name="displayName"/> 用于把分组键（可能是落库的中文原值）
+    /// 映射成当前语言的显示名；不传时直接用键本身（分组名本身就是用户填的文本）。
     /// </summary>
     private static IReadOnlyList<DashboardSlice> BuildSlices(
-        IEnumerable<IGrouping<string, HostInfo>> groups, int total, int maxItems)
+        IEnumerable<IGrouping<string, HostInfo>> groups,
+        int total,
+        int maxItems,
+        Func<string, string>? displayName = null)
     {
         List<(string Name, int Count)> ordered = groups
             .Select(g => (Name: g.Key, Count: g.Count()))
@@ -302,7 +310,7 @@ public sealed class DashboardViewModel : ObservableObject
         {
             slices.Add(new DashboardSlice
             {
-                Name = name,
+                Name = displayName is null ? name : displayName(name),
                 Count = count,
                 Percent = total == 0 ? 0 : count * 100.0 / total
             });

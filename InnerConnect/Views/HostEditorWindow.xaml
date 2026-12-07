@@ -40,7 +40,14 @@
                 <TextBox x:Name="TxtAlias" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8"/>
 
                 <TextBlock Grid.Row="3" Text="{DynamicResource L.HostEditor.SystemType}" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                <ComboBox x:Name="CmbSystem" Grid.Row="3" Grid.Column="1" Margin="0,0,0,8"/>
+                <ComboBox x:Name="CmbSystem" Grid.Row="3" Grid.Column="1" Margin="0,0,0,8">
+                    <!-- 取值是落库原值（SelectedItem 必须仍是原值），显示走映射。 -->
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource SystemTypeDisplay}}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
                 <TextBlock Grid.Row="4" Text="{DynamicResource L.HostEditor.Group}" VerticalAlignment="Center" Margin="0,0,0,8"/>
                 <ComboBox x:Name="CmbGroup" Grid.Row="4" Grid.Column="1" Margin="0,0,0,8" IsEditable="True"/>

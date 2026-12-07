@@ -139,7 +139,14 @@
                     <TextBlock Text="{DynamicResource L.Groups.Filter.Search}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,12,0"/>
                     <TextBlock Grid.Column="2" Text="{DynamicResource L.Groups.Filter.System}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox Grid.Column="3" ItemsSource="{Binding SystemFilters}" SelectedItem="{Binding SystemFilter}" Margin="0,0,12,0"/>
+                    <ComboBox Grid.Column="3" ItemsSource="{Binding SystemFilters}" SelectedItem="{Binding SystemFilter}" Margin="0,0,12,0">
+                        <!-- 系统类型是落库原值，筛选按原值匹配；显示走映射。 -->
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource SystemTypeDisplay}}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <TextBlock Grid.Column="4" Text="{DynamicResource L.Groups.Filter.Expiry}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <ComboBox Grid.Column="5" ItemsSource="{Binding ExpiryFilters}" SelectedItem="{Binding ExpiryFilter}" Margin="0,0,12,0"/>
                     <TextBlock Grid.Column="6" Text="{DynamicResource L.Groups.Filter.PageSize}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -166,6 +173,11 @@
                         <MenuItem Header="{DynamicResource L.Groups.Menu.RemoveFromGroup}" Command="{Binding PlacementTarget.DataContext.RemoveFromGroupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                         <Separator/>
                         <MenuItem Header="{DynamicResource L.Groups.Menu.SetSystemType}" ItemsSource="{Binding PlacementTarget.DataContext.SystemTypeOptions, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                            <MenuItem.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource SystemTypeDisplay}}"/>
+                                </DataTemplate>
+                            </MenuItem.ItemTemplate>
                             <MenuItem.ItemContainerStyle>
                                 <Style TargetType="MenuItem">
                                     <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.SetSystemTypeCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
@@ -230,7 +242,7 @@
                     <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Ip}" Binding="{Binding IpAddress}" Width="140"/>
                     <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Alias}" Binding="{Binding Alias}" Width="110"/>
                     <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Hostname}" Binding="{Binding Hostname}" Width="150"/>
-                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.System}" Binding="{Binding SystemType}" Width="90"/>
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.System}" Binding="{Binding SystemType, Converter={StaticResource SystemTypeDisplay}}" Width="90"/>
                     <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Fingerprint}" Binding="{Binding Fingerprint}" Width="180">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">

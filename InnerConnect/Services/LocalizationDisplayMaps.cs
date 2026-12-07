@@ -1,0 +1,101 @@
+namespace InnerConnect.Services;
+
+/// <summary>
+/// 扫描类型的显示映射。
+///
+/// ## 为什么需要它
+///
+/// <c>ScanHistoryService.TypeSecurityScan</c> 等 4 个常量会被写进
+/// <c>ScanHistory.ScanType</c> 并落库，<c>ReportViewModel</c> 按原值做筛选匹配
+/// （<c>GetScanHistoryTypes()</c> 返回的也是库里的原值）。
+/// 翻译它们会让筛选彻底失效——用户在中文界面下归档的记录，
+/// 在英文界面下按类型筛选会一条都选不出来。
+///
+/// 所以与模块名、AD 分类同一套约定：**原值不动，显示走映射**。
+/// 新增扫描种类时记得在这里补一条，否则英文界面的「类型」列会露出中文。
+/// </summary>
+public static class LocalizationScanTypes
+{
+    private static readonly (string Value, string ResourceKey)[] Map =
+    {
+        ("安全检测", "L.Report.ScanType.SecurityScan"),
+        ("漏洞扫描", "L.Report.ScanType.VulnScan"),
+        ("AD 体检", "L.Report.ScanType.AdAudit"),
+        ("安全评估报告", "L.Report.ScanType.ManualReport")
+    };
+
+    /// <summary>取扫描类型的显示文本。未登记的原样返回——不猜、不丢。</summary>
+    public static string DisplayText(string? scanType)
+    {
+        if (string.IsNullOrWhiteSpace(scanType))
+        {
+            return string.Empty;
+        }
+
+        foreach ((string value, string resourceKey) in Map)
+        {
+            if (string.Equals(value, scanType, StringComparison.Ordinal))
+            {
+                return Core.LocalizationService.Get(resourceKey, value);
+            }
+        }
+
+        return scanType;
+    }
+
+    /// <summary>全部已登记的类型原值。用于校验映射是否覆盖完整。</summary>
+    public static IReadOnlyList<string> KnownValues { get; } =
+        Map.Select(item => item.Value).ToList();
+}
+
+/// <summary>
+/// 系统类型的显示映射。
+///
+/// ## 为什么需要它
+///
+/// <c>HostInfo.SystemType</c> 只允许取 <c>SystemTypes</c> 的五个固定值
+/// （未知 / Windows / Linux / 网络设备 / 其他），并且**会落库**：
+/// 分组页按原值筛选、右键菜单按原值写回、CSV 导入导出按原值往返。
+/// 翻译它会同时破坏筛选与导入导出——从中文界面导出的清单，
+/// 在英文界面下导入会得到一堆「未知」。
+///
+/// 所以原值不动，界面与首页饼图显示时走这里的映射。
+///
+/// 注意 <c>Windows</c> / <c>Linux</c> 两种语言下写法相同，
+/// 映射里仍保留条目：它们要靠映射命中才能与「未知」这类中文值走同一条路径，
+/// 漏登记时英文界面会露出中文。
+/// </summary>
+public static class LocalizationSystemTypes
+{
+    private static readonly (string Value, string ResourceKey)[] Map =
+    {
+        ("未知", "L.SystemType.Unknown"),
+        ("Windows", "L.SystemType.Windows"),
+        ("Linux", "L.SystemType.Linux"),
+        ("网络设备", "L.SystemType.NetworkDevice"),
+        ("其他", "L.SystemType.Other")
+    };
+
+    /// <summary>取系统类型的显示文本。未登记的原样返回——不猜、不丢。</summary>
+    public static string DisplayText(string? systemType)
+    {
+        if (string.IsNullOrWhiteSpace(systemType))
+        {
+            return string.Empty;
+        }
+
+        foreach ((string value, string resourceKey) in Map)
+        {
+            if (string.Equals(value, systemType, StringComparison.Ordinal))
+            {
+                return Core.LocalizationService.Get(resourceKey, value);
+            }
+        }
+
+        return systemType;
+    }
+
+    /// <summary>全部已登记的系统类型原值。用于校验映射是否覆盖完整。</summary>
+    public static IReadOnlyList<string> KnownValues { get; } =
+        Map.Select(item => item.Value).ToList();
+}

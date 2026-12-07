@@ -13,14 +13,21 @@ namespace InnerConnect.Core;
 /// </summary>
 public static class ProductInfo
 {
-    /// <summary>产品全名（含中文副标题）。</summary>
-    public const string DisplayName = "InnerConnect 内网资产与安全工具";
+    /// <summary>
+    /// 产品全名（含副标题）。
+    ///
+    /// 随语言变化：窗口标题、关于窗口、PDF 页眉页脚都引用这里，
+    /// 英文界面下不能露出中文产品名。
+    /// </summary>
+    public static string DisplayName =>
+        LocalizationService.Get("L.Product.DisplayName", "InnerConnect 内网资产与安全工具");
 
     /// <summary>产品简称，用于窗口标题等空间有限的位置。</summary>
     public const string ShortName = "InnerConnect";
 
     /// <summary>一句话定位，显示在主窗口页头。</summary>
-    public const string Tagline = "资产发现 · 远程连接 · 安全体检 · 合规报告";
+    public static string Tagline =>
+        LocalizationService.Get("L.Product.Tagline", "资产发现 · 远程连接 · 安全体检 · 合规报告");
 
     /// <summary>作者。</summary>
     public const string Author = "徐鹏";

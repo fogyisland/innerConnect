@@ -562,7 +562,10 @@ public sealed partial class PdfReportService
                         Medium = g.Count(x => x.Severity == SecuritySeverity.Medium),
                         Low = g.Count(x => x.Severity == SecuritySeverity.Low),
                         Total = g.Count(),
-                        Modules = string.Join("、", g.Select(x => x.Module).Distinct())
+                        // 模块名是中文业务数据（筛选按原值匹配），显示走映射。
+                        Modules = string.Join(
+                            Core.LocalizationService.Get("L.Common.ListSeparator"),
+                            g.Select(x => LocalizationModules.DisplayText(x.Module)).Distinct())
                     })
                     .OrderByDescending(x => x.Critical)
                     .ThenByDescending(x => x.High)
@@ -671,8 +674,10 @@ public sealed partial class PdfReportService
                           + (snapshot.AdAudit.SkippedScopes.Count > 0
                               ? Core.LocalizationService.Format(
                                   "L.Pdf.ScopeValue.Skipped",
-                                  string.Join("、", snapshot.AdAudit.SkippedScopes
-                                      .Select(LocalizationAdScopes.DisplayText)))
+                                  string.Join(
+                                      Core.LocalizationService.Get("L.Common.ListSeparator"),
+                                      snapshot.AdAudit.SkippedScopes
+                                          .Select(LocalizationAdScopes.DisplayText)))
                               : Core.LocalizationService.Format(
                                   "L.Pdf.ScopeValue.Thresholds",
                                   snapshot.AdAudit.StaleDaysThreshold,
@@ -740,7 +745,9 @@ public sealed partial class PdfReportService
                           + (snapshot.SecurityModules.Count > 0
                               ? Core.LocalizationService.Format(
                                   "L.Pdf.ScopeValue.Modules",
-                                  string.Join("、", snapshot.SecurityModules))
+                                  string.Join(
+                                      Core.LocalizationService.Get("L.Common.ListSeparator"),
+                                      snapshot.SecurityModules.Select(LocalizationModules.DisplayText)))
                               : string.Empty)
                         : Core.LocalizationService.Get("L.Pdf.ScopeState.NotIncluded"),
                     snapshot.SecurityFindings.Count > 0);

@@ -36,7 +36,15 @@ public static class LocalizationModules
         ("SMB", "L.Security.ModuleFilter.Smb"),
         ("中间件", "L.Security.ModuleFilter.Middleware"),
         ("SNMP", "L.Security.ModuleFilter.Snmp"),
-        ("已知漏洞", "L.Security.ModuleFilter.KnownVuln")
+        ("已知漏洞", "L.Security.ModuleFilter.KnownVuln"),
+
+        // 下面三个是「启用模块清单」里的写法（SecurityScanOptions 勾选项），
+        // 与发现项的 Module 写法不同但含义相同，一并登记，
+        // 否则 PDF 的「涉及检测模块」在英文下会露出中文。
+        // 「登录审计」「资产指纹」两种写法一致，复用上面的条目。
+        ("暴露面检测", "L.Security.ScopeName.Exposure"),
+        ("证书与协议", "L.Security.ScopeName.Certificates"),
+        ("主机基线", "L.Security.ScopeName.Baseline")
     };
 
     /// <summary>

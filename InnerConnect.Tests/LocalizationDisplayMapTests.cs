@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using InnerConnect.Models;
+using InnerConnect.Services;
+using Xunit;
+
+namespace InnerConnect.Tests;
+
+/// <summary>
+/// 落库中文业务数据的「显示映射」必须覆盖完整。
+///
+/// ## 为什么单独测
+///
+/// 扫描类型、系统类型、启用模块名都是**会落库或进报告的中文原值**——
+/// 筛选、导入导出、报告分组都按原值工作，所以不能翻译。
+/// 界面上要显示成当前语言，只能靠映射表转换。
+///
+/// 映射表少登记一项的后果是**静默的**：程序不报错、界面正常，
+/// 只是英文界面或英文报告里会露出一截中文。靠人眼扫是扫不出来的，
+/// 所以这里直接从源头扫出所有取值，断言映射表全部覆盖。
+/// </summary>
+public sealed class LocalizationDisplayMapTests
+{
+    /// <summary>
+    /// <c>ScanHistoryService</c> 里定义的所有扫描类型常量都必须登记。
+    ///
+    /// 类型会写进 <c>ScanHistory.ScanType</c> 并落库，
+    /// 「安全报告」页按原值筛选——翻译它会让筛选一条都选不出来。
+    /// </summary>
+    [Fact]
+    public void 显示映射覆盖全部扫描类型()
+    {
+        string source = ReadSource(
+            Path.Combine("InnerConnect", "Services", "ScanHistoryService.cs"));
+
+        HashSet<string> types = new(StringComparer.Ordinal);
+        foreach (Match match in Regex.Matches(source, "Type\\w+\\s*=\\s*\"([^\"]+)\""))
+        {
+            types.Add(match.Groups[1].Value);
+        }
+
+        Assert.NotEmpty(types);
+
+        foreach (string type in types)
+        {
+            Assert.Contains(type, LocalizationScanTypes.KnownValues);
+        }
+    }
+
+    /// <summary>
+    /// <c>SystemTypes.All</c> 的五个取值必须全部登记。
+    ///
+    /// 系统类型会落库：分组页按原值筛选、右键菜单按原值写回、
+    /// CSV 导入导出按原值往返。漏登记时英文界面会露出中文。
+    /// </summary>
+    [Fact]
+    public void 显示映射覆盖全部系统类型()
+    {
+        Assert.NotEmpty(SystemTypes.All);
+
+        foreach (string systemType in SystemTypes.All)
+        {
+            Assert.Contains(systemType, LocalizationSystemTypes.KnownValues);
+        }
+    }
+
+    /// <summary>
+    /// 未登记的值必须原样返回，不能丢也不能猜。
+    ///
+    /// 「全部系统」「全部类型」这类已经是本地化文案的下拉项也要走这里，
+    /// 原样返回才不会把它们二次处理成空串。
+    /// </summary>
+    [Fact]
+    public void 未登记的值原样返回()
+    {
+        Assert.Equal("全部系统", LocalizationSystemTypes.DisplayText("全部系统"));
+        Assert.Equal("全部类型", LocalizationScanTypes.DisplayText("全部类型"));
+        Assert.Equal(string.Empty, LocalizationSystemTypes.DisplayText(null));
+        Assert.Equal(string.Empty, LocalizationScanTypes.DisplayText("   "));
+    }
+
+    /// <summary>
+    /// 「启用模块清单」里的模块名必须登记。
+    ///
+    /// 这份清单的写法（"暴露面检测"）与发现项的 <c>Module</c>（"暴露面"）不同，
+    /// 但都会进 <c>ReportSnapshot.SecurityModules</c> 并写进 PDF。
+    /// 登记在 <c>LocalizationModules</c> 里，所以扫源码断言。
+    /// </summary>
+    [Fact]
+    public void 显示映射覆盖启用模块清单()
+    {
+        string map = ReadSource(
+            Path.Combine("InnerConnect", "Services", "LocalizationModules.cs"));
+
+        HashSet<string> modules = new(StringComparer.Ordinal);
+        foreach (string fileName in new[]
+                 {
+                     "SecurityScanViewModel.cs",
+                     "McpToolDispatcher.cs"
+                 })
+        {
+            string source = ReadSource(
+                Path.Combine("InnerConnect", fileName is "SecurityScanViewModel.cs"
+                    ? Path.Combine("ViewModels", fileName)
+                    : Path.Combine("Services", fileName)));
+
+            foreach (Match match in Regex.Matches(source, "modules\\.Add\\(\"([^\"]+)\"\\)"))
+            {
+                modules.Add(match.Groups[1].Value);
+            }
+        }
+
+        Assert.NotEmpty(modules);
+
+        foreach (string module in modules)
+        {
+            Assert.Contains($"\"{module}\"", map, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// 报告里的模块名拼接必须走显示映射，不能直接输出原值。
+    ///
+    /// 直接 <c>string.Join("、", …Module)</c> 会让英文报告的
+    /// 「涉及检测模块」列整列变成中文，而且不报错。
+    /// </summary>
+    [Fact]
+    public void 报告模块名拼接走显示映射()
+    {
+        string report = ReadSource(
+            Path.Combine("InnerConnect", "Services", "PdfReportService.cs"));
+        string security = ReadSource(
+            Path.Combine("InnerConnect", "Services", "PdfReportService.security.cs"));
+
+        // 三处拼接都必须经过映射。
+        Assert.Contains(
+            "g.Select(x => LocalizationModules.DisplayText(x.Module))",
+            report,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "snapshot.SecurityModules.Select(LocalizationModules.DisplayText)",
+            report,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "snapshot.SecurityModules.Select(LocalizationModules.DisplayText)",
+            security,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "LocalizationModules.DisplayText(stat.Module)",
+            security,
+            StringComparison.Ordinal);
+
+        // 分隔符也必须本地化：英文报告里用顿号会显得突兀。
+        Assert.DoesNotContain("string.Join(\"、\", snapshot.SecurityModules)", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("string.Join(\"、\", snapshot.SecurityModules)", security, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 产品名与副标题必须随语言变化。
+    ///
+    /// 它们出现在窗口标题、关于窗口与 PDF 页眉页脚；
+    /// 保持常量的话，英文界面下标题栏会是一串中文。
+    /// </summary>
+    [Fact]
+    public void 产品名与副标题走本地化()
+    {
+        string source = ReadSource(Path.Combine("InnerConnect", "Core", "ProductInfo.cs"));
+
+        Assert.Contains("LocalizationService.Get(\"L.Product.DisplayName\"", source, StringComparison.Ordinal);
+        Assert.Contains("LocalizationService.Get(\"L.Product.Tagline\"", source, StringComparison.Ordinal);
+
+        // 不能退回成常量，否则改名要全库搜、且无法本地化。
+        Assert.DoesNotContain("public const string DisplayName", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("public const string Tagline", source, StringComparison.Ordinal);
+    }
+
+    private static string ReadSource(string relativePath)
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+
+        while (directory is not null)
+        {
+            string candidate = Path.Combine(directory.FullName, relativePath);
+            if (File.Exists(candidate))
+            {
+                return File.ReadAllText(candidate);
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException($"找不到源文件：{relativePath}");
+    }
+}

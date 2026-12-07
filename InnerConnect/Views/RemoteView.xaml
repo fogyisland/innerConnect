@@ -165,7 +165,7 @@
                                     <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Ip}" Binding="{Binding IpAddress}" Width="130"/>
                                     <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Alias}" Binding="{Binding Alias}" Width="100"/>
                                     <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Hostname}" Binding="{Binding Hostname}" Width="140"/>
-                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.System}" Binding="{Binding SystemType}" Width="80"/>
+                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.System}" Binding="{Binding SystemType, Converter={StaticResource SystemTypeDisplay}}" Width="80"/>
                                     <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Mac}" Binding="{Binding MacDisplay}" Width="190">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock">

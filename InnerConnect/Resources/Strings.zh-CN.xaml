@@ -2884,6 +2884,26 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.PasswordVerify.Risk.Expired">密码已过期（{0} 天）</s:String>
     <s:String x:Key="L.PasswordVerify.Risk.NoPreauth">未要求 Kerberos 预认证</s:String>
     <s:String x:Key="L.PasswordVerify.Risk.LockedOut">当前锁定中</s:String>
+    <!-- 产品标识 -->
+    <s:String x:Key="L.Product.DisplayName">InnerConnect 内网资产与安全工具</s:String>
+    <s:String x:Key="L.Product.Tagline">资产发现 · 远程连接 · 安全体检 · 合规报告</s:String>
+    <!-- 列表分隔符：中文用顿号，英文用逗号加空格 -->
+    <s:String x:Key="L.Common.ListSeparator">、</s:String>
+    <!-- 扫描类型（落库原值 → 显示） -->
+    <s:String x:Key="L.Report.ScanType.SecurityScan">安全检测</s:String>
+    <s:String x:Key="L.Report.ScanType.VulnScan">漏洞扫描</s:String>
+    <s:String x:Key="L.Report.ScanType.AdAudit">AD 体检</s:String>
+    <s:String x:Key="L.Report.ScanType.ManualReport">安全评估报告</s:String>
+    <!-- 系统类型（落库原值 → 显示） -->
+    <s:String x:Key="L.SystemType.Unknown">未知</s:String>
+    <s:String x:Key="L.SystemType.Windows">Windows</s:String>
+    <s:String x:Key="L.SystemType.Linux">Linux</s:String>
+    <s:String x:Key="L.SystemType.NetworkDevice">网络设备</s:String>
+    <s:String x:Key="L.SystemType.Other">其他</s:String>
+    <!-- 启用模块清单里的写法（与发现项的 Module 写法不同） -->
+    <s:String x:Key="L.Security.ScopeName.Exposure">暴露面检测</s:String>
+    <s:String x:Key="L.Security.ScopeName.Certificates">证书与协议</s:String>
+    <s:String x:Key="L.Security.ScopeName.Baseline">主机基线</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

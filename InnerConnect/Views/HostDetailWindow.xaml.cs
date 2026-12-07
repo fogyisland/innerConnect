@@ -69,7 +69,8 @@ public partial class HostDetailWindow : Window
         TbIp.Text = ValueOrDash(_host.IpAddress);
         TbHostname.Text = ValueOrDash(_host.Hostname);
         TbGroup.Text = ValueOrDash(_host.GroupName);
-        TbSystem.Text = ValueOrDash(_host.SystemType);
+        // 系统类型是落库原值（分组页按原值筛选），这里只做显示映射。
+        TbSystem.Text = ValueOrDash(Services.LocalizationSystemTypes.DisplayText(_host.SystemType));
 
         // MAC 为空时说明是协议拿不到，把原因直接写在值里，避免被当成"程序坏了"。
         TbMac.Text = string.IsNullOrWhiteSpace(_host.MacAddress)

@@ -33,7 +33,9 @@ public sealed partial class PdfReportService
                         snapshot.SecurityModules.Count > 0
                             ? Core.LocalizationService.Format(
                                 "L.Pdf.Security.Modules",
-                                string.Join("、", snapshot.SecurityModules))
+                                string.Join(
+                                    Core.LocalizationService.Get("L.Common.ListSeparator"),
+                                    snapshot.SecurityModules.Select(LocalizationModules.DisplayText)))
                             : Core.LocalizationService.Get("L.Pdf.Security.NoModules")))
                 .FontSize(8.5f).FontColor("#475569");
 
@@ -90,7 +92,8 @@ public sealed partial class PdfReportService
 
                     foreach (var stat in moduleStats)
                     {
-                        table.Cell().Element(TableCell).Text(stat.Module).SemiBold();
+                        table.Cell().Element(TableCell)
+                            .Text(LocalizationModules.DisplayText(stat.Module)).SemiBold();
                         table.Cell().Element(TableCell).AlignCenter().Text(stat.Critical.ToString(CultureInfo.InvariantCulture))
                             .FontColor(stat.Critical > 0 ? "#DC2626" : "#94A3B8");
                         table.Cell().Element(TableCell).AlignCenter().Text(stat.High.ToString(CultureInfo.InvariantCulture))
@@ -506,7 +509,8 @@ public sealed partial class PdfReportService
         }
 
         int extra = items.Count - head.Count;
-        string joined = string.Join("、", head);
+        string joined = string.Join(
+            Core.LocalizationService.Get("L.Common.ListSeparator"), head);
         return extra > 0
             ? Core.LocalizationService.Format("L.Pdf.Rem.MoreItems", joined, items.Count)
             : joined;

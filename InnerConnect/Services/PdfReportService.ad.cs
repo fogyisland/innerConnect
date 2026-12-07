@@ -209,7 +209,9 @@ public sealed partial class PdfReportService
 
                             if (finding.AffectedItems.Count > 8)
                             {
-                                string listText = string.Join("、", finding.AffectedItems.Take(30))
+                                string listText = string.Join(
+                                        Core.LocalizationService.Get("L.Common.ListSeparator"),
+                                        finding.AffectedItems.Take(30))
                                     + (finding.AffectedItems.Count > 30
                                         ? Core.LocalizationService.Format(
                                             "L.Pdf.Ad.MoreObjects", finding.AffectedItems.Count)

@@ -2885,6 +2885,26 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.PasswordVerify.Risk.Expired">Password expired ({0} days)</s:String>
     <s:String x:Key="L.PasswordVerify.Risk.NoPreauth">Kerberos pre-authentication not required</s:String>
     <s:String x:Key="L.PasswordVerify.Risk.LockedOut">Currently locked out</s:String>
+    <!-- Product identity -->
+    <s:String x:Key="L.Product.DisplayName">InnerConnect Intranet Asset and Security Tool</s:String>
+    <s:String x:Key="L.Product.Tagline">Asset discovery · Remote access · Security checks · Compliance reports</s:String>
+    <!-- List separator: Chinese uses the enumeration comma, English uses a comma and a space -->
+    <s:String x:Key="L.Common.ListSeparator" xml:space="preserve">, </s:String>
+    <!-- Scan types (stored value -> display) -->
+    <s:String x:Key="L.Report.ScanType.SecurityScan">Security scan</s:String>
+    <s:String x:Key="L.Report.ScanType.VulnScan">Vulnerability scan</s:String>
+    <s:String x:Key="L.Report.ScanType.AdAudit">AD audit</s:String>
+    <s:String x:Key="L.Report.ScanType.ManualReport">Security assessment report</s:String>
+    <!-- System types (stored value -> display) -->
+    <s:String x:Key="L.SystemType.Unknown">Unknown</s:String>
+    <s:String x:Key="L.SystemType.Windows">Windows</s:String>
+    <s:String x:Key="L.SystemType.Linux">Linux</s:String>
+    <s:String x:Key="L.SystemType.NetworkDevice">Network device</s:String>
+    <s:String x:Key="L.SystemType.Other">Other</s:String>
+    <!-- Names used in the enabled-module list (spelled differently from finding.Module) -->
+    <s:String x:Key="L.Security.ScopeName.Exposure">Exposure checks</s:String>
+    <s:String x:Key="L.Security.ScopeName.Certificates">Certificates and protocols</s:String>
+    <s:String x:Key="L.Security.ScopeName.Baseline">Host baseline</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

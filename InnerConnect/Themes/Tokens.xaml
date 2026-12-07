@@ -11,6 +11,10 @@
     <converters:IndexToVisibilityConverter x:Key="IndexToVisibility"/>
     <converters:IndentToMarginConverter x:Key="IndentToMargin"/>
     <converters:ResourceKeyToBrushConverter x:Key="ResourceKeyToBrush"/>
+    <!-- 落库的中文业务数据（扫描类型 / 系统类型）显示时映射成当前语言，
+         筛选与写回仍按原值。 -->
+    <converters:ScanTypeDisplayConverter x:Key="ScanTypeDisplay"/>
+    <converters:SystemTypeDisplayConverter x:Key="SystemTypeDisplay"/>
 
     <!-- ===== 色板：单一深海军蓝主色系 + 低饱和语义色 =====
          强调色与主色同源，避免亮蓝/绿/红三色按钮互相冲突。
