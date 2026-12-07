@@ -2917,6 +2917,111 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Mcp.Usage.Example1" xml:space="preserve">1. 「连接 财务服务器，用户名 administrator，密码 xxx」（自动从主机库识别 IP、协议与端口并打开内嵌远程连接）&#x0a;</s:String>
     <s:String x:Key="L.Mcp.Usage.Example2" xml:space="preserve">2. 「用凭据「生产Linux」连接 web-prod-01 并查看磁盘占用 df -h」（本机 DPAPI 解密，密码不外泄给 AI）&#x0a;</s:String>
     <s:String x:Key="L.Mcp.Usage.Example3">3. 「扫描 10.0.0.15 的 22,80,443,445,3389 端口，执行只读安全检测并生成正式 PDF 报告」</s:String>
+    <!-- MCP 工具说明与参数说明（同时是给 AI 的指令与客户端界面文案） -->
+    <s:String x:Key="L.Mcp.Tool.ListHosts.Desc">查询 InnerConnect 主机库清单，返回主机 IP、名称、操作系统、分组与开放端口（RDP/SSH/Telnet）。支持关键词与分组筛选。</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListHosts.Keyword">按 IP、主机名、备注模糊筛选（可选）</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListHosts.Group">按分组名称精确筛选（可选）</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListHosts.Limit">最多返回条数，默认 50，最大 500</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListGroups.Desc">列出 InnerConnect 主机分组树（含分组 ID、名称、层级、父子关系与汇总主机数）。</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListCredentials.Desc">列出已保存凭据的元数据（ID、名称、用户名、域、协议、备注）。安全边界：绝不返回密码明文；调用远程连接工具时可直接传 credential_id 引用。</s:String>
+    <s:String x:Key="L.Mcp.Tool.ScanPorts.Desc">对指定目标（IP、主机名或 CIDR，单次最多 256 目标 / 5000 组合）执行并发 TCP 端口扫描，返回开放端口清单。</s:String>
+    <s:String x:Key="L.Mcp.Tool.ScanPorts.Target">目标 IP、主机名或 CIDR，如 10.0.0.15 或 10.0.0.0/28</s:String>
+    <s:String x:Key="L.Mcp.Tool.ScanPorts.Ports">端口列表，支持逗号和范围，如 22,80,443,445,3389 或 8000-8010</s:String>
+    <s:String x:Key="L.Mcp.Tool.ScanPorts.TimeoutMs">单端口超时毫秒数，默认 500（范围 100~5000）</s:String>
+    <s:String x:Key="L.Mcp.Tool.NetworkDiagnose.Desc">执行只读网络诊断查询：支持 ping、dns（正向解析）、reverse_dns、mx、ns、http_headers。</s:String>
+    <s:String x:Key="L.Mcp.Tool.NetworkDiagnose.Action">操作类型：ping | dns | reverse_dns | mx | ns | http_headers</s:String>
+    <s:String x:Key="L.Mcp.Tool.NetworkDiagnose.Target">目标主机名、IP、域名或 URL</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.Desc">对指定内网目标执行只读安全检测（暴露面 SMB/SNMP/中间件、TLS 证书与协议、资产指纹、本地漏洞库比对），返回结构化发现并自动保存快照。</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.Targets">目标 IP/主机名（多个用逗号分隔，最多 64 个）</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.CheckExposure">是否检查暴露面（SMB/SNMP/中间件），默认 true</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.CheckCertificates">是否检查 TLS 证书与弱协议，默认 true</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.CheckFingerprint">是否采集资产端口指纹，默认 true</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.CheckVulns">是否比对本地漏洞库，默认 false</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Desc">对指定域控执行只读 AD 活动目录体检（密码策略、账号/Kerberos/特权、委派、域基础设施、AD CS ESC1 与 CIS/等保基线差距），并自动落盘快照。</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Server">域控 FQDN 或 IP，如 dc01.corp.local</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Port">LDAP 端口，默认 389（启用 use_ssl 时默认 636）</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.UseSsl">是否启用 LDAPS 加密传输，默认 false</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.UseCurrentAccount">是否使用当前 Windows 域账号认证，默认 true</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Username">显式只读查询账号（use_current_account=false 时必填）</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Password">显式账号密码（只用于本次绑定，不保存）</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Domain">域名，如 corp.local 或 CORP（可选）</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.CredentialId">可选：引用凭据库中的凭据 ID，免传明文密码</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.StaleDays">闲置未登录判定天数，默认 180</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListSnapshots.Desc">列出本地持久化的历次检查快照（AD 域审计、主机安全检测、漏洞扫描、口令强度审计），可用于后续综合报告汇编。</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListSnapshots.Limit">最多返回条数，默认 20</s:String>
+    <s:String x:Key="L.Mcp.Tool.GetAuditSummary.Desc">汇总最新各模块检查快照的总体安全态势（综合风险评级、各严重级别统计与待整改项数量）。</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.Desc">合并指定快照（或默认各模块最新一份）生成正式 8 章 PDF 安全检查评估报告，或导出 P0/P1/P2 整改台账 CSV。</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.Format">输出格式：pdf（默认）或 csv（整改台账）</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.OutputPath">可选：保存路径；留空自动保存到程序 reports 目录</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.OrganizationName">受检单位或项目名称（可选）</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.AssessorName">检查执行人姓名（可选）</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.SnapshotIds">可选：逗号分隔的快照 ID 列表；留空自动合并各模块最新一份</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Desc">对接远程协议（RDP / SSH / Telnet），在 InnerConnect 中免弹窗直接打开内嵌远程会话或启动外部客户端。支持直接传服务器名称/别名/IP 或 host_id（自动反查主机库 IP、开放协议与端口），凭据支持直接传用户名密码，或传 credential_id / credential_name 安全引用本机加密凭据库。</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Host">目标主机 IP、主机名，或主机库中的服务器名称/别名（如 财务服务器），与 host_id 二选一</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.HostId">可选：主机库中的主机 ID（精确指定目标）</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Protocol">可选：rdp | ssh | telnet；留空时若命中主机库则按开放端口与系统自动识别</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Port">可选：目标端口；留空优先使用主机库记录端口，其次全局默认端口</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Username">登录用户名（与 credential_id / credential_name 二选一）</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Password">登录密码（仅用于建立本次会话，不落盘不写日志）</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Domain">RDP 登录域（可选）</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.CredentialId">可选：引用凭据库中的 ID，免明文传密码</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.CredentialName">可选：按凭据名称引用凭据库（如 域管理员），免明文传密码</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Mode">打开方式：embedded（默认，内嵌页签，支持 RDP/SSH）或 external（外部客户端）</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.UseGateway">是否启用 RDP 网关（可选）</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.GatewayHost">RDP 网关地址，如 gateway.corp.local:443（可选）</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Desc">通过 SSH 协议在目标主机上执行单条远程命令并返回退出码与输出（自动写入命令审计日志，仅记命令不记输出）。支持直接传服务器名称/IP 或 host_id，支持账号密码或 credential_id / credential_name。</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Host">目标主机 IP、主机名或主机库中的服务器名称/别名（与 host_id 二选一）</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.HostId">可选：主机库中的主机 ID</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Port">SSH 端口（可选，默认优先使用主机库记录端口，其次全局 SSH 端口）</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Username">SSH 用户名（传 credential_id / credential_name 时可省略）</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Password">SSH 密码（传 credential_id / credential_name 时可省略）</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.CredentialId">可选：引用凭据库 ID，免明文传密码</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.CredentialName">可选：按凭据名称引用凭据库，免明文传密码</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Command">要执行的单条远程 Shell 命令</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.TimeoutSeconds">命令超时秒数，默认 15（范围 1~60）</s:String>
+    <!-- MCP 工具调用的错误与提示 -->
+    <s:String x:Key="L.Mcp.Err.RemoteConnectDisabled">当前设置未允许通过 MCP 发起远程连接。请在「设置 → MCP 服务接口」中勾选允许远程控制。</s:String>
+    <s:String x:Key="L.Mcp.Err.SshCommandDisabled">当前设置未允许通过 MCP 执行远程 SSH 命令。请在「设置 → MCP 服务接口」中勾选允许远程控制。</s:String>
+    <s:String x:Key="L.Mcp.Err.UnknownTool">未知工具：{0}</s:String>
+    <s:String x:Key="L.Mcp.Err.Cancelled">操作已取消或超时。</s:String>
+    <s:String x:Key="L.Mcp.Err.ToolFailed">工具执行失败：{0}</s:String>
+    <s:String x:Key="L.Mcp.Credentials.Note">安全策略：仅返回凭据元数据，不暴露密码明文；远程连接工具可传 credential_id 直接引用。</s:String>
+    <s:String x:Key="L.Mcp.Err.PortRange">port 必须是 1~65535 的整数。</s:String>
+    <s:String x:Key="L.Mcp.Err.GatewayHostRequired">启用 RDP 网关（use_gateway=true）时必须填写 gateway_host。</s:String>
+    <s:String x:Key="L.Mcp.Err.NoGuiWindow">当前无活跃 GUI 主窗口，无法打开交互式远程会话（SSH 自动化可使用 innerconnect_run_ssh_command）。</s:String>
+    <s:String x:Key="L.Mcp.Err.MainWindowNotReady">主窗口未响应连接请求，请确认远程连接页已加载。</s:String>
+    <s:String x:Key="L.Mcp.Err.MissingCommand">缺少必填参数 command。</s:String>
+    <s:String x:Key="L.Mcp.Err.SshUserRequired">必须提供 SSH 用户名（username）或凭据引用（credential_id / credential_name）。</s:String>
+    <s:String x:Key="L.Mcp.Err.SshCommandFailed">SSH 命令执行失败：{0}</s:String>
+    <s:String x:Key="L.Mcp.Err.MissingTargetOrPorts">缺少必填参数 target 或 ports。</s:String>
+    <s:String x:Key="L.Mcp.Err.TooManyCombinations">扫描组合数（{0} 目标 × {1} 端口 = {2}）超过 MCP 单次上限 {3}，请缩小范围。</s:String>
+    <s:String x:Key="L.Mcp.Err.MissingActionOrTarget">缺少必填参数 action 或 target。</s:String>
+    <s:String x:Key="L.Mcp.Err.UnsupportedDiagnose">不支持的诊断类型：{0}（支持 ping/dns/reverse_dns/mx/ns/http_headers）。</s:String>
+    <s:String x:Key="L.Mcp.Err.NoScanTargets">请提供至少一个扫描目标（targets）。</s:String>
+    <s:String x:Key="L.Mcp.Err.TooManyScanTargets">MCP 单次安全检测最多支持 64 个目标，请分批执行。</s:String>
+    <s:String x:Key="L.Mcp.Err.MissingServer">缺少必填参数 server（域控 FQDN 或 IP）。</s:String>
+    <s:String x:Key="L.Mcp.Err.HostIdNotFound">未在主机库找到 ID 为 {0} 的主机，请先调用 innerconnect_list_hosts 查询。</s:String>
+    <s:String x:Key="L.Mcp.Err.HostRequired">请提供目标主机（host：IP、主机名或服务器名称/别名）或 host_id。</s:String>
+    <s:String x:Key="L.Mcp.Err.HostNameAmbiguousExact">名称「{0}」精确匹配到 {1} 台主机，请指定 host_id 或具体 IP：{2}</s:String>
+    <s:String x:Key="L.Mcp.Err.HostNameAmbiguousFuzzy">名称「{0}」模糊匹配到 {1} 台主机，请指定 host_id 或具体 IP：{2}</s:String>
+    <s:String x:Key="L.Mcp.Err.UnsupportedProtocol">不支持的协议「{0}」，protocol 必须是 rdp、ssh 或 telnet。</s:String>
+    <s:String x:Key="L.Mcp.Err.CannotDetermineProtocol">无法自动确定协议，请明确指定 protocol（rdp / ssh / telnet）。</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialIdNotFound">未找到 ID 为 {0} 的凭据，请先调用 innerconnect_list_credentials 查看可用凭据。</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialNameDuplicated">凭据名称「{0}」命中多条记录，请改用 credential_id 精确指定。</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialNameAmbiguous">凭据名称「{0}」匹配到多条记录，请改用 credential_id：{1}</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialNameNotFound">未找到名为「{0}」的凭据，请先调用 innerconnect_list_credentials 查看可用凭据。</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialRequired">未提供有效的凭据 ID 或名称。</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialPasswordUnavailable">凭据「{0}」的密码无法在本机解密，请在程序界面中重新录入。</s:String>
+    <s:String x:Key="L.Mcp.Err.CidrTooMany">CIDR 展开得到 {0} 个地址，超过 MCP 单次上限 {1}。</s:String>
+    <s:String x:Key="L.Mcp.Err.TooManyTargets">目标数量超过 MCP 单次上限 {0}。</s:String>
+    <s:String x:Key="L.Mcp.Err.BadPortRange">非法端口范围：{0}</s:String>
+    <s:String x:Key="L.Mcp.Err.TooManyPorts">单次端口数量不能超过 1000 个。</s:String>
+    <s:String x:Key="L.Mcp.Err.BadPort">非法端口号：{0}</s:String>
+    <s:String x:Key="L.Mcp.Err.NoValidPort">请提供至少一个有效端口。</s:String>
+    <s:String x:Key="L.Mcp.OutputTruncated" xml:space="preserve">&#x0a;...[输出已截断]</s:String>
+    <!-- 报告文件名前缀：不能含 \ / : * ? " &lt; &gt; | 这些文件名非法字符 -->
+    <s:String x:Key="L.Mcp.ReportPrefix.Csv">MCP_安全整改台账</s:String>
+    <s:String x:Key="L.Mcp.ReportPrefix.Pdf">MCP_综合安全检查评估报告</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

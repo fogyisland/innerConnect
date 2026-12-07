@@ -2918,6 +2918,111 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Mcp.Usage.Example1" xml:space="preserve">1. "Connect to the finance server as administrator with password xxx" (the IP, protocol and port are resolved from the host database and an embedded remote session opens)&#x0a;</s:String>
     <s:String x:Key="L.Mcp.Usage.Example2" xml:space="preserve">2. "Connect to web-prod-01 with the credential Production Linux and run df -h" (decrypted locally with DPAPI, so the password is never sent to the AI)&#x0a;</s:String>
     <s:String x:Key="L.Mcp.Usage.Example3">3. "Scan ports 22,80,443,445,3389 on 10.0.0.15, run the read-only security checks and generate the formal PDF report"</s:String>
+    <!-- MCP tool and parameter descriptions (instructions for the AI and text shown in MCP clients) -->
+    <s:String x:Key="L.Mcp.Tool.ListHosts.Desc">Query the InnerConnect host inventory and return host IP, name, operating system, group and open ports (RDP/SSH/Telnet). Supports keyword and group filtering.</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListHosts.Keyword">Fuzzy filter by IP, host name or note (optional)</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListHosts.Group">Exact filter by group name (optional)</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListHosts.Limit">Maximum number of entries to return; default 50, maximum 500</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListGroups.Desc">List the InnerConnect host group tree (group ID, name, level, parent-child relations and aggregated host counts).</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListCredentials.Desc">List metadata of saved credentials (ID, name, user name, domain, protocol, note). Security boundary: password plaintext is never returned; pass credential_id to the remote connection tools to reference one.</s:String>
+    <s:String x:Key="L.Mcp.Tool.ScanPorts.Desc">Run a concurrent TCP port scan on the given target (IP, host name or CIDR; at most 256 targets and 5000 combinations per call) and return the open ports.</s:String>
+    <s:String x:Key="L.Mcp.Tool.ScanPorts.Target">Target IP, host name or CIDR, for example 10.0.0.15 or 10.0.0.0/28</s:String>
+    <s:String x:Key="L.Mcp.Tool.ScanPorts.Ports">Port list; commas and ranges are supported, for example 22,80,443,445,3389 or 8000-8010</s:String>
+    <s:String x:Key="L.Mcp.Tool.ScanPorts.TimeoutMs">Per-port timeout in milliseconds; default 500 (range 100 to 5000)</s:String>
+    <s:String x:Key="L.Mcp.Tool.NetworkDiagnose.Desc">Run read-only network diagnostics: ping, dns (forward lookup), reverse_dns, mx, ns and http_headers.</s:String>
+    <s:String x:Key="L.Mcp.Tool.NetworkDiagnose.Action">Action type: ping | dns | reverse_dns | mx | ns | http_headers</s:String>
+    <s:String x:Key="L.Mcp.Tool.NetworkDiagnose.Target">Target host name, IP, domain or URL</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.Desc">Run read-only security checks on the given intranet targets (exposure of SMB/SNMP/middleware, TLS certificates and protocols, asset fingerprints, local vulnerability database matching), return structured findings and save a snapshot.</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.Targets">Target IPs or host names (comma separated, at most 64)</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.CheckExposure">Whether to check exposure (SMB/SNMP/middleware); default true</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.CheckCertificates">Whether to check TLS certificates and weak protocols; default true</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.CheckFingerprint">Whether to collect asset port fingerprints; default true</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSecurityScan.CheckVulns">Whether to match against the local vulnerability database; default false</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Desc">Run a read-only Active Directory audit on the given domain controller (password policy, accounts/Kerberos/privileges, delegation, domain infrastructure, AD CS ESC1 and CIS/Chinese baseline gaps) and save a snapshot.</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Server">Domain controller FQDN or IP, for example dc01.corp.local</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Port">LDAP port; default 389 (636 when use_ssl is enabled)</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.UseSsl">Whether to use LDAPS encrypted transport; default false</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.UseCurrentAccount">Whether to authenticate with the current Windows domain account; default true</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Username">Explicit read-only query account (required when use_current_account=false)</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Password">Password of the explicit account (used only for this bind, never saved)</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.Domain">Domain name, for example corp.local or CORP (optional)</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.CredentialId">Optional: reference a credential ID from the credential store instead of sending a plaintext password</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunAdAudit.StaleDays">Days without logon before an account counts as idle; default 180</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListSnapshots.Desc">List the locally persisted check snapshots (AD domain audit, host security scan, vulnerability scan, password strength audit), which can be used to assemble a combined report.</s:String>
+    <s:String x:Key="L.Mcp.Tool.ListSnapshots.Limit">Maximum number of entries to return; default 20</s:String>
+    <s:String x:Key="L.Mcp.Tool.GetAuditSummary.Desc">Summarise the overall security posture from the latest snapshots of each module (overall risk rating, counts per severity and number of items to remediate).</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.Desc">Merge the given snapshots (or the latest one of each module by default) into the formal 8-chapter PDF security assessment report, or export the P0/P1/P2 remediation ledger as CSV.</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.Format">Output format: pdf (default) or csv (remediation ledger)</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.OutputPath">Optional: save path; leave empty to save into the program's reports folder</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.OrganizationName">Name of the assessed organisation or project (optional)</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.AssessorName">Name of the person who ran the assessment (optional)</s:String>
+    <s:String x:Key="L.Mcp.Tool.GenerateReport.SnapshotIds">Optional: comma separated snapshot IDs; leave empty to merge the latest one of each module</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Desc">Start a remote protocol session (RDP / SSH / Telnet) inside InnerConnect without a dialog, either as an embedded session or in an external client. Pass a server name, alias or IP, or host_id (the IP, open protocol and port are looked up in the host inventory); credentials can be passed directly or referenced safely with credential_id / credential_name from the local encrypted credential store.</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Host">Target host IP or name, or a server name/alias from the host inventory (for example "finance server"); use either this or host_id</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.HostId">Optional: host ID in the host inventory (picks the target exactly)</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Protocol">Optional: rdp | ssh | telnet; when empty and the host is found in the inventory, it is detected from the open ports and system type</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Port">Optional: target port; when empty the port recorded in the host inventory is used first, then the global default</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Username">Logon user name (use either this or credential_id / credential_name)</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Password">Logon password (used only to establish this session; never written to disk or logs)</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Domain">RDP logon domain (optional)</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.CredentialId">Optional: reference a credential ID from the store instead of sending a plaintext password</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.CredentialName">Optional: reference a credential by name (for example "domain admin") instead of sending a plaintext password</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.Mode">How to open it: embedded (default, in a tab, supports RDP/SSH) or external (external client)</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.UseGateway">Whether to use an RDP gateway (optional)</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.GatewayHost">RDP gateway address, for example gateway.corp.local:443 (optional)</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Desc">Run a single remote command on the target host over SSH and return the exit code and output (the command is written to the command audit log; only the command text is recorded, never the output). Pass a server name or IP, or host_id; credentials can be passed directly or referenced with credential_id / credential_name.</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Host">Target host IP or name, or a server name/alias from the host inventory (use either this or host_id)</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.HostId">Optional: host ID in the host inventory</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Port">SSH port (optional; the port recorded in the host inventory is used first, then the global SSH port)</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Username">SSH user name (can be omitted when credential_id / credential_name is passed)</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Password">SSH password (can be omitted when credential_id / credential_name is passed)</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.CredentialId">Optional: reference a credential ID from the store instead of sending a plaintext password</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.CredentialName">Optional: reference a credential by name instead of sending a plaintext password</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.Command">The single remote shell command to run</s:String>
+    <s:String x:Key="L.Mcp.Tool.RunSshCommand.TimeoutSeconds">Command timeout in seconds; default 15 (range 1 to 60)</s:String>
+    <!-- MCP tool call errors and notes -->
+    <s:String x:Key="L.Mcp.Err.RemoteConnectDisabled">The current settings do not allow remote connections through MCP. Tick "allow remote control" under Settings, MCP service interface.</s:String>
+    <s:String x:Key="L.Mcp.Err.SshCommandDisabled">The current settings do not allow remote SSH commands through MCP. Tick "allow remote control" under Settings, MCP service interface.</s:String>
+    <s:String x:Key="L.Mcp.Err.UnknownTool">Unknown tool: {0}</s:String>
+    <s:String x:Key="L.Mcp.Err.Cancelled">The operation was cancelled or timed out.</s:String>
+    <s:String x:Key="L.Mcp.Err.ToolFailed">The tool call failed: {0}</s:String>
+    <s:String x:Key="L.Mcp.Credentials.Note">Security policy: only credential metadata is returned, never password plaintext; pass credential_id to the remote connection tools to reference one.</s:String>
+    <s:String x:Key="L.Mcp.Err.PortRange">port must be an integer between 1 and 65535.</s:String>
+    <s:String x:Key="L.Mcp.Err.GatewayHostRequired">gateway_host is required when the RDP gateway is enabled (use_gateway=true).</s:String>
+    <s:String x:Key="L.Mcp.Err.NoGuiWindow">There is no active GUI main window, so an interactive remote session cannot be opened (use innerconnect_run_ssh_command for SSH automation).</s:String>
+    <s:String x:Key="L.Mcp.Err.MainWindowNotReady">The main window did not respond to the connection request. Check that the remote connection page is loaded.</s:String>
+    <s:String x:Key="L.Mcp.Err.MissingCommand">The required parameter command is missing.</s:String>
+    <s:String x:Key="L.Mcp.Err.SshUserRequired">An SSH user name (username) or a credential reference (credential_id / credential_name) is required.</s:String>
+    <s:String x:Key="L.Mcp.Err.SshCommandFailed">The SSH command failed: {0}</s:String>
+    <s:String x:Key="L.Mcp.Err.MissingTargetOrPorts">The required parameter target or ports is missing.</s:String>
+    <s:String x:Key="L.Mcp.Err.TooManyCombinations">The scan combinations ({0} targets x {1} ports = {2}) exceed the MCP per-call limit of {3}; narrow the range.</s:String>
+    <s:String x:Key="L.Mcp.Err.MissingActionOrTarget">The required parameter action or target is missing.</s:String>
+    <s:String x:Key="L.Mcp.Err.UnsupportedDiagnose">Unsupported diagnostic type: {0} (supported: ping/dns/reverse_dns/mx/ns/http_headers).</s:String>
+    <s:String x:Key="L.Mcp.Err.NoScanTargets">Provide at least one scan target (targets).</s:String>
+    <s:String x:Key="L.Mcp.Err.TooManyScanTargets">A single MCP security scan supports at most 64 targets; run it in batches.</s:String>
+    <s:String x:Key="L.Mcp.Err.MissingServer">The required parameter server (domain controller FQDN or IP) is missing.</s:String>
+    <s:String x:Key="L.Mcp.Err.HostIdNotFound">No host with ID {0} was found in the host inventory; call innerconnect_list_hosts first.</s:String>
+    <s:String x:Key="L.Mcp.Err.HostRequired">Provide a target host (host: IP, host name or server name/alias) or host_id.</s:String>
+    <s:String x:Key="L.Mcp.Err.HostNameAmbiguousExact">The name "{0}" matched {1} hosts exactly; specify host_id or an exact IP: {2}</s:String>
+    <s:String x:Key="L.Mcp.Err.HostNameAmbiguousFuzzy">The name "{0}" matched {1} hosts; specify host_id or an exact IP: {2}</s:String>
+    <s:String x:Key="L.Mcp.Err.UnsupportedProtocol">Unsupported protocol "{0}"; protocol must be rdp, ssh or telnet.</s:String>
+    <s:String x:Key="L.Mcp.Err.CannotDetermineProtocol">The protocol could not be determined automatically; specify protocol explicitly (rdp / ssh / telnet).</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialIdNotFound">No credential with ID {0} was found; call innerconnect_list_credentials to see the available ones.</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialNameDuplicated">The credential name "{0}" matched several records; use credential_id to pick one exactly.</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialNameAmbiguous">The credential name "{0}" matched several records; use credential_id: {1}</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialNameNotFound">No credential named "{0}" was found; call innerconnect_list_credentials to see the available ones.</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialRequired">No valid credential ID or name was provided.</s:String>
+    <s:String x:Key="L.Mcp.Err.CredentialPasswordUnavailable">The password of credential "{0}" cannot be decrypted on this machine; re-enter it in the program.</s:String>
+    <s:String x:Key="L.Mcp.Err.CidrTooMany">The CIDR expands to {0} addresses, which exceeds the MCP per-call limit of {1}.</s:String>
+    <s:String x:Key="L.Mcp.Err.TooManyTargets">The number of targets exceeds the MCP per-call limit of {0}.</s:String>
+    <s:String x:Key="L.Mcp.Err.BadPortRange">Invalid port range: {0}</s:String>
+    <s:String x:Key="L.Mcp.Err.TooManyPorts">A single call cannot use more than 1000 ports.</s:String>
+    <s:String x:Key="L.Mcp.Err.BadPort">Invalid port number: {0}</s:String>
+    <s:String x:Key="L.Mcp.Err.NoValidPort">Provide at least one valid port.</s:String>
+    <s:String x:Key="L.Mcp.OutputTruncated" xml:space="preserve">&#x0a;...[output truncated]</s:String>
+    <!-- Report file name prefixes: must not contain \ / : * ? " &lt; &gt; | -->
+    <s:String x:Key="L.Mcp.ReportPrefix.Csv">MCP_Security_Remediation_Ledger</s:String>
+    <s:String x:Key="L.Mcp.ReportPrefix.Pdf">MCP_Comprehensive_Security_Assessment_Report</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

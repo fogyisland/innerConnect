@@ -71,6 +71,15 @@ public sealed class McpToolDispatcher
     private const int MaxMcpScanTargets = 256;
     private const int MaxMcpScanCombinations = 5000;
 
+    /// <summary>
+    /// 取工具文案。
+    ///
+    /// 工具说明与参数说明同时是**给 AI 的指令**与 **MCP 客户端界面上可见的文案**，
+    /// 所以要随语言变化；这里只是把长调用收短，语义与
+    /// <c>Core.LocalizationService.Get</c> 完全一致。
+    /// </summary>
+    private static string T(string key) => Core.LocalizationService.Get(key);
+
     /// <summary>返回当前模式下所有可用 MCP 工具定义。</summary>
     public IReadOnlyList<McpToolDefinition> ListTools(bool allowRemoteControl)
     {
@@ -79,128 +88,128 @@ public sealed class McpToolDispatcher
             new()
             {
                 Name = "innerconnect_list_hosts",
-                Description = "查询 InnerConnect 主机库清单，返回主机 IP、名称、操作系统、分组与开放端口（RDP/SSH/Telnet）。支持关键词与分组筛选。",
+                Description = T("L.Mcp.Tool.ListHosts.Desc"),
                 ReadOnlyHint = true,
                 InputSchema = BuildSchema(
                     new()
                     {
-                        ["keyword"] = Prop("string", "按 IP、主机名、备注模糊筛选（可选）"),
-                        ["group"] = Prop("string", "按分组名称精确筛选（可选）"),
-                        ["limit"] = Prop("integer", "最多返回条数，默认 50，最大 500")
+                        ["keyword"] = Prop("string", T("L.Mcp.Tool.ListHosts.Keyword")),
+                        ["group"] = Prop("string", T("L.Mcp.Tool.ListHosts.Group")),
+                        ["limit"] = Prop("integer", T("L.Mcp.Tool.ListHosts.Limit"))
                     })
             },
             new()
             {
                 Name = "innerconnect_list_groups",
-                Description = "列出 InnerConnect 主机分组树（含分组 ID、名称、层级、父子关系与汇总主机数）。",
+                Description = T("L.Mcp.Tool.ListGroups.Desc"),
                 ReadOnlyHint = true,
                 InputSchema = BuildSchema(new())
             },
             new()
             {
                 Name = "innerconnect_list_credentials",
-                Description = "列出已保存凭据的元数据（ID、名称、用户名、域、协议、备注）。安全边界：绝不返回密码明文；调用远程连接工具时可直接传 credential_id 引用。",
+                Description = T("L.Mcp.Tool.ListCredentials.Desc"),
                 ReadOnlyHint = true,
                 InputSchema = BuildSchema(new())
             },
             new()
             {
                 Name = "innerconnect_scan_ports",
-                Description = "对指定目标（IP、主机名或 CIDR，单次最多 256 目标 / 5000 组合）执行并发 TCP 端口扫描，返回开放端口清单。",
+                Description = T("L.Mcp.Tool.ScanPorts.Desc"),
                 ReadOnlyHint = true,
                 OpenWorldHint = true,
                 InputSchema = BuildSchema(
                     new()
                     {
-                        ["target"] = Prop("string", "目标 IP、主机名或 CIDR，如 10.0.0.15 或 10.0.0.0/28"),
-                        ["ports"] = Prop("string", "端口列表，支持逗号和范围，如 22,80,443,445,3389 或 8000-8010"),
-                        ["timeout_ms"] = Prop("integer", "单端口超时毫秒数，默认 500（范围 100~5000）")
+                        ["target"] = Prop("string", T("L.Mcp.Tool.ScanPorts.Target")),
+                        ["ports"] = Prop("string", T("L.Mcp.Tool.ScanPorts.Ports")),
+                        ["timeout_ms"] = Prop("integer", T("L.Mcp.Tool.ScanPorts.TimeoutMs"))
                     },
                     "target", "ports")
             },
             new()
             {
                 Name = "innerconnect_network_diagnose",
-                Description = "执行只读网络诊断查询：支持 ping、dns（正向解析）、reverse_dns、mx、ns、http_headers。",
+                Description = T("L.Mcp.Tool.NetworkDiagnose.Desc"),
                 ReadOnlyHint = true,
                 OpenWorldHint = true,
                 InputSchema = BuildSchema(
                     new()
                     {
-                        ["action"] = Prop("string", "操作类型：ping | dns | reverse_dns | mx | ns | http_headers"),
-                        ["target"] = Prop("string", "目标主机名、IP、域名或 URL")
+                        ["action"] = Prop("string", T("L.Mcp.Tool.NetworkDiagnose.Action")),
+                        ["target"] = Prop("string", T("L.Mcp.Tool.NetworkDiagnose.Target"))
                     },
                     "action", "target")
             },
             new()
             {
                 Name = "innerconnect_run_security_scan",
-                Description = "对指定内网目标执行只读安全检测（暴露面 SMB/SNMP/中间件、TLS 证书与协议、资产指纹、本地漏洞库比对），返回结构化发现并自动保存快照。",
+                Description = T("L.Mcp.Tool.RunSecurityScan.Desc"),
                 ReadOnlyHint = true,
                 OpenWorldHint = true,
                 InputSchema = BuildSchema(
                     new()
                     {
-                        ["targets"] = Prop("string", "目标 IP/主机名（多个用逗号分隔，最多 64 个）"),
-                        ["check_exposure"] = Prop("boolean", "是否检查暴露面（SMB/SNMP/中间件），默认 true"),
-                        ["check_certificates"] = Prop("boolean", "是否检查 TLS 证书与弱协议，默认 true"),
-                        ["check_fingerprint"] = Prop("boolean", "是否采集资产端口指纹，默认 true"),
-                        ["check_vulns"] = Prop("boolean", "是否比对本地漏洞库，默认 false")
+                        ["targets"] = Prop("string", T("L.Mcp.Tool.RunSecurityScan.Targets")),
+                        ["check_exposure"] = Prop("boolean", T("L.Mcp.Tool.RunSecurityScan.CheckExposure")),
+                        ["check_certificates"] = Prop("boolean", T("L.Mcp.Tool.RunSecurityScan.CheckCertificates")),
+                        ["check_fingerprint"] = Prop("boolean", T("L.Mcp.Tool.RunSecurityScan.CheckFingerprint")),
+                        ["check_vulns"] = Prop("boolean", T("L.Mcp.Tool.RunSecurityScan.CheckVulns"))
                     },
                     "targets")
             },
             new()
             {
                 Name = "innerconnect_run_ad_audit",
-                Description = "对指定域控执行只读 AD 活动目录体检（密码策略、账号/Kerberos/特权、委派、域基础设施、AD CS ESC1 与 CIS/等保基线差距），并自动落盘快照。",
+                Description = T("L.Mcp.Tool.RunAdAudit.Desc"),
                 ReadOnlyHint = true,
                 OpenWorldHint = true,
                 InputSchema = BuildSchema(
                     new()
                     {
-                        ["server"] = Prop("string", "域控 FQDN 或 IP，如 dc01.corp.local"),
-                        ["port"] = Prop("integer", "LDAP 端口，默认 389（启用 use_ssl 时默认 636）"),
-                        ["use_ssl"] = Prop("boolean", "是否启用 LDAPS 加密传输，默认 false"),
-                        ["use_current_account"] = Prop("boolean", "是否使用当前 Windows 域账号认证，默认 true"),
-                        ["username"] = Prop("string", "显式只读查询账号（use_current_account=false 时必填）"),
-                        ["password"] = Prop("string", "显式账号密码（只用于本次绑定，不保存）"),
-                        ["domain"] = Prop("string", "域名，如 corp.local 或 CORP（可选）"),
-                        ["credential_id"] = Prop("integer", "可选：引用凭据库中的凭据 ID，免传明文密码"),
-                        ["stale_days"] = Prop("integer", "闲置未登录判定天数，默认 180")
+                        ["server"] = Prop("string", T("L.Mcp.Tool.RunAdAudit.Server")),
+                        ["port"] = Prop("integer", T("L.Mcp.Tool.RunAdAudit.Port")),
+                        ["use_ssl"] = Prop("boolean", T("L.Mcp.Tool.RunAdAudit.UseSsl")),
+                        ["use_current_account"] = Prop("boolean", T("L.Mcp.Tool.RunAdAudit.UseCurrentAccount")),
+                        ["username"] = Prop("string", T("L.Mcp.Tool.RunAdAudit.Username")),
+                        ["password"] = Prop("string", T("L.Mcp.Tool.RunAdAudit.Password")),
+                        ["domain"] = Prop("string", T("L.Mcp.Tool.RunAdAudit.Domain")),
+                        ["credential_id"] = Prop("integer", T("L.Mcp.Tool.RunAdAudit.CredentialId")),
+                        ["stale_days"] = Prop("integer", T("L.Mcp.Tool.RunAdAudit.StaleDays"))
                     },
                     "server")
             },
             new()
             {
                 Name = "innerconnect_list_snapshots",
-                Description = "列出本地持久化的历次检查快照（AD 域审计、主机安全检测、漏洞扫描、口令强度审计），可用于后续综合报告汇编。",
+                Description = T("L.Mcp.Tool.ListSnapshots.Desc"),
                 ReadOnlyHint = true,
                 InputSchema = BuildSchema(
                     new()
                     {
-                        ["limit"] = Prop("integer", "最多返回条数，默认 20")
+                        ["limit"] = Prop("integer", T("L.Mcp.Tool.ListSnapshots.Limit"))
                     })
             },
             new()
             {
                 Name = "innerconnect_get_audit_summary",
-                Description = "汇总最新各模块检查快照的总体安全态势（综合风险评级、各严重级别统计与待整改项数量）。",
+                Description = T("L.Mcp.Tool.GetAuditSummary.Desc"),
                 ReadOnlyHint = true,
                 InputSchema = BuildSchema(new())
             },
             new()
             {
                 Name = "innerconnect_generate_report",
-                Description = "合并指定快照（或默认各模块最新一份）生成正式 8 章 PDF 安全检查评估报告，或导出 P0/P1/P2 整改台账 CSV。",
+                Description = T("L.Mcp.Tool.GenerateReport.Desc"),
                 ReadOnlyHint = false,
                 InputSchema = BuildSchema(
                     new()
                     {
-                        ["format"] = Prop("string", "输出格式：pdf（默认）或 csv（整改台账）"),
-                        ["output_path"] = Prop("string", "可选：保存路径；留空自动保存到程序 reports 目录"),
-                        ["organization_name"] = Prop("string", "受检单位或项目名称（可选）"),
-                        ["assessor_name"] = Prop("string", "检查执行人姓名（可选）"),
-                        ["snapshot_ids"] = Prop("string", "可选：逗号分隔的快照 ID 列表；留空自动合并各模块最新一份")
+                        ["format"] = Prop("string", T("L.Mcp.Tool.GenerateReport.Format")),
+                        ["output_path"] = Prop("string", T("L.Mcp.Tool.GenerateReport.OutputPath")),
+                        ["organization_name"] = Prop("string", T("L.Mcp.Tool.GenerateReport.OrganizationName")),
+                        ["assessor_name"] = Prop("string", T("L.Mcp.Tool.GenerateReport.AssessorName")),
+                        ["snapshot_ids"] = Prop("string", T("L.Mcp.Tool.GenerateReport.SnapshotIds"))
                     })
             }
         };
@@ -210,47 +219,47 @@ public sealed class McpToolDispatcher
             tools.Add(new McpToolDefinition
             {
                 Name = "innerconnect_open_connection",
-                Description = "对接远程协议（RDP / SSH / Telnet），在 InnerConnect 中免弹窗直接打开内嵌远程会话或启动外部客户端。支持直接传服务器名称/别名/IP 或 host_id（自动反查主机库 IP、开放协议与端口），凭据支持直接传用户名密码，或传 credential_id / credential_name 安全引用本机加密凭据库。",
+                Description = T("L.Mcp.Tool.OpenConnection.Desc"),
                 ReadOnlyHint = false,
                 DestructiveHint = false,
                 OpenWorldHint = true,
                 InputSchema = BuildSchema(
                     new()
                     {
-                        ["host"] = Prop("string", "目标主机 IP、主机名，或主机库中的服务器名称/别名（如 财务服务器），与 host_id 二选一"),
-                        ["host_id"] = Prop("integer", "可选：主机库中的主机 ID（精确指定目标）"),
-                        ["protocol"] = Prop("string", "可选：rdp | ssh | telnet；留空时若命中主机库则按开放端口与系统自动识别"),
-                        ["port"] = Prop("integer", "可选：目标端口；留空优先使用主机库记录端口，其次全局默认端口"),
-                        ["username"] = Prop("string", "登录用户名（与 credential_id / credential_name 二选一）"),
-                        ["password"] = Prop("string", "登录密码（仅用于建立本次会话，不落盘不写日志）"),
-                        ["domain"] = Prop("string", "RDP 登录域（可选）"),
-                        ["credential_id"] = Prop("integer", "可选：引用凭据库中的 ID，免明文传密码"),
-                        ["credential_name"] = Prop("string", "可选：按凭据名称引用凭据库（如 域管理员），免明文传密码"),
-                        ["mode"] = Prop("string", "打开方式：embedded（默认，内嵌页签，支持 RDP/SSH）或 external（外部客户端）"),
-                        ["use_gateway"] = Prop("boolean", "是否启用 RDP 网关（可选）"),
-                        ["gateway_host"] = Prop("string", "RDP 网关地址，如 gateway.corp.local:443（可选）")
+                        ["host"] = Prop("string", T("L.Mcp.Tool.OpenConnection.Host")),
+                        ["host_id"] = Prop("integer", T("L.Mcp.Tool.OpenConnection.HostId")),
+                        ["protocol"] = Prop("string", T("L.Mcp.Tool.OpenConnection.Protocol")),
+                        ["port"] = Prop("integer", T("L.Mcp.Tool.OpenConnection.Port")),
+                        ["username"] = Prop("string", T("L.Mcp.Tool.OpenConnection.Username")),
+                        ["password"] = Prop("string", T("L.Mcp.Tool.OpenConnection.Password")),
+                        ["domain"] = Prop("string", T("L.Mcp.Tool.OpenConnection.Domain")),
+                        ["credential_id"] = Prop("integer", T("L.Mcp.Tool.OpenConnection.CredentialId")),
+                        ["credential_name"] = Prop("string", T("L.Mcp.Tool.OpenConnection.CredentialName")),
+                        ["mode"] = Prop("string", T("L.Mcp.Tool.OpenConnection.Mode")),
+                        ["use_gateway"] = Prop("boolean", T("L.Mcp.Tool.OpenConnection.UseGateway")),
+                        ["gateway_host"] = Prop("string", T("L.Mcp.Tool.OpenConnection.GatewayHost"))
                     })
             });
 
             tools.Add(new McpToolDefinition
             {
                 Name = "innerconnect_run_ssh_command",
-                Description = "通过 SSH 协议在目标主机上执行单条远程命令并返回退出码与输出（自动写入命令审计日志，仅记命令不记输出）。支持直接传服务器名称/IP 或 host_id，支持账号密码或 credential_id / credential_name。",
+                Description = T("L.Mcp.Tool.RunSshCommand.Desc"),
                 ReadOnlyHint = false,
                 DestructiveHint = true,
                 OpenWorldHint = true,
                 InputSchema = BuildSchema(
                     new()
                     {
-                        ["host"] = Prop("string", "目标主机 IP、主机名或主机库中的服务器名称/别名（与 host_id 二选一）"),
-                        ["host_id"] = Prop("integer", "可选：主机库中的主机 ID"),
-                        ["port"] = Prop("integer", "SSH 端口（可选，默认优先使用主机库记录端口，其次全局 SSH 端口）"),
-                        ["username"] = Prop("string", "SSH 用户名（传 credential_id / credential_name 时可省略）"),
-                        ["password"] = Prop("string", "SSH 密码（传 credential_id / credential_name 时可省略）"),
-                        ["credential_id"] = Prop("integer", "可选：引用凭据库 ID，免明文传密码"),
-                        ["credential_name"] = Prop("string", "可选：按凭据名称引用凭据库，免明文传密码"),
-                        ["command"] = Prop("string", "要执行的单条远程 Shell 命令"),
-                        ["timeout_seconds"] = Prop("integer", "命令超时秒数，默认 15（范围 1~60）")
+                        ["host"] = Prop("string", T("L.Mcp.Tool.RunSshCommand.Host")),
+                        ["host_id"] = Prop("integer", T("L.Mcp.Tool.RunSshCommand.HostId")),
+                        ["port"] = Prop("integer", T("L.Mcp.Tool.RunSshCommand.Port")),
+                        ["username"] = Prop("string", T("L.Mcp.Tool.RunSshCommand.Username")),
+                        ["password"] = Prop("string", T("L.Mcp.Tool.RunSshCommand.Password")),
+                        ["credential_id"] = Prop("integer", T("L.Mcp.Tool.RunSshCommand.CredentialId")),
+                        ["credential_name"] = Prop("string", T("L.Mcp.Tool.RunSshCommand.CredentialName")),
+                        ["command"] = Prop("string", T("L.Mcp.Tool.RunSshCommand.Command")),
+                        ["timeout_seconds"] = Prop("integer", T("L.Mcp.Tool.RunSshCommand.TimeoutSeconds"))
                     },
                     "command")
             });
@@ -281,20 +290,22 @@ public sealed class McpToolDispatcher
                 "innerconnect_generate_report" => HandleGenerateReport(arguments),
                 "innerconnect_open_connection" => allowRemoteControl
                     ? HandleOpenConnection(arguments)
-                    : McpToolCallResult.Fail("当前设置未允许通过 MCP 发起远程连接。请在「设置 → MCP 服务接口」中勾选允许远程控制。"),
+                    : McpToolCallResult.Fail(T("L.Mcp.Err.RemoteConnectDisabled")),
                 "innerconnect_run_ssh_command" => allowRemoteControl
                     ? await HandleRunSshCommandAsync(arguments, cancellationToken).ConfigureAwait(false)
-                    : McpToolCallResult.Fail("当前设置未允许通过 MCP 执行远程 SSH 命令。请在「设置 → MCP 服务接口」中勾选允许远程控制。"),
-                _ => McpToolCallResult.Fail($"未知工具：{toolName}")
+                    : McpToolCallResult.Fail(T("L.Mcp.Err.SshCommandDisabled")),
+                _ => McpToolCallResult.Fail(
+                    Core.LocalizationService.Format("L.Mcp.Err.UnknownTool", toolName))
             };
         }
         catch (OperationCanceledException)
         {
-            return McpToolCallResult.Fail("操作已取消或超时。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.Cancelled"));
         }
         catch (Exception exception)
         {
-            return McpToolCallResult.Fail($"工具执行失败：{exception.Message}");
+            return McpToolCallResult.Fail(
+                Core.LocalizationService.Format("L.Mcp.Err.ToolFailed", exception.Message));
         }
     }
 
@@ -374,7 +385,7 @@ public sealed class McpToolDispatcher
         return McpToolCallResult.Ok(new
         {
             count = entries.Count,
-            note = "安全策略：仅返回凭据元数据，不暴露密码明文；远程连接工具可传 credential_id 直接引用。",
+            note = T("L.Mcp.Credentials.Note"),
             credentials = entries.Select(c => new
             {
                 id = c.Id,
@@ -433,7 +444,7 @@ public sealed class McpToolDispatcher
         int port = GetInt(args, "port", defaultPort);
         if (port is < 1 or > 65535)
         {
-            return McpToolCallResult.Fail("port 必须是 1~65535 的整数。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.PortRange"));
         }
 
         string mode = GetString(args, "mode", "embedded").ToLowerInvariant();
@@ -445,7 +456,7 @@ public sealed class McpToolDispatcher
             string gwHost = GetString(args, "gateway_host");
             if (string.IsNullOrWhiteSpace(gwHost))
             {
-                return McpToolCallResult.Fail("启用 RDP 网关（use_gateway=true）时必须填写 gateway_host。");
+                return McpToolCallResult.Fail(T("L.Mcp.Err.GatewayHostRequired"));
             }
 
             gateway = new RdpGatewaySettings
@@ -471,7 +482,7 @@ public sealed class McpToolDispatcher
         Application? app = Application.Current;
         if (app is null)
         {
-            return McpToolCallResult.Fail("当前无活跃 GUI 主窗口，无法打开交互式远程会话（SSH 自动化可使用 innerconnect_run_ssh_command）。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.NoGuiWindow"));
         }
 
         app.Dispatcher.Invoke(() => AppEvents.RaiseDirectConnectionRequested(request));
@@ -489,7 +500,7 @@ public sealed class McpToolDispatcher
                 message = request.Message
             })
             : McpToolCallResult.Fail(string.IsNullOrWhiteSpace(request.Message)
-                ? "主窗口未响应连接请求，请确认远程连接页已加载。"
+                ? T("L.Mcp.Err.MainWindowNotReady")
                 : request.Message);
     }
 
@@ -501,7 +512,7 @@ public sealed class McpToolDispatcher
         string commandText = GetString(args, "command");
         if (string.IsNullOrWhiteSpace(commandText))
         {
-            return McpToolCallResult.Fail("缺少必填参数 command。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.MissingCommand"));
         }
 
         if (!TryResolveHostTarget(rawHost, hostId, AppServices.Database.GetAllHosts(),
@@ -516,7 +527,7 @@ public sealed class McpToolDispatcher
         int port = GetInt(args, "port", defaultPort);
         if (port is < 1 or > 65535)
         {
-            return McpToolCallResult.Fail("port 必须是 1~65535 的整数。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.PortRange"));
         }
 
         string userName = GetString(args, "username");
@@ -536,7 +547,7 @@ public sealed class McpToolDispatcher
 
         if (string.IsNullOrWhiteSpace(userName))
         {
-            return McpToolCallResult.Fail("必须提供 SSH 用户名（username）或凭据引用（credential_id / credential_name）。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.SshUserRequired"));
         }
 
         int timeoutSec = Math.Clamp(GetInt(args, "timeout_seconds", 15), 1, 60);
@@ -560,6 +571,7 @@ public sealed class McpToolDispatcher
                 int exitCode = cmd.ExitStatus ?? 0;
 
                 // 遵守安全边界：只记录命令文本，不记录输出内容。
+                // 状态写稳定的中文原值（会落库），显示由 LocalizationCommandStatuses 映射。
                 AppServices.Database.LogCommand(host, userName, commandText, exitCode == 0 ? "MCP 已执行" : $"MCP 退出码 {exitCode}");
                 AppEvents.RaiseCommandLogged();
 
@@ -576,9 +588,11 @@ public sealed class McpToolDispatcher
             }
             catch (Exception exception)
             {
+                // 失败状态同样写稳定原值（会落库）。
                 AppServices.Database.LogCommand(host, userName, commandText, "MCP 执行失败");
                 AppEvents.RaiseCommandLogged();
-                return McpToolCallResult.Fail($"SSH 命令执行失败：{exception.Message}");
+                return McpToolCallResult.Fail(Core.LocalizationService.Format(
+                    "L.Mcp.Err.SshCommandFailed", exception.Message));
             }
             finally
             {
@@ -599,7 +613,7 @@ public sealed class McpToolDispatcher
         string portsRaw = GetString(args, "ports");
         if (string.IsNullOrWhiteSpace(targetRaw) || string.IsNullOrWhiteSpace(portsRaw))
         {
-            return McpToolCallResult.Fail("缺少必填参数 target 或 ports。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.MissingTargetOrPorts"));
         }
 
         List<string> targets = ExpandTargets(targetRaw, MaxMcpScanTargets, out string targetError);
@@ -617,8 +631,9 @@ public sealed class McpToolDispatcher
         long combinations = (long)targets.Count * ports.Count;
         if (combinations > MaxMcpScanCombinations)
         {
-            return McpToolCallResult.Fail(
-                $"扫描组合数（{targets.Count} 目标 × {ports.Count} 端口 = {combinations}）超过 MCP 单次上限 {MaxMcpScanCombinations}，请缩小范围。");
+            return McpToolCallResult.Fail(Core.LocalizationService.Format(
+                "L.Mcp.Err.TooManyCombinations",
+                targets.Count, ports.Count, combinations, MaxMcpScanCombinations));
         }
 
         int timeoutMs = Math.Clamp(GetInt(args, "timeout_ms", 500), 100, 5000);
@@ -660,7 +675,7 @@ public sealed class McpToolDispatcher
         string target = GetString(args, "target");
         if (string.IsNullOrWhiteSpace(action) || string.IsNullOrWhiteSpace(target))
         {
-            return McpToolCallResult.Fail("缺少必填参数 action 或 target。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.MissingActionOrTarget"));
         }
 
         if (action == "ping")
@@ -685,7 +700,8 @@ public sealed class McpToolDispatcher
             "mx" => await tool.QueryMxAsync(target, cancellationToken).ConfigureAwait(false),
             "ns" => await tool.QueryNsAsync(target, cancellationToken).ConfigureAwait(false),
             "http_headers" => await tool.GetHttpHeadersAsync(target, cancellationToken).ConfigureAwait(false),
-            _ => throw new InvalidOperationException($"不支持的诊断类型：{action}（支持 ping/dns/reverse_dns/mx/ns/http_headers）。")
+            _ => throw new InvalidOperationException(Core.LocalizationService.Format(
+                "L.Mcp.Err.UnsupportedDiagnose", action))
         };
 
         return McpToolCallResult.Ok(new
@@ -710,12 +726,12 @@ public sealed class McpToolDispatcher
 
         if (targets.Count == 0)
         {
-            return McpToolCallResult.Fail("请提供至少一个扫描目标（targets）。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.NoScanTargets"));
         }
 
         if (targets.Count > 64)
         {
-            return McpToolCallResult.Fail("MCP 单次安全检测最多支持 64 个目标，请分批执行。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.TooManyScanTargets"));
         }
 
         SecurityScanOptions options = new()
@@ -731,6 +747,7 @@ public sealed class McpToolDispatcher
             TimeoutMs = Math.Max(200, AppServices.Settings.Current.PortTimeoutMs)
         };
 
+        // 模块名是写进快照与 PDF 的中文业务数据（显示由 LocalizationModules 映射），不翻译。
         List<string> modules = new();
         if (options.CheckExposure) modules.Add("暴露面检测");
         if (options.CheckCertificates) modules.Add("证书与协议");
@@ -775,7 +792,7 @@ public sealed class McpToolDispatcher
         string server = GetString(args, "server");
         if (string.IsNullOrWhiteSpace(server))
         {
-            return McpToolCallResult.Fail("缺少必填参数 server（域控 FQDN 或 IP）。");
+            return McpToolCallResult.Fail(T("L.Mcp.Err.MissingServer"));
         }
 
         bool useSsl = GetBool(args, "use_ssl", false);
@@ -944,7 +961,11 @@ public sealed class McpToolDispatcher
         {
             Directory.CreateDirectory(ScanHistoryService.DefaultReportFolder);
             string ext = format == "csv" ? "csv" : "pdf";
-            string prefix = format == "csv" ? "MCP_安全整改台账" : "MCP_综合安全检查评估报告";
+            // 文件名前缀随语言变化：没有任何代码按文件名反查，报告名是给用户看的。
+            // 资源值里不能含 \ / : * ? " < > | 这些 Windows 文件名非法字符。
+            string prefix = format == "csv"
+                ? T("L.Mcp.ReportPrefix.Csv")
+                : T("L.Mcp.ReportPrefix.Pdf");
             outputPath = Path.Combine(
                 ScanHistoryService.DefaultReportFolder,
                 $"{prefix}_{DateTime.Now:yyyyMMdd_HHmmss}.{ext}");
@@ -1005,7 +1026,7 @@ public sealed class McpToolDispatcher
             matchedHost = allHosts.FirstOrDefault(h => h.Id == hostId);
             if (matchedHost is null)
             {
-                error = $"未在主机库找到 ID 为 {hostId} 的主机，请先调用 innerconnect_list_hosts 查询。";
+                error = Core.LocalizationService.Format("L.Mcp.Err.HostIdNotFound", hostId);
                 return false;
             }
 
@@ -1016,7 +1037,7 @@ public sealed class McpToolDispatcher
         string key = rawHost?.Trim() ?? string.Empty;
         if (key.Length == 0)
         {
-            error = "请提供目标主机（host：IP、主机名或服务器名称/别名）或 host_id。";
+            error = T("L.Mcp.Err.HostRequired");
             return false;
         }
 
@@ -1037,7 +1058,8 @@ public sealed class McpToolDispatcher
         if (exact.Count > 1)
         {
             string candidates = string.Join("；", exact.Take(8).Select(h => $"ID={h.Id} {h.DisplayName} ({h.IpAddress})"));
-            error = $"名称「{key}」精确匹配到 {exact.Count} 台主机，请指定 host_id 或具体 IP：{candidates}";
+            error = Core.LocalizationService.Format(
+                "L.Mcp.Err.HostNameAmbiguousExact", key, exact.Count, candidates);
             return false;
         }
 
@@ -1057,7 +1079,8 @@ public sealed class McpToolDispatcher
         if (fuzzy.Count > 1)
         {
             string candidates = string.Join("；", fuzzy.Take(8).Select(h => $"ID={h.Id} {h.DisplayName} ({h.IpAddress})"));
-            error = $"名称「{key}」模糊匹配到 {fuzzy.Count} 台主机，请指定 host_id 或具体 IP：{candidates}";
+            error = Core.LocalizationService.Format(
+                "L.Mcp.Err.HostNameAmbiguousFuzzy", key, fuzzy.Count, candidates);
             return false;
         }
 
@@ -1086,7 +1109,8 @@ public sealed class McpToolDispatcher
             }
 
             protocol = string.Empty;
-            error = $"不支持的协议「{requestedProtocol}」，protocol 必须是 rdp、ssh 或 telnet。";
+            error = Core.LocalizationService.Format(
+                "L.Mcp.Err.UnsupportedProtocol", requestedProtocol);
             return false;
         }
 
@@ -1144,7 +1168,7 @@ public sealed class McpToolDispatcher
         }
 
         protocol = string.Empty;
-        error = "无法自动确定协议，请明确指定 protocol（rdp / ssh / telnet）。";
+        error = T("L.Mcp.Err.CannotDetermineProtocol");
         return false;
     }
 
@@ -1164,7 +1188,8 @@ public sealed class McpToolDispatcher
             entry = all.FirstOrDefault(c => c.Id == credentialId);
             if (entry is null)
             {
-                error = $"未找到 ID 为 {credentialId} 的凭据，请先调用 innerconnect_list_credentials 查看可用凭据。";
+                error = Core.LocalizationService.Format(
+                    "L.Mcp.Err.CredentialIdNotFound", credentialId);
                 return false;
             }
         }
@@ -1180,7 +1205,8 @@ public sealed class McpToolDispatcher
             }
             else if (exact.Count > 1)
             {
-                error = $"凭据名称「{key}」命中多条记录，请改用 credential_id 精确指定。";
+                error = Core.LocalizationService.Format(
+                    "L.Mcp.Err.CredentialNameDuplicated", key);
                 return false;
             }
             else
@@ -1194,13 +1220,17 @@ public sealed class McpToolDispatcher
                 }
                 else if (fuzzy.Count > 1)
                 {
-                    string list = string.Join("、", fuzzy.Take(6).Select(c => $"ID={c.Id} {c.Name}"));
-                    error = $"凭据名称「{key}」匹配到多条记录，请改用 credential_id：{list}";
+                    string list = string.Join(
+                        Core.LocalizationService.Get("L.Common.ListSeparator"),
+                        fuzzy.Take(6).Select(c => $"ID={c.Id} {c.Name}"));
+                    error = Core.LocalizationService.Format(
+                        "L.Mcp.Err.CredentialNameAmbiguous", key, list);
                     return false;
                 }
                 else
                 {
-                    error = $"未找到名为「{key}」的凭据，请先调用 innerconnect_list_credentials 查看可用凭据。";
+                    error = Core.LocalizationService.Format(
+                        "L.Mcp.Err.CredentialNameNotFound", key);
                     return false;
                 }
             }
@@ -1208,13 +1238,14 @@ public sealed class McpToolDispatcher
 
         if (entry is null)
         {
-            error = "未提供有效的凭据 ID 或名称。";
+            error = T("L.Mcp.Err.CredentialRequired");
             return false;
         }
 
         if (!AppServices.Credentials.EnsurePassword(entry))
         {
-            error = $"凭据「{entry.Name}」的密码无法在本机解密，请在程序界面中重新录入。";
+            error = Core.LocalizationService.Format(
+                "L.Mcp.Err.CredentialPasswordUnavailable", entry.Name);
             return false;
         }
 
@@ -1277,7 +1308,8 @@ public sealed class McpToolDispatcher
                 List<string> expanded = CidrParser.Expand(trimmed);
                 if (expanded.Count > maxTargets)
                 {
-                    error = $"CIDR 展开得到 {expanded.Count} 个地址，超过 MCP 单次上限 {maxTargets}。";
+                    error = Core.LocalizationService.Format(
+                        "L.Mcp.Err.CidrTooMany", expanded.Count, maxTargets);
                     return result;
                 }
 
@@ -1295,7 +1327,7 @@ public sealed class McpToolDispatcher
             result.Add(token.Trim());
             if (result.Count > maxTargets)
             {
-                error = $"目标数量超过 MCP 单次上限 {maxTargets}。";
+                error = Core.LocalizationService.Format("L.Mcp.Err.TooManyTargets", maxTargets);
                 return new List<string>();
             }
         }
@@ -1317,7 +1349,7 @@ public sealed class McpToolDispatcher
                     || !int.TryParse(item[(dash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out int end)
                     || start < 1 || end > 65535 || start > end)
                 {
-                    error = $"非法端口范围：{item}";
+                    error = Core.LocalizationService.Format("L.Mcp.Err.BadPortRange", item);
                     return new List<int>();
                 }
 
@@ -1326,7 +1358,7 @@ public sealed class McpToolDispatcher
                     ports.Add(p);
                     if (ports.Count > 1000)
                     {
-                        error = "单次端口数量不能超过 1000 个。";
+                        error = T("L.Mcp.Err.TooManyPorts");
                         return new List<int>();
                     }
                 }
@@ -1336,7 +1368,7 @@ public sealed class McpToolDispatcher
                 if (!int.TryParse(item, NumberStyles.None, CultureInfo.InvariantCulture, out int port)
                     || port is < 1 or > 65535)
                 {
-                    error = $"非法端口号：{item}";
+                    error = Core.LocalizationService.Format("L.Mcp.Err.BadPort", item);
                     return new List<int>();
                 }
 
@@ -1346,14 +1378,14 @@ public sealed class McpToolDispatcher
 
         if (ports.Count == 0)
         {
-            error = "请提供至少一个有效端口。";
+            error = T("L.Mcp.Err.NoValidPort");
         }
 
         return ports.OrderBy(p => p).ToList();
     }
 
     private static string Truncate(string text, int maxLength) =>
-        text.Length <= maxLength ? text : text[..maxLength] + "\n...[输出已截断]";
+        text.Length <= maxLength ? text : text[..maxLength] + T("L.Mcp.OutputTruncated");
 
     private static string GetString(JsonObject obj, string key, string fallback = "") =>
         obj[key]?.GetValue<string>()?.Trim() ?? fallback;
