@@ -107,8 +107,8 @@ public sealed class VulnMatcher
                     Entry = entry,
                     Identity = identity,
                     IsReliable = false,
-                    UncertaintyReason = "漏洞条目未给出受影响版本范围（NVD 标记为全部版本），"
-                        + "无法确认当前版本是否在范围内，需人工核实。"
+                    UncertaintyReason = Core.LocalizationService.Get(
+                        "L.VulnMatcher.NoVersionRange")
                 });
                 continue;
             }
@@ -141,9 +141,9 @@ public sealed class VulnMatcher
                 Identity = identity,
                 IsReliable = !truncated,
                 UncertaintyReason = truncated
-                    ? $"扫描只拿到版本 {identity.Version}，而漏洞区间用的是更完整的版本号"
-                        + $"（{entry.VersionRangeText}）。缺少的部分通常是补丁修订号，"
-                        + "无法区分「已打补丁」与「未打补丁」，需在主机上核实。"
+                    ? Core.LocalizationService.Format(
+                        "L.VulnMatcher.TruncatedVersion",
+                        identity.Version, entry.VersionRangeText)
                     : string.Empty
             });
         }

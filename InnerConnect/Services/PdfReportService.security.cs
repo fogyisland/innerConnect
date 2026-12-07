@@ -112,11 +112,11 @@ public sealed partial class PdfReportService
                 .ToList();
             if (vulnFindings.Count > 0)
             {
-                // 「需人工确认」是漏洞条目标题里的固定后缀（业务数据，不翻译），
-                // 这里按它统计。标题整体不能进资源字典，
-                // 否则这个统计在英文报告里会静默变成 0。
+                // 统计走 IsUncertain 这个机器可读标记，不看 Item 文本——
+                // Item 是随语言变化的显示文案，拿它统计会在英文报告里静默变成 0。
+                // 旧快照没有这个字段（null），才退回按文本判断。
                 int uncertain = vulnFindings.Count(item =>
-                    item.Item.Contains("需人工确认", StringComparison.Ordinal));
+                    item.IsUncertain ?? item.Item.Contains("需人工确认", StringComparison.Ordinal));
 
                 column.Item().Background("#FFFBEB").Border(1).BorderColor("#FDE68A")
                     .BorderLeft(3).BorderColor("#A8712A").Padding(7)

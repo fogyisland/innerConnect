@@ -281,15 +281,32 @@ public sealed class SecurityModuleNameTests
     }
 
     /// <summary>
-    /// 漏洞条目的「需人工确认」是标题里的固定后缀（业务数据，不翻译）。
-    /// 报告按它统计——若哪天把标题整体搬进资源字典，这个统计会静默变成 0。
+    /// 「需人工确认」条数的统计必须走 <c>SecurityFinding.IsUncertain</c> 这个机器可读标记。
+    ///
+    /// 原本它只是 <c>Item</c> 里的一个中文后缀，报告靠
+    /// <c>item.Item.Contains("需人工确认")</c> 计数。<c>Item</c> 现在是随语言变化的
+    /// 显示文本，一旦本地化，英文报告里这个统计会**静默变成 0**——
+    /// 读者会以为没有需要核实的条目，而实际上可能有几百条。
+    ///
+    /// 产生方（<c>VulnScanScanner</c> / <c>ReportSnapshotStore</c>）必须显式赋值，
+    /// 否则统计同样会漏。
     /// </summary>
     [Fact]
-    public void 漏洞人工确认统计按业务数据标记而非资源()
+    public void 漏洞人工确认统计按机器可读标记而非显示文本()
     {
-        string security = ReadSource(Path.Combine("InnerConnect", "Services", "PdfReportService.security.cs"));
+        string security = ReadSource(
+            Path.Combine("InnerConnect", "Services", "PdfReportService.security.cs"));
+        string scanner = ReadSource(
+            Path.Combine("InnerConnect", "Services", "VulnScanScanner.cs"));
+        string snapshot = ReadSource(
+            Path.Combine("InnerConnect", "Services", "ReportSnapshotStore.cs"));
 
-        Assert.Contains("item.Item.Contains(\"需人工确认\"", security, StringComparison.Ordinal);
+        // 统计入口必须优先用 IsUncertain。
+        Assert.Contains("item.IsUncertain ??", security, StringComparison.Ordinal);
+
+        // 两个产生方都要显式赋值。
+        Assert.Contains("IsUncertain = !match.IsReliable", scanner, StringComparison.Ordinal);
+        Assert.Contains("IsUncertain = !match.IsReliable", snapshot, StringComparison.Ordinal);
     }
 
     private static string ReadSource(string relativePath)

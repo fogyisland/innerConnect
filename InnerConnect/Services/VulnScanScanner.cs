@@ -54,12 +54,13 @@ public sealed class VulnScanScanner
             findings.Add(new SecurityFinding
             {
                 Module = ModuleName,
-                Target = targets.Count == 1 ? targets[0] : $"{targets.Count} 个目标",
-                Item = "漏洞库为空，未执行比对",
+                Target = targets.Count == 1
+                    ? targets[0]
+                    : Core.LocalizationService.Format("L.VulnScan.DbEmpty.MultiTarget", targets.Count),
+                Item = Core.LocalizationService.Get("L.VulnScan.DbEmpty.Item"),
                 Severity = SecuritySeverity.Info,
-                Evidence = "本地漏洞库没有任何条目。",
-                Recommendation = "前往「漏洞库」页同步 NVD 数据或手动录入后再重新检测；"
-                    + "在此之前不应据此认为主机没有已知漏洞。"
+                Evidence = Core.LocalizationService.Get("L.VulnScan.DbEmpty.Evidence"),
+                Recommendation = Core.LocalizationService.Get("L.VulnScan.DbEmpty.Recommendation")
             });
 
             progress.Report(new SecurityProgress
@@ -136,14 +137,17 @@ public sealed class VulnScanScanner
 
         List<string> evidence = new()
         {
-            $"识别到的软件：{match.Identity}",
-            $"依据：{match.Identity.Evidence}",
-            $"受影响版本范围：{entry.VersionRangeText}"
+            Core.LocalizationService.Format("L.VulnScan.Evidence.Software", match.Identity),
+            Core.LocalizationService.Format("L.VulnScan.Evidence.Basis", match.Identity.Evidence),
+            Core.LocalizationService.Format("L.VulnScan.Evidence.Range", entry.VersionRangeText)
         };
 
         if (entry.CvssScore > 0)
         {
-            evidence.Add($"CVSS：{entry.CvssScore:F1}（{VulnSeverity.ToDisplay(entry.Severity)}）");
+            evidence.Add(Core.LocalizationService.Format(
+                "L.VulnScan.Evidence.Cvss",
+                entry.CvssScore,
+                VulnSeverity.ToDisplay(entry.Severity)));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Description))
@@ -151,30 +155,41 @@ public sealed class VulnScanScanner
             string description = entry.Description.Length > 300
                 ? entry.Description[..300] + "…"
                 : entry.Description;
-            evidence.Add($"描述：{description}");
+            evidence.Add(Core.LocalizationService.Format(
+                "L.VulnScan.Evidence.Description", description));
         }
 
         if (!match.IsReliable)
         {
-            evidence.Add($"**该结论不确定**：{match.UncertaintyReason}");
+            evidence.Add(Core.LocalizationService.Format(
+                "L.VulnScan.Evidence.Uncertain", match.UncertaintyReason));
         }
 
-        string recommendation = match.IsReliable
-            ? "核实该版本是否在受影响范围内，并按厂商公告升级或打补丁。"
-            : "**需人工核实**：该结论未经证实，请在主机上核对实际版本与补丁状态后再决定是否处置。"
-                + "版本号命中不等于漏洞存在（发行版可能已 backport 修复，"
-                + "且扫描拿不到补丁修订号）。";
+        string recommendation = Core.LocalizationService.Get(match.IsReliable
+            ? "L.VulnScan.Rec.Reliable"
+            : "L.VulnScan.Rec.Uncertain");
+
+        string item = Core.LocalizationService.Format(
+            "L.VulnScan.Item.Reliable",
+            entry.CveId, match.Identity.Product, match.Identity.Version);
+
+        if (!match.IsReliable)
+        {
+            item += Core.LocalizationService.Get("L.VulnScan.Item.UncertainSuffix");
+        }
 
         return new SecurityFinding
         {
             Module = ModuleName,
             Target = target,
-            Item = match.IsReliable
-                ? $"{entry.CveId}：{match.Identity.Product} {match.Identity.Version}"
-                : $"{entry.CveId}：{match.Identity.Product} {match.Identity.Version}（需人工确认）",
+            Item = item,
             Severity = severity,
             Evidence = string.Join("\r\n", evidence),
-            Recommendation = recommendation
+            Recommendation = recommendation,
+
+            // 「需人工确认」是机器可读标记：PDF 报告按它统计条数，
+            // 不能靠 Item 文本（那会随语言变化，英文报告里统计会静默变成 0）。
+            IsUncertain = !match.IsReliable
         };
     }
 
@@ -182,23 +197,25 @@ public sealed class VulnScanScanner
     {
         Module = ModuleName,
         Target = target,
-        Item = "主机不在资产库中，无法比对",
+        Item = Core.LocalizationService.Get("L.VulnScan.NoHost.Item"),
         Severity = SecuritySeverity.Info,
-        Evidence = "漏洞比对依赖终端扫描时采集的服务指纹，目标未在主机库里。",
-        Recommendation = "先在「终端扫描」页扫描该目标（需要同网段才能拿到 banner 与 WMI 信息），再重新检测。"
+        Evidence = Core.LocalizationService.Get("L.VulnScan.NoHost.Evidence"),
+        Recommendation = Core.LocalizationService.Get("L.VulnScan.NoHost.Recommendation"),
+        IsUncertain = false
     };
 
     private static SecurityFinding BuildNoFingerprintFinding(string target, HostInfo host) => new()
     {
         Module = ModuleName,
         Target = target,
-        Item = "没有可用的服务指纹，无法比对",
+        Item = Core.LocalizationService.Get("L.VulnScan.NoFingerprint.Item"),
         Severity = SecuritySeverity.Info,
         Evidence = string.IsNullOrWhiteSpace(host.Fingerprint)
-            ? "该主机在资产库中没有指纹信息（可能只做过端口探测，或扫描时未抓到 banner）。"
-            : $"指纹「{host.Fingerprint}」无法映射到已知软件（可能是内网自研服务或未收录的产品）。",
-        Recommendation = "重新扫描该主机以采集指纹；若为自研服务，"
-            + "可在「漏洞库」页手动录入对应条目后再比对。"
+            ? Core.LocalizationService.Get("L.VulnScan.NoFingerprint.EvidenceEmpty")
+            : Core.LocalizationService.Format(
+                "L.VulnScan.NoFingerprint.EvidenceUnmapped", host.Fingerprint),
+        Recommendation = Core.LocalizationService.Get("L.VulnScan.NoFingerprint.Recommendation"),
+        IsUncertain = false
     };
 
     /// <summary>

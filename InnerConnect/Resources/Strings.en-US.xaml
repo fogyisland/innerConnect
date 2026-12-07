@@ -2332,6 +2332,38 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.AdAudit.Error.BindFailed">Bind failed: the account or password is wrong (LDAP 49). The program does not retry, to avoid locking the account out.</s:String>
     <s:String x:Key="L.AdAudit.Error.NoRootDse">Could not read the root DSE. Check that the target is a domain controller and that the LDAP port is reachable.</s:String>
     <s:String x:Key="L.AdAudit.Error.NoNamingContext">The target did not return defaultNamingContext, so it may not be a domain controller.</s:String>
+    <!-- Known-vulnerability matching findings -->
+    <s:String x:Key="L.VulnScan.DbEmpty.Item">The vulnerability database is empty, so no comparison was made</s:String>
+    <s:String x:Key="L.VulnScan.DbEmpty.Evidence">The local vulnerability database has no entries.</s:String>
+    <s:String x:Key="L.VulnScan.DbEmpty.Recommendation">Go to the "Vulnerability database" page, sync the NVD data or add entries by hand, then run the scan again; until then this must not be read as "the host has no known vulnerabilities".</s:String>
+    <s:String x:Key="L.VulnScan.DbEmpty.MultiTarget">{0} targets</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Software">Software identified: {0}</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Basis">Basis: {0}</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Range">Affected version range: {0}</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Cvss">CVSS: {0:F1} ({1})</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Description">Description: {0}</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Uncertain">**This conclusion is uncertain**: {0}</s:String>
+    <s:String x:Key="L.VulnScan.Item.Reliable">{0}: {1} {2}</s:String>
+    <s:String x:Key="L.VulnScan.Item.UncertainSuffix" xml:space="preserve"> (needs manual confirmation)</s:String>
+    <s:String x:Key="L.VulnScan.Rec.Reliable">Check whether this version falls in the affected range, and upgrade or patch according to the vendor advisory.</s:String>
+    <s:String x:Key="L.VulnScan.Rec.Uncertain">**Needs manual verification**: this conclusion is unproven. Check the actual version and patch state on the host before deciding what to do. A version match does not prove the vulnerability exists (distributions may have backported the fix, and the scan cannot read the patch revision number).</s:String>
+    <s:String x:Key="L.VulnScan.NoHost.Item">The host is not in the asset library, so it cannot be compared</s:String>
+    <s:String x:Key="L.VulnScan.NoHost.Evidence">Vulnerability matching relies on the service fingerprints collected during a terminal scan, and this target is not in the host library.</s:String>
+    <s:String x:Key="L.VulnScan.NoHost.Recommendation">Scan the target on the "Terminal scan" page first (the banner and WMI information can only be read from the same subnet), then run the check again.</s:String>
+    <s:String x:Key="L.VulnScan.NoFingerprint.Item">There is no usable service fingerprint, so it cannot be compared</s:String>
+    <s:String x:Key="L.VulnScan.NoFingerprint.EvidenceEmpty">This host has no fingerprint in the asset library (it may only have had its ports probed, or no banner was captured during the scan).</s:String>
+    <s:String x:Key="L.VulnScan.NoFingerprint.EvidenceUnmapped">The fingerprint "{0}" cannot be mapped to known software (it may be an in-house service or a product that is not covered).</s:String>
+    <s:String x:Key="L.VulnScan.NoFingerprint.Recommendation">Scan the host again to collect a fingerprint; for an in-house service, add a matching entry by hand on the "Vulnerability database" page and compare again.</s:String>
+    <!-- Finding text when a vulnerability scan is archived to a snapshot -->
+    <s:String x:Key="L.Snapshot.VulnEvidence.Hit">Matched fingerprint: {0}</s:String>
+    <s:String x:Key="L.Snapshot.VulnEvidence.Paren" xml:space="preserve"> ({0})</s:String>
+    <s:String x:Key="L.Snapshot.VulnEvidence.Cvss">; CVSS {0:F1}</s:String>
+    <s:String x:Key="L.Snapshot.VulnEvidence.UncertainReason" xml:space="preserve"> (reason for uncertainty: {0})</s:String>
+    <s:String x:Key="L.Snapshot.VulnRec.WithVersionEnd">Verify the patch state and upgrade {0} to {1} or later, or to a supported secure version.</s:String>
+    <s:String x:Key="L.Snapshot.VulnRec.WithoutVersionEnd">Verify the actual version and security patches of {0} on the target host, and fix it according to the official advisory for {1}.</s:String>
+    <!-- Reasons a vulnerability match is uncertain -->
+    <s:String x:Key="L.VulnMatcher.NoVersionRange">The entry gives no affected version range (NVD marks it as all versions), so it cannot be confirmed whether the current version is in range. Manual verification is needed.</s:String>
+    <s:String x:Key="L.VulnMatcher.TruncatedVersion">The scan only got version {0}, while the vulnerability range uses a fuller version number ({1}). The missing part is usually the patch revision, so "patched" cannot be told apart from "not patched". Verify on the host.</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

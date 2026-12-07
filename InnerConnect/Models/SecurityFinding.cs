@@ -28,6 +28,22 @@ public sealed class SecurityFinding
     public string Recommendation { get; set; } = string.Empty;
 
     /// <summary>
+    /// 这条发现是否「需人工确认」（漏洞比对命中但版本信息不完整）。
+    ///
+    /// ## 为什么要有这个字段
+    ///
+    /// 原本这个标记只以「（需人工确认）」后缀的形式拼在 <see cref="Item"/> 里，
+    /// PDF 报告靠 <c>item.Item.Contains("需人工确认")</c> 统计条数。
+    /// <c>Item</c> 是要随语言变化的显示文本——一旦本地化，
+    /// 英文报告里这个统计会**静默变成 0**，读者会以为没有需要核实的条目。
+    ///
+    /// 三态：
+    /// - <c>true</c> / <c>false</c>：由产生方明确设置，统计以它为准；
+    /// - <c>null</c>：升级前落盘的旧快照没有这个字段，退回按文本判断。
+    /// </summary>
+    public bool? IsUncertain { get; set; }
+
+    /// <summary>
     /// 严重级别的显示文本。
     ///
     /// 走资源字典而不是硬编码中文：界面与 PDF 报告都用它。

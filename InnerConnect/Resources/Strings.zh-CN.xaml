@@ -2331,6 +2331,38 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.AdAudit.Error.BindFailed">绑定失败：账号或密码不正确（LDAP 49）。为避免触发账户锁定，程序不会重试。</s:String>
     <s:String x:Key="L.AdAudit.Error.NoRootDse">无法读取根 DSE，确认目标是否为域控且 LDAP 端口可达。</s:String>
     <s:String x:Key="L.AdAudit.Error.NoNamingContext">目标未返回 defaultNamingContext，可能不是域控制器。</s:String>
+    <!-- 已知漏洞比对发现项 -->
+    <s:String x:Key="L.VulnScan.DbEmpty.Item">漏洞库为空，未执行比对</s:String>
+    <s:String x:Key="L.VulnScan.DbEmpty.Evidence">本地漏洞库没有任何条目。</s:String>
+    <s:String x:Key="L.VulnScan.DbEmpty.Recommendation">前往「漏洞库」页同步 NVD 数据或手动录入后再重新检测；在此之前不应据此认为主机没有已知漏洞。</s:String>
+    <s:String x:Key="L.VulnScan.DbEmpty.MultiTarget">{0} 个目标</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Software">识别到的软件：{0}</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Basis">依据：{0}</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Range">受影响版本范围：{0}</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Cvss">CVSS：{0:F1}（{1}）</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Description">描述：{0}</s:String>
+    <s:String x:Key="L.VulnScan.Evidence.Uncertain">**该结论不确定**：{0}</s:String>
+    <s:String x:Key="L.VulnScan.Item.Reliable">{0}：{1} {2}</s:String>
+    <s:String x:Key="L.VulnScan.Item.UncertainSuffix">（需人工确认）</s:String>
+    <s:String x:Key="L.VulnScan.Rec.Reliable">核实该版本是否在受影响范围内，并按厂商公告升级或打补丁。</s:String>
+    <s:String x:Key="L.VulnScan.Rec.Uncertain">**需人工核实**：该结论未经证实，请在主机上核对实际版本与补丁状态后再决定是否处置。版本号命中不等于漏洞存在（发行版可能已 backport 修复，且扫描拿不到补丁修订号）。</s:String>
+    <s:String x:Key="L.VulnScan.NoHost.Item">主机不在资产库中，无法比对</s:String>
+    <s:String x:Key="L.VulnScan.NoHost.Evidence">漏洞比对依赖终端扫描时采集的服务指纹，目标未在主机库里。</s:String>
+    <s:String x:Key="L.VulnScan.NoHost.Recommendation">先在「终端扫描」页扫描该目标（需要同网段才能拿到 banner 与 WMI 信息），再重新检测。</s:String>
+    <s:String x:Key="L.VulnScan.NoFingerprint.Item">没有可用的服务指纹，无法比对</s:String>
+    <s:String x:Key="L.VulnScan.NoFingerprint.EvidenceEmpty">该主机在资产库中没有指纹信息（可能只做过端口探测，或扫描时未抓到 banner）。</s:String>
+    <s:String x:Key="L.VulnScan.NoFingerprint.EvidenceUnmapped">指纹「{0}」无法映射到已知软件（可能是内网自研服务或未收录的产品）。</s:String>
+    <s:String x:Key="L.VulnScan.NoFingerprint.Recommendation">重新扫描该主机以采集指纹；若为自研服务，可在「漏洞库」页手动录入对应条目后再比对。</s:String>
+    <!-- 漏洞扫描归档到快照时的发现项文案 -->
+    <s:String x:Key="L.Snapshot.VulnEvidence.Hit">命中指纹：{0}</s:String>
+    <s:String x:Key="L.Snapshot.VulnEvidence.Paren">（{0}）</s:String>
+    <s:String x:Key="L.Snapshot.VulnEvidence.Cvss">；CVSS {0:F1}</s:String>
+    <s:String x:Key="L.Snapshot.VulnEvidence.UncertainReason">（不确定原因：{0}）</s:String>
+    <s:String x:Key="L.Snapshot.VulnRec.WithVersionEnd">建议核实补丁状态并将 {0} 升级至 {1} 以上或受支持的安全版本。</s:String>
+    <s:String x:Key="L.Snapshot.VulnRec.WithoutVersionEnd">建议在目标主机核实 {0} 实际版本与安全补丁，参照 {1} 官方公告修复。</s:String>
+    <!-- 漏洞比对的不确定原因 -->
+    <s:String x:Key="L.VulnMatcher.NoVersionRange">漏洞条目未给出受影响版本范围（NVD 标记为全部版本），无法确认当前版本是否在范围内，需人工核实。</s:String>
+    <s:String x:Key="L.VulnMatcher.TruncatedVersion">扫描只拿到版本 {0}，而漏洞区间用的是更完整的版本号（{1}）。缺少的部分通常是补丁修订号，无法区分「已打补丁」与「未打补丁」，需在主机上核实。</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

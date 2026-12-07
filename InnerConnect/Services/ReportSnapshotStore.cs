@@ -496,24 +496,40 @@ public sealed class ReportSnapshotStore
         foreach (VulnMatch match in matches)
         {
             SecuritySeverity severity = MapVulnSeverity(match.Severity, match.IsReliable);
-            string suffix = match.IsReliable ? string.Empty : "（需人工确认）";
+            string suffix = match.IsReliable
+                ? string.Empty
+                : Core.LocalizationService.Get("L.VulnScan.Item.UncertainSuffix");
+
             (string hostTarget, string rawEvidence) = SplitHostEvidence(match.Identity.Evidence);
             string target = string.IsNullOrWhiteSpace(hostTarget)
                 ? match.Identity.ToString()
                 : hostTarget;
 
             string title = $"{match.CveId} · {match.Identity.Product} {match.Identity.Version}{suffix}".Trim();
-            string evidence = $"命中指纹：{match.Identity}"
-                + (!string.IsNullOrWhiteSpace(rawEvidence) ? $"（{rawEvidence}）" : string.Empty)
-                + (match.Entry.CvssScore > 0 ? $"；CVSS {match.Entry.CvssScore:F1}" : string.Empty)
-                + (!string.IsNullOrWhiteSpace(match.Entry.Description) ? $"；{match.Entry.Description}" : string.Empty)
+
+            string evidence = Core.LocalizationService.Format("L.Snapshot.VulnEvidence.Hit", match.Identity)
+                + (!string.IsNullOrWhiteSpace(rawEvidence)
+                    ? Core.LocalizationService.Format("L.Snapshot.VulnEvidence.Paren", rawEvidence)
+                    : string.Empty)
+                + (match.Entry.CvssScore > 0
+                    ? Core.LocalizationService.Format(
+                        "L.Snapshot.VulnEvidence.Cvss", match.Entry.CvssScore)
+                    : string.Empty)
+                + (!string.IsNullOrWhiteSpace(match.Entry.Description)
+                    ? "；" + match.Entry.Description
+                    : string.Empty)
                 + (!match.IsReliable && !string.IsNullOrWhiteSpace(match.UncertaintyReason)
-                    ? $"（不确定原因：{match.UncertaintyReason}）"
+                    ? Core.LocalizationService.Format(
+                        "L.Snapshot.VulnEvidence.UncertainReason", match.UncertaintyReason)
                     : string.Empty);
 
             string recommendation = !string.IsNullOrWhiteSpace(match.Entry.VersionEnd)
-                ? $"建议核实补丁状态并将 {match.Identity.Product} 升级至 {match.Entry.VersionEnd} 以上或受支持的安全版本。"
-                : $"建议在目标主机核实 {match.Identity.Product} 实际版本与安全补丁，参照 {match.CveId} 官方公告修复。";
+                ? Core.LocalizationService.Format(
+                    "L.Snapshot.VulnRec.WithVersionEnd",
+                    match.Identity.Product, match.Entry.VersionEnd)
+                : Core.LocalizationService.Format(
+                    "L.Snapshot.VulnRec.WithoutVersionEnd",
+                    match.Identity.Product, match.CveId);
 
             list.Add(new SecurityFinding
             {
@@ -522,7 +538,10 @@ public sealed class ReportSnapshotStore
                 Item = title,
                 Severity = severity,
                 Evidence = evidence,
-                Recommendation = recommendation
+                Recommendation = recommendation,
+
+                // 机器可读标记：PDF 按它统计「需人工确认」条数，不靠 Item 文本。
+                IsUncertain = !match.IsReliable
             });
         }
 
