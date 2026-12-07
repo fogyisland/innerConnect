@@ -24,6 +24,9 @@ public sealed class AdPasswordAuditService
     // UAC 位
     private const int UacAccountDisabled = 0x0002;
     private const int UacPasswordNotRequired = 0x0020;
+    private const int UacInterdomainTrustAccount = 0x0800;
+    private const int UacWorkstationTrustAccount = 0x1000;
+    private const int UacServerTrustAccount = 0x2000;
     private const int UacPasswordNeverExpires = 0x10000;
     private const int UacSmartCardRequired = 0x40000;
     private const int UacDontRequirePreauth = 0x400000;
@@ -77,11 +80,38 @@ public sealed class AdPasswordAuditService
     }
 
     /// <summary>读取账号合规信息（只读），不做任何口令尝试。</summary>
-    public List<AdAccountCompliance> ReadAccounts(AdPasswordPolicy defaultPolicy, int maxAccounts, CancellationToken cancellationToken)
+    public List<AdAccountCompliance> ReadAccounts(
+        AdPasswordPolicy defaultPolicy,
+        int maxAccounts,
+        CancellationToken cancellationToken) =>
+        ReadAccounts(defaultPolicy, null, maxAccounts, cancellationToken, out _);
+
+    /// <summary>
+    /// 读取账号合规信息（只读），支持按账号生效 PSO 判定锁定时长并回报是否发生截断。
+    /// </summary>
+    public List<AdAccountCompliance> ReadAccounts(
+        AdPasswordPolicy defaultPolicy,
+        IReadOnlyList<AdPasswordPolicy>? fineGrainedPolicies,
+        int maxAccounts,
+        CancellationToken cancellationToken,
+        out bool truncated)
     {
+        truncated = false;
         using LdapConnection connection = CreateConnection();
         string baseDn = ReadDefaultNamingContext(connection);
         cancellationToken.ThrowIfCancellationRequested();
+
+        Dictionary<string, AdPasswordPolicy> psoByDn = new(StringComparer.OrdinalIgnoreCase);
+        if (fineGrainedPolicies is not null)
+        {
+            foreach (AdPasswordPolicy pso in fineGrainedPolicies)
+            {
+                if (!string.IsNullOrWhiteSpace(pso.DistinguishedName))
+                {
+                    psoByDn[pso.DistinguishedName] = pso;
+                }
+            }
+        }
 
         List<AdAccountCompliance> accounts = new();
         PageResultRequestControl page = new(500);
@@ -96,18 +126,39 @@ public sealed class AdPasswordAuditService
         // 账号上限调到 1000 以上时会静默截断（域越大丢得越多）。
         request.Controls.Add(page);
 
-        while (accounts.Count < maxAccounts)
+        while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
             SearchResponse response = (SearchResponse)connection.SendRequest(request);
 
+            int processedInPage = 0;
             foreach (SearchResultEntry entry in response.Entries)
             {
-                accounts.Add(ReadAccount(entry, defaultPolicy));
+                processedInPage++;
+                int uac = GetInt(entry, "userAccountControl") ?? 0;
+                if (IsTrustAccount(uac))
+                {
+                    continue;
+                }
+
                 if (accounts.Count >= maxAccounts)
                 {
+                    truncated = true;
                     break;
                 }
+
+                string resultantPsoDn = GetString(entry, "msDS-ResultantPSO");
+                AdPasswordPolicy effectivePolicy = !string.IsNullOrEmpty(resultantPsoDn)
+                    && psoByDn.TryGetValue(resultantPsoDn, out AdPasswordPolicy? matchedPso)
+                    ? matchedPso
+                    : defaultPolicy;
+
+                accounts.Add(ReadAccount(entry, effectivePolicy));
+            }
+
+            if (truncated)
+            {
+                break;
             }
 
             PageResultResponseControl? pageResponse = response.Controls
@@ -115,6 +166,12 @@ public sealed class AdPasswordAuditService
                 .FirstOrDefault();
             if (pageResponse is null || pageResponse.Cookie.Length == 0)
             {
+                break;
+            }
+
+            if (accounts.Count >= maxAccounts)
+            {
+                truncated = true;
                 break;
             }
 
@@ -164,9 +221,9 @@ public sealed class AdPasswordAuditService
         string baseDn = ReadDefaultNamingContext(adminConnection);
         cancellationToken.ThrowIfCancellationRequested();
 
-        AdPasswordPolicy policy = ReadDefaultPolicy(adminConnection, baseDn, cancellationToken);
+        AdPasswordPolicy defaultPolicy = ReadDefaultPolicy(adminConnection, baseDn, cancellationToken);
         (AccountState? state, int matchCount) = ReadAccountState(
-            adminConnection, baseDn, normalizedAccount, policy, cancellationToken);
+            adminConnection, baseDn, normalizedAccount, defaultPolicy, cancellationToken);
 
         if (matchCount == 0 || state is null)
         {
@@ -183,6 +240,40 @@ public sealed class AdPasswordAuditService
             };
         }
 
+        // 用 AD 对象的规范化身份（DN / sAMAccountName）再查一次去重集合，
+        // 防止用户先后输入 alice / alice@corp.local / CORP\alice 绕过进程级去重。
+        string canonicalKey = BuildCanonicalAccountKey(state.DistinguishedName, state.SamAccountName, normalizedAccount);
+        if (AttemptedAccounts.Contains(canonicalKey))
+        {
+            return new PasswordVerifyResult
+            {
+                Blocked = true,
+                Message = $"本次会话已对账号“{state.SamAccountName}”尝试过验证，已拒绝重复尝试。",
+                Advice = "如需再次验证，请重启程序并确认账号未被锁定。"
+            };
+        }
+
+        // 若账号受细粒度密码策略（PSO）管控，必须优先按该 PSO 判定锁定阈值与锁定时长，
+        // 避免拿更宽松的默认域策略误放行，把特权账号推到锁定。
+        AdPasswordPolicy effectivePolicy = defaultPolicy;
+        if (!string.IsNullOrEmpty(state.ResultantPsoDn))
+        {
+            AdPasswordPolicy? pso = TryReadPolicyByDn(adminConnection, state.ResultantPsoDn, cancellationToken);
+            if (pso is null)
+            {
+                return new PasswordVerifyResult
+                {
+                    Blocked = true,
+                    Message = "该账号应用了细粒度密码策略（PSO），但当前查询账号无权读取该 PSO，无法评估锁定风险，已拒绝执行验证。",
+                    Advice = "请使用具备读取 Password Settings Container 权限的账号，或人工确认该 PSO 的锁定阈值后再验证。",
+                    BadPasswordBefore = state.BadPasswordCount
+                };
+            }
+
+            effectivePolicy = pso;
+            state.LockedOut = state.LockedAtUtc.HasValue && IsStillLocked(state.LockedAtUtc.Value, effectivePolicy);
+        }
+
         if (!state.Enabled)
         {
             return new PasswordVerifyResult { Blocked = true, Message = "账号已禁用，验证无意义，已跳过。" };
@@ -196,13 +287,24 @@ public sealed class AdPasswordAuditService
                 Message = "账号当前处于锁定状态，已拒绝执行验证。",
                 Advice = "请先由管理员解锁后再验证。",
                 BadPasswordBefore = state.BadPasswordCount,
-                LockoutThreshold = policy.LockoutThreshold
+                LockoutThreshold = effectivePolicy.LockoutThreshold
             };
         }
 
-        if (policy.LockoutThreshold > 0)
+        if (!effectivePolicy.LockoutThresholdReadable)
         {
-            int remaining = policy.LockoutThreshold - state.BadPasswordCount;
+            return new PasswordVerifyResult
+            {
+                Blocked = true,
+                Message = "无法读取账号生效策略的锁定阈值，无法判断是否会触发锁定，已拒绝执行验证。",
+                Advice = "请确认查询账号具备读取密码策略属性的权限。",
+                BadPasswordBefore = state.BadPasswordCount
+            };
+        }
+
+        if (effectivePolicy.LockoutThreshold > 0)
+        {
+            int remaining = effectivePolicy.LockoutThreshold - state.BadPasswordCount;
             if (remaining <= 1)
             {
                 return new PasswordVerifyResult
@@ -212,7 +314,7 @@ public sealed class AdPasswordAuditService
                     Advice = "请先由管理员重置失败计数或等待观察窗口过期。注意本计数值来自当前 DC，"
                         + "其他 DC 的计数不随复制同步，实际风险可能更高。",
                     BadPasswordBefore = state.BadPasswordCount,
-                    LockoutThreshold = policy.LockoutThreshold
+                    LockoutThreshold = effectivePolicy.LockoutThreshold
                 };
             }
         }
@@ -221,11 +323,12 @@ public sealed class AdPasswordAuditService
             OfflineAuditService.EvaluateAgainstPolicy(
                 candidatePassword,
                 normalizedAccount,
-                policy.MinLength,
-                policy.ComplexityEnabled);
+                effectivePolicy.MinLength,
+                effectivePolicy.ComplexityEnabled);
         string strengthText = StrengthTextOf(strength);
 
         AttemptedAccounts.Add(normalizedAccount);
+        AttemptedAccounts.Add(canonicalKey);
 
         try
         {
@@ -236,8 +339,14 @@ public sealed class AdPasswordAuditService
                 Timeout = TimeSpan.FromSeconds(15)
             };
 
+            if (_options.UseSsl)
+            {
+                userConnection.SessionOptions.SecureSocketLayer = true;
+            }
+
             string domain = ResolveDomain(baseDn);
-            userConnection.Credential = new NetworkCredential(normalizedAccount, candidatePassword, domain);
+            string bindUserName = BuildBindUserName(normalizedAccount, domain);
+            userConnection.Credential = new NetworkCredential(bindUserName, candidatePassword);
             userConnection.Bind();
 
             return new PasswordVerifyResult
@@ -249,7 +358,7 @@ public sealed class AdPasswordAuditService
                     ? "口令强度达标。"
                     : $"注意：口令有效但强度为「{strengthText}」，建议改强。原因：{string.Join("；", reasons)}",
                 BadPasswordBefore = state.BadPasswordCount,
-                LockoutThreshold = policy.LockoutThreshold,
+                LockoutThreshold = effectivePolicy.LockoutThreshold,
                 StrengthText = strengthText
             };
         }
@@ -262,7 +371,7 @@ public sealed class AdPasswordAuditService
                 Message = "验证失败：当前口令不正确（LDAP 49）。已停止，不会重试。",
                 Advice = "如需继续排查，请确认账号状态后重启程序再验证，避免连续失败触发锁定。",
                 BadPasswordBefore = state.BadPasswordCount,
-                LockoutThreshold = policy.LockoutThreshold,
+                LockoutThreshold = effectivePolicy.LockoutThreshold,
                 StrengthText = strengthText
             };
         }
@@ -273,7 +382,7 @@ public sealed class AdPasswordAuditService
                 Attempted = true,
                 Message = "LDAP 绑定异常：" + exception.Message,
                 BadPasswordBefore = state.BadPasswordCount,
-                LockoutThreshold = policy.LockoutThreshold
+                LockoutThreshold = effectivePolicy.LockoutThreshold
             };
         }
     }
@@ -298,6 +407,13 @@ public sealed class AdPasswordAuditService
 
         if (_options.UseCurrentWindowsAccount)
         {
+            if (_options.UseSsl)
+            {
+                connection.SessionOptions.SecureSocketLayer = true;
+                connection.SessionOptions.Signing = false;
+                connection.SessionOptions.Sealing = false;
+            }
+
             connection.Bind();
             return connection;
         }
@@ -389,7 +505,11 @@ public sealed class AdPasswordAuditService
             return name;
         }
 
-        return $"{name}@{domainName}";
+        // FQDN 域名（含点，如 corp.local）拼成 UPN；NetBIOS 短名（如 CORP）拼成 DOMAIN\user，
+        // 避免 Simple Bind 把 audit@CORP 当成不合法 UPN 而报 LDAP 49。
+        return domainName.Contains('.', StringComparison.Ordinal)
+            ? $"{name}@{domainName}"
+            : $"{domainName}\\{name}";
     }
 
     private string ResolveDomain(string baseDn)
@@ -451,20 +571,29 @@ public sealed class AdPasswordAuditService
         }
 
         SearchResultEntry entry = response.Entries[0];
-        int properties = GetInt(entry, "pwdProperties") ?? 0;
+        int? minLength = GetInt(entry, "minPwdLength");
+        int? properties = GetInt(entry, "pwdProperties");
+        int? historyLength = GetInt(entry, "pwdHistoryLength");
+        long? maxPwdAge = GetLong(entry, "maxPwdAge");
+        int? lockoutThreshold = GetInt(entry, "lockoutThreshold");
         long? lockoutDuration = GetLong(entry, "lockoutDuration");
         return new AdPasswordPolicy
         {
             Name = "默认域策略",
             DistinguishedName = baseDn,
-            MinLength = GetInt(entry, "minPwdLength") ?? 0,
-            ComplexityEnabled = (properties & 1) == 1,
-            HistoryLength = GetInt(entry, "pwdHistoryLength") ?? 0,
-            MaxAgeDays = (int)(FileTimeToDays(GetLong(entry, "maxPwdAge")) ?? 0),
-            LockoutThreshold = GetInt(entry, "lockoutThreshold") ?? 0,
-            LockoutDurationMinutes = (int)(FileTimeToMinutes(lockoutDuration) ?? 0),
+            MinLength = minLength ?? 0,
+            MinLengthReadable = minLength.HasValue,
+            ComplexityEnabled = properties.HasValue && (properties.Value & 1) == 1,
+            ComplexityReadable = properties.HasValue,
+            HistoryLength = historyLength ?? 0,
+            HistoryLengthReadable = historyLength.HasValue,
+            MaxAgeDays = SafeToInt(FileTimeToDays(maxPwdAge)),
+            MaxAgeReadable = maxPwdAge.HasValue,
+            LockoutThreshold = lockoutThreshold ?? 0,
+            LockoutThresholdReadable = lockoutThreshold.HasValue,
+            LockoutDurationMinutes = SafeToInt(FileTimeToMinutes(lockoutDuration)),
             LockoutDurationReadable = lockoutDuration.HasValue,
-            LockoutObservationMinutes = (int)(FileTimeToMinutes(GetLong(entry, "lockOutObservationWindow")) ?? 0)
+            LockoutObservationMinutes = SafeToInt(FileTimeToMinutes(GetLong(entry, "lockOutObservationWindow")))
         };
     }
 
@@ -484,24 +613,68 @@ public sealed class AdPasswordAuditService
         cancellationToken.ThrowIfCancellationRequested();
         foreach (SearchResultEntry entry in response.Entries)
         {
-            long? lockoutDuration = GetLong(entry, "msDS-LockoutDuration");
-            policies.Add(new AdPasswordPolicy
-            {
-                Name = GetString(entry, "cn"),
-                DistinguishedName = GetString(entry, "distinguishedName"),
-                IsFineGrained = true,
-                MinLength = GetInt(entry, "msDS-MinimumPasswordLength") ?? 0,
-                ComplexityEnabled = (GetInt(entry, "msDS-PasswordComplexityEnabled") ?? 0) == 1,
-                HistoryLength = GetInt(entry, "msDS-PasswordHistoryLength") ?? 0,
-                MaxAgeDays = (int)(FileTimeToDays(GetLong(entry, "msDS-MaximumPasswordAge")) ?? 0),
-                LockoutThreshold = GetInt(entry, "msDS-LockoutThreshold") ?? 0,
-                LockoutDurationMinutes = (int)(FileTimeToMinutes(lockoutDuration) ?? 0),
-                LockoutDurationReadable = lockoutDuration.HasValue,
-                LockoutObservationMinutes = (int)(FileTimeToMinutes(GetLong(entry, "msDS-LockoutObservationWindow")) ?? 0)
-            });
+            policies.Add(ParseFineGrainedPolicyEntry(entry));
         }
 
         return policies;
+    }
+
+    private static AdPasswordPolicy? TryReadPolicyByDn(
+        LdapConnection connection, string policyDn, CancellationToken cancellationToken)
+    {
+        try
+        {
+            SearchRequest request = new(
+                policyDn,
+                "(objectClass=msDS-PasswordSettings)",
+                SearchScope.Base,
+                "cn", "distinguishedName", "msDS-MinimumPasswordLength", "msDS-PasswordComplexityEnabled",
+                "msDS-PasswordHistoryLength", "msDS-MaximumPasswordAge", "msDS-LockoutThreshold",
+                "msDS-LockoutDuration", "msDS-LockoutObservationWindow", "msDS-PasswordSettingsPrecedence");
+
+            SearchResponse response = (SearchResponse)connection.SendRequest(request);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (response.Entries.Count == 0)
+            {
+                return null;
+            }
+
+            return ParseFineGrainedPolicyEntry(response.Entries[0]);
+        }
+        catch (LdapException)
+        {
+            return null;
+        }
+    }
+
+    private static AdPasswordPolicy ParseFineGrainedPolicyEntry(SearchResultEntry entry)
+    {
+        int? minLength = GetInt(entry, "msDS-MinimumPasswordLength");
+        bool? complexity = ParseLdapBool(GetString(entry, "msDS-PasswordComplexityEnabled"));
+        int? historyLength = GetInt(entry, "msDS-PasswordHistoryLength");
+        long? maxPwdAge = GetLong(entry, "msDS-MaximumPasswordAge");
+        int? lockoutThreshold = GetInt(entry, "msDS-LockoutThreshold");
+        long? lockoutDuration = GetLong(entry, "msDS-LockoutDuration");
+
+        return new AdPasswordPolicy
+        {
+            Name = GetString(entry, "cn"),
+            DistinguishedName = GetString(entry, "distinguishedName"),
+            IsFineGrained = true,
+            MinLength = minLength ?? 0,
+            MinLengthReadable = minLength.HasValue,
+            ComplexityEnabled = complexity ?? false,
+            ComplexityReadable = complexity.HasValue,
+            HistoryLength = historyLength ?? 0,
+            HistoryLengthReadable = historyLength.HasValue,
+            MaxAgeDays = SafeToInt(FileTimeToDays(maxPwdAge)),
+            MaxAgeReadable = maxPwdAge.HasValue,
+            LockoutThreshold = lockoutThreshold ?? 0,
+            LockoutThresholdReadable = lockoutThreshold.HasValue,
+            LockoutDurationMinutes = SafeToInt(FileTimeToMinutes(lockoutDuration)),
+            LockoutDurationReadable = lockoutDuration.HasValue,
+            LockoutObservationMinutes = SafeToInt(FileTimeToMinutes(GetLong(entry, "msDS-LockoutObservationWindow")))
+        };
     }
 
     private static AdAccountCompliance ReadAccount(SearchResultEntry entry, AdPasswordPolicy policy)
@@ -646,12 +819,14 @@ public sealed class AdPasswordAuditService
         LdapConnection connection, string baseDn, string account, AdPasswordPolicy policy,
         CancellationToken cancellationToken)
     {
-        string escaped = EscapeFilter(account);
+        string lookupName = ExtractLookupAccountName(account);
+        string escaped = EscapeFilter(lookupName);
         SearchRequest request = new(
             baseDn,
             $"(&(objectCategory=person)(objectClass=user)(|(sAMAccountName={escaped})(userPrincipalName={escaped})))",
             SearchScope.Subtree,
-            "sAMAccountName", "userAccountControl", "badPwdCount", "lockoutTime");
+            "sAMAccountName", "distinguishedName", "userAccountControl", "badPwdCount",
+            "lockoutTime", "msDS-ResultantPSO");
 
         SearchResponse response = (SearchResponse)connection.SendRequest(request);
         cancellationToken.ThrowIfCancellationRequested();
@@ -665,8 +840,8 @@ public sealed class AdPasswordAuditService
         // 精确匹配：必须恰好命中一条，且 sAMAccountName 或 UPN 与输入一致。
         SearchResultEntry entry = response.Entries[0];
         string sam = GetString(entry, "sAMAccountName");
-        if (!string.Equals(sam, account, StringComparison.OrdinalIgnoreCase)
-            && !account.Contains('@', StringComparison.Ordinal))
+        if (!string.Equals(sam, lookupName, StringComparison.OrdinalIgnoreCase)
+            && !lookupName.Contains('@', StringComparison.Ordinal))
         {
             return (null, count);
         }
@@ -678,10 +853,69 @@ public sealed class AdPasswordAuditService
         return (new AccountState
         {
             Found = true,
+            SamAccountName = sam,
+            DistinguishedName = GetString(entry, "distinguishedName"),
+            ResultantPsoDn = GetString(entry, "msDS-ResultantPSO"),
             Enabled = (uac & UacAccountDisabled) == 0,
             BadPasswordCount = GetInt(entry, "badPwdCount") ?? 0,
+            LockedAtUtc = lockedAt,
             LockedOut = lockedAt.HasValue && IsStillLocked(lockedAt.Value, policy)
         }, count);
+    }
+
+    internal static string BuildCanonicalAccountKey(
+        string? distinguishedName, string? samAccountName, string fallback)
+    {
+        if (!string.IsNullOrWhiteSpace(distinguishedName))
+        {
+            return "dn:" + distinguishedName.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(samAccountName))
+        {
+            return "sam:" + samAccountName.Trim();
+        }
+
+        return fallback.Trim();
+    }
+
+    private static string ExtractLookupAccountName(string account)
+    {
+        string trimmed = account.Trim();
+        int slash = trimmed.IndexOf('\\', StringComparison.Ordinal);
+        return slash >= 0 && slash < trimmed.Length - 1
+            ? trimmed.Substring(slash + 1)
+            : trimmed;
+    }
+
+    private static bool IsTrustAccount(int uac) =>
+        (uac & UacWorkstationTrustAccount) != 0
+        || (uac & UacServerTrustAccount) != 0
+        || (uac & UacInterdomainTrustAccount) != 0;
+
+    /// <summary>
+    /// 解析 LDAP Boolean（如 msDS-PasswordComplexityEnabled）。
+    /// AD 返回字符串 "TRUE"/"FALSE"，不能用 Convert.ToInt32 强转。
+    /// </summary>
+    internal static bool? ParseLdapBool(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
+        string trimmed = raw.Trim();
+        if (string.Equals(trimmed, "TRUE", StringComparison.OrdinalIgnoreCase) || trimmed == "1")
+        {
+            return true;
+        }
+
+        if (string.Equals(trimmed, "FALSE", StringComparison.OrdinalIgnoreCase) || trimmed == "0")
+        {
+            return false;
+        }
+
+        return null;
     }
 
     private static string ExtractCn(string distinguishedName)
@@ -704,7 +938,13 @@ public sealed class AdPasswordAuditService
             return string.Empty;
         }
 
-        object? value = entry.Attributes[attribute][0];
+        var values = entry.Attributes[attribute];
+        if (values is null || values.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        object? value = values[0];
         return value as string ?? Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
     }
 
@@ -715,8 +955,26 @@ public sealed class AdPasswordAuditService
             return null;
         }
 
-        object? value = entry.Attributes[attribute][0];
-        return value is null ? null : Convert.ToInt32(value, CultureInfo.InvariantCulture);
+        var values = entry.Attributes[attribute];
+        if (values is null || values.Count == 0)
+        {
+            return null;
+        }
+
+        object? value = values[0];
+        if (value is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return Convert.ToInt32(value, CultureInfo.InvariantCulture);
+        }
+        catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException)
+        {
+            return null;
+        }
     }
 
     private static long? GetLong(SearchResultEntry entry, string attribute)
@@ -726,7 +984,13 @@ public sealed class AdPasswordAuditService
             return null;
         }
 
-        object? value = entry.Attributes[attribute][0];
+        var values = entry.Attributes[attribute];
+        if (values is null || values.Count == 0)
+        {
+            return null;
+        }
+
+        object? value = values[0];
         if (value is null)
         {
             return null;
@@ -736,16 +1000,28 @@ public sealed class AdPasswordAuditService
         {
             return Convert.ToInt64(value, CultureInfo.InvariantCulture);
         }
-        catch (Exception exception) when (exception is FormatException or InvalidCastException)
+        catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException)
         {
             return null;
         }
     }
 
-    /// <summary>AD 的 maxPwdAge 等属性为 100 纳秒间隔的负数，0 表示永不过期。</summary>
-    private static long? FileTimeToDays(long? value)
+    private static bool IsInfiniteInterval(long value) => value == 0 || value == long.MinValue;
+
+    private static int SafeToInt(long? value)
     {
-        if (!value.HasValue || value.Value == 0)
+        if (!value.HasValue || value.Value <= 0)
+        {
+            return 0;
+        }
+
+        return value.Value >= int.MaxValue ? int.MaxValue : (int)value.Value;
+    }
+
+    /// <summary>AD 的 maxPwdAge 等属性为 100 纳秒间隔的负数，0 或 long.MinValue 表示永不过期/直到管理员解锁。</summary>
+    internal static long? FileTimeToDays(long? value)
+    {
+        if (!value.HasValue || IsInfiniteInterval(value.Value))
         {
             return null;
         }
@@ -753,9 +1029,9 @@ public sealed class AdPasswordAuditService
         return Math.Abs(value.Value) / TimeSpan.TicksPerDay;
     }
 
-    private static long? FileTimeToMinutes(long? value)
+    internal static long? FileTimeToMinutes(long? value)
     {
-        if (!value.HasValue || value.Value == 0)
+        if (!value.HasValue || IsInfiniteInterval(value.Value))
         {
             return null;
         }
@@ -783,8 +1059,12 @@ public sealed class AdPasswordAuditService
     private sealed class AccountState
     {
         public bool Found { get; set; }
+        public string SamAccountName { get; set; } = string.Empty;
+        public string DistinguishedName { get; set; } = string.Empty;
+        public string ResultantPsoDn { get; set; } = string.Empty;
         public bool Enabled { get; set; } = true;
         public int BadPasswordCount { get; set; }
+        public DateTime? LockedAtUtc { get; set; }
         public bool LockedOut { get; set; }
     }
 }

@@ -32,7 +32,166 @@ public sealed class SettingsViewModel : ObservableObject
         CancelCommand = new RelayCommand(_ => CloseRequested?.Invoke(false));
         SetLockCommand = new RelayCommand(_ => SetLock());
         DisableLockCommand = new RelayCommand(_ => DisableLock(), _ => LockEnabled);
+        GenerateMcpKeyCommand = new RelayCommand(_ => GenerateMcpKey());
+        ClearMcpKeyCommand = new RelayCommand(_ => McpAuthKey = string.Empty);
+        CopyMcpConfigCommand = new RelayCommand(_ => CopyMcpConfig());
         LockEnabled = AppServices.AppLock.IsEnabled;
+        _mcpAuthKey = AppServices.McpServer.LoadAuthKey();
+
+        // 语言选项：显示名固定不翻译（「中文（简体）」/「English」），
+        // 否则中文用户看到被翻译成「Chinese」的选项会找不到自己要的那个。
+        Languages = Core.AppLanguageNames.All;
+        _selectedLanguage = Languages.FirstOrDefault(
+            item => item.Language == Core.LocalizationService.Current)
+            ?? Languages[0];
+    }
+
+    /// <summary>可选的语言。</summary>
+    public IReadOnlyList<Core.LanguageOption> Languages { get; }
+
+    private Core.LanguageOption _selectedLanguage = null!;
+
+    /// <summary>
+    /// 当前选中的语言。切换立即生效并写入设置。
+    ///
+    /// 立刻生效而不是等「保存设置」：语言是最容易试错的一项，
+    /// 用户切过去发现不合适要能马上切回来。延迟生效会让这个探索变得难受。
+    /// </summary>
+    public Core.LanguageOption SelectedLanguage
+    {
+        get => _selectedLanguage;
+        set
+        {
+            if (!Set(ref _selectedLanguage, value) || value is null)
+            {
+                return;
+            }
+
+            Core.LocalizationService.SetLanguage(value.Language);
+        }
+    }
+
+    private string _mcpAuthKey = string.Empty;
+    private string _mcpCopyHint = string.Empty;
+
+    public bool McpEnabled
+    {
+        get => Editing.McpEnabled;
+        set
+        {
+            if (Editing.McpEnabled == value) return;
+            Editing.McpEnabled = value;
+            OnPropertyChanged(nameof(McpEnabled));
+            OnPropertyChanged(nameof(McpStatusText));
+        }
+    }
+
+    public string McpHost
+    {
+        get => Editing.McpHost;
+        set
+        {
+            string normalized = value?.Trim() ?? "127.0.0.1";
+            if (Editing.McpHost == normalized) return;
+            Editing.McpHost = normalized;
+            OnPropertyChanged(nameof(McpHost));
+            OnPropertyChanged(nameof(McpConfigExample));
+            OnPropertyChanged(nameof(McpUsageExample));
+        }
+    }
+
+    public int McpPort
+    {
+        get => Editing.McpPort;
+        set
+        {
+            if (Editing.McpPort == value) return;
+            Editing.McpPort = value;
+            OnPropertyChanged(nameof(McpPort));
+            OnPropertyChanged(nameof(McpConfigExample));
+            OnPropertyChanged(nameof(McpUsageExample));
+        }
+    }
+
+    public bool McpAllowRemoteControl
+    {
+        get => Editing.McpAllowRemoteControl;
+        set
+        {
+            if (Editing.McpAllowRemoteControl == value) return;
+            Editing.McpAllowRemoteControl = value;
+            OnPropertyChanged(nameof(McpAllowRemoteControl));
+            OnPropertyChanged(nameof(McpStatusText));
+        }
+    }
+
+    /// <summary>可选 MCP Bearer 访问密钥（通过 DPAPI 单独加密存库，不写入明文设置 JSON）。</summary>
+    public string McpAuthKey
+    {
+        get => _mcpAuthKey;
+        set
+        {
+            if (Set(ref _mcpAuthKey, value ?? string.Empty))
+            {
+                OnPropertyChanged(nameof(McpConfigExample));
+            }
+        }
+    }
+
+    public string McpCopyHint
+    {
+        get => _mcpCopyHint;
+        private set => Set(ref _mcpCopyHint, value);
+    }
+
+    public string McpStatusText
+    {
+        get
+        {
+            if (AppServices.McpServer.IsRunning)
+            {
+                int count = new Services.McpToolDispatcher().ListTools(AppServices.Settings.Current.McpAllowRemoteControl).Count;
+                return $"运行中：{AppServices.McpServer.EndpointUrl}（已暴露 {count} 个 MCP 工具）";
+            }
+
+            if (!string.IsNullOrEmpty(AppServices.McpServer.LastError))
+            {
+                return $"启动失败：{AppServices.McpServer.LastError}";
+            }
+
+            return McpEnabled ? "已勾选启用，点击下方「保存设置」后立即启动监听。" : "未启用";
+        }
+    }
+
+    public string McpConfigExample =>
+        Services.McpServerService.BuildClientConfigExample(McpHost, McpPort, McpAuthKey);
+
+    public string McpUsageExample =>
+        Services.McpServerService.BuildUsagePromptExample(McpHost, McpPort);
+
+    public ICommand GenerateMcpKeyCommand { get; }
+
+    public ICommand ClearMcpKeyCommand { get; }
+
+    public ICommand CopyMcpConfigCommand { get; }
+
+    private void GenerateMcpKey()
+    {
+        McpAuthKey = Services.McpServerService.GenerateRandomAuthKey();
+        McpCopyHint = "已生成随机密钥，请点「保存设置」使其生效。";
+    }
+
+    private void CopyMcpConfig()
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText(McpConfigExample);
+            McpCopyHint = "已复制 MCP 客户端配置 JSON 到剪贴板。";
+        }
+        catch (Exception exception)
+        {
+            McpCopyHint = "复制失败：" + exception.Message;
+        }
     }
 
     private bool _lockEnabled;
@@ -255,7 +414,19 @@ public sealed class SettingsViewModel : ObservableObject
         try
         {
             AppServices.Settings.Apply(Editing, _tools);
+            AppServices.McpServer.SaveAuthKey(McpAuthKey);
+            bool mcpOk = AppServices.McpServer.ApplySettings(AppServices.Settings.Current, out string mcpError);
+            OnPropertyChanged(nameof(McpStatusText));
             AppEvents.RaiseSettingsChanged();
+
+            if (!mcpOk)
+            {
+                MessageBox.Show(
+                    $"设置已保存，但 MCP HTTP 服务启动失败：\r\n{mcpError}\r\n\r\n请更换未占用的端口后重试。",
+                    "MCP 启动失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             CloseRequested?.Invoke(true);
         }
         catch (Exception exception)

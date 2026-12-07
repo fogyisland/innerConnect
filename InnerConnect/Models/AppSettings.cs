@@ -72,6 +72,18 @@ public sealed class AppSettings
     /// </summary>
     public string DictionaryFolder { get; set; } = string.Empty;
 
+    /// <summary>是否启用内置 HTTP MCP 接口（供外部 AI 客户端调用本程序能力）。默认关闭。</summary>
+    public bool McpEnabled { get; set; }
+
+    /// <summary>MCP HTTP 服务监听地址，默认仅绑定本机回环 127.0.0.1 以防局域网未授权访问。</summary>
+    public string McpHost { get; set; } = "127.0.0.1";
+
+    /// <summary>MCP HTTP 服务监听端口（默认 18920，端点为 http://127.0.0.1:18920/mcp）。</summary>
+    public int McpPort { get; set; } = 18920;
+
+    /// <summary>是否允许 AI 通过 MCP 发起远程协议连接（RDP/SSH/Telnet）与受控 SSH 命令。</summary>
+    public bool McpAllowRemoteControl { get; set; } = true;
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }
 

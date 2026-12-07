@@ -11,15 +11,25 @@ public sealed class AdPasswordPolicy
 
     public int MinLength { get; set; }
 
+    public bool MinLengthReadable { get; set; } = true;
+
     public bool ComplexityEnabled { get; set; }
 
+    public bool ComplexityReadable { get; set; } = true;
+
     public int HistoryLength { get; set; }
+
+    public bool HistoryLengthReadable { get; set; } = true;
 
     /// <summary>密码最长使用期（天）；0 表示永不过期。</summary>
     public int MaxAgeDays { get; set; }
 
+    public bool MaxAgeReadable { get; set; } = true;
+
     /// <summary>锁定阈值（次）；0 表示不锁定。</summary>
     public int LockoutThreshold { get; set; }
+
+    public bool LockoutThresholdReadable { get; set; } = true;
 
     /// <summary>锁定时长（分钟）；0 表示锁定直到管理员手工解锁。</summary>
     public int LockoutDurationMinutes { get; set; }
@@ -36,10 +46,28 @@ public sealed class AdPasswordPolicy
 
     public bool IsFineGrained { get; set; }
 
+    public string TypeText => IsFineGrained ? "细粒度 (PSO)" : "默认域策略";
+
+    public string MinLengthText => MinLengthReadable ? $"{MinLength} 位" : "未知";
+
+    public string ComplexityText => !ComplexityReadable ? "未知" : (ComplexityEnabled ? "开" : "关");
+
+    public string HistoryLengthText => HistoryLengthReadable ? $"{HistoryLength} 次" : "未知";
+
+    public string MaxAgeText => !MaxAgeReadable
+        ? "未知"
+        : MaxAgeDays <= 0 ? "永不过期" : $"{MaxAgeDays} 天";
+
+    public string LockoutThresholdText => !LockoutThresholdReadable
+        ? "未知"
+        : LockoutThreshold <= 0 ? "未启用" : $"{LockoutThreshold} 次";
+
+    public string LockoutDurationText => DurationText;
+
     public string Summary =>
-        $"最小长度 {MinLength} · 复杂性 {(ComplexityEnabled ? "开" : "关")} · 历史 {HistoryLength} · "
-        + $"最长使用期 {(MaxAgeDays <= 0 ? "永不过期" : MaxAgeDays + " 天")} · "
-        + $"锁定 {(LockoutThreshold <= 0 ? "未启用" : LockoutThreshold + " 次 / " + DurationText)}";
+        $"最小长度 {MinLengthText} · 复杂性 {ComplexityText} · 历史 {HistoryLengthText} · "
+        + $"最长使用期 {MaxAgeText} · "
+        + $"锁定 {(!LockoutThresholdReadable ? "未知" : LockoutThreshold <= 0 ? "未启用" : LockoutThreshold + " 次 / " + DurationText)}";
 
     private string DurationText => !LockoutDurationReadable
         ? "锁定时长未知"

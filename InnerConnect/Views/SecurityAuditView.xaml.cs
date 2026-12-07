@@ -116,6 +116,16 @@ public partial class SecurityAuditView : UserControl
         }
     }
 
+    /// <summary>打开「AD 活动目录审计配置与要求」说明窗口。</summary>
+    private void BtnAuditRequirements_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        AdAuditRequirementsWindow window = new()
+        {
+            Owner = System.Windows.Window.GetWindow(this)
+        };
+        window.ShowDialog();
+    }
+
     /// <summary>「离线审计结果说明」在帮助窗口文档列表里的序号。</summary>
     private const int OfflineGuideDocumentIndex = 1;
 }

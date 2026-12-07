@@ -35,6 +35,9 @@ namespace InnerConnect.ViewModels;
 /// </summary>
 public sealed class PasswordAuditViewModel : ObservableObject
 {
+    /// <summary>hashcat 官方下载页地址（由用户在浏览器自行下载，程序不自动下载二进制）。</summary>
+    public const string HashcatDownloadUrl = "https://hashcat.net/hashcat/";
+
     private readonly ObservableCollection<OfflineAuditEntry> _results = new();
 
     // 环境
@@ -125,6 +128,9 @@ public sealed class PasswordAuditViewModel : ObservableObject
         StartCommand = new RelayCommand(_ => _ = StartAsync(), _ => CanStart);
         StopCommand = new RelayCommand(_ => Stop(), _ => IsRunning);
         ImportManuallyCommand = new RelayCommand(_ => ImportManually());
+        GenerateReportCommand = new RelayCommand(
+            _ => GenerateReport(),
+            _ => HasResults);
 
         OpenHashcatDownloadCommand = new RelayCommand(_ => OpenHashcatDownload());
         DownloadDictionaryCommand = new RelayCommand(
@@ -361,6 +367,9 @@ public sealed class PasswordAuditViewModel : ObservableObject
     /// <summary>手动导入已有的结果文件（不跑 hashcat）。</summary>
     public RelayCommand ImportManuallyCommand { get; }
 
+    /// <summary>用本次审计结果生成标准弱口令评估报告（PDF）。</summary>
+    public RelayCommand GenerateReportCommand { get; }
+
     // ---------- 实现 ----------
 
     private void DetectHashcat()
@@ -369,7 +378,7 @@ public sealed class PasswordAuditViewModel : ObservableObject
 
         if (found is null)
         {
-            EnvironmentStatus = "未找到 hashcat。请到 hashcat.net 下载后解压，再点「手动指定」。";
+            EnvironmentStatus = $"未找到 hashcat。请前往 {HashcatDownloadUrl} 下载解压，再点「手动指定」。";
             IsEnvironmentReady = false;
             return;
         }
@@ -419,11 +428,11 @@ public sealed class PasswordAuditViewModel : ObservableObject
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName = "https://hashcat.net/hashcat/",
+                FileName = HashcatDownloadUrl,
                 UseShellExecute = true
             });
 
-            StatusMessage = "已在浏览器打开 hashcat 官网。下载解压后点「手动指定」指向 hashcat.exe。";
+            StatusMessage = $"已在浏览器打开 hashcat 官网（{HashcatDownloadUrl}）。下载解压后点「手动指定」指向 hashcat.exe。";
         }
         catch (Exception exception)
         {
@@ -812,6 +821,13 @@ public sealed class PasswordAuditViewModel : ObservableObject
                 _results.Add(entry);
             }
 
+            if (entries.Count > 0)
+            {
+                ReportDataStore.LastOfflineAuditEntries = entries;
+                ReportDataStore.LastOfflineAuditAt = DateTime.Now;
+                new ReportSnapshotStore().SavePasswordAudit(entries, "本机口令审计");
+            }
+
             OnPropertyChanged(nameof(HasResults));
             RefreshResultSummary();
 
@@ -879,6 +895,13 @@ public sealed class PasswordAuditViewModel : ObservableObject
                 _results.Add(entry);
             }
 
+            if (entries.Count > 0)
+            {
+                ReportDataStore.LastOfflineAuditEntries = entries;
+                ReportDataStore.LastOfflineAuditAt = DateTime.Now;
+                new ReportSnapshotStore().SavePasswordAudit(entries, "本机口令审计");
+            }
+
             OnPropertyChanged(nameof(HasResults));
             RefreshResultSummary();
 
@@ -891,6 +914,85 @@ public sealed class PasswordAuditViewModel : ObservableObject
                                               or InvalidOperationException)
         {
             StatusMessage = "导入失败：" + exception.Message;
+        }
+    }
+
+    /// <summary>
+    /// 用本次审计结果生成标准弱口令评估报告（PDF）。
+    ///
+    /// ## 为什么单独出一个入口
+    ///
+    /// 「安全报告」页生成的是**综合**报告（域审计 + 账号合规 + 安全检测 + 口令）。
+    /// 而口令审计做完后，公司管理员往往只想要一份**聚焦密码强度**的材料：
+    /// 分布统计、极弱账号清单、整改建议。
+    ///
+    /// 所以这里只勾选口令相关章节，生成的是一份可直接交给管理员的专项报告，
+    /// 不含其它模块的噪声。
+    ///
+    /// ## 报告不含明文
+    ///
+    /// 只写账号、强度、长度、字符模式。口令原文与完整哈希从不进入报告。
+    /// </summary>
+    private void GenerateReport()
+    {
+        if (_results.Count == 0)
+        {
+            StatusMessage = "还没有结果，先生成或导入审计数据。";
+            return;
+        }
+
+        SaveFileDialog dialog = new()
+        {
+            Title = "保存弱口令评估报告",
+            Filter = "PDF 文件 (*.pdf)|*.pdf",
+            FileName = $"弱口令评估报告_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            StatusMessage = "正在生成报告…";
+
+            // 把本次结果写入报告数据源，确保报告用的是「这一批」而不是上次遗留的。
+            ReportDataStore.LastOfflineAuditEntries = _results.ToList();
+            ReportDataStore.LastOfflineAuditAt = DateTime.Now;
+
+            ReportInputData input = ReportInputData.FromMemoryStore();
+
+            // 只保留口令章节：这是一份专项报告，不是综合报告。
+            ReportOptions options = new()
+            {
+                IncludeAdAudit = false,
+                IncludePolicyGap = false,
+                IncludeAccountCompliance = false,
+                IncludePasswordAudit = true,
+                IncludeSecurity = false
+            };
+
+            PdfReportService service = new();
+            ReportSummary summary = service.BuildFromData(dialog.FileName, options, input);
+
+            StatusMessage = $"报告已生成：{dialog.FileName}"
+                + $"（{_results.Count} 条口令记录，涵盖 {summary.ModuleCount} 个模块）";
+
+            // 顺手归档到报告历史，方便以后回看。
+            try
+            {
+                new ScanHistoryService().ArchiveManualReport(dialog.FileName);
+            }
+            catch (Exception archiveException)
+            {
+                // 归档是次要动作，失败不该影响「报告已生成」这个事实。
+                System.Diagnostics.Debug.WriteLine("报告归档失败：" + archiveException.Message);
+            }
+        }
+        catch (Exception exception)
+        {
+            StatusMessage = "生成报告失败：" + exception.Message;
         }
     }
 }

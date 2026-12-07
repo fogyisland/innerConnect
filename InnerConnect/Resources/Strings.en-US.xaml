@@ -1,0 +1,108 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:s="clr-namespace:System;assembly=System.Runtime">
+
+    <!--
+        ============================================================
+        English language pack
+        ============================================================
+
+        Keep keys in sync with Strings.zh-CN.xaml.
+        A missing key falls back to the Chinese text, so nothing renders blank.
+
+        Wording notes:
+        - Menu accelerators use (_F) style, same as Windows.
+        - "InnerConnect" is a product name and is never translated.
+        - Keep button labels short; long English labels overflow Chinese-sized buttons.
+    -->
+
+    <!-- ===================== Common ===================== -->
+    <s:String x:Key="L.App.Title">InnerConnect — Internal Asset &amp; Security Toolkit</s:String>
+    <s:String x:Key="L.App.Tagline">Discovery · Remote access · Security checkup · Compliance reports</s:String>
+
+    <s:String x:Key="L.Common.Ok">OK</s:String>
+    <s:String x:Key="L.Common.Cancel">Cancel</s:String>
+    <s:String x:Key="L.Common.Close">Close</s:String>
+    <s:String x:Key="L.Common.Save">Save</s:String>
+    <s:String x:Key="L.Common.Delete">Delete</s:String>
+    <s:String x:Key="L.Common.Edit">Edit</s:String>
+    <s:String x:Key="L.Common.Add">Add</s:String>
+    <s:String x:Key="L.Common.Refresh">Refresh</s:String>
+    <s:String x:Key="L.Common.Search">Search</s:String>
+    <s:String x:Key="L.Common.Copy">Copy</s:String>
+    <s:String x:Key="L.Common.Clear">Clear</s:String>
+    <s:String x:Key="L.Common.Open">Open</s:String>
+    <s:String x:Key="L.Common.Yes">Yes</s:String>
+    <s:String x:Key="L.Common.No">No</s:String>
+    <s:String x:Key="L.Common.CopySuffix"> (copied)</s:String>
+    <s:String x:Key="L.Common.More">More</s:String>
+    <s:String x:Key="L.Common.Browse">Browse…</s:String>
+    <s:String x:Key="L.Common.None">None</s:String>
+    <s:String x:Key="L.Common.Unknown">Unknown</s:String>
+    <s:String x:Key="L.Common.Loading">Loading…</s:String>
+    <s:String x:Key="L.Common.Failed">Failed: {0}</s:String>
+
+    <!-- ===================== Menu ===================== -->
+    <s:String x:Key="L.Menu.File">_File</s:String>
+    <s:String x:Key="L.Menu.View">_View</s:String>
+    <s:String x:Key="L.Menu.Tools">_Tools</s:String>
+    <s:String x:Key="L.Menu.Help">_Help</s:String>
+
+    <s:String x:Key="L.Menu.ImportHosts">Import server list…</s:String>
+    <s:String x:Key="L.Menu.ExportJson">Export as JSON…</s:String>
+    <s:String x:Key="L.Menu.ExportCsv">Export as CSV…</s:String>
+    <s:String x:Key="L.Menu.OpenDataFolder">Open data folder</s:String>
+    <s:String x:Key="L.Menu.Exit">Exit</s:String>
+
+    <s:String x:Key="L.Menu.Settings">Settings…</s:String>
+    <s:String x:Key="L.Menu.Lock">Lock application</s:String>
+    <s:String x:Key="L.Menu.RefreshAll">Refresh all data</s:String>
+
+    <s:String x:Key="L.Menu.VulnDatabase">Vulnerability database</s:String>
+    <s:String x:Key="L.Menu.PasswordAudit">Password audit</s:String>
+    <s:String x:Key="L.Menu.ScanHistory">Report history</s:String>
+
+    <s:String x:Key="L.Menu.UseGuide">User guide</s:String>
+    <s:String x:Key="L.Menu.OfflineAuditGuide">Offline audit guide</s:String>
+    <s:String x:Key="L.Menu.Donation">Support the author (donate)</s:String>
+    <s:String x:Key="L.Menu.About">About InnerConnect</s:String>
+
+    <!-- ===================== Tabs ===================== -->
+    <s:String x:Key="L.Tab.Dashboard">Overview</s:String>
+    <s:String x:Key="L.Tab.Scan">Host Scan</s:String>
+    <s:String x:Key="L.Tab.Ports">Port Scan</s:String>
+    <s:String x:Key="L.Tab.Remote">Remote</s:String>
+    <s:String x:Key="L.Tab.Groups">Groups</s:String>
+    <s:String x:Key="L.Tab.Audit">Command Log</s:String>
+    <s:String x:Key="L.Tab.SecurityAudit">AD Audit</s:String>
+    <s:String x:Key="L.Tab.Security">Security Scan</s:String>
+    <s:String x:Key="L.Tab.Report">Reports</s:String>
+    <s:String x:Key="L.Tab.NetworkTools">Network Tools</s:String>
+    <s:String x:Key="L.Tab.VulnDatabase">Vulnerabilities</s:String>
+    <s:String x:Key="L.Tab.PasswordAudit">Password Audit</s:String>
+
+    <!-- ===================== Status bar ===================== -->
+    <s:String x:Key="L.Status.Ready">Ready</s:String>
+    <s:String x:Key="L.Status.Assets">Assets</s:String>
+    <s:String x:Key="L.Status.Online">Online</s:String>
+    <s:String x:Key="L.Status.Risk">Risks</s:String>
+    <s:String x:Key="L.Status.NotScanned">Not scanned</s:String>
+
+    <!-- ===================== Title bar repository hint ===================== -->
+    <s:String x:Key="L.TitleBar.StarHint">If you find this useful, please star it on GitHub ★</s:String>
+    <s:String x:Key="L.TitleBar.OpenRepo">Click to open the project repository in your browser</s:String>
+
+    <!-- ===================== Settings window ===================== -->
+    <s:String x:Key="L.Settings.Title">Settings</s:String>
+    <s:String x:Key="L.Settings.Save">Save settings</s:String>
+    <s:String x:Key="L.Settings.Cancel">Cancel</s:String>
+
+    <s:String x:Key="L.Settings.Section.BuiltInTools">Built-in tools</s:String>
+    <s:String x:Key="L.Settings.Section.Ports">Default ports and scan options</s:String>
+    <s:String x:Key="L.Settings.Section.Gateway">Remote Desktop Gateway (optional)</s:String>
+    <s:String x:Key="L.Settings.Section.AppLock">Application lock</s:String>
+    <s:String x:Key="L.Settings.Section.Mcp">MCP service endpoint (HTTP · AI tool access)</s:String>
+    <s:String x:Key="L.Settings.Section.CustomTools">Custom tools</s:String>
+    <s:String x:Key="L.Settings.Section.Language">Interface language</s:String>
+
+</ResourceDictionary>

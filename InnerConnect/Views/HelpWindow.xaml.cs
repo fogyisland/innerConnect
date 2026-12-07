@@ -109,13 +109,6 @@ public partial class HelpWindow : Window
                 SourcePath = Path.Combine(docs, "离线审计结果说明.md"),
                 HtmlFileName = "offline-audit.html",
                 FallbackMarkdown = "# 离线审计结果说明\n\n未找到 `docs/离线审计结果说明.md`。"
-            },
-            new()
-            {
-                Title = "弱口令清单说明",
-                SourcePath = Path.Combine(docs, "弱口令清单说明.md"),
-                HtmlFileName = "weak-password-list.html",
-                FallbackMarkdown = "# 弱口令清单说明\n\n未找到 `docs/弱口令清单说明.md`。"
             }
         };
     }

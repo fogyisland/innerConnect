@@ -342,6 +342,8 @@ public sealed class SecurityScanViewModel : ObservableObject
             ReportDataStore.LastSecurityFindings = results;
             ReportDataStore.LastSecurityAt = DateTime.Now;
             ReportDataStore.LastSecurityTargetCount = targets.Count;
+            ReportDataStore.LastSecurityTargets = targets.ToList();
+            ReportDataStore.LastSecurityModules = CollectEnabledModules(options);
 
             // 归档：生成 PDF 并写入历史记录。
             // 同样只写状态栏——报告存不下不该让用户以为检测失败。
@@ -349,7 +351,7 @@ public sealed class SecurityScanViewModel : ObservableObject
             {
                 ScanHistoryService historyService = new();
                 ScanArchiveResult archived = historyService.ArchiveSecurityScan(
-                    results, targets, DescribeVulnDatabaseIfAny());
+                    results, targets, DescribeVulnDatabaseIfAny(), CollectEnabledModules(options));
 
                 if (archived.Succeeded)
                 {
@@ -460,6 +462,18 @@ public sealed class SecurityScanViewModel : ObservableObject
         {
             StatusMessage = "导出失败：" + exception.Message;
         }
+    }
+
+    private static List<string> CollectEnabledModules(SecurityScanOptions options)
+    {
+        List<string> modules = new();
+        if (options.CheckExposure) modules.Add("暴露面检测");
+        if (options.CheckCertificates) modules.Add("证书与协议");
+        if (options.CheckBaseline) modules.Add("主机基线");
+        if (options.CheckLogonAudit) modules.Add("登录审计");
+        if (options.CheckFingerprint) modules.Add("资产指纹");
+        if (options.CheckKnownVulnerabilities) modules.Add(VulnScanScanner.ModuleName);
+        return modules;
     }
 
     private static string Escape(string value) =>

@@ -30,6 +30,42 @@ public class AdAuditServiceTests
         typeof(AdAuditService).GetMethod("FormatSamples", BindingFlags.NonPublic | BindingFlags.Static)
         ?? throw new InvalidOperationException("未找到 FormatSamples 方法");
 
+    private static readonly MethodInfo IsInfiniteIntervalMethod =
+        typeof(AdAuditService).GetMethod("IsInfiniteInterval", BindingFlags.NonPublic | BindingFlags.Static)
+        ?? throw new InvalidOperationException("未找到 IsInfiniteInterval 方法");
+
+    private static readonly MethodInfo FileTimeToDaysMethod =
+        typeof(AdAuditService).GetMethod("FileTimeToDays", BindingFlags.NonPublic | BindingFlags.Static)
+        ?? throw new InvalidOperationException("未找到 FileTimeToDays 方法");
+
+    private static readonly MethodInfo FileTimeToMinutesMethod =
+        typeof(AdAuditService).GetMethod("FileTimeToMinutes", BindingFlags.NonPublic | BindingFlags.Static)
+        ?? throw new InvalidOperationException("未找到 FileTimeToMinutes 方法");
+
+    private static readonly MethodInfo AnalyzeUsersMethod =
+        typeof(AdAuditService).GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
+            .Single(m => m.Name == "AnalyzeUsers" && m.GetParameters().Length == 4);
+
+    private static readonly MethodInfo AnalyzeUsersWithThresholdsMethod =
+        typeof(AdAuditService).GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
+            .Single(m => m.Name == "AnalyzeUsers" && m.GetParameters().Length == 7);
+
+    private static readonly MethodInfo AnalyzeComputersMethod =
+        typeof(AdAuditService).GetMethod("AnalyzeComputers", BindingFlags.NonPublic | BindingFlags.Static)
+        ?? throw new InvalidOperationException("未找到 AnalyzeComputers 方法");
+
+    private static readonly MethodInfo EvaluateFunctionalLevelsMethod =
+        typeof(AdAuditService).GetMethod("EvaluateFunctionalLevels", BindingFlags.NonPublic | BindingFlags.Static)
+        ?? throw new InvalidOperationException("未找到 EvaluateFunctionalLevels 方法");
+
+    private static readonly MethodInfo EvaluateMachineAccountQuotaMethod =
+        typeof(AdAuditService).GetMethod("EvaluateMachineAccountQuota", BindingFlags.NonPublic | BindingFlags.Static)
+        ?? throw new InvalidOperationException("未找到 EvaluateMachineAccountQuota 方法");
+
+    private static readonly MethodInfo EvaluateDomainControllersMethod =
+        typeof(AdAuditService).GetMethod("EvaluateDomainControllers", BindingFlags.NonPublic | BindingFlags.Static)
+        ?? throw new InvalidOperationException("未找到 EvaluateDomainControllers 方法");
+
     #region whenCreated 解析（P0）
 
     [Fact]
@@ -167,6 +203,236 @@ public class AdAuditServiceTests
 
     #endregion
 
+    #region long.MinValue 溢出防护与新增策略/账号/计算机检测
+
+    [Fact]
+    public void 无限时间间隔_longMinValue不抛溢出异常()
+    {
+        Assert.True((bool)IsInfiniteIntervalMethod.Invoke(null, new object[] { long.MinValue })!);
+        Assert.True((bool)IsInfiniteIntervalMethod.Invoke(null, new object[] { 0L })!);
+        Assert.Equal(0L, (long)FileTimeToDaysMethod.Invoke(null, new object[] { long.MinValue })!);
+        Assert.Equal(0L, (long)FileTimeToMinutesMethod.Invoke(null, new object[] { long.MinValue })!);
+    }
+
+    [Fact]
+    public void AddPasswordPolicy_启用可逆加密与零最短使用期_分别告警()
+    {
+        object reading = NewPolicyReading();
+        Set(reading, "MinLength", 12);
+        Set(reading, "ComplexityEnabled", true);
+        Set(reading, "StoreCleartext", true);
+        Set(reading, "HistoryLength", 24);
+        Set(reading, "MaxAgeReadable", true);
+        Set(reading, "MaxAgeDays", 90L);
+        Set(reading, "MinAgeReadable", true);
+        Set(reading, "MinAgeDays", 0L);
+        Set(reading, "LockoutThreshold", 5);
+        Set(reading, "LockoutObservationMinutes", 15);
+        Set(reading, "LockoutDurationReadable", true);
+        Set(reading, "LockoutMinutes", 15);
+
+        List<AdFinding> findings = InvokePolicyFindings(reading);
+
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.Critical && f.Title.Contains("可逆加密"));
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.Low && f.Title.Contains("最短使用期"));
+    }
+
+    [Fact]
+    public void AnalyzeUsers_pwdLastSet读不到时_记为未知而不是误报密码从未设置()
+    {
+        IList users = NewUserList();
+        object user = NewUser("alice");
+        Set(user, "PasswordLastSet", null!);
+        Set(user, "WhenCreated", DateTime.UtcNow.AddDays(-100));
+        Set(user, "LastLogonTimestamp", DateTime.UtcNow.AddDays(-1).ToFileTimeUtc());
+        users.Add(user);
+
+        List<AdFinding> findings = InvokeAnalyzeUsers(users, NewPolicyReading());
+
+        Assert.DoesNotContain(findings, f => f.Title.Contains("密码从未设置"));
+        Assert.Contains(findings, f => f.IsUnknown && f.Title.Contains("无法判断密码或登录历史"));
+    }
+
+    [Fact]
+    public void AnalyzeUsers_krbtgt即使禁用也检测轮换周期()
+    {
+        IList users = NewUserList();
+        object krbtgt = NewUser("krbtgt");
+        Set(krbtgt, "UserAccountControl", 0x0002); // Disabled
+        Set(krbtgt, "PasswordLastSet", DateTime.UtcNow.AddDays(-400).ToFileTimeUtc());
+        users.Add(krbtgt);
+
+        List<AdFinding> findings = InvokeAnalyzeUsers(users, NewPolicyReading());
+
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.High && f.Title.Contains("krbtgt"));
+    }
+
+    [Fact]
+    public void AnalyzeUsers_区分当前特权成员与残留adminCount()
+    {
+        IList users = NewUserList();
+
+        object admin = NewUser("Administrator");
+        Set(admin, "AdminCount", 1);
+        Set(admin, "PrimaryGroupId", 512); // Domain Admins
+        Set(admin, "PasswordLastSet", DateTime.UtcNow.AddDays(-10).ToFileTimeUtc());
+        Set(admin, "LastLogonTimestamp", DateTime.UtcNow.AddDays(-1).ToFileTimeUtc());
+        users.Add(admin);
+
+        object orphan = NewUser("old_admin");
+        Set(orphan, "AdminCount", 1);
+        Set(orphan, "PasswordLastSet", DateTime.UtcNow.AddDays(-10).ToFileTimeUtc());
+        Set(orphan, "LastLogonTimestamp", DateTime.UtcNow.AddDays(-1).ToFileTimeUtc());
+        users.Add(orphan);
+
+        List<AdFinding> findings = InvokeAnalyzeUsers(users, NewPolicyReading());
+
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.Info && f.Title.Contains("1 个当前特权组成员"));
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.Medium
+            && f.Title.Contains("1 个账号残留 adminCount=1") && f.Detail.Contains("old_admin"));
+    }
+
+    [Fact]
+    public void AnalyzeUsers_检测可逆加密_DES与协议转换委派并附示例()
+    {
+        IList users = NewUserList();
+        object risky = NewUser("svc_legacy");
+        Set(risky, "UserAccountControl", 0x0080 | 0x200000 | 0x1000000 | 0x10000);
+        Set(risky, "ServicePrincipalNames", new List<string> { "MSSQLSvc/db01:1433" });
+        Set(risky, "AllowedToDelegateTo", new List<string> { "cifs/dc01" });
+        Set(risky, "PasswordLastSet", DateTime.UtcNow.AddDays(-10).ToFileTimeUtc());
+        Set(risky, "LastLogonTimestamp", DateTime.UtcNow.AddDays(-1).ToFileTimeUtc());
+        users.Add(risky);
+
+        List<AdFinding> findings = InvokeAnalyzeUsers(users, NewPolicyReading());
+
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.Critical && f.Title.Contains("可逆加密") && f.Detail.Contains("svc_legacy"));
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.High && f.Title.Contains("DES") && f.Detail.Contains("svc_legacy"));
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.High && f.Title.Contains("协议转换委派") && f.Detail.Contains("svc_legacy"));
+        Assert.Contains(findings, f => f.Title.Contains("Kerberoastable") && f.Detail.Contains("svc_legacy"));
+        Assert.Contains(findings, f => f.Title.Contains("密码永不过期") && f.Detail.Contains("svc_legacy"));
+    }
+
+    [Fact]
+    public void AnalyzeComputers_排除域控并检出成员服务器委派风险()
+    {
+        IList computers = NewComputerList();
+
+        object dc = NewComputer("DC01$", 0x2000 | 0x80000); // ServerTrust + Unconstrained (正常域控)
+        computers.Add(dc);
+
+        object appServer = NewComputer("APP01$", 0x1000 | 0x80000);
+        computers.Add(appServer);
+
+        object webServer = NewComputer("WEB01$", 0x1000 | 0x1000000);
+        Set(webServer, "HasResourceBasedDelegation", true);
+        computers.Add(webServer);
+
+        List<AdFinding> findings = InvokeAnalyzeComputers(computers);
+
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.Critical
+            && f.Title.Contains("1 台非域控计算机配置了非约束委派")
+            && f.Detail.Contains("APP01$") && !f.Detail.Contains("DC01$"));
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.High
+            && f.Title.Contains("协议转换委派") && f.Detail.Contains("WEB01$"));
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.Medium
+            && f.Title.Contains("基于资源的约束委派") && f.Detail.Contains("WEB01$"));
+    }
+
+    [Fact]
+    public void 域基础设施_功能级别与MachineAccountQuota与停支域控检测()
+    {
+        List<AdFinding> levelFindings = new();
+        EvaluateFunctionalLevelsMethod.Invoke(null, new object?[] { 6, 4, levelFindings });
+        Assert.Contains(levelFindings, f => f.Title.Contains("域功能级别偏旧") && f.Severity == FindingSeverity.Medium);
+        Assert.Contains(levelFindings, f => f.Title.Contains("林功能级别偏旧") && f.Severity == FindingSeverity.Medium);
+
+        List<AdFinding> quotaFindings = new();
+        EvaluateMachineAccountQuotaMethod.Invoke(null, new object?[] { 10, quotaFindings });
+        Assert.Contains(quotaFindings, f => f.Severity == FindingSeverity.Medium && f.Title.Contains("MachineAccountQuota=10"));
+
+        List<AdFinding> quotaUnknown = new();
+        EvaluateMachineAccountQuotaMethod.Invoke(null, new object?[] { null, quotaUnknown });
+        Assert.Contains(quotaUnknown, f => f.IsUnknown && f.Title.Contains("MachineAccountQuota"));
+
+        List<AdFinding> dcFindings = new();
+        List<AdDomainControllerInfo> dcs = new()
+        {
+            new() { Name = "DC01", DnsHostName = "dc01.corp.local", OperatingSystem = "Windows Server 2012 R2 Standard" },
+            new() { Name = "DC02", DnsHostName = "dc02.corp.local", OperatingSystem = "Windows Server 2022 Datacenter" }
+        };
+        EvaluateDomainControllersMethod.Invoke(null, new object[] { dcs, dcFindings });
+        Assert.Single(dcFindings);
+        Assert.Equal(FindingSeverity.Critical, dcFindings[0].Severity);
+        Assert.Contains("dc01.corp.local", dcFindings[0].Detail);
+        Assert.DoesNotContain("dc02.corp.local", dcFindings[0].Detail);
+    }
+
+    [Fact]
+    public void ADCS_ESC1高危模板静态特征判定()
+    {
+        // SAN=1, 无审批=0, 无授权签名=0, 含 ClientAuth EKU -> 命中
+        Assert.True(AdAuditService.IsEsc1CandidateTemplate(
+            0x1, 0x0, 0, new[] { "1.3.6.1.5.5.7.3.2" }));
+
+        // 需要管理员审批 (0x2) -> 不命中
+        Assert.False(AdAuditService.IsEsc1CandidateTemplate(
+            0x1, 0x2, 0, new[] { "1.3.6.1.5.5.7.3.2" }));
+
+        // 仅用于服务器认证，不含客户端认证 -> 不命中
+        Assert.False(AdAuditService.IsEsc1CandidateTemplate(
+            0x1, 0x0, 0, new[] { "1.3.6.1.5.5.7.3.1" }));
+    }
+
+    [Fact]
+    public void AnalyzeUsers_检测内置Guest启用与特权账号未入ProtectedUsers()
+    {
+        IList users = NewUserList();
+
+        object guest = NewUser("Guest");
+        Set(guest, "UserAccountControl", 0x0200); // Enabled
+        Set(guest, "PasswordLastSet", DateTime.UtcNow.AddDays(-10).ToFileTimeUtc());
+        Set(guest, "LastLogonTimestamp", DateTime.UtcNow.AddDays(-1).ToFileTimeUtc());
+        users.Add(guest);
+
+        object admin = NewUser("sec_admin");
+        Set(admin, "MemberOf", new List<string> { "CN=Domain Admins,CN=Users,DC=corp,DC=local" });
+        Set(admin, "PasswordLastSet", DateTime.UtcNow.AddDays(-10).ToFileTimeUtc());
+        Set(admin, "LastLogonTimestamp", DateTime.UtcNow.AddDays(-1).ToFileTimeUtc());
+        users.Add(admin);
+
+        List<AdFinding> findings = InvokeAnalyzeUsers(users, NewPolicyReading());
+
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.High && f.Title.Contains("Guest"));
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.Medium
+            && f.Title.Contains("Protected Users") && f.AffectedItems.Contains("sec_admin"));
+    }
+
+    [Fact]
+    public void AnalyzeUsers_自定义闲置与krbtgt阈值生效()
+    {
+        IList users = NewUserList();
+
+        object user = NewUser("bob");
+        Set(user, "PasswordLastSet", DateTime.UtcNow.AddDays(-10).ToFileTimeUtc());
+        Set(user, "LastLogonTimestamp", DateTime.UtcNow.AddDays(-100).ToFileTimeUtc());
+        users.Add(user);
+
+        object krbtgt = NewUser("krbtgt");
+        Set(krbtgt, "UserAccountControl", 0x0002);
+        Set(krbtgt, "PasswordLastSet", DateTime.UtcNow.AddDays(-100).ToFileTimeUtc());
+        users.Add(krbtgt);
+
+        List<AdFinding> findings = new();
+        AnalyzeUsersWithThresholdsMethod.Invoke(
+            null, new object[] { users, NewPolicyReading(), findings, 90, 90, 7, System.Threading.CancellationToken.None });
+
+        Assert.Contains(findings, f => f.Title.Contains("超过 90 天未登录") && f.AffectedItems.Contains("bob"));
+        Assert.Contains(findings, f => f.Severity == FindingSeverity.High && f.Title.Contains("krbtgt"));
+    }
+
+    #endregion
+
     #region 反射辅助
 
     private static DateTime? InvokeParse(string? raw) =>
@@ -179,7 +445,7 @@ public class AdAuditServiceTests
         return Activator.CreateInstance(type, nonPublic: true)!;
     }
 
-    private static void Set(object target, string property, object value)
+    private static void Set(object target, string property, object? value)
     {
         target.GetType().GetProperty(property, BindingFlags.Public | BindingFlags.Instance)!
             .SetValue(target, value);
@@ -190,6 +456,38 @@ public class AdAuditServiceTests
         List<AdFinding> findings = new();
         AddPasswordPolicyFindingsMethod.Invoke(null, new object[] { findings, reading });
         return findings;
+    }
+
+    private static List<AdFinding> InvokeAnalyzeUsers(IList users, object policy)
+    {
+        List<AdFinding> findings = new();
+        AnalyzeUsersMethod.Invoke(null, new object[] { users, policy, findings, System.Threading.CancellationToken.None });
+        return findings;
+    }
+
+    private static List<AdFinding> InvokeAnalyzeComputers(IList computers)
+    {
+        List<AdFinding> findings = new();
+        AnalyzeComputersMethod.Invoke(null, new object[] { computers, findings });
+        return findings;
+    }
+
+    private static IList NewComputerList()
+    {
+        Type computerType = typeof(AdAuditService).GetNestedType("ComputerRecord", BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("未找到 ComputerRecord 类型");
+        Type listType = typeof(List<>).MakeGenericType(computerType);
+        return (IList)Activator.CreateInstance(listType)!;
+    }
+
+    private static object NewComputer(string samAccountName, int uac)
+    {
+        Type computerType = typeof(AdAuditService).GetNestedType("ComputerRecord", BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("未找到 ComputerRecord 类型");
+        object computer = Activator.CreateInstance(computerType, nonPublic: true)!;
+        Set(computer, "SamAccountName", samAccountName);
+        Set(computer, "UserAccountControl", uac);
+        return computer;
     }
 
     private static IList NewUserList()

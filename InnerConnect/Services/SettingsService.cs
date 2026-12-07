@@ -132,6 +132,12 @@ public sealed class SettingsService
         "apikey", "api_key", "credential", "cleartext", "privatekey", "private_key"
     };
 
+    /// <summary>明确只存布尔开关（不含任何凭据内容）的安全键名白名单。</summary>
+    private static readonly HashSet<string> AllowedBooleanKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        nameof(AppSettings.RdpGatewayUseSameCredential)
+    };
+
     /// <summary>
     /// 扫描 JSON 中的所有属性名，返回第一个命中敏感关键词的键名；无命中返回 null。
     /// 只检查键名，不检查值，避免误伤路径或备注。
@@ -162,7 +168,9 @@ public sealed class SettingsService
             case JsonValueKind.Object:
                 foreach (JsonProperty property in element.EnumerateObject())
                 {
-                    if (SensitiveKeywords.Any(keyword =>
+                    bool isAllowedBool = AllowedBooleanKeys.Contains(property.Name)
+                        && property.Value.ValueKind is JsonValueKind.True or JsonValueKind.False;
+                    if (!isAllowedBool && SensitiveKeywords.Any(keyword =>
                         property.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
                     {
                         return property.Name;
@@ -214,6 +222,12 @@ public sealed class SettingsService
         changed |= ClampInt(settings.SshPort, 1, 65535, defaults.SshPort, value => settings.SshPort = value);
         changed |= ClampInt(settings.TelnetPort, 1, 65535, defaults.TelnetPort, value => settings.TelnetPort = value);
         changed |= ClampInt(settings.AutoLockMinutes, 0, 1440, defaults.AutoLockMinutes, value => settings.AutoLockMinutes = value);
+        changed |= ClampInt(settings.McpPort, 1024, 65535, defaults.McpPort, value => settings.McpPort = value);
+        if (string.IsNullOrWhiteSpace(settings.McpHost))
+        {
+            settings.McpHost = defaults.McpHost;
+            changed = true;
+        }
 
         return changed;
     }
@@ -259,6 +273,11 @@ public sealed class SettingsService
         ValidatePort(settings.RdpPort, "RDP 默认端口");
         ValidatePort(settings.SshPort, "SSH 默认端口");
         ValidatePort(settings.TelnetPort, "Telnet 默认端口");
+
+        if (settings.McpPort is < 1024 or > 65535)
+        {
+            throw new ArgumentOutOfRangeException(nameof(settings.McpPort), "MCP 服务端口需在 1024~65535 之间。");
+        }
 
         if (settings.AutoLockMinutes is < 0 or > 1440)
         {

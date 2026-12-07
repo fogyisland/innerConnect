@@ -28,6 +28,15 @@ public sealed class AdBindUserNameTests
     }
 
     [Fact]
+    public void 域为NetBIOS短名时拼成反斜杠形式()
+    {
+        Assert.Equal(@"CORP\audit",
+            AdPasswordAuditService.BuildBindUserName("audit", "CORP"));
+        Assert.Equal(@"CORP\audit",
+            AdPasswordAuditService.BuildBindUserName("audit", @"CORP\"));
+    }
+
+    [Fact]
     public void 账号已带反斜杠时原样使用()
     {
         // CORP\audit 已经指明了域，再拼一次会变成
@@ -111,6 +120,9 @@ public sealed class AdBindUserNameTests
         Assert.DoesNotContain(
             "new NetworkCredential(_options.UserName, _options.Password, _options.Domain)",
             audit, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "new NetworkCredential(normalizedAccount, candidatePassword, domain)",
+            password, StringComparison.Ordinal);
     }
 
     private static string ReadSource(string fileName)

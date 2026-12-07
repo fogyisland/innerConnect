@@ -93,6 +93,63 @@ public class AdPasswordAuditServiceTests
         Assert.False(InvokeIsStillLocked(DateTime.UtcNow.AddMinutes(-30), policy));
     }
 
+    [Fact]
+    public void 时间间隔为longMinValue时不抛溢出异常()
+    {
+        Assert.Null(AdPasswordAuditService.FileTimeToDays(long.MinValue));
+        Assert.Null(AdPasswordAuditService.FileTimeToMinutes(long.MinValue));
+        Assert.Null(AdPasswordAuditService.FileTimeToDays(0));
+        Assert.Null(AdPasswordAuditService.FileTimeToMinutes(0));
+    }
+
+    [Theory]
+    [InlineData("TRUE", true)]
+    [InlineData("true", true)]
+    [InlineData("1", true)]
+    [InlineData("FALSE", false)]
+    [InlineData("false", false)]
+    [InlineData("0", false)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void ParseLdapBool_正确解析PSO布尔字符串(string? raw, bool? expected)
+    {
+        Assert.Equal(expected, AdPasswordAuditService.ParseLdapBool(raw));
+    }
+
+    [Fact]
+    public void BuildCanonicalAccountKey_优先使用DN避免同账号不同写法绕过去重()
+    {
+        string key1 = AdPasswordAuditService.BuildCanonicalAccountKey(
+            "CN=Alice,CN=Users,DC=corp,DC=local", "alice", "alice");
+        string key2 = AdPasswordAuditService.BuildCanonicalAccountKey(
+            "CN=Alice,CN=Users,DC=corp,DC=local", "alice", "alice@corp.local");
+
+        Assert.Equal(key1, key2);
+    }
+
+    [Fact]
+    public void 域密码策略属性读不到时_显示未知而非零或关闭()
+    {
+        var policy = new AdPasswordPolicy
+        {
+            MinLengthReadable = false,
+            ComplexityReadable = false,
+            HistoryLengthReadable = false,
+            MaxAgeReadable = false,
+            LockoutThresholdReadable = false,
+            LockoutDurationReadable = false
+        };
+
+        Assert.Equal("未知", policy.MinLengthText);
+        Assert.Equal("未知", policy.ComplexityText);
+        Assert.Equal("未知", policy.HistoryLengthText);
+        Assert.Equal("未知", policy.MaxAgeText);
+        Assert.Equal("未知", policy.LockoutThresholdText);
+        Assert.Equal("锁定时长未知", policy.LockoutDurationText);
+        Assert.DoesNotContain("永不过期", policy.Summary);
+        Assert.DoesNotContain("未启用", policy.Summary);
+    }
+
     private static bool InvokeIsStillLocked(DateTime lockedAtUtc, AdPasswordPolicy policy) =>
         (bool)IsStillLockedMethod.Invoke(null, new object[] { lockedAtUtc, policy })!;
 }

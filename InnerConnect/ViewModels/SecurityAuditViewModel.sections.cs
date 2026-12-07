@@ -303,6 +303,14 @@ public sealed partial class SecurityAuditViewModel
                 _offlineEntries.Add(entry);
             }
 
+            ReportDataStore.LastOfflineAuditEntries = entries;
+            ReportDataStore.LastOfflineAuditAt = DateTime.Now;
+            if (entries.Count > 0)
+            {
+                new ReportSnapshotStore().SavePasswordAudit(
+                    entries, System.IO.Path.GetFileName(dialog.FileName));
+            }
+
             ClearOfflineCommand.RaiseCanExecuteChanged();
             ExportOfflineCommand.RaiseCanExecuteChanged();
             RefreshOfflineSummary();

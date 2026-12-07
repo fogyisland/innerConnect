@@ -15,6 +15,9 @@ public static class AppEvents
     /// <summary>请求以嵌入方式打开 RDP 会话（参数为主机信息）。</summary>
     public static event Action<HostInfo>? EmbeddedRdpRequested;
 
+    /// <summary>请求通过编程接口（如 MCP）免弹窗直连远程协议（RDP/SSH/Telnet）。</summary>
+    public static event Action<DirectConnectionRequest>? DirectConnectionRequested;
+
     /// <summary>请求切换到指定的主标签页。</summary>
     public static event Action<int>? TabRequested;
 
@@ -36,6 +39,9 @@ public static class AppEvents
 
     public static void RaiseEmbeddedRdpRequested(HostInfo host) => EmbeddedRdpRequested?.Invoke(host);
 
+    public static void RaiseDirectConnectionRequested(DirectConnectionRequest request) =>
+        DirectConnectionRequested?.Invoke(request);
+
     public static void RaiseTabRequested(int index) => TabRequested?.Invoke(index);
 
     public static void RaiseScanHistoryRequested() => ScanHistoryRequested?.Invoke();
@@ -45,4 +51,22 @@ public static class AppEvents
     public static void RaiseConnectionLogged() => ConnectionLogged?.Invoke();
 
     public static void RaiseCommandLogged() => CommandLogged?.Invoke();
+}
+
+/// <summary>
+/// 编程直连请求（供 MCP 工具对接 RDP / SSH / Telnet 协议使用）。
+/// 密码仅驻留本次请求内存，连接建立后立即丢弃，不写入审计日志。
+/// </summary>
+public sealed class DirectConnectionRequest
+{
+    public string Protocol { get; set; } = ConnectionKinds.Rdp;
+    public string Host { get; set; } = string.Empty;
+    public int Port { get; set; }
+    public string UserName { get; set; } = string.Empty;
+    public string Domain { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+    public bool Embedded { get; set; } = true;
+    public RdpGatewaySettings? Gateway { get; set; }
+    public bool Succeeded { get; set; }
+    public string Message { get; set; } = string.Empty;
 }

@@ -27,4 +27,6 @@ public static class AppServices
     public static MacAddressService MacAddress { get; } = new MacAddressService();
 
     public static WakeOnLanService WakeOnLan { get; } = new WakeOnLanService();
+
+    public static McpServerService McpServer { get; } = new McpServerService(Database);
 }

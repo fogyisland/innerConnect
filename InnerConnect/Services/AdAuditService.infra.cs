@@ -1,0 +1,505 @@
+using System;
+using System.Collections.Generic;
+using System.DirectoryServices.Protocols;
+using System.Linq;
+using System.Threading;
+using InnerConnect.Models;
+
+namespace InnerConnect.Services;
+
+/// <summary>
+/// AdAuditService 分片 —— 域基础设施审计：
+/// 域/林功能级别、域控 OS 版本、MachineAccountQuota、AD 回收站、域信任与 SID 过滤、AD CS 证书模板（ESC1 只读特征）。
+/// </summary>
+public sealed partial class AdAuditService
+{
+    private const int UacPartialSecretsAccount = 0x04000000; // RODC
+
+    // Trust 属性位（MS-ADTS 6.1.6.7.9）
+    private const int TrustAttrQuarantinedDomain = 0x00000004;
+    private const int TrustAttrWithinForest = 0x00000020;
+    private const int TrustAttrTreatAsExternal = 0x00000040;
+
+    // AD CS 证书模板标志位
+    private const int CtFlagEnrolleeSuppliesSubject = 0x00000001;
+    private const int CtFlagPendAllRequests = 0x00000002;
+
+    private static readonly HashSet<string> ClientAuthEkuOids = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "1.3.6.1.5.5.7.3.2",       // Client Authentication
+        "1.3.6.1.5.2.3.4",         // PKINIT Client Authentication
+        "1.3.6.1.4.1.311.20.2.2",  // Smart Card Logon
+        "2.5.29.37.0"              // Any Purpose
+    };
+
+    private static void CollectInfrastructureSecurity(
+        LdapConnection connection,
+        RootDseInfo rootDse,
+        AdAuditResult result,
+        bool checkInfrastructure,
+        bool checkAdcs,
+        CancellationToken cancellationToken)
+    {
+        if (checkInfrastructure)
+        {
+            EvaluateFunctionalLevels(rootDse.DomainFunctionality, rootDse.ForestFunctionality, result.Findings);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            CollectMachineAccountQuota(connection, rootDse.DefaultNamingContext, result, cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            CollectDomainControllers(connection, rootDse.DefaultNamingContext, result, cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            CollectTrusts(connection, rootDse.DefaultNamingContext, result, cancellationToken);
+
+            if (!string.IsNullOrEmpty(rootDse.ConfigurationNamingContext))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                CollectRecycleBinStatus(connection, rootDse.ConfigurationNamingContext, result, cancellationToken);
+            }
+        }
+
+        if (checkAdcs && !string.IsNullOrEmpty(rootDse.ConfigurationNamingContext))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            CollectAdcsTemplates(connection, rootDse.ConfigurationNamingContext, result, cancellationToken);
+        }
+    }
+
+    internal static string FormatFunctionalLevel(int? level) => level switch
+    {
+        0 => "Windows 2000",
+        2 => "Windows Server 2003",
+        3 => "Windows Server 2008",
+        4 => "Windows Server 2008 R2",
+        5 => "Windows Server 2012",
+        6 => "Windows Server 2012 R2",
+        7 => "Windows Server 2016",
+        10 => "Windows Server 2025",
+        null => "未知",
+        _ => $"级别 {level.Value}"
+    };
+
+    private static void EvaluateFunctionalLevels(
+        int? domainLevel, int? forestLevel, List<AdFinding> findings)
+    {
+        if (domainLevel.HasValue && domainLevel.Value < 7)
+        {
+            findings.Add(new AdFinding
+            {
+                Category = "域基础设施",
+                Title = $"域功能级别偏旧（{FormatFunctionalLevel(domainLevel)}）",
+                Severity = domainLevel.Value <= 3 ? FindingSeverity.High : FindingSeverity.Medium,
+                Detail = "低于 Windows Server 2016 的域功能级别缺失多项现代 Kerberos 与特权访问保护特性（如基于时间的组成员资格与最新加密支持）。",
+                Recommendation = "确认域内无老旧域控后，将域与林功能级别逐步提升至 Windows Server 2016 或更高版本。"
+            });
+        }
+
+        if (forestLevel.HasValue && forestLevel.Value < 7 && forestLevel != domainLevel)
+        {
+            findings.Add(new AdFinding
+            {
+                Category = "域基础设施",
+                Title = $"林功能级别偏旧（{FormatFunctionalLevel(forestLevel)}）",
+                Severity = forestLevel.Value <= 3 ? FindingSeverity.High : FindingSeverity.Medium,
+                Detail = "林功能级别决定了林级安全能力（如 AD 回收站、PAM 等）的可用性。",
+                Recommendation = "在所有子域升级完成后同步提升林功能级别。"
+            });
+        }
+    }
+
+    private static void CollectMachineAccountQuota(
+        LdapConnection connection,
+        string baseDn,
+        AdAuditResult result,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            SearchRequest request = new(
+                baseDn,
+                "(objectClass=domainDNS)",
+                SearchScope.Base,
+                "ms-DS-MachineAccountQuota");
+
+            SearchResponse response = (SearchResponse)connection.SendRequest(request);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (response.Entries.Count == 0)
+            {
+                return;
+            }
+
+            int? quota = GetInt(response.Entries[0], "ms-DS-MachineAccountQuota");
+            result.MachineAccountQuota = quota;
+            EvaluateMachineAccountQuota(quota, result.Findings);
+        }
+        catch (LdapException exception)
+        {
+            result.Findings.Add(UnknownFinding(
+                "域基础设施", "无法读取 MachineAccountQuota", exception.Message,
+                "确认查询账号具备读取域根对象属性的权限。"));
+        }
+    }
+
+    private static void EvaluateMachineAccountQuota(int? quota, List<AdFinding> findings)
+    {
+        if (!quota.HasValue)
+        {
+            findings.Add(UnknownFinding(
+                "域基础设施", "无法读取 MachineAccountQuota",
+                "属性 ms-DS-MachineAccountQuota 未返回，无法判断普通用户是否能向域中添加计算机账号。",
+                "确认查询账号具备读取域根对象属性的权限。"));
+            return;
+        }
+
+        if (quota.Value > 0)
+        {
+            findings.Add(new AdFinding
+            {
+                Category = "域基础设施",
+                Title = $"普通域用户允许创建最多 {quota.Value} 个计算机账号（MachineAccountQuota={quota.Value}）",
+                Severity = FindingSeverity.Medium,
+                Detail = "AD 默认允许任意 Authenticated Users 将计算机加入域。攻击者拿到普通域账号后可利用该配额注册恶意机器账号，配合 RBCD 或 Kerberos 漏洞（如 NoPac）实施域内提权。",
+                Recommendation = "将域根对象的 ms-DS-MachineAccountQuota 设为 0，并通过委派权限仅授权运维团队加域。"
+            });
+        }
+    }
+
+    private static void CollectDomainControllers(
+        LdapConnection connection,
+        string baseDn,
+        AdAuditResult result,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            SearchRequest request = new(
+                baseDn,
+                "(&(objectCategory=computer)(userAccountControl:1.2.840.113556.1.4.803:=8192))",
+                SearchScope.Subtree,
+                "sAMAccountName", "dNSHostName", "operatingSystem", "operatingSystemVersion", "userAccountControl");
+            request.Controls.Add(new PageResultRequestControl(500));
+
+            List<AdDomainControllerInfo> dcs = new();
+            PageResultRequestControl pageControl = request.Controls.OfType<PageResultRequestControl>().First();
+            for (int page = 0; page < MaxPages; page++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                SearchResponse response = (SearchResponse)connection.SendRequest(request);
+                foreach (SearchResultEntry entry in response.Entries)
+                {
+                    int uac = GetInt(entry, "userAccountControl") ?? 0;
+                    dcs.Add(new AdDomainControllerInfo
+                    {
+                        Name = (GetString(entry, "sAMAccountName") ?? string.Empty).TrimEnd('$'),
+                        DnsHostName = GetString(entry, "dNSHostName") ?? string.Empty,
+                        OperatingSystem = GetString(entry, "operatingSystem") ?? string.Empty,
+                        OperatingSystemVersion = GetString(entry, "operatingSystemVersion") ?? string.Empty,
+                        IsReadOnly = (uac & UacPartialSecretsAccount) != 0
+                    });
+                }
+
+                PageResultResponseControl? pageResponse = response.Controls
+                    .OfType<PageResultResponseControl>()
+                    .FirstOrDefault();
+                if (pageResponse is null || pageResponse.Cookie.Length == 0)
+                {
+                    break;
+                }
+
+                pageControl.Cookie = pageResponse.Cookie;
+            }
+
+            result.DomainControllers = dcs;
+            EvaluateDomainControllers(dcs, result.Findings);
+        }
+        catch (LdapException exception)
+        {
+            result.Findings.Add(UnknownFinding(
+                "域基础设施", "无法枚举域控制器列表", exception.Message,
+                "确认查询账号具备读取域控计算机对象的权限。"));
+        }
+    }
+
+    private static void EvaluateDomainControllers(
+        List<AdDomainControllerInfo> dcs, List<AdFinding> findings)
+    {
+        List<string> eolDcs = new();
+        foreach (AdDomainControllerInfo dc in dcs)
+        {
+            if (IsUnsupportedServerOs(dc.OperatingSystem))
+            {
+                string label = string.IsNullOrWhiteSpace(dc.DnsHostName) ? dc.Name : dc.DnsHostName;
+                eolDcs.Add($"{label}（{dc.OperatingSystem}）");
+            }
+        }
+
+        if (eolDcs.Count > 0)
+        {
+            findings.Add(new AdFinding
+            {
+                Category = "域基础设施",
+                Title = $"{eolDcs.Count} 台域控制器运行已停止支持的操作系统",
+                Severity = FindingSeverity.Critical,
+                Detail = "域控是整个活动目录的信任根，运行已停支的 Windows Server 系统无法获取安全补丁，一旦被利用将导致全域失陷。"
+                    + FormatNameSamples(eolDcs, eolDcs.Count),
+                Recommendation = "尽快规划域控迁移升级至 Windows Server 2019/2022/2025，并下线老旧域控。",
+                AffectedItems = eolDcs.Take(500).ToList()
+            });
+        }
+    }
+
+    internal static bool IsUnsupportedServerOs(string? operatingSystem)
+    {
+        if (string.IsNullOrWhiteSpace(operatingSystem))
+        {
+            return false;
+        }
+
+        return operatingSystem.Contains("2000", StringComparison.OrdinalIgnoreCase)
+            || operatingSystem.Contains("2003", StringComparison.OrdinalIgnoreCase)
+            || operatingSystem.Contains("2008", StringComparison.OrdinalIgnoreCase)
+            || operatingSystem.Contains("2012", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void CollectTrusts(
+        LdapConnection connection,
+        string baseDn,
+        AdAuditResult result,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            SearchRequest request = new(
+                $"CN=System,{baseDn}",
+                "(objectClass=trustedDomain)",
+                SearchScope.OneLevel,
+                "cn", "trustPartner", "trustDirection", "trustAttributes");
+
+            SearchResponse response = (SearchResponse)connection.SendRequest(request);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            List<AdTrustInfo> trusts = new();
+            List<string> noSidFilterPartners = new();
+
+            foreach (SearchResultEntry entry in response.Entries)
+            {
+                string partner = GetString(entry, "trustPartner") ?? GetString(entry, "cn") ?? string.Empty;
+                int direction = GetInt(entry, "trustDirection") ?? 0;
+                int attributes = GetInt(entry, "trustAttributes") ?? 0;
+
+                bool withinForest = (attributes & TrustAttrWithinForest) != 0;
+                bool sidFiltered = (attributes & TrustAttrQuarantinedDomain) != 0
+                    || (attributes & TrustAttrTreatAsExternal) != 0;
+
+                trusts.Add(new AdTrustInfo
+                {
+                    Partner = partner,
+                    DirectionText = FormatTrustDirection(direction),
+                    IsWithinForest = withinForest,
+                    SidFilteringEnabled = sidFiltered
+                });
+
+                // 外部/跨林信任且允许入站认证（1=入站，3=双向），若未开启 SID 过滤，存在跨域 SID History 提权风险。
+                if (!withinForest && (direction == 1 || direction == 3) && !sidFiltered)
+                {
+                    noSidFilterPartners.Add(partner);
+                }
+            }
+
+            result.Trusts = trusts;
+
+            if (noSidFilterPartners.Count > 0)
+            {
+                result.Findings.Add(new AdFinding
+                {
+                    Category = "域基础设施",
+                    Title = $"{noSidFilterPartners.Count} 条外部/跨林信任未启用 SID 过滤",
+                    Severity = FindingSeverity.High,
+                    Detail = "外部或跨林入站/双向信任未设置 QUARANTINED_DOMAIN / TREAT_AS_EXTERNAL，信任对端若被攻破可能利用 SID History 提权到本域。"
+                        + FormatNameSamples(noSidFilterPartners, noSidFilterPartners.Count),
+                    Recommendation = "通过 netdom trust 启用 SID 过滤，仅保留必要的选择性身份验证，并清理不再使用的历史信任。",
+                    AffectedItems = noSidFilterPartners.Take(500).ToList()
+                });
+            }
+            else if (trusts.Count > 0)
+            {
+                List<string> partners = trusts.Select(t => $"{t.Partner}（{t.TypeText}/{t.DirectionText}）").ToList();
+                result.Findings.Add(new AdFinding
+                {
+                    Category = "域基础设施",
+                    Title = $"域内存在 {trusts.Count} 条信任关系",
+                    Severity = FindingSeverity.Info,
+                    Detail = "已识别域信任清单，建议定期核对信任范围与选择性身份验证配置。"
+                        + FormatNameSamples(partners, partners.Count),
+                    Recommendation = "确认每条信任均有明确业务需求，及时移除过期信任。",
+                    AffectedItems = partners.Take(500).ToList()
+                });
+            }
+        }
+        catch (LdapException exception)
+        {
+            result.Findings.Add(UnknownFinding(
+                "域基础设施", "无法读取域信任关系", exception.Message,
+                "确认查询账号具备读取 CN=System 容器的权限。"));
+        }
+    }
+
+    private static string FormatTrustDirection(int direction) => direction switch
+    {
+        1 => "入站",
+        2 => "出站",
+        3 => "双向",
+        _ => "未启用/未知"
+    };
+
+    private static void CollectRecycleBinStatus(
+        LdapConnection connection,
+        string configDn,
+        AdAuditResult result,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            SearchRequest request = new(
+                $"CN=Partitions,{configDn}",
+                "(objectClass=crossRefContainer)",
+                SearchScope.Base,
+                "msDS-EnabledFeature");
+
+            SearchResponse response = (SearchResponse)connection.SendRequest(request);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (response.Entries.Count == 0)
+            {
+                return;
+            }
+
+            List<string> features = GetStrings(response.Entries[0], "msDS-EnabledFeature");
+            bool enabled = features.Any(item =>
+                item.Contains("Recycle Bin Feature", StringComparison.OrdinalIgnoreCase));
+            result.RecycleBinEnabled = enabled;
+
+            if (!enabled)
+            {
+                result.Findings.Add(new AdFinding
+                {
+                    Category = "域基础设施",
+                    Title = "未启用 Active Directory 回收站",
+                    Severity = FindingSeverity.Low,
+                    Detail = "未启用 AD 回收站时，误删用户/组/OU 无法完整恢复其属性与组成员关系，会放大误操作或勒索破坏后的恢复成本。",
+                    Recommendation = "在确认林功能级别不低于 Windows Server 2008 R2 后启用 AD 回收站（启用后不可逆）。"
+                });
+            }
+        }
+        catch (LdapException)
+        {
+            // 回收站状态属于辅助信息，无权限时静默跳过，不污染风险项。
+        }
+    }
+
+    private static void CollectAdcsTemplates(
+        LdapConnection connection,
+        string configDn,
+        AdAuditResult result,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // 1. 先查已发布的企业 CA 与其启用的证书模板集合
+            SearchRequest caRequest = new(
+                $"CN=Enrollment Services,CN=Public Key Services,CN=Services,{configDn}",
+                "(objectClass=pKIEnrollmentService)",
+                SearchScope.OneLevel,
+                "cn", "certificateTemplates");
+
+            SearchResponse caResponse = (SearchResponse)connection.SendRequest(caRequest);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (caResponse.Entries.Count == 0)
+            {
+                return;
+            }
+
+            HashSet<string> publishedTemplates = new(StringComparer.OrdinalIgnoreCase);
+            foreach (SearchResultEntry ca in caResponse.Entries)
+            {
+                foreach (string templateName in GetStrings(ca, "certificateTemplates"))
+                {
+                    publishedTemplates.Add(templateName);
+                }
+            }
+
+            if (publishedTemplates.Count == 0)
+            {
+                return;
+            }
+
+            // 2. 查询所有证书模板，筛查已发布且符合 ESC1 静态特征的模板
+            SearchRequest tplRequest = new(
+                $"CN=Certificate Templates,CN=Public Key Services,CN=Services,{configDn}",
+                "(objectClass=pKICertificateTemplate)",
+                SearchScope.OneLevel,
+                "cn", "msPKI-Certificate-Name-Flag", "msPKI-Enrollment-Flag",
+                "msPKI-RA-Signature", "pKIExtendedKeyUsage");
+
+            SearchResponse tplResponse = (SearchResponse)connection.SendRequest(tplRequest);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            List<string> esc1Candidates = new();
+            foreach (SearchResultEntry tpl in tplResponse.Entries)
+            {
+                string name = GetString(tpl, "cn") ?? string.Empty;
+                if (string.IsNullOrEmpty(name) || !publishedTemplates.Contains(name))
+                {
+                    continue;
+                }
+
+                int nameFlag = GetInt(tpl, "msPKI-Certificate-Name-Flag") ?? 0;
+                int enrollFlag = GetInt(tpl, "msPKI-Enrollment-Flag") ?? 0;
+                int raSignatures = GetInt(tpl, "msPKI-RA-Signature") ?? 0;
+                List<string> ekus = GetStrings(tpl, "pKIExtendedKeyUsage");
+
+                if (IsEsc1CandidateTemplate(nameFlag, enrollFlag, raSignatures, ekus))
+                {
+                    esc1Candidates.Add(name);
+                }
+            }
+
+            if (esc1Candidates.Count > 0)
+            {
+                result.Findings.Add(new AdFinding
+                {
+                    Category = "AD CS 证书服务",
+                    Title = $"发现 {esc1Candidates.Count} 个具备 ESC1 高危特征的已发布证书模板（需核查注册权限）",
+                    Severity = FindingSeverity.High,
+                    Detail = "这些已发布模板同时满足：允许申请人指定 SAN（ENROLLEE_SUPPLIES_SUBJECT）、无需管理员审批、无需授权签名且可用于客户端身份认证。"
+                        + "若模板 ACL 允许 Domain Users / Authenticated Users 注册，攻击者可直接申请域管证书接管全域。"
+                        + FormatNameSamples(esc1Candidates, esc1Candidates.Count),
+                    Recommendation = "立即检查上述模板的安全权限（ACL），回收低权限用户的 Enroll 权限，或启用“CA 证书管理器审批”/关闭手动指定 SAN。",
+                    AffectedItems = esc1Candidates.Take(500).ToList()
+                });
+            }
+        }
+        catch (LdapException exception) when (exception.ErrorCode == 32) // NoSuchObject：域内未部署 AD CS
+        {
+            // 未部署 AD CS 属于正常情况。
+        }
+        catch (LdapException exception)
+        {
+            result.Findings.Add(UnknownFinding(
+                "AD CS 证书服务", "无法读取 AD CS 证书模板", exception.Message,
+                "确认查询账号具备读取 Configuration 分区 Public Key Services 的权限。"));
+        }
+    }
+
+    internal static bool IsEsc1CandidateTemplate(
+        int nameFlag, int enrollmentFlag, int raSignatures, IReadOnlyList<string> ekus)
+    {
+        bool suppliesSubject = (nameFlag & CtFlagEnrolleeSuppliesSubject) != 0;
+        bool requiresApproval = (enrollmentFlag & CtFlagPendAllRequests) != 0;
+        bool requiresAuthorizedSignature = raSignatures > 0;
+        bool allowsClientAuth = ekus.Count == 0 || ekus.Any(oid => ClientAuthEkuOids.Contains(oid));
+
+        return suppliesSubject && !requiresApproval && !requiresAuthorizedSignature && allowsClientAuth;
+    }
+}

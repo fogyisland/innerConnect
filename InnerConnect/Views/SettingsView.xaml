@@ -14,6 +14,22 @@
             <StackPanel>
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
+                        <TextBlock Text="{DynamicResource L.Settings.Section.Language}"
+                                   Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="界面语言 / Interface language" Style="{StaticResource HintText}"
+                                       VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <ComboBox ItemsSource="{Binding Languages}"
+                                      SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"
+                                      DisplayMemberPath="DisplayName" Width="180"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource HintText}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Text="切换后立即生效并记住选择。界面文字与菜单会随语言变化；报告正文与帮助文档的语言随后续版本完善。"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
                         <TextBlock Text="内置工具" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
                         <TextBlock Text="填写可执行文件绝对路径或命令名，也支持 URL。"
                                    Style="{StaticResource HintText}" Margin="0,0,0,12"/>

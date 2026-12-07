@@ -55,7 +55,8 @@ public sealed partial class AdAuditService
             // 严格区分"读不到"与"值为 0"。
             reading.MinLength = GetInt(entry, "minPwdLength");
             int? properties = GetInt(entry, "pwdProperties");
-            reading.ComplexityEnabled = properties.HasValue ? (properties.Value & 1) == 1 : null;
+            reading.ComplexityEnabled = properties.HasValue ? (properties.Value & PwdPropComplexity) == PwdPropComplexity : null;
+            reading.StoreCleartext = properties.HasValue ? (properties.Value & PwdPropStoreCleartext) == PwdPropStoreCleartext : null;
             reading.HistoryLength = GetInt(entry, "pwdHistoryLength");
             reading.LockoutThreshold = GetInt(entry, "lockoutThreshold");
 
@@ -63,37 +64,42 @@ public sealed partial class AdAuditService
             if (maxPwdAge.HasValue)
             {
                 reading.MaxAgeReadable = true;
-                if (maxPwdAge.Value == 0)
+                if (IsInfiniteInterval(maxPwdAge.Value))
                 {
                     reading.PasswordNeverExpires = true;
                 }
                 else
                 {
-                    int days = (int)FileTimeToDays(maxPwdAge.Value);
+                    long days = FileTimeToDays(maxPwdAge.Value);
                     reading.MaxAgeDays = days > 0 ? days : null;
                 }
+            }
+
+            long? minPwdAge = GetLong(entry, "minPwdAge");
+            if (minPwdAge.HasValue)
+            {
+                reading.MinAgeReadable = true;
+                reading.MinAgeDays = IsInfiniteInterval(minPwdAge.Value) ? 0 : FileTimeToDays(minPwdAge.Value);
             }
 
             long? lockoutDuration = GetLong(entry, "lockoutDuration");
             if (lockoutDuration.HasValue)
             {
                 reading.LockoutDurationReadable = true;
-                if (lockoutDuration.Value == 0)
+                if (IsInfiniteInterval(lockoutDuration.Value))
                 {
                     reading.LockoutUntilAdmin = true;
                 }
                 else
                 {
-                    int minutes = (int)FileTimeToMinutes(lockoutDuration.Value);
-                    reading.LockoutMinutes = minutes > 0 ? minutes : null;
+                    reading.LockoutMinutes = SafeToPositiveInt(FileTimeToMinutes(lockoutDuration.Value));
                 }
             }
 
             long? observationWindow = GetLong(entry, "lockOutObservationWindow");
-            if (observationWindow.HasValue && observationWindow.Value != 0)
+            if (observationWindow.HasValue && !IsInfiniteInterval(observationWindow.Value))
             {
-                int minutes = (int)FileTimeToMinutes(observationWindow.Value);
-                reading.LockoutObservationMinutes = minutes > 0 ? minutes : null;
+                reading.LockoutObservationMinutes = SafeToPositiveInt(FileTimeToMinutes(observationWindow.Value));
             }
 
             AddPasswordPolicyFindings(result.Findings, reading);
@@ -185,6 +191,18 @@ public sealed partial class AdAuditService
             });
         }
 
+        if (reading.StoreCleartext == true)
+        {
+            findings.Add(new AdFinding
+            {
+                Category = "密码策略",
+                Title = "域策略启用了可逆加密保存密码",
+                Severity = FindingSeverity.Critical,
+                Detail = "pwdProperties 包含 DOMAIN_PASSWORD_STORE_CLEARTEXT (0x10)，新设口令将以可逆加密保存，安全性等价于明文存储。",
+                Recommendation = "立即在默认域策略中关闭“使用可逆的加密来储存密码”，并要求受影响账号重置口令。"
+            });
+        }
+
         if (!reading.HistoryLength.HasValue)
         {
             findings.Add(UnknownFinding("密码策略", "无法读取密码历史长度", "属性 pwdHistoryLength 未返回。",
@@ -199,6 +217,18 @@ public sealed partial class AdAuditService
                 Severity = FindingSeverity.Low,
                 Detail = "历史记录过少时用户容易在少数几个口令间循环。",
                 Recommendation = "建议不少于 24 次。"
+            });
+        }
+
+        if (reading.MinAgeReadable && reading.MinAgeDays == 0 && reading.HistoryLength is > 0)
+        {
+            findings.Add(new AdFinding
+            {
+                Category = "密码策略",
+                Title = "密码最短使用期为 0 天",
+                Severity = FindingSeverity.Low,
+                Detail = "minPwdAge=0 允许用户连续多次改密，从而瞬间绕过密码历史限制改回旧口令。",
+                Recommendation = "建议将密码最短使用期设为至少 1 天（CIS 1.1.3）。"
             });
         }
 

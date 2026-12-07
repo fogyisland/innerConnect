@@ -42,11 +42,19 @@ public sealed class ReportViewModel : ObservableObject
 {
     private const string AllTypes = "全部类型";
 
-    // 生成报告
+    // 综合报告汇编（持久化快照列表）
+    private readonly ObservableCollection<SelectableSnapshotItem> _snapshots = new();
     private bool _includeAdAudit = true;
+    private bool _includePolicyGap = true;
     private bool _includeAccounts = true;
+    private bool _includePasswordAudit = true;
     private bool _includeSecurity = true;
-    private string _generateStatus = "选择要包含的模块后生成报告。";
+    private string _organizationName = string.Empty;
+    private string _reportId = string.Empty;
+    private string _assessorName = Environment.UserName;
+    private string _classification = "内部秘密 · 仅限授权人员查阅";
+    private string _scopeDescription = string.Empty;
+    private string _generateStatus = "勾选要合并的检查结果快照（支持跨网段/跨批次合并），填写封面信息后生成正式 PDF 报告。";
 
     // 历史记录
     private readonly ObservableCollection<string> _types = new();
@@ -61,7 +69,12 @@ public sealed class ReportViewModel : ObservableObject
     public ReportViewModel()
     {
         GenerateCommand = new RelayCommand(_ => Generate());
+        ExportRemediationCommand = new RelayCommand(_ => ExportRemediationCsv());
         RefreshSummaryCommand = new RelayCommand(_ => RefreshSummary());
+        SelectLatestPerModuleCommand = new RelayCommand(_ => SelectLatestPerModule(), _ => _snapshots.Count > 0);
+        SelectAllSnapshotsCommand = new RelayCommand(_ => SetAllSnapshotsSelected(true), _ => _snapshots.Count > 0);
+        ClearSnapshotSelectionCommand = new RelayCommand(_ => SetAllSnapshotsSelected(false), _ => _snapshots.Count > 0);
+        DeleteSelectedSnapshotsCommand = new RelayCommand(_ => DeleteSelectedSnapshots(), _ => _snapshots.Any(s => s.IsSelected));
         OpenLastReportCommand = new RelayCommand(_ => OpenLastReport(), _ => _lastReportPath.Length > 0);
 
         RefreshHistoryCommand = new RelayCommand(_ => RefreshHistory());
@@ -87,16 +100,58 @@ public sealed class ReportViewModel : ObservableObject
         set => Set(ref _includeAdAudit, value);
     }
 
+    public bool IncludePolicyGap
+    {
+        get => _includePolicyGap;
+        set => Set(ref _includePolicyGap, value);
+    }
+
     public bool IncludeAccounts
     {
         get => _includeAccounts;
         set => Set(ref _includeAccounts, value);
     }
 
+    public bool IncludePasswordAudit
+    {
+        get => _includePasswordAudit;
+        set => Set(ref _includePasswordAudit, value);
+    }
+
     public bool IncludeSecurity
     {
         get => _includeSecurity;
         set => Set(ref _includeSecurity, value);
+    }
+
+    public string OrganizationName
+    {
+        get => _organizationName;
+        set => Set(ref _organizationName, value);
+    }
+
+    public string ReportId
+    {
+        get => _reportId;
+        set => Set(ref _reportId, value);
+    }
+
+    public string AssessorName
+    {
+        get => _assessorName;
+        set => Set(ref _assessorName, value);
+    }
+
+    public string Classification
+    {
+        get => _classification;
+        set => Set(ref _classification, value);
+    }
+
+    public string ScopeDescription
+    {
+        get => _scopeDescription;
+        set => Set(ref _scopeDescription, value);
     }
 
     /// <summary>生成区的状态提示。</summary>
@@ -108,9 +163,23 @@ public sealed class ReportViewModel : ObservableObject
 
     public string SummaryText { get; private set; } = string.Empty;
 
+    public ObservableCollection<SelectableSnapshotItem> Snapshots => _snapshots;
+
+    public bool HasSnapshots => _snapshots.Count > 0;
+
     public RelayCommand GenerateCommand { get; }
 
+    public RelayCommand ExportRemediationCommand { get; }
+
     public ICommand RefreshSummaryCommand { get; }
+
+    public RelayCommand SelectLatestPerModuleCommand { get; }
+
+    public RelayCommand SelectAllSnapshotsCommand { get; }
+
+    public RelayCommand ClearSnapshotSelectionCommand { get; }
+
+    public RelayCommand DeleteSelectedSnapshotsCommand { get; }
 
     public RelayCommand OpenLastReportCommand { get; }
 
@@ -233,58 +302,182 @@ public sealed class ReportViewModel : ObservableObject
     // ---------- 生成 ----------
 
     /// <summary>
-    /// 刷新数据源摘要，并据「有没有数据」自动勾选模块。
-    ///
-    /// 默认勾选有数据的模块，是为了避免用户生成一份全空的报告；
-    /// 但他仍可手动改，这里只是给一个合理的初始状态。
+    /// 刷新持久化快照列表（重启不丢失）。
+    /// 首次加载时自动勾选每类模块的最新一条，后续刷新保留用户的勾选状态。
     /// </summary>
     public void RefreshSummary()
     {
-        AdAuditResult? audit = ReportDataStore.LastAdAudit;
-        int accountCount = ReportDataStore.LastAccounts.Count;
-        int risky = 0;
-        foreach (AdAccountCompliance account in ReportDataStore.LastAccounts)
+        HashSet<string> previouslySelected = _snapshots
+            .Where(item => item.IsSelected)
+            .Select(item => item.Snapshot.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        bool isInitialLoad = _snapshots.Count == 0;
+
+        List<SavedReportSnapshot> loaded = new ReportSnapshotStore().LoadAll();
+        _snapshots.Clear();
+
+        HashSet<SnapshotModuleKind> selectedKindsOnInit = new();
+        foreach (SavedReportSnapshot snap in loaded)
         {
-            if (account.Enabled && account.Risks.Count > 0)
-            {
-                risky++;
-            }
+            bool select = isInitialLoad
+                ? selectedKindsOnInit.Add(snap.Kind)
+                : previouslySelected.Contains(snap.Id);
+
+            SelectableSnapshotItem item = new(snap, select, UpdateSelectionSummary);
+            _snapshots.Add(item);
         }
 
-        int security = ReportDataStore.LastSecurityFindings.Count;
-
-        List<string> parts = new();
-        parts.Add(audit is null
-            ? "域审计：未执行"
-            : $"域审计：{audit.Findings.Count} 项发现（{ReportDataStore.LastAdAuditAt:MM-dd HH:mm}）");
-        parts.Add(accountCount == 0
-            ? "账号合规：未读取"
-            : $"账号合规：{accountCount} 个账号，{risky} 个有风险");
-        parts.Add(security == 0
-            ? "安全检测：未执行"
-            : $"安全检测：{security} 项发现（{ReportDataStore.LastSecurityTargetCount} 个目标）");
-
-        SummaryText = string.Join("    |    ", parts);
-        OnPropertyChanged(nameof(SummaryText));
-
-        IncludeAdAudit = audit is not null;
-        IncludeAccounts = accountCount > 0;
-        IncludeSecurity = security > 0;
+        OnPropertyChanged(nameof(HasSnapshots));
+        SelectLatestPerModuleCommand.RaiseCanExecuteChanged();
+        SelectAllSnapshotsCommand.RaiseCanExecuteChanged();
+        ClearSnapshotSelectionCommand.RaiseCanExecuteChanged();
+        UpdateSelectionSummary();
     }
+
+    private void SelectLatestPerModule()
+    {
+        HashSet<SnapshotModuleKind> seen = new();
+        foreach (SelectableSnapshotItem item in _snapshots)
+        {
+            item.SetSelectedSilent(seen.Add(item.Snapshot.Kind));
+        }
+
+        UpdateSelectionSummary();
+    }
+
+    private void SetAllSnapshotsSelected(bool selected)
+    {
+        foreach (SelectableSnapshotItem item in _snapshots)
+        {
+            item.SetSelectedSilent(selected);
+        }
+
+        UpdateSelectionSummary();
+    }
+
+    private void DeleteSelectedSnapshots()
+    {
+        List<SelectableSnapshotItem> targets = _snapshots.Where(s => s.IsSelected).ToList();
+        if (targets.Count == 0)
+        {
+            return;
+        }
+
+        MessageBoxResult choice = MessageBox.Show(
+            $"确定删除已勾选的 {targets.Count} 份检查结果快照？\r\n\r\n"
+            + "删除后这些记录将无法再参与综合报告汇编（已生成的历史 PDF 文件不受影响）。",
+            "删除快照", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+        if (choice != MessageBoxResult.OK)
+        {
+            return;
+        }
+
+        ReportSnapshotStore store = new();
+        foreach (SelectableSnapshotItem item in targets)
+        {
+            store.Delete(item.Snapshot.Id);
+            _snapshots.Remove(item);
+        }
+
+        OnPropertyChanged(nameof(HasSnapshots));
+        SelectLatestPerModuleCommand.RaiseCanExecuteChanged();
+        SelectAllSnapshotsCommand.RaiseCanExecuteChanged();
+        ClearSnapshotSelectionCommand.RaiseCanExecuteChanged();
+        UpdateSelectionSummary();
+        GenerateStatus = $"已删除 {targets.Count} 份快照。";
+    }
+
+    private void UpdateSelectionSummary()
+    {
+        DeleteSelectedSnapshotsCommand.RaiseCanExecuteChanged();
+
+        List<SavedReportSnapshot> selected = _snapshots
+            .Where(item => item.IsSelected)
+            .Select(item => item.Snapshot)
+            .ToList();
+
+        if (_snapshots.Count == 0)
+        {
+            // 若磁盘尚无快照但内存中有临时数据，仍做如实提示。
+            bool hasMemory = ReportDataStore.LastAdAudit is not null
+                || ReportDataStore.LastSecurityFindings.Count > 0
+                || ReportDataStore.LastOfflineAuditEntries.Count > 0;
+            SummaryText = hasMemory
+                ? "本地暂无归档快照，但当前会话内存中有可用检测结果，可直接生成报告。"
+                : "暂无可汇编的检查结果。请先执行「AD 域审计」「安全检测」「漏洞扫描」或「口令审计」，结果会自动落盘保存于此。";
+            OnPropertyChanged(nameof(SummaryText));
+            return;
+        }
+
+        if (selected.Count == 0)
+        {
+            SummaryText = $"本地共保存 {_snapshots.Count} 份检查快照，请勾选至少 1 份快照进行汇编。";
+            OnPropertyChanged(nameof(SummaryText));
+            return;
+        }
+
+        var kindCounts = selected
+            .GroupBy(s => s.KindText)
+            .Select(g => $"{g.Key} {g.Count()} 份");
+
+        SummaryText = $"已勾选 {selected.Count} / {_snapshots.Count} 份快照（{string.Join(" · ", kindCounts)}）—— 将自动合并目标资产、去重汇总生成综合报告与总整改台账。";
+        OnPropertyChanged(nameof(SummaryText));
+    }
+
+    private (ReportInputData Data, string ScopeSummary) CollectSelectedInputData()
+    {
+        List<SavedReportSnapshot> selected = _snapshots
+            .Where(item => item.IsSelected)
+            .Select(item => item.Snapshot)
+            .ToList();
+
+        if (selected.Count > 0)
+        {
+            ReportInputData merged = ReportSnapshotStore.MergeSnapshots(selected);
+            string scope = $"综合汇编（{selected.Count} 份快照："
+                + string.Join("、", selected.GroupBy(s => s.KindText).Select(g => $"{g.Key}×{g.Count()}"))
+                + "）";
+            return (merged, scope);
+        }
+
+        return (ReportInputData.FromMemoryStore(), "综合汇编报告");
+    }
+
+    private ReportOptions BuildReportOptions() => new()
+    {
+        IncludeAdAudit = IncludeAdAudit,
+        IncludePolicyGap = IncludePolicyGap,
+        IncludeAccountCompliance = IncludeAccounts,
+        IncludePasswordAudit = IncludePasswordAudit,
+        IncludeSecurity = IncludeSecurity,
+        OrganizationName = OrganizationName,
+        ReportId = ReportId,
+        AssessorName = AssessorName,
+        Classification = Classification,
+        ScopeDescription = ScopeDescription
+    };
 
     private void Generate()
     {
-        if (!IncludeAdAudit && !IncludeAccounts && !IncludeSecurity)
+        (ReportInputData input, string archiveScope) = CollectSelectedInputData();
+        bool hasAnyData = input.AdAudit is not null
+            || input.Accounts.Count > 0
+            || input.OfflineEntries.Count > 0
+            || input.SecurityFindings.Count > 0;
+
+        if (!hasAnyData)
         {
-            GenerateStatus = "请至少选择一个要包含的模块。";
+            GenerateStatus = _snapshots.Count > 0
+                ? "请至少勾选 1 份检查结果快照。"
+                : "当前没有可汇编的检查结果，请先执行一次 AD 审计、安全检测、漏洞扫描或口令审计。";
             return;
         }
 
         SaveFileDialog dialog = new()
         {
-            Title = "保存安全评估报告",
+            Title = "保存综合安全检查评估报告",
             Filter = "PDF 文件 (*.pdf)|*.pdf",
-            FileName = $"安全评估报告_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+            FileName = $"综合安全检查评估报告_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
         };
         if (dialog.ShowDialog() != true)
         {
@@ -293,32 +486,25 @@ public sealed class ReportViewModel : ObservableObject
 
         try
         {
-            GenerateStatus = "正在生成 PDF...";
+            GenerateStatus = "正在合并快照并生成正式 PDF 报告...";
 
             PdfReportService service = new();
-            ReportSummary summary = service.Build(dialog.FileName, new ReportOptions
-            {
-                IncludeAdAudit = IncludeAdAudit,
-                IncludeAccountCompliance = IncludeAccounts,
-                IncludeSecurity = IncludeSecurity
-            });
+            ReportSummary summary = service.BuildFromData(dialog.FileName, BuildReportOptions(), input);
 
             _lastReportPath = dialog.FileName;
             OpenLastReportCommand.RaiseCanExecuteChanged();
 
-            // 归档：手动生成的报告同样要进历史，否则程序一关就查不到。
-            // 归档失败不能把「报告已生成」说成失败——文件确实已经在了。
             string archiveNote;
             try
             {
-                ScanArchiveResult archived = new ScanHistoryService().ArchiveManualReport(dialog.FileName);
+                ScanArchiveResult archived = new ScanHistoryService()
+                    .ArchiveManualReport(dialog.FileName, summary, archiveScope);
                 archiveNote = archived.Succeeded
-                    ? "，已归档到历史记录"
+                    ? "，已归档到历史报告"
                     : $"，但归档失败（{archived.Message}）";
 
                 if (archived.Succeeded)
                 {
-                    // 立刻刷新历史页，让用户切过去就能看到刚生成的这条。
                     RefreshHistory();
                 }
             }
@@ -327,12 +513,53 @@ public sealed class ReportViewModel : ObservableObject
                 archiveNote = $"，但归档失败（{exception.Message}）";
             }
 
-            GenerateStatus = $"报告已生成：{dialog.FileName}"
-                + $"（涵盖 {summary.ModuleCount} 个模块）{archiveNote}";
+            GenerateStatus = $"综合报告已生成：{dialog.FileName}"
+                + $"（编号 {summary.ReportId}，评级：{summary.OverallRiskLevel}，整改项 {summary.RemediationCount} 条）{archiveNote}";
         }
         catch (Exception exception)
         {
             GenerateStatus = "生成失败：" + exception.Message;
+        }
+    }
+
+    private void ExportRemediationCsv()
+    {
+        (ReportInputData input, _) = CollectSelectedInputData();
+        bool hasAnyData = input.AdAudit is not null
+            || input.Accounts.Count > 0
+            || input.OfflineEntries.Count > 0
+            || input.SecurityFindings.Count > 0;
+
+        if (!hasAnyData)
+        {
+            GenerateStatus = _snapshots.Count > 0
+                ? "请至少勾选 1 份检查结果快照。"
+                : "当前没有可导出的检查结果。";
+            return;
+        }
+
+        SaveFileDialog dialog = new()
+        {
+            Title = "导出综合安全整改台账（CSV）",
+            Filter = "CSV 文件 (*.csv)|*.csv",
+            FileName = $"综合安全整改台账_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            PdfReportService service = new();
+            int count = service.ExportRemediationCsvFromData(dialog.FileName, BuildReportOptions(), input);
+            GenerateStatus = count == 0
+                ? $"已导出整改台账：{dialog.FileName}（所选快照无待整改中高危项）"
+                : $"已导出整改台账：{dialog.FileName}（共 {count} 条去重汇总后的整改项，可直接用 Excel 打开分发）";
+        }
+        catch (Exception exception)
+        {
+            GenerateStatus = "导出整改台账失败：" + exception.Message;
         }
     }
 
@@ -559,4 +786,40 @@ public sealed class ReportViewModel : ObservableObject
         HistoryStatus = "历史记录已清空（PDF 文件仍保留在 reports 目录）。";
         RefreshHistory();
     }
+}
+
+/// <summary>综合报告汇编列表中可勾选的检查快照项。</summary>
+public sealed class SelectableSnapshotItem : ObservableObject
+{
+    private readonly Action _onSelectionChanged;
+    private bool _isSelected;
+
+    public SelectableSnapshotItem(SavedReportSnapshot snapshot, bool isSelected, Action onSelectionChanged)
+    {
+        Snapshot = snapshot;
+        _isSelected = isSelected;
+        _onSelectionChanged = onSelectionChanged;
+    }
+
+    public SavedReportSnapshot Snapshot { get; }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (Set(ref _isSelected, value))
+            {
+                _onSelectionChanged();
+            }
+        }
+    }
+
+    public void SetSelectedSilent(bool value) => Set(ref _isSelected, value, nameof(IsSelected));
+
+    public string CapturedAtText => Snapshot.CapturedAtText;
+    public string KindText => Snapshot.KindText;
+    public string Title => Snapshot.Title;
+    public string ScopeSummary => Snapshot.ScopeSummary;
+    public string RiskSummary => Snapshot.RiskSummary;
 }

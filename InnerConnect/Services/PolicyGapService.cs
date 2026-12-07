@@ -59,7 +59,7 @@ public sealed class PolicyGapService
         {
             Id = "POL-03",
             Category = "密码策略",
-            Requirement = "密码历史不少于 24 次",
+            Requirement = "密码历史不少于 10 次（推荐 24 次）",
             Reference = "CIS 1.1.6",
             Recommendation = "提高历史记录数量，避免口令循环复用。"
         },
@@ -67,7 +67,7 @@ public sealed class PolicyGapService
         {
             Id = "POL-04",
             Category = "锁定策略",
-            Requirement = "设置账户锁定阈值（不超过 10 次）",
+            Requirement = "设置账户锁定阈值（不超过 20 次，推荐 5~10 次）",
             Reference = "CIS 1.2.1 / 等保 2.0 登录失败处理",
             Recommendation = "设置 5~10 次锁定阈值并确认帮助台解锁流程。"
         },
@@ -127,23 +127,31 @@ public sealed class PolicyGapService
     {
         List<AdFinding> findings = audit.Findings;
 
-        // 只有"整个域密码策略读取失败"才会让全部密码类基线无法判定。
+        // 只有"整个域密码策略读取失败"或用户主动跳过该模块时，才会让全部密码类基线无法判定。
         // 单项属性读不到只影响它对应的那一条 —— 否则一个属性缺失就把
         // 其余能读到的基线也标成未知，等于用未知掩盖了已知的合规结果。
-        bool passwordPolicyUnreadable = HasUnknown(findings, "无法读取域密码策略");
+        bool passwordPolicySkipped = audit.SkippedScopes.Contains(AdAuditService.ScopePasswordPolicy, StringComparer.Ordinal);
+        bool usersSkipped = audit.SkippedScopes.Contains(AdAuditService.ScopeUsers, StringComparer.Ordinal);
+        bool computersSkipped = audit.SkippedScopes.Contains(AdAuditService.ScopeComputers, StringComparer.Ordinal);
+
+        bool passwordPolicyUnreadable = passwordPolicySkipped
+            || HasUnknown(findings, "无法读取域密码策略", "无法读取域对象");
+        bool usersUnreadable = usersSkipped || HasUnknown(findings, "无法枚举域用户");
+        bool computersUnreadable = computersSkipped || HasUnknown(findings, "无法统计计算机数量");
+        int staleDays = audit.StaleDaysThreshold > 0 ? audit.StaleDaysThreshold : BaselineStaleDays;
 
         return new List<PolicyGapResult>
         {
             EvaluateMinLength(findings, passwordPolicyUnreadable),
             EvaluateComplexity(findings, passwordPolicyUnreadable),
             EvaluateHistory(findings, passwordPolicyUnreadable),
-            EvaluateLockout(findings),
-            EvaluateNeverExpires(findings),
-            EvaluateNoPreauth(findings),
-            EvaluateSpn(findings),
-            EvaluateStale(findings),
-            EvaluateAdminCount(findings),
-            EvaluateDelegation(findings),
+            EvaluateLockout(findings, passwordPolicyUnreadable),
+            EvaluateNeverExpires(findings, passwordPolicyUnreadable, usersUnreadable),
+            EvaluateNoPreauth(findings, usersUnreadable),
+            EvaluateSpn(findings, usersUnreadable),
+            EvaluateStale(findings, usersUnreadable, staleDays),
+            EvaluateAdminCount(findings, usersUnreadable),
+            EvaluateDelegation(findings, usersUnreadable, computersUnreadable),
         };
     }
 
@@ -207,10 +215,10 @@ public sealed class PolicyGapService
 
     // ---------- 锁定策略 ----------
 
-    private static PolicyGapResult EvaluateLockout(List<AdFinding> findings)
+    private static PolicyGapResult EvaluateLockout(List<AdFinding> findings, bool policyUnreadable)
     {
         // 阈值读不到 → 无法判定（不能因为"没看到告警"就说符合）
-        if (HasUnknown(findings, "无法读取账户锁定阈值"))
+        if (policyUnreadable || HasUnknown(findings, "无法读取账户锁定阈值"))
         {
             return Unknown("POL-04", "账户锁定阈值未读取到（属性 lockoutThreshold 不可读），无法判断。");
         }
@@ -232,55 +240,97 @@ public sealed class PolicyGapService
 
     // ---------- 账号与 Kerberos ----------
 
-    private static PolicyGapResult EvaluateNeverExpires(List<AdFinding> findings)
+    private static PolicyGapResult EvaluateNeverExpires(
+        List<AdFinding> findings, bool policyUnreadable, bool usersUnreadable)
     {
         AdFinding? policyLevel = FindKnown(findings, title => title == "域策略配置密码永不过期");
         AdFinding? accountLevel = FindKnown(findings, title => title.Contains("密码永不过期", StringComparison.Ordinal));
         AdFinding? hit = accountLevel ?? policyLevel;
-        return hit is null
-            ? Pass("POL-05", "未发现密码永不过期的账号。")
-            : Fail("POL-05", hit.Title);
+        if (hit is not null)
+        {
+            return Fail("POL-05", hit.Title);
+        }
+
+        if (policyUnreadable || HasUnknown(findings, "无法读取密码最长使用期") || usersUnreadable)
+        {
+            return Unknown("POL-05", "域密码最长使用期或域用户清单未读取到，无法确认是否存在永不过期账号。");
+        }
+
+        return Pass("POL-05", "未发现密码永不过期的账号。");
     }
 
-    private static PolicyGapResult EvaluateNoPreauth(List<AdFinding> findings)
+    private static PolicyGapResult EvaluateNoPreauth(List<AdFinding> findings, bool usersUnreadable)
     {
         AdFinding? hit = FindKnown(findings, title => title.Contains("AS-REP Roastable", StringComparison.Ordinal));
-        return hit is null
-            ? Pass("POL-06", "所有启用账号均要求 Kerberos 预认证。")
-            : Fail("POL-06", hit.Title);
+        if (hit is not null)
+        {
+            return Fail("POL-06", hit.Title);
+        }
+
+        return usersUnreadable
+            ? Unknown("POL-06", "无法枚举域用户，无法判断是否关闭了 Kerberos 预认证。")
+            : Pass("POL-06", "所有启用账号均要求 Kerberos 预认证。");
     }
 
-    private static PolicyGapResult EvaluateSpn(List<AdFinding> findings)
+    private static PolicyGapResult EvaluateSpn(List<AdFinding> findings, bool usersUnreadable)
     {
         AdFinding? hit = FindKnown(findings, title => title.Contains("Kerberoastable", StringComparison.Ordinal));
-        return hit is null
-            ? Pass("POL-07", "未发现可 Kerberoast 的 SPN 账号。")
-            : Fail("POL-07", hit.Title);
+        if (hit is not null)
+        {
+            return Fail("POL-07", hit.Title);
+        }
+
+        return usersUnreadable
+            ? Unknown("POL-07", "无法枚举域用户，无法判断是否存在可 Kerberoast 的 SPN 账号。")
+            : Pass("POL-07", "未发现可 Kerberoast 的 SPN 账号。");
     }
 
-    private static PolicyGapResult EvaluateStale(List<AdFinding> findings)
+    private static PolicyGapResult EvaluateStale(List<AdFinding> findings, bool usersUnreadable, int staleDays)
     {
         AdFinding? hit = FindKnown(findings, title => title.Contains("未登录", StringComparison.Ordinal));
-        return hit is null
-            ? Pass("POL-08", $"未发现超过 {BaselineStaleDays} 天未登录的启用账号。")
-            : Fail("POL-08", hit.Title);
+        if (hit is not null)
+        {
+            return Fail("POL-08", hit.Title);
+        }
+
+        if (usersUnreadable
+            || findings.Any(item => item.IsUnknown && item.Title.Contains("登录历史", StringComparison.Ordinal)))
+        {
+            return Unknown("POL-08", "部分或全部账号的登录历史无法读取或未启用账号检查，无法确认是否存在长期未登录账号。");
+        }
+
+        return Pass("POL-08", $"未发现超过 {staleDays} 天未登录的启用账号。");
     }
 
-    private static PolicyGapResult EvaluateAdminCount(List<AdFinding> findings)
+    private static PolicyGapResult EvaluateAdminCount(List<AdFinding> findings, bool usersUnreadable)
     {
         AdFinding? hit = FindKnown(findings, title => title.Contains("adminCount", StringComparison.Ordinal));
-        return hit is null
-            ? Pass("POL-09", "未发现 adminCount 标记残留。")
-            : Fail("POL-09", hit.Title);
+        if (hit is not null)
+        {
+            return Fail("POL-09", hit.Title);
+        }
+
+        return usersUnreadable
+            ? Unknown("POL-09", "无法枚举域用户，无法核对 adminCount 标记残留。")
+            : Pass("POL-09", "未发现 adminCount 标记残留。");
     }
 
-    private static PolicyGapResult EvaluateDelegation(List<AdFinding> findings)
+    private static PolicyGapResult EvaluateDelegation(
+        List<AdFinding> findings, bool usersUnreadable, bool computersUnreadable)
     {
         // 「非约束委派」才是不受限的委派；「约束委派目标」是有配置但不等于违规。
         AdFinding? hit = FindKnown(findings, title => title.Contains("非约束委派", StringComparison.Ordinal));
-        return hit is null
-            ? Pass("POL-10", "未发现非约束委派配置。")
-            : Fail("POL-10", hit.Title);
+        if (hit is not null)
+        {
+            return Fail("POL-10", hit.Title);
+        }
+
+        if (usersUnreadable || computersUnreadable)
+        {
+            return Unknown("POL-10", "无法完整枚举域用户或域内计算机，无法确认是否存在非约束委派配置。");
+        }
+
+        return Pass("POL-10", "未发现非约束委派配置。");
     }
 
     // ---------- 辅助 ----------

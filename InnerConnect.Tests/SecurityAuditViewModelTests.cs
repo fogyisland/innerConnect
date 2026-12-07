@@ -307,6 +307,113 @@ public sealed class SecurityAuditViewModelTests
         Assert.DoesNotContain("Text=\"{Binding VerifyPassword", xaml, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void 域密码策略表格使用有效绑定属性且不含错误列名LockoutMinutes()
+    {
+        string xaml = ReadSourceFile(
+            System.IO.Path.Combine("InnerConnect", "Views", "SecurityAuditView.xaml"));
+
+        Assert.DoesNotContain("{Binding LockoutMinutes}", xaml, StringComparison.Ordinal);
+        Assert.Contains("{Binding LockoutDurationText}", xaml, StringComparison.Ordinal);
+        Assert.Contains("{Binding TypeText}", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 许可式验证连接也必须遵守LDAPS开关()
+    {
+        string source = ReadSourceFile(
+            System.IO.Path.Combine("InnerConnect", "Services", "AdPasswordAuditService.cs"));
+
+        Assert.Contains("userConnection.SessionOptions.SecureSocketLayer = true", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 活动目录审计页右上角包含橙色审计要求问号入口()
+    {
+        string xaml = ReadSourceFile(
+            System.IO.Path.Combine("InnerConnect", "Views", "SecurityAuditView.xaml"));
+
+        Assert.Contains("BtnAuditRequirements", xaml, StringComparison.Ordinal);
+        Assert.Contains("BrushCallToAction", xaml, StringComparison.Ordinal);
+        Assert.Contains("审计要求", xaml, StringComparison.Ordinal);
+        Assert.Contains("Text=\"?\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("ExpAuditConfig", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 审计要求弹窗包含最小权限委派与范围阈值说明()
+    {
+        string xaml = ReadSourceFile(
+            System.IO.Path.Combine("InnerConnect", "Views", "AdAuditRequirementsWindow.xaml"));
+
+        Assert.Contains("dsacls", xaml, StringComparison.Ordinal);
+        Assert.Contains("Password Settings Container", xaml, StringComparison.Ordinal);
+        Assert.Contains("LDAPS", xaml, StringComparison.Ordinal);
+        Assert.Contains("判定阈值", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 审计模块全部取消勾选时拒绝执行()
+    {
+        bool isOk = SecurityAuditViewModel.TryBuildOptions(
+            "dc01.corp.local", "389", true, "", "", "", false,
+            false, false, false, false, false,
+            "180", "180", "7",
+            out _, out string error);
+
+        Assert.False(isOk);
+        Assert.Contains("至少勾选一个", error);
+    }
+
+    [Theory]
+    [InlineData("3", "180", "7", "闲置未登录天数")]
+    [InlineData("180", "10", "7", "krbtgt 轮换天数")]
+    [InlineData("180", "180", "0", "新账号宽限天数")]
+    [InlineData("abc", "180", "7", "闲置未登录天数")]
+    public void 审计阈值非法时给出人话提示(string stale, string krbtgt, string grace, string expectedHint)
+    {
+        bool isOk = SecurityAuditViewModel.TryBuildOptions(
+            "dc01.corp.local", "389", true, "", "", "", false,
+            true, true, true, true, true,
+            stale, krbtgt, grace,
+            out _, out string error);
+
+        Assert.False(isOk);
+        Assert.Contains(expectedHint, error);
+    }
+
+    [Fact]
+    public void 自定义审计范围与阈值写入选项且恢复默认有效()
+    {
+        bool isOk = SecurityAuditViewModel.TryBuildOptions(
+            "dc01.corp.local", "636", true, "", "", "", true,
+            true, true, false, true, false,
+            "90", "120", "14",
+            out AuditLoginOptions options, out string error);
+
+        Assert.True(isOk);
+        Assert.Empty(error);
+        Assert.False(options.CheckComputers);
+        Assert.False(options.CheckAdcs);
+        Assert.Equal(90, options.StaleDays);
+        Assert.Equal(120, options.KrbtgtRotationDays);
+        Assert.Equal(14, options.NewAccountGraceDays);
+
+        SecurityAuditViewModel vm = new()
+        {
+            CheckComputers = false,
+            CheckAdcs = false,
+            StaleDaysText = "90"
+        };
+        Assert.Contains("3/5", vm.AuditScopeSummary);
+
+        vm.ResetAuditScopeCommand.Execute(null);
+        Assert.True(vm.CheckComputers);
+        Assert.True(vm.CheckAdcs);
+        Assert.Equal("180", vm.StaleDaysText);
+        Assert.Contains("5/5", vm.AuditScopeSummary);
+    }
+
     private static AdFinding NewFinding(
         string title,
         FindingSeverity severity,

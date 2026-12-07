@@ -18,20 +18,47 @@
         -->
         <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,10">
             <StackPanel>
-                <StackPanel Margin="0,0,0,10">
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
                     <!--
                         页标题与副标题放在 WrapPanel 里：窗口变窄时副标题会自动换到下一行，
                         而不是把「AD 活动目录问题审计」这 10 个字裁掉。
                         TextBlock 默认不换行，长标题在窄窗口下会被直接截断。
                     -->
-                    <WrapPanel Margin="0,0,0,2">
+                    <WrapPanel Grid.Column="0" Margin="0,0,12,2">
                         <TextBlock Text="AD 活动目录问题审计" Style="{StaticResource PageTitle}"
                                    Margin="0,0,12,0" TextWrapping="Wrap"/>
                         <TextBlock Text="只读审计域策略与账号风险，不做口令猜解"
                                    Style="{StaticResource HintText}" VerticalAlignment="Center"
                                    TextWrapping="Wrap"/>
                     </WrapPanel>
-                </StackPanel>
+
+                    <!-- 右上角橙色提示入口：展示配置方式、权限要求与安全边界 -->
+                    <Border Grid.Column="1" VerticalAlignment="Top"
+                            Background="{StaticResource BrushCallToActionBg}"
+                            BorderBrush="{StaticResource BrushCallToActionBorder}"
+                            BorderThickness="1" CornerRadius="14" Padding="10,4"
+                            Cursor="Hand" MouseLeftButtonUp="BtnAuditRequirements_Click"
+                            x:Name="BtnAuditRequirements"
+                            ToolTip="点击查看完整配置与权限要求：&#x0a;1. 填写域控 FQDN/IP，默认 389 端口（LDAPS 为 636）&#x0a;2. 已加域可勾选当前 Windows 账号；未加域取消勾选并填只读域账号&#x0a;3. 普通只读账号可查约 90% 项目；读 PSO 细粒度策略需域管或委派只读权限">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="审计要求" FontSize="12.5" FontWeight="SemiBold"
+                                       Foreground="{StaticResource BrushCallToAction}"
+                                       VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Border Width="18" Height="18" CornerRadius="9"
+                                    Background="{StaticResource BrushCallToAction}"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="?" FontSize="12" FontWeight="Bold"
+                                           Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
                 <!-- 第一行：连接与主操作 -->
                 <Grid>
@@ -96,6 +123,63 @@
                     <Button Grid.Column="3" Content="清除密码" Command="{Binding ClearPasswordCommand}"
                             VerticalAlignment="Bottom" Margin="0"/>
                 </Grid>
+
+                <!-- 第三行：可折叠的审计范围与判定阈值配置 -->
+                <Expander x:Name="ExpAuditConfig" Margin="0,10,0,0" IsExpanded="True"
+                          Header="{Binding AuditScopeSummary}"
+                          Foreground="{StaticResource BrushTextSecondary}">
+                    <Border Background="{StaticResource BrushSubtle}"
+                            BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                            CornerRadius="6" Padding="10,8" Margin="0,6,0,0">
+                        <StackPanel>
+                            <WrapPanel Margin="0,0,0,6">
+                                <TextBlock Text="检查模块：" Style="{StaticResource HintText}"
+                                           VerticalAlignment="Center" Margin="0,0,8,4"/>
+                                <CheckBox Content="密码与锁定策略 (含PSO)" IsChecked="{Binding CheckPasswordPolicy}"
+                                          Margin="0,0,14,4"
+                                          ToolTip="检查最小长度、复杂性、可逆加密、历史长度、最短/最长使用期、锁定阈值/观察窗口与细粒度 PSO"/>
+                                <CheckBox Content="用户账号/Kerberos/特权" IsChecked="{Binding CheckUsers}"
+                                          Margin="0,0,14,4"
+                                          ToolTip="检查 AS-REP、Kerberoasting(SPN)、DES、可逆加密、非约束/协议转换委派、krbtgt 轮换、Guest、Protected Users、残留 adminCount 与闲置账号"/>
+                                <CheckBox Content="成员服务器委派/RBCD" IsChecked="{Binding CheckComputers}"
+                                          Margin="0,0,14,4"
+                                          ToolTip="枚举域内计算机并检查非域控成员服务器的非约束委派、协议转换与 RBCD"/>
+                                <CheckBox Content="域基础设施/域控/信任" IsChecked="{Binding CheckInfrastructure}"
+                                          Margin="0,0,14,4"
+                                          ToolTip="检查域/林功能级别、已停支域控 OS、MachineAccountQuota、域信任与 SID 过滤、AD 回收站"/>
+                                <CheckBox Content="AD CS 证书模板 (ESC1)" IsChecked="{Binding CheckAdcs}"
+                                          Margin="0,0,0,4"
+                                          ToolTip="只读筛查已发布证书模板是否具备 ESC1 高危静态特征"/>
+                            </WrapPanel>
+
+                            <WrapPanel VerticalAlignment="Center">
+                                <TextBlock Text="判定阈值：" Style="{StaticResource HintText}"
+                                           VerticalAlignment="Center" Margin="0,0,8,0"/>
+
+                                <TextBlock Text="闲置未登录(天)" Style="{StaticResource HintText}"
+                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox x:Name="TbStaleDays" Width="56" Margin="0,0,14,0"
+                                         Text="{Binding StaleDaysText, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="账号超过该天数未登录或从未登录时触发风险提示（7~3650，默认 180）"/>
+
+                                <TextBlock Text="krbtgt 轮换(天)" Style="{StaticResource HintText}"
+                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox x:Name="TbKrbtgtDays" Width="56" Margin="0,0,14,0"
+                                         Text="{Binding KrbtgtRotationDaysText, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="krbtgt 密码超过该天数未轮换时报高风险（30~3650，默认 180）"/>
+
+                                <TextBlock Text="新账号宽限(天)" Style="{StaticResource HintText}"
+                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox x:Name="TbGraceDays" Width="48" Margin="0,0,14,0"
+                                         Text="{Binding NewAccountGraceDaysText, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="新建账号超过该天数仍未设密时触发告警（1~365，默认 7）"/>
+
+                                <Button Content="恢复默认" Command="{Binding ResetAuditScopeCommand}"
+                                        Style="{StaticResource GhostButton}" Padding="8,3" Margin="0"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </Expander>
             </StackPanel>
         </Border>
 
@@ -216,15 +300,14 @@
                         <DataGrid ItemsSource="{Binding Policies}"
                                   Visibility="{Binding Policies.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="策略" Binding="{Binding Name}" Width="200"/>
-                                <DataGridTextColumn Header="类型" Binding="{Binding IsFineGrained}" Width="80"/>
-                                <DataGridCheckBoxColumn Header="复杂性" Binding="{Binding ComplexityEnabled}"
-                                                        Width="80" IsReadOnly="True"/>
-                                <DataGridTextColumn Header="最小长度" Binding="{Binding MinLength}" Width="90"/>
-                                <DataGridTextColumn Header="历史次数" Binding="{Binding HistoryLength}" Width="90"/>
-                                <DataGridTextColumn Header="最长使用期" Binding="{Binding MaxAgeDays}" Width="100"/>
-                                <DataGridTextColumn Header="锁定阈值" Binding="{Binding LockoutThreshold}" Width="90"/>
-                                <DataGridTextColumn Header="锁定时长" Binding="{Binding LockoutMinutes}" Width="*"/>
+                                <DataGridTextColumn Header="策略" Binding="{Binding Name}" Width="180"/>
+                                <DataGridTextColumn Header="类型" Binding="{Binding TypeText}" Width="105"/>
+                                <DataGridTextColumn Header="复杂性" Binding="{Binding ComplexityText}" Width="75"/>
+                                <DataGridTextColumn Header="最小长度" Binding="{Binding MinLengthText}" Width="90"/>
+                                <DataGridTextColumn Header="历史次数" Binding="{Binding HistoryLengthText}" Width="90"/>
+                                <DataGridTextColumn Header="最长使用期" Binding="{Binding MaxAgeText}" Width="100"/>
+                                <DataGridTextColumn Header="锁定阈值" Binding="{Binding LockoutThresholdText}" Width="90"/>
+                                <DataGridTextColumn Header="锁定时长" Binding="{Binding LockoutDurationText}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -379,11 +462,10 @@
             <!-- 五、离线审计结果 -->
             <TabItem Header="离线审计">
                 <!--
-                    内容较长（三步说明 + 操作栏 + 列表），必须能滚动。
-                    不加 ScrollViewer 时，窗口矮一点说明卡片就被裁掉，
-                    用户看不到「怎么开始」——这正是这次要修的问题。
+                    说明卡片独立限高滚动，下方 DataGrid 留在星号行内自行虚拟化滚动：
+                    如果把整个 Grid 套在 ScrollViewer 里，DataGrid 会拿到无限高度，
+                    导入几千条记录时虚拟化彻底失效导致界面卡顿。
                 -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <Grid Margin="0,8,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -393,49 +475,54 @@
 
                     <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                         <StackPanel>
-                            <!--
-                                这一段必须讲清「东西从哪来」。
-                                原先只有一句「用破解工具分析后把结果导入这里」，
-                                用户看完仍然不知道要用什么工具、从哪一步开始——
-                                等于说了等于没说。
-                            -->
-                            <TextBlock TextWrapping="Wrap" Style="{StaticResource HintText}"
-                                       Text="这个功能不进破解，也不做导出：它只接收你在别处已经做完的结果，帮你汇总成风险清单。完整流程分三步。"/>
-
-                            <Border Background="{StaticResource BrushSubtle}"
-                                    BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
-                                    CornerRadius="6" Padding="12" Margin="0,10,0,0">
+                            <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel>
-                                    <TextBlock Text="1 · 从域控导出账号密码文件（需域管理员权限，在授权范围内操作）"
-                                               FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap"/>
-                                    <TextBlock Text="文件叫 ntds.dit，是域控上的账号库。用系统自带的 ntdsutil 做快照导出，不需要装任何软件。"
-                                               Style="{StaticResource HintText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    <!--
+                                        这一段必须讲清「东西从哪来」。
+                                        原先只有一句「用破解工具分析后把结果导入这里」，
+                                        用户看完仍然不知道要用什么工具、从哪一步开始——
+                                        等于说了等于没说。
+                                    -->
+                                    <TextBlock TextWrapping="Wrap" Style="{StaticResource HintText}"
+                                               Text="这个功能不做破解，也不做导出：它只接收你在别处已经做完的结果，帮你汇总成风险清单。完整流程分三步。"/>
 
-                                    <TextBlock Text="2 · 在隔离机器上把文件里的密码算出来（可选）"
-                                               FontWeight="SemiBold" FontSize="12.5" Margin="0,12,0,0"
-                                               TextWrapping="Wrap"/>
-                                    <TextBlock Text="用支持域账号格式的破解工具跑一遍，得到一个结果文件。这一步最花时间，通常只跑弱口令字典。不做这步也能做第 3 步，只是没法标出哪些账号密码确实很弱。"
-                                               Style="{StaticResource HintText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    <Border Background="{StaticResource BrushSubtle}"
+                                            BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                                            CornerRadius="6" Padding="12" Margin="0,10,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="1 · 从域控导出账号密码文件（需域管理员权限，在授权范围内操作）"
+                                                       FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap"/>
+                                            <TextBlock Text="文件叫 ntds.dit，是域控上的账号库。用系统自带的 ntdsutil 做快照导出，不需要装任何软件。"
+                                                       Style="{StaticResource HintText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
 
-                                    <TextBlock Text="3 · 回到这里导入结果"
-                                               FontWeight="SemiBold" FontSize="12.5" Margin="0,12,0,0"/>
-                                    <TextBlock Text="把上一步的结果文件拖进来。程序只读长度和字符类型，密码原文既不显示也不保存。"
-                                               Style="{StaticResource HintText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            <TextBlock Text="2 · 在隔离机器上把文件里的密码算出来（可选）"
+                                                       FontWeight="SemiBold" FontSize="12.5" Margin="0,12,0,0"
+                                                       TextWrapping="Wrap"/>
+                                            <TextBlock Text="用支持域账号格式的破解工具跑一遍，得到一个结果文件。这一步最花时间，通常只跑弱口令字典。不做这步也能做第 3 步，只是没法标出哪些账号密码确实很弱。"
+                                                       Style="{StaticResource HintText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
 
-                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                        <Button Content="打开详细操作说明"
-                                                Click="BtnOpenOfflineGuide_Click"
-                                                Style="{StaticResource PrimaryButton}"/>
-                                        <TextBlock Text="里面写了每一步的具体命令、工具在哪下载、文件格式长什么样"
-                                                   Style="{StaticResource HintText}" VerticalAlignment="Center"
-                                                   Margin="10,0,0,0" TextWrapping="Wrap"/>
-                                    </StackPanel>
+                                            <TextBlock Text="3 · 回到这里导入结果"
+                                                       FontWeight="SemiBold" FontSize="12.5" Margin="0,12,0,0"/>
+                                            <TextBlock Text="把上一步的结果文件拖进来。程序只读长度和字符类型，密码原文既不显示也不保存。"
+                                                       Style="{StaticResource HintText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
 
-                                    <TextBlock Text="不熟悉这些工具也没关系——「体检发现」和「账号合规」两个子页能直接告诉你哪些账号有问题，不需要导出任何文件。"
-                                               Style="{StaticResource HintText}" Margin="0,10,0,0"
-                                               TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                                <Button Content="打开详细操作说明"
+                                                        Click="BtnOpenOfflineGuide_Click"
+                                                        Style="{StaticResource PrimaryButton}"/>
+                                                <TextBlock Text="里面写了每一步的具体命令、工具在哪下载、文件格式长什么样"
+                                                           Style="{StaticResource HintText}" VerticalAlignment="Center"
+                                                           Margin="10,0,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+
+                                            <TextBlock Text="不熟悉这些工具也没关系——「体检发现」和「账号合规」两个子页能直接告诉你哪些账号有问题，不需要导出任何文件。"
+                                                       Style="{StaticResource HintText}" Margin="0,10,0,0"
+                                                       TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}"/>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
-                            </Border>
+                            </ScrollViewer>
 
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <Button x:Name="BtnImportOffline" Content="导入结果文件"
@@ -485,7 +572,6 @@
                         </StackPanel>
                     </Grid>
                 </Grid>
-                </ScrollViewer>
             </TabItem>
 
             <!-- 六、许可式口令验证 -->

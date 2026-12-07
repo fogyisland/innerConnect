@@ -54,47 +54,47 @@
 
                 <Menu x:Name="AppMenu" Grid.Row="0" Background="{StaticResource BrushMenuBar}" Foreground="White"
                       FontFamily="{StaticResource AppFontFamily}" FontSize="12" Padding="8,0">
-                    <MenuItem Header="文件(_F)">
-                        <MenuItem Header="导入服务器清单..." Command="{Binding Menu.ImportCommand}" InputGestureText="Ctrl+I"/>
+                    <MenuItem Header="{DynamicResource L.Menu.File}">
+                        <MenuItem Header="{DynamicResource L.Menu.ImportHosts}" Command="{Binding Menu.ImportCommand}" InputGestureText="Ctrl+I"/>
                         <Separator/>
-                        <MenuItem Header="导出为 JSON..." Command="{Binding Menu.ExportJsonCommand}"/>
-                        <MenuItem Header="导出为 CSV..." Command="{Binding Menu.ExportCsvCommand}"/>
+                        <MenuItem Header="{DynamicResource L.Menu.ExportJson}" Command="{Binding Menu.ExportJsonCommand}"/>
+                        <MenuItem Header="{DynamicResource L.Menu.ExportCsv}" Command="{Binding Menu.ExportCsvCommand}"/>
                         <Separator/>
-                        <MenuItem Header="打开数据目录" Command="{Binding Menu.OpenDatabaseFolderCommand}"/>
+                        <MenuItem Header="{DynamicResource L.Menu.OpenDataFolder}" Command="{Binding Menu.OpenDatabaseFolderCommand}"/>
                         <Separator/>
-                        <MenuItem Header="退出" Command="{Binding Menu.ExitCommand}" InputGestureText="Alt+F4"/>
+                        <MenuItem Header="{DynamicResource L.Menu.Exit}" Command="{Binding Menu.ExitCommand}" InputGestureText="Alt+F4"/>
                     </MenuItem>
-                    <MenuItem Header="视图(_V)">
-                        <MenuItem Header="总览" Command="{Binding Menu.ShowDashboardCommand}" InputGestureText="Ctrl+Home"/>
+                    <MenuItem Header="{DynamicResource L.Menu.View}">
+                        <MenuItem Header="{DynamicResource L.Tab.Dashboard}" Command="{Binding Menu.ShowDashboardCommand}" InputGestureText="Ctrl+Home"/>
                         <Separator/>
-                        <MenuItem Header="终端扫描" Command="{Binding Menu.ShowScanCommand}" InputGestureText="Ctrl+1"/>
-                        <MenuItem Header="端口扫描" Command="{Binding Menu.ShowPortsCommand}" InputGestureText="Ctrl+2"/>
-                        <MenuItem Header="远程连接" Command="{Binding Menu.ShowRemoteCommand}" InputGestureText="Ctrl+3"/>
-                        <MenuItem Header="分组管理" Command="{Binding Menu.ShowGroupsCommand}" InputGestureText="Ctrl+4"/>
-                        <MenuItem Header="命令审计" Command="{Binding Menu.ShowAuditCommand}" InputGestureText="Ctrl+5"/>
-                        <MenuItem Header="AD 活动目录问题审计" Command="{Binding Menu.ShowSecurityAuditCommand}" InputGestureText="Ctrl+6"/>
-                        <MenuItem Header="安全检测" Command="{Binding Menu.ShowSecurityCommand}" InputGestureText="Ctrl+7"/>
-                        <MenuItem Header="安全报告" Command="{Binding Menu.ShowReportCommand}" InputGestureText="Ctrl+8"/>
-                        <MenuItem Header="网络查询" Command="{Binding Menu.ShowNetworkToolsCommand}" InputGestureText="Ctrl+9"/>
+                        <MenuItem Header="{DynamicResource L.Tab.Scan}" Command="{Binding Menu.ShowScanCommand}" InputGestureText="Ctrl+1"/>
+                        <MenuItem Header="{DynamicResource L.Tab.Ports}" Command="{Binding Menu.ShowPortsCommand}" InputGestureText="Ctrl+2"/>
+                        <MenuItem Header="{DynamicResource L.Tab.Remote}" Command="{Binding Menu.ShowRemoteCommand}" InputGestureText="Ctrl+3"/>
+                        <MenuItem Header="{DynamicResource L.Tab.Groups}" Command="{Binding Menu.ShowGroupsCommand}" InputGestureText="Ctrl+4"/>
+                        <MenuItem Header="{DynamicResource L.Tab.Audit}" Command="{Binding Menu.ShowAuditCommand}" InputGestureText="Ctrl+5"/>
+                        <MenuItem Header="{DynamicResource L.Tab.SecurityAudit}" Command="{Binding Menu.ShowSecurityAuditCommand}" InputGestureText="Ctrl+6"/>
+                        <MenuItem Header="{DynamicResource L.Tab.Security}" Command="{Binding Menu.ShowSecurityCommand}" InputGestureText="Ctrl+7"/>
+                        <MenuItem Header="{DynamicResource L.Tab.Report}" Command="{Binding Menu.ShowReportCommand}" InputGestureText="Ctrl+8"/>
+                        <MenuItem Header="{DynamicResource L.Tab.NetworkTools}" Command="{Binding Menu.ShowNetworkToolsCommand}" InputGestureText="Ctrl+9"/>
                         <Separator/>
-                        <MenuItem Header="漏洞库管理" Command="{Binding Menu.ShowVulnDatabaseCommand}" InputGestureText="Ctrl+Shift+V"/>
-                        <MenuItem Header="口令审计" Command="{Binding Menu.ShowPasswordAuditCommand}" InputGestureText="Ctrl+Shift+P"/>
-                        <MenuItem Header="安全历史" Command="{Binding Menu.ShowScanHistoryCommand}"/>
+                        <MenuItem Header="{DynamicResource L.Menu.VulnDatabase}" Command="{Binding Menu.ShowVulnDatabaseCommand}" InputGestureText="Ctrl+Shift+V"/>
+                        <MenuItem Header="{DynamicResource L.Menu.PasswordAudit}" Command="{Binding Menu.ShowPasswordAuditCommand}" InputGestureText="Ctrl+Shift+P"/>
+                        <MenuItem Header="{DynamicResource L.Menu.ScanHistory}" Command="{Binding Menu.ShowScanHistoryCommand}"/>
                         <Separator/>
-                        <MenuItem Header="刷新全部数据" Command="{Binding Menu.RefreshAllCommand}" InputGestureText="F5"/>
+                        <MenuItem Header="{DynamicResource L.Menu.RefreshAll}" Command="{Binding Menu.RefreshAllCommand}" InputGestureText="F5"/>
                     </MenuItem>
-                    <MenuItem Header="工具(_T)">
-                        <MenuItem Header="设置..." Command="{Binding Menu.OpenSettingsCommand}" InputGestureText="Ctrl+,"/>
+                    <MenuItem Header="{DynamicResource L.Menu.Tools}">
+                        <MenuItem Header="{DynamicResource L.Menu.Settings}" Command="{Binding Menu.OpenSettingsCommand}" InputGestureText="Ctrl+,"/>
                         <Separator/>
-                        <MenuItem Header="锁定程序" Command="{Binding Menu.LockCommand}" InputGestureText="Ctrl+L"/>
+                        <MenuItem Header="{DynamicResource L.Menu.Lock}" Command="{Binding Menu.LockCommand}" InputGestureText="Ctrl+L"/>
                     </MenuItem>
-                    <MenuItem Header="帮助(_H)">
-                        <MenuItem Header="使用说明" Command="{Binding Menu.OpenReadmeCommand}"/>
-                        <MenuItem Header="离线审计结果说明" Command="{Binding Menu.OpenNtdsGuideCommand}"/>
+                    <MenuItem Header="{DynamicResource L.Menu.Help}">
+                        <MenuItem Header="{DynamicResource L.Menu.UseGuide}" Command="{Binding Menu.OpenReadmeCommand}"/>
+                        <MenuItem Header="{DynamicResource L.Menu.OfflineAuditGuide}" Command="{Binding Menu.OpenNtdsGuideCommand}"/>
                         <Separator/>
-                        <MenuItem Header="支持作者（捐赠）" Command="{Binding Menu.OpenDonationCommand}"/>
+                        <MenuItem Header="{DynamicResource L.Menu.Donation}" Command="{Binding Menu.OpenDonationCommand}"/>
                         <Separator/>
-                        <MenuItem Header="关于 InnerConnect" Command="{Binding Menu.AboutCommand}"/>
+                        <MenuItem Header="{DynamicResource L.Menu.About}" Command="{Binding Menu.AboutCommand}"/>
                     </MenuItem>
                 </Menu>
 
@@ -134,7 +134,7 @@
                         <TextBlock Text="https://github.com/fogyisland/innerConnect"
                                    FontSize="11.5" HorizontalAlignment="Right"
                                    Foreground="{StaticResource BrushCallToActionOnDark}"/>
-                        <TextBlock Text="如果喜欢这个项目，欢迎到 GitHub 点个 Star ★"
+                        <TextBlock Text="{DynamicResource L.TitleBar.StarHint}"
                                    FontSize="11.5" HorizontalAlignment="Right" Margin="0,2,0,0"
                                    Foreground="{StaticResource BrushCallToActionOnDark}"/>
                     </StackPanel>
@@ -150,7 +150,7 @@
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <Path Data="{StaticResource IconDashboard}" Style="{StaticResource TabIcon}"/>
-                        <TextBlock Text="总览" Style="{StaticResource TabLabel}"/>
+                        <TextBlock Text="{DynamicResource L.Tab.Dashboard}" Style="{StaticResource TabLabel}"/>
                     </StackPanel>
                 </TabItem.Header>
                 <views:DashboardView DataContext="{Binding Dashboard}"/>
@@ -159,7 +159,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconScan}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="终端扫描" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.Scan}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:ScanView DataContext="{Binding Scan}"/>
@@ -168,7 +168,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconPorts}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="端口扫描" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.Ports}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:PortScanView DataContext="{Binding PortScan}"/>
@@ -177,7 +177,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconRemote}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="远程连接" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.Remote}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:RemoteView DataContext="{Binding Remote}"/>
@@ -186,7 +186,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconGroups}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="分组管理" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.Groups}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:GroupsView DataContext="{Binding Groups}"/>
@@ -195,7 +195,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconAudit}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="命令审计" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.Audit}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:AuditView DataContext="{Binding Audit}"/>
@@ -204,7 +204,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconAdAudit}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="AD 活动目录问题审计" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.SecurityAudit}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:SecurityAuditView DataContext="{Binding SecurityAudit}"/>
@@ -213,7 +213,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconSecurity}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="安全检测" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.Security}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:SecurityScanView DataContext="{Binding SecurityScan}"/>
@@ -222,7 +222,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconReport}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="安全报告" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.Report}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:ReportView DataContext="{Binding Report}"/>
@@ -231,7 +231,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconNetworkTools}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="网络查询" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.NetworkTools}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:NetworkToolsView DataContext="{Binding NetworkTools}"/>
@@ -240,7 +240,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconVulnDb}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="漏洞库" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.VulnDatabase}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:VulnDatabaseView DataContext="{Binding VulnDatabase}"/>
@@ -249,7 +249,7 @@
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconPassword}" Style="{StaticResource TabIcon}"/>
-                            <TextBlock Text="口令审计" Style="{StaticResource TabLabel}"/>
+                            <TextBlock Text="{DynamicResource L.Tab.PasswordAudit}" Style="{StaticResource TabLabel}"/>
                         </StackPanel>
                     </TabItem.Header>
                 <views:PasswordAuditView DataContext="{Binding PasswordAudit}"/>
@@ -268,7 +268,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal">
                     <Ellipse Width="7" Height="7" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                    <TextBlock Text="就绪" FontSize="12" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{DynamicResource L.Status.Ready}" FontSize="12" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!--
@@ -276,15 +276,15 @@
                     不必切回首页。数字变化时用户能立刻察觉（扫描后资产数会涨）。
                 -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="资产" FontSize="12" Foreground="{StaticResource BrushTextSecondary}"/>
+                    <TextBlock Text="{DynamicResource L.Status.Assets}" FontSize="12" Foreground="{StaticResource BrushTextSecondary}"/>
                     <TextBlock Text="{Binding Dashboard.HostTotalText}" FontSize="12" FontWeight="SemiBold"
                                Foreground="{StaticResource BrushTextPrimary}" Margin="4,0,14,0"/>
 
-                    <TextBlock Text="在线" FontSize="12" Foreground="{StaticResource BrushTextSecondary}"/>
+                    <TextBlock Text="{DynamicResource L.Status.Online}" FontSize="12" Foreground="{StaticResource BrushTextSecondary}"/>
                     <TextBlock Text="{Binding Dashboard.OnlineCountText}" FontSize="12" FontWeight="SemiBold"
                                Foreground="{StaticResource BrushSuccess}" Margin="4,0,14,0"/>
 
-                    <TextBlock Text="风险" FontSize="12" Foreground="{StaticResource BrushTextSecondary}"/>
+                    <TextBlock Text="{DynamicResource L.Status.Risk}" FontSize="12" Foreground="{StaticResource BrushTextSecondary}"/>
                     <TextBlock Text="{Binding Dashboard.SecuritySummary}" FontSize="12" FontWeight="SemiBold"
                                Foreground="{StaticResource BrushTextPrimary}" Margin="4,0,0,0"/>
                 </StackPanel>

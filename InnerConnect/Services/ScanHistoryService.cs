@@ -42,16 +42,20 @@ public sealed class ScanHistoryService
         Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "reports");
 
     /// <summary>
-    /// 归档一次安全检测。
+    /// 归档一次安全检测：仅基于当次检测结果生成专项 PDF（不混入其他模块旧数据），并持久化快照供综合汇编。
     /// </summary>
-    /// <param name="findings">本次检测的全部发现。</param>
-    /// <param name="targets">目标列表（用于生成摘要文案）。</param>
-    /// <param name="vulnDatabaseInfo">漏洞库规模信息，可为空。</param>
     public ScanArchiveResult ArchiveSecurityScan(
         IReadOnlyList<SecurityFinding> findings,
         IReadOnlyList<string> targets,
-        string vulnDatabaseInfo)
+        string vulnDatabaseInfo,
+        IReadOnlyList<string>? enabledModules = null)
     {
+        IReadOnlyList<string> modules = enabledModules is { Count: > 0 }
+            ? enabledModules
+            : findings.Select(f => f.Module).Where(m => !string.IsNullOrWhiteSpace(m)).Distinct().ToList();
+
+        new ReportSnapshotStore().SaveSecurityScan(findings, targets, modules);
+
         ScanHistoryEntry entry = new()
         {
             ScannedAt = DateTime.Now,
@@ -83,20 +87,36 @@ public sealed class ScanHistoryService
             }
         }
 
-        return Save(entry);
+        ReportInputData input = new()
+        {
+            SecurityFindings = findings,
+            SecurityAt = entry.ScannedAt,
+            SecurityTargetCount = targets.Count,
+            SecurityTargets = targets,
+            SecurityModules = modules
+        };
+        ReportOptions options = new()
+        {
+            IncludeAdAudit = false,
+            IncludePolicyGap = false,
+            IncludeAccountCompliance = false,
+            IncludePasswordAudit = false,
+            IncludeSecurity = true,
+            ScopeDescription = $"安全检测专项：{entry.TargetSummary}"
+        };
+
+        return Save(entry, input, options);
     }
 
     /// <summary>
-    /// 归档一次漏洞扫描。
-    ///
-    /// 这里的计数口径与安全检测不同：漏洞按 CVSS 分级，
-    /// 「需人工确认」的命中单独统计——它们不是「确认存在」，
-    /// 混进高危数会夸大风险。
+    /// 归档一次漏洞扫描：将 VulnMatch 转为标准发现项生成专项 PDF，并持久化快照供综合汇编。
     /// </summary>
     public ScanArchiveResult ArchiveVulnScan(
         IReadOnlyList<VulnMatch> matches,
         IReadOnlyList<HostInfo> targets)
     {
+        SavedReportSnapshot saved = new ReportSnapshotStore().SaveVulnScan(matches, targets);
+
         ScanHistoryEntry entry = new()
         {
             ScannedAt = DateTime.Now,
@@ -133,7 +153,96 @@ public sealed class ScanHistoryService
             }
         }
 
-        return Save(entry);
+        ReportInputData input = new()
+        {
+            SecurityFindings = saved.SecurityFindings,
+            SecurityAt = entry.ScannedAt,
+            SecurityTargetCount = targets.Count,
+            SecurityTargets = saved.SecurityTargets,
+            SecurityModules = saved.SecurityModules
+        };
+        ReportOptions options = new()
+        {
+            IncludeAdAudit = false,
+            IncludePolicyGap = false,
+            IncludeAccountCompliance = false,
+            IncludePasswordAudit = false,
+            IncludeSecurity = true,
+            ScopeDescription = $"漏洞扫描专项：{entry.TargetSummary}"
+        };
+
+        return Save(entry, input, options);
+    }
+
+    /// <summary>
+    /// 归档一次 AD 活动目录问题审计：落盘持久化快照并生成专项 AD 审计 PDF。
+    /// </summary>
+    public ScanArchiveResult ArchiveAdAudit(
+        AdAuditResult audit,
+        AdPolicyReadResult? policyRead,
+        IReadOnlyList<AdAccountCompliance>? accounts,
+        bool accountsTruncated)
+    {
+        new ReportSnapshotStore().SaveAdAudit(audit, policyRead, accounts, accountsTruncated);
+
+        ScanHistoryEntry entry = new()
+        {
+            ScannedAt = DateTime.Now,
+            ScanType = TypeAdAudit,
+            TargetSummary = $"域 {audit.DomainName}（{audit.DomainController}）",
+            TargetCount = audit.UserCount,
+            VulnDatabaseInfo = string.Empty
+        };
+
+        foreach (AdFinding finding in audit.Findings)
+        {
+            if (finding.IsUnknown)
+            {
+                entry.UncertainCount++;
+                continue;
+            }
+
+            switch (finding.Severity)
+            {
+                case FindingSeverity.Critical:
+                    entry.CriticalCount++;
+                    break;
+                case FindingSeverity.High:
+                    entry.HighCount++;
+                    break;
+                case FindingSeverity.Medium:
+                    entry.MediumCount++;
+                    break;
+                case FindingSeverity.Low:
+                    entry.LowCount++;
+                    break;
+                default:
+                    entry.InfoCount++;
+                    break;
+            }
+        }
+
+        ReportInputData input = new()
+        {
+            AdAudit = audit,
+            AdAuditAt = entry.ScannedAt,
+            PolicyRead = policyRead,
+            Accounts = accounts ?? Array.Empty<AdAccountCompliance>(),
+            AccountsAt = entry.ScannedAt,
+            AccountsTruncated = accountsTruncated
+        };
+        ReportOptions options = new()
+        {
+            IncludeAdAudit = true,
+            IncludePolicyGap = true,
+            IncludeAccountCompliance = accounts is { Count: > 0 },
+            IncludePasswordAudit = false,
+            IncludeSecurity = false,
+            OrganizationName = $"域 {audit.DomainName}",
+            ScopeDescription = $"AD 活动目录专项审计：{audit.DomainName}（{audit.DomainController}）"
+        };
+
+        return Save(entry, input, options);
     }
 
     /// <summary>
@@ -142,14 +251,15 @@ public sealed class ScanHistoryService
     /// 保存失败时仍然入库（ReportPath 留空），这样用户至少能看到
     /// 「那天扫过什么、有几个高危」，不会因为存不了文件而丢整条记录。
     /// </summary>
-    private static ScanArchiveResult Save(ScanHistoryEntry entry)
+    private static ScanArchiveResult Save(
+        ScanHistoryEntry entry, ReportInputData input, ReportOptions options)
     {
         string reportPath = string.Empty;
         string error = string.Empty;
 
         try
         {
-            reportPath = GenerateReport(entry);
+            reportPath = GenerateReport(entry, input, options);
             entry.ReportPath = reportPath;
         }
         catch (Exception exception)
@@ -185,9 +295,10 @@ public sealed class ScanHistoryService
     }
 
     /// <summary>
-    /// 按历史记录生成 PDF。返回文件路径。
+    /// 按历史记录生成专项 PDF。返回文件路径。
     /// </summary>
-    private static string GenerateReport(ScanHistoryEntry entry)
+    private static string GenerateReport(
+        ScanHistoryEntry entry, ReportInputData input, ReportOptions options)
     {
         Directory.CreateDirectory(DefaultReportFolder);
 
@@ -196,12 +307,7 @@ public sealed class ScanHistoryService
         string path = Path.Combine(DefaultReportFolder, fileName);
 
         PdfReportService service = new();
-        service.Build(path, new ReportOptions
-        {
-            IncludeAdAudit = true,
-            IncludeAccountCompliance = true,
-            IncludeSecurity = true
-        });
+        service.BuildFromData(path, options, input);
 
         return path;
     }
@@ -220,29 +326,45 @@ public sealed class ScanHistoryService
     ///
     /// 手动生成允许用户自选保存位置，所以不能像自动归档那样拼默认目录。
     /// </summary>
-    public ScanArchiveResult ArchiveManualReport(string reportPath)
+    public ScanArchiveResult ArchiveManualReport(
+        string reportPath, ReportSummary? explicitSummary = null, string? scopeSummary = null)
     {
-        ReportSummary summary = ReadCurrentSummary();
+        ReportSummary summary = explicitSummary ?? ReadCurrentSummary();
         IReadOnlyList<SecurityFinding> findings = ReportDataStore.LastSecurityFindings;
 
-        ScanHistoryEntry entry = new()
-        {
-            ScannedAt = DateTime.Now,
-            ScanType = TypeManualReport,
-            TargetSummary = DescribeManualScope(findings.Count),
-            TargetCount = ReportDataStore.LastSecurityTargetCount,
-            CriticalCount = findings.Count(item => item.Severity == SecuritySeverity.Critical),
-            HighCount = findings.Count(item => item.Severity == SecuritySeverity.High),
-            MediumCount = findings.Count(item => item.Severity == SecuritySeverity.Medium),
-            LowCount = findings.Count(item => item.Severity == SecuritySeverity.Low),
-            InfoCount = findings.Count(item => item.Severity == SecuritySeverity.Info),
-            VulnDatabaseInfo = DescribeVulnDatabase(),
-            ReportPath = reportPath ?? string.Empty
-        };
+        ScanHistoryEntry entry = explicitSummary is not null
+            ? new ScanHistoryEntry
+            {
+                ScannedAt = DateTime.Now,
+                ScanType = TypeManualReport,
+                TargetSummary = string.IsNullOrWhiteSpace(scopeSummary) ? "综合汇编报告" : scopeSummary,
+                TargetCount = explicitSummary.ModuleCount,
+                CriticalCount = explicitSummary.CriticalCount,
+                HighCount = explicitSummary.HighCount,
+                MediumCount = explicitSummary.MediumCount,
+                LowCount = explicitSummary.LowCount,
+                UncertainCount = explicitSummary.UnknownCount,
+                VulnDatabaseInfo = DescribeVulnDatabase(),
+                ReportPath = reportPath ?? string.Empty
+            }
+            : new ScanHistoryEntry
+            {
+                ScannedAt = DateTime.Now,
+                ScanType = TypeManualReport,
+                TargetSummary = DescribeManualScope(findings.Count),
+                TargetCount = ReportDataStore.LastSecurityTargetCount,
+                CriticalCount = findings.Count(item => item.Severity == SecuritySeverity.Critical),
+                HighCount = findings.Count(item => item.Severity == SecuritySeverity.High),
+                MediumCount = findings.Count(item => item.Severity == SecuritySeverity.Medium),
+                LowCount = findings.Count(item => item.Severity == SecuritySeverity.Low),
+                InfoCount = findings.Count(item => item.Severity == SecuritySeverity.Info),
+                VulnDatabaseInfo = DescribeVulnDatabase(),
+                ReportPath = reportPath ?? string.Empty
+            };
 
         // 报告已经由调用方生成好了，这里只负责写记录。
         // 记录里也要带上 AD 侧的发现数，否则历史列表会显示「无发现」。
-        if (summary.AdFindingCount > 0 && entry.CriticalCount + entry.HighCount
+        if (explicitSummary is null && summary.AdFindingCount > 0 && entry.CriticalCount + entry.HighCount
             + entry.MediumCount + entry.LowCount + entry.InfoCount == 0)
         {
             entry.InfoCount = summary.AdFindingCount;

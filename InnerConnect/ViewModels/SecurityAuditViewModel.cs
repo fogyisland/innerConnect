@@ -57,6 +57,16 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
     private string _password = string.Empty;
     private string _domain = string.Empty;
 
+    // 审计范围与阈值配置
+    private bool _checkPasswordPolicy = true;
+    private bool _checkUsers = true;
+    private bool _checkComputers = true;
+    private bool _checkInfrastructure = true;
+    private bool _checkAdcs = true;
+    private string _staleDaysText = "180";
+    private string _krbtgtRotationDaysText = "180";
+    private string _newAccountGraceDaysText = "7";
+
     // 体检发现
     private IReadOnlyList<AdFinding> _findings = Array.Empty<AdFinding>();
     private string _severityFilter = AllSeverities;
@@ -73,6 +83,7 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
         RunCommand = new RelayCommand(_ => _ = RunAsync(), _ => !IsRunning);
         CancelCommand = new RelayCommand(_ => _cancellation?.Cancel(), _ => IsRunning);
         ClearPasswordCommand = new RelayCommand(_ => ClearPassword());
+        ResetAuditScopeCommand = new RelayCommand(_ => ResetAuditScope(), _ => !IsRunning);
         ClearVerifyCommand = new RelayCommand(_ => ClearVerify());
         VerifyCommand = new RelayCommand(_ => _ = VerifyAsync(), _ => !IsRunning);
         ImportOfflineCommand = new RelayCommand(_ => ImportOfflineAudit());
@@ -146,6 +157,129 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
         set => Set(ref _domain, value);
     }
 
+    public bool CheckPasswordPolicy
+    {
+        get => _checkPasswordPolicy;
+        set
+        {
+            if (Set(ref _checkPasswordPolicy, value))
+            {
+                OnPropertyChanged(nameof(AuditScopeSummary));
+            }
+        }
+    }
+
+    public bool CheckUsers
+    {
+        get => _checkUsers;
+        set
+        {
+            if (Set(ref _checkUsers, value))
+            {
+                OnPropertyChanged(nameof(AuditScopeSummary));
+            }
+        }
+    }
+
+    public bool CheckComputers
+    {
+        get => _checkComputers;
+        set
+        {
+            if (Set(ref _checkComputers, value))
+            {
+                OnPropertyChanged(nameof(AuditScopeSummary));
+            }
+        }
+    }
+
+    public bool CheckInfrastructure
+    {
+        get => _checkInfrastructure;
+        set
+        {
+            if (Set(ref _checkInfrastructure, value))
+            {
+                OnPropertyChanged(nameof(AuditScopeSummary));
+            }
+        }
+    }
+
+    public bool CheckAdcs
+    {
+        get => _checkAdcs;
+        set
+        {
+            if (Set(ref _checkAdcs, value))
+            {
+                OnPropertyChanged(nameof(AuditScopeSummary));
+            }
+        }
+    }
+
+    public string StaleDaysText
+    {
+        get => _staleDaysText;
+        set
+        {
+            if (Set(ref _staleDaysText, value))
+            {
+                OnPropertyChanged(nameof(AuditScopeSummary));
+            }
+        }
+    }
+
+    public string KrbtgtRotationDaysText
+    {
+        get => _krbtgtRotationDaysText;
+        set
+        {
+            if (Set(ref _krbtgtRotationDaysText, value))
+            {
+                OnPropertyChanged(nameof(AuditScopeSummary));
+            }
+        }
+    }
+
+    public string NewAccountGraceDaysText
+    {
+        get => _newAccountGraceDaysText;
+        set
+        {
+            if (Set(ref _newAccountGraceDaysText, value))
+            {
+                OnPropertyChanged(nameof(AuditScopeSummary));
+            }
+        }
+    }
+
+    public string AuditScopeSummary
+    {
+        get
+        {
+            int selected = (CheckPasswordPolicy ? 1 : 0)
+                + (CheckUsers ? 1 : 0)
+                + (CheckComputers ? 1 : 0)
+                + (CheckInfrastructure ? 1 : 0)
+                + (CheckAdcs ? 1 : 0);
+            return $"审计范围与阈值配置：已选 {selected}/5 项 · 闲置 {StaleDaysText.Trim()} 天 · krbtgt {KrbtgtRotationDaysText.Trim()} 天 · 宽限 {NewAccountGraceDaysText.Trim()} 天";
+        }
+    }
+
+    public RelayCommand ResetAuditScopeCommand { get; }
+
+    private void ResetAuditScope()
+    {
+        CheckPasswordPolicy = true;
+        CheckUsers = true;
+        CheckComputers = true;
+        CheckInfrastructure = true;
+        CheckAdcs = true;
+        StaleDaysText = "180";
+        KrbtgtRotationDaysText = "180";
+        NewAccountGraceDaysText = "7";
+    }
+
     public bool IsRunning
     {
         get => _isRunning;
@@ -159,6 +293,7 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
             RunCommand.RaiseCanExecuteChanged();
             CancelCommand.RaiseCanExecuteChanged();
             VerifyCommand.RaiseCanExecuteChanged();
+            ResetAuditScopeCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -285,11 +420,15 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
             _allFindings.AddRange(result.Findings);
             ApplyFilter();
 
+            int unknownCount = result.Findings.Count(item => item.IsUnknown);
+            int infoCount = Count(result, FindingSeverity.Info);
             SummaryText = $"域：{result.DomainName}    域控：{result.DomainController}\n"
                 + $"用户 {result.UserCount} · 组 {result.GroupCount} · 计算机 {result.ComputerCount}\n"
                 + $"发现 {result.Findings.Count} 项（严重 {Count(result, FindingSeverity.Critical)}、"
                 + $"高 {Count(result, FindingSeverity.High)}、中 {Count(result, FindingSeverity.Medium)}、"
-                + $"低 {Count(result, FindingSeverity.Low)}）";
+                + $"低 {Count(result, FindingSeverity.Low)}、提示 {infoCount}"
+                + (unknownCount > 0 ? $"、未知 {unknownCount}" : string.Empty)
+                + "）";
 
             ReportDataStore.LastAdAudit = result;
             ReportDataStore.LastAdAuditAt = DateTime.Now;
@@ -340,8 +479,13 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
             PolicyNote = readResult.FineGrainedAccessDenied ? readResult.FineGrainedNote : string.Empty;
 
             AccountStatus = "策略读取完成，正在读取账号合规状态...";
-            List<AdAccountCompliance> accounts = await Task.Run(
-                () => service.ReadAccounts(readResult.Default, MaxAccounts, token), token).ConfigureAwait(true);
+            (List<AdAccountCompliance> accounts, bool accountsTruncated) = await Task.Run(
+                () =>
+                {
+                    List<AdAccountCompliance> list = service.ReadAccounts(
+                        readResult.Default, readResult.FineGrained, MaxAccounts, token, out bool truncated);
+                    return (list, truncated);
+                }, token).ConfigureAwait(true);
 
             _accounts.Clear();
             foreach (AdAccountCompliance account in accounts)
@@ -352,14 +496,30 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
             int risky = accounts.Count(item => item.Risks.Count > 0 && item.Enabled);
             int locked = accounts.Count(item => item.LockedOut);
             AccountStatus = $"共读取 {accounts.Count} 个账号，{risky} 个存在风险项，{locked} 个当前锁定。"
+                + (accountsTruncated ? $"（已达到上限 {MaxAccounts}，域内仍有未加载账号，统计不完整）" : string.Empty)
                 + "（失败次数仅来自当前域控，不跨域控复制）";
 
             ReportDataStore.LastPolicyRead = readResult;
             ReportDataStore.LastAccounts = accounts;
             ReportDataStore.LastAccountReadAt = DateTime.Now;
+            ReportDataStore.LastAccountsTruncated = accountsTruncated;
 
             // 第三步：有体检结果就有基线可对照，不算额外请求。
             AnalyzePolicyGap();
+
+            // 持久化快照并归档专项 AD 报告（次要动作，失败不影响界面已呈现结果）。
+            if (ReportDataStore.LastAdAudit is not null)
+            {
+                try
+                {
+                    new ScanHistoryService().ArchiveAdAudit(
+                        ReportDataStore.LastAdAudit, readResult, accounts, accountsTruncated);
+                }
+                catch (Exception archiveException)
+                {
+                    System.Diagnostics.Debug.WriteLine("AD 审计归档失败：" + archiveException.Message);
+                }
+            }
 
             int unknown = _allFindings.Count(item => item.IsUnknown);
             StatusMessage = _allFindings.Count == 0
@@ -378,6 +538,20 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
             AccountStatus = "账号合规状态读取失败。";
             PolicyNote = string.Empty;
 
+            // 即使第二步策略读取失败，也要把第一步成功的 AD 体检落盘快照，避免重启丢失。
+            if (ReportDataStore.LastAdAudit is not null)
+            {
+                try
+                {
+                    new ScanHistoryService().ArchiveAdAudit(
+                        ReportDataStore.LastAdAudit, null, Array.Empty<AdAccountCompliance>(), false);
+                }
+                catch
+                {
+                    // 忽略归档失败
+                }
+            }
+
             // 显式说明：策略那部分没读到，但上面的发现项依然有效。
             StatusMessage = $"审计部分完成：发现项已列出，但策略与账号明细读取失败（{exception.Message}）。"
                 + "策略相关结论请勿视为「已符合」。";
@@ -385,16 +559,35 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 构造连接参数。失败时返回 false 并给出可直接显示的原因。
+    /// 构造连接与审计范围参数。失败时返回 false 并给出可直接显示的原因。
     /// </summary>
     private bool TryBuildOptions(out AuditLoginOptions options, out string error) =>
         TryBuildOptions(
             Server, PortText, UseCurrentAccount, UserName, Password, Domain, UseSsl,
+            CheckPasswordPolicy, CheckUsers, CheckComputers, CheckInfrastructure, CheckAdcs,
+            StaleDaysText, KrbtgtRotationDaysText, NewAccountGraceDaysText,
             out options, out error);
 
     /// <summary>
-    /// 纯函数版本：不依赖视图状态，便于单测直接覆盖校验分支。
-    ///
+    /// 纯函数版本（基础连接校验）：不依赖视图状态，保持原有单测签名兼容。
+    /// </summary>
+    internal static bool TryBuildOptions(
+        string server,
+        string portText,
+        bool useCurrentAccount,
+        string userName,
+        string password,
+        string domain,
+        bool useSsl,
+        out AuditLoginOptions options,
+        out string error) =>
+        TryBuildOptions(
+            server, portText, useCurrentAccount, userName, password, domain, useSsl,
+            true, true, true, true, true, "180", "180", "7",
+            out options, out error);
+
+    /// <summary>
+    /// 纯函数完整版本：校验连接参数、检查范围开关与判定阈值。
     /// 校验文案面向使用者，不能漏出异常类型名。
     /// </summary>
     internal static bool TryBuildOptions(
@@ -405,6 +598,14 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
         string password,
         string domain,
         bool useSsl,
+        bool checkPasswordPolicy,
+        bool checkUsers,
+        bool checkComputers,
+        bool checkInfrastructure,
+        bool checkAdcs,
+        string staleDaysText,
+        string krbtgtRotationDaysText,
+        string newAccountGraceDaysText,
         out AuditLoginOptions options,
         out string error)
     {
@@ -430,6 +631,33 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
             return false;
         }
 
+        if (!checkPasswordPolicy && !checkUsers && !checkComputers && !checkInfrastructure && !checkAdcs)
+        {
+            error = "请至少勾选一个 AD 审计检查模块。";
+            return false;
+        }
+
+        if (!int.TryParse(staleDaysText?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int staleDays)
+            || staleDays is < 7 or > 3650)
+        {
+            error = "闲置未登录天数必须是 7~3650 的整数。";
+            return false;
+        }
+
+        if (!int.TryParse(krbtgtRotationDaysText?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int krbtgtDays)
+            || krbtgtDays is < 30 or > 3650)
+        {
+            error = "krbtgt 轮换天数必须是 30~3650 的整数。";
+            return false;
+        }
+
+        if (!int.TryParse(newAccountGraceDaysText?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int graceDays)
+            || graceDays is < 1 or > 365)
+        {
+            error = "新账号宽限天数必须是 1~365 的整数。";
+            return false;
+        }
+
         options = new AuditLoginOptions
         {
             Server = server.Trim(),
@@ -438,13 +666,21 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
             UserName = (userName ?? string.Empty).Trim(),
             Password = password ?? string.Empty,
             Domain = (domain ?? string.Empty).Trim(),
-            UseSsl = useSsl
+            UseSsl = useSsl,
+            CheckPasswordPolicy = checkPasswordPolicy,
+            CheckUsers = checkUsers,
+            CheckComputers = checkComputers,
+            CheckInfrastructure = checkInfrastructure,
+            CheckAdcs = checkAdcs,
+            StaleDays = staleDays,
+            KrbtgtRotationDays = krbtgtDays,
+            NewAccountGraceDays = graceDays
         };
         return true;
     }
 
     private static int Count(AdAuditResult result, FindingSeverity severity) =>
-        result.Findings.Count(item => item.Severity == severity);
+        result.Findings.Count(item => !item.IsUnknown && item.Severity == severity);
 
     private void ApplyFilter() => Findings = FilterFindings(_allFindings, SeverityFilter);
 

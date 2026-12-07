@@ -32,6 +32,11 @@ public partial class App : Application
         {
             AppServices.Database.Initialize();
             AppServices.Settings.Load();
+
+            // 语言必须在创建主窗口之前应用。
+            // 放到窗口创建之后的话，已加载的界面不会跟着变——XAML 里的
+            // StaticResource 只在加载时解析一次，用户会看到中文闪一下再切走。
+            Core.LocalizationService.InitializeFromSettings();
         }
         catch (Exception exception)
         {
@@ -60,6 +65,18 @@ public partial class App : Application
         MainWindow = window;
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         window.Show();
+
+        // 若用户在设置里启用了 HTTP MCP 服务，启动时自动拉起监听（失败不阻断主界面）。
+        if (AppServices.Settings.Current.McpEnabled)
+        {
+            AppServices.McpServer.ApplySettings(AppServices.Settings.Current, out _);
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        AppServices.McpServer.Stop();
+        base.OnExit(e);
     }
 
     /// <summary>界面线程异常：记录并提示，避免整个程序静默退出。</summary>

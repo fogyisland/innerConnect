@@ -46,19 +46,96 @@ public class PolicyGapServiceTests
     // ---------- 核心：读不到不等于符合 ----------
 
     [Fact]
-    public void 域策略整体读不到时_密码类基线全部为无法判定()
+    public void 域策略整体读不到时_密码与锁定类基线全部为无法判定()
+    {
+        foreach (string title in new[] { "无法读取域密码策略", "无法读取域对象" })
+        {
+            List<PolicyGapResult> results = new PolicyGapService().Evaluate(Audit(Unknown(title)));
+
+            foreach (string id in new[] { "POL-01", "POL-02", "POL-03", "POL-04", "POL-05" })
+            {
+                PolicyGapResult result = Get(results, id);
+                Assert.Equal(PolicyGapStatus.Unknown, result.Status);
+                Assert.False(result.Passed);   // 关键：不能算符合
+                Assert.True(result.IsUnknown);
+                Assert.Equal("无法判定", result.StatusText);
+            }
+        }
+    }
+
+    [Fact]
+    public void 无法枚举域用户时_所有账号与委派类基线均为无法判定()
     {
         List<PolicyGapResult> results = new PolicyGapService().Evaluate(
-            Audit(Unknown("无法读取域密码策略")));
+            Audit(Unknown("无法枚举域用户")));
 
-        foreach (string id in new[] { "POL-01", "POL-02", "POL-03" })
+        foreach (string id in new[] { "POL-05", "POL-06", "POL-07", "POL-08", "POL-09", "POL-10" })
         {
-            PolicyGapResult result = Get(results, id);
-            Assert.Equal(PolicyGapStatus.Unknown, result.Status);
-            Assert.False(result.Passed);   // 关键：不能算符合
-            Assert.True(result.IsUnknown);
-            Assert.Equal("无法判定", result.StatusText);
+            Assert.Equal(PolicyGapStatus.Unknown, Get(results, id).Status);
         }
+    }
+
+    [Fact]
+    public void 无法统计计算机时_非约束委派基线为无法判定()
+    {
+        List<PolicyGapResult> results = new PolicyGapService().Evaluate(
+            Audit(Unknown("无法统计计算机数量")));
+
+        Assert.Equal(PolicyGapStatus.Unknown, Get(results, "POL-10").Status);
+    }
+
+    [Fact]
+    public void 部分账号无法判断登录历史时_POL08为无法判定()
+    {
+        List<PolicyGapResult> results = new PolicyGapService().Evaluate(
+            Audit(Unknown("3 个账号无法判断密码或登录历史")));
+
+        Assert.Equal(PolicyGapStatus.Unknown, Get(results, "POL-08").Status);
+    }
+
+    [Fact]
+    public void 仅有当前特权组成员提示时_POL09不误报不符合()
+    {
+        List<PolicyGapResult> results = new PolicyGapService().Evaluate(
+            Audit(Warn("发现 2 个当前特权组成员账号", FindingSeverity.Info)));
+
+        Assert.Equal(PolicyGapStatus.Passed, Get(results, "POL-09").Status);
+    }
+
+    [Fact]
+    public void 成员服务器非约束委派也判POL10不符合()
+    {
+        List<PolicyGapResult> results = new PolicyGapService().Evaluate(
+            Audit(Warn("1 台非域控计算机配置了非约束委派", FindingSeverity.Critical)));
+
+        Assert.Equal(PolicyGapStatus.Failed, Get(results, "POL-10").Status);
+    }
+
+    [Fact]
+    public void 用户主动取消勾选模块时_对应基线为无法判定而非符合()
+    {
+        AdAuditResult audit = Audit();
+        audit.SkippedScopes.Add(AdAuditService.ScopePasswordPolicy);
+        audit.SkippedScopes.Add(AdAuditService.ScopeComputers);
+
+        List<PolicyGapResult> results = new PolicyGapService().Evaluate(audit);
+
+        Assert.Equal(PolicyGapStatus.Unknown, Get(results, "POL-01").Status);
+        Assert.Equal(PolicyGapStatus.Unknown, Get(results, "POL-04").Status);
+        Assert.Equal(PolicyGapStatus.Unknown, Get(results, "POL-10").Status);
+        // 未跳过的用户类基线（如 POL-06）仍正常判定为符合
+        Assert.Equal(PolicyGapStatus.Passed, Get(results, "POL-06").Status);
+    }
+
+    [Fact]
+    public void 自定义闲置天数阈值反映在POL08通过证据中()
+    {
+        AdAuditResult audit = Audit();
+        audit.StaleDaysThreshold = 90;
+
+        List<PolicyGapResult> results = new PolicyGapService().Evaluate(audit);
+
+        Assert.Contains("90 天", Get(results, "POL-08").Evidence);
     }
 
     [Fact]

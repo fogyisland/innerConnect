@@ -65,6 +65,7 @@ public sealed class RemoteViewModel : ObservableObject
         AppEvents.HostsChanged += OnHostsChanged;
         AppEvents.SettingsChanged += OnSettingsChanged;
         AppEvents.EmbeddedRdpRequested += OnEmbeddedRdpRequested;
+        AppEvents.DirectConnectionRequested += OnDirectConnectionRequested;
         RebuildKinds();
         ApplyPortForSelectedKind();
         RefreshGroups();
@@ -521,6 +522,98 @@ public sealed class RemoteViewModel : ObservableObject
     }
 
     private void OnEmbeddedRdpRequested(HostInfo host) => ConnectEmbedded(host);
+
+    /// <summary>
+    /// 响应 MCP 等编程接口发来的直连请求：按协议直接建立内置 RDP/SSH 会话或外部连接，
+    /// 并自动切换到「远程连接」主标签页，避免阻塞弹窗。
+    /// </summary>
+    private void OnDirectConnectionRequested(DirectConnectionRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Host))
+        {
+            request.Succeeded = false;
+            request.Message = "目标主机地址不能为空。";
+            return;
+        }
+
+        string protocol = request.Protocol.Trim().ToUpperInvariant();
+        string host = request.Host.Trim();
+
+        try
+        {
+            if (protocol == "RDP" && request.Embedded)
+            {
+                int port = request.Port is >= 1 and <= 65535 ? request.Port : AppServices.Settings.Current.RdpPort;
+                RdpSessionView view = new();
+                RdpSession session = new(host, port, request.UserName, request.Domain, request.Password, view);
+                TrackSession(session);
+                RdpGatewaySettings gateway = request.Gateway ?? SettingsViewModel.ToGatewaySettings(AppServices.Settings.Current);
+                session.Connect(DefaultDesktopWidth, DefaultDesktopHeight, gateway, false);
+                _sessions.Add(session);
+                RefreshSessionGroups();
+                SelectedSession = session;
+                SelectedInnerTabIndex = 1;
+                AppEvents.RaiseTabRequested(TabIndexes.Remote);
+                LogConnectionEvent(ConnectionKinds.Rdp, host, port, request.UserName, "MCP 内置 RDP", "已创建");
+                StatusMessage = $"已通过 MCP 创建内置 RDP 会话：{session.DisplayName}";
+                request.Succeeded = true;
+                request.Message = $"已打开内置 RDP 会话：{host}:{port}（账号：{(string.IsNullOrEmpty(request.UserName) ? "待输入" : request.UserName)}）";
+                return;
+            }
+
+            if (protocol == "SSH" && request.Embedded)
+            {
+                int port = request.Port is >= 1 and <= 65535 ? request.Port : AppServices.Settings.Current.SshPort;
+                if (string.IsNullOrWhiteSpace(request.UserName))
+                {
+                    request.Succeeded = false;
+                    request.Message = "内置 SSH 会话必须提供用户名（或传入 credential_id 引用已保存凭据）。";
+                    return;
+                }
+
+                SshSessionView view = new();
+                SshSession session = new(host, port, request.UserName, request.Password, view);
+                TrackSession(session);
+                session.Connect(100, 30, jump: null);
+                _sshSessions.Add(session);
+                RefreshSessionGroups();
+                SelectedSshSession = session;
+                SelectedInnerTabIndex = 2;
+                AppEvents.RaiseTabRequested(TabIndexes.Remote);
+                LogConnectionEvent(ConnectionKinds.Ssh, host, port, request.UserName, "MCP 内置 SSH", "已创建");
+                StatusMessage = $"已通过 MCP 创建内置 SSH 会话：{session.DisplayName}";
+                request.Succeeded = true;
+                request.Message = $"已打开内置 SSH 终端会话：{request.UserName}@{host}:{port}";
+                return;
+            }
+
+            // 外部客户端模式（支持 RDP / SSH / Telnet）
+            string kind = protocol switch
+            {
+                "SSH" => ConnectionKinds.Ssh,
+                "TELNET" => ConnectionKinds.Telnet,
+                _ => ConnectionKinds.Rdp
+            };
+            int extPort = request.Port is >= 1 and <= 65535 ? request.Port : PortForKind(kind);
+            HostInfo hostInfo = new()
+            {
+                IpAddress = host,
+                RdpPort = kind == ConnectionKinds.Rdp ? extPort : AppServices.Settings.Current.RdpPort,
+                SshPort = kind == ConnectionKinds.Ssh ? extPort : AppServices.Settings.Current.SshPort
+            };
+            AppServices.Remote.Connect(hostInfo, kind);
+            LogConnectionEvent(kind, host, extPort, request.UserName, "MCP 外部连接", "已发起");
+            StatusMessage = $"已通过 MCP 发起外部 {kind} 连接：{host}:{extPort}";
+            request.Succeeded = true;
+            request.Message = $"已启动外部 {kind} 客户端连接 {host}:{extPort}";
+        }
+        catch (Exception exception)
+        {
+            LogConnectionEvent(protocol, host, request.Port, request.UserName, "MCP 连接", "失败", exception.Message);
+            request.Succeeded = false;
+            request.Message = $"发起 {protocol} 连接失败：{exception.Message}";
+        }
+    }
 
     private void ConnectEmbedded(HostInfo? host)
     {

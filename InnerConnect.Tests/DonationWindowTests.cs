@@ -212,17 +212,18 @@ public sealed class DonationWindowTests
     /// 找的是另一个名字。
     /// </summary>
     [Fact]
-    public void 页签名与菜单项一致()
+    public void 页签名与菜单项使用同一资源键()
     {
         string mainWindow = System.IO.File.ReadAllText(
             System.IO.Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..",
                 "InnerConnect", "MainWindow.xaml"));
 
-        const string Expected = "AD 活动目录问题审计";
+        // 界面文案已改为资源引用：页签与菜单必须指向同一个键，
+        // 否则同一页面在两处的名字会不一样。
+        const string Key = "L.Tab.SecurityAudit";
 
-        Assert.Contains($"<TextBlock Text=\"{Expected}\" Style=\"{{StaticResource TabLabel}}\"/>",
-            mainWindow, StringComparison.Ordinal);
-        Assert.Contains($"<MenuItem Header=\"{Expected}\"", mainWindow, StringComparison.Ordinal);
+        Assert.Contains($"Text=\"{{DynamicResource {Key}}}\"", mainWindow, StringComparison.Ordinal);
+        Assert.Contains($"Header=\"{{DynamicResource {Key}}}\"", mainWindow, StringComparison.Ordinal);
 
         // 旧名字不应残留在任何用户可见位置。
         Assert.DoesNotContain("Text=\"安全审计\"", mainWindow, StringComparison.Ordinal);

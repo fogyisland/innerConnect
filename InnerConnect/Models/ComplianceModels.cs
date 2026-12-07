@@ -118,6 +118,15 @@ public sealed class PolicyGapResult
     /// <summary>是否因数据缺失而无法判定。</summary>
     public bool IsUnknown => Status == PolicyGapStatus.Unknown;
 
+    /// <summary>是否判定为不符合。</summary>
+    public bool IsFailed => Status == PolicyGapStatus.Failed;
+
+    /// <summary>基线编号快捷属性（供视图与报告直接绑定）。</summary>
+    public string Id => Rule.Id;
+
+    /// <summary>基线要求快捷属性（供视图与报告直接绑定）。</summary>
+    public string Requirement => Rule.Requirement;
+
     public string Evidence { get; set; } = string.Empty;
 
     public string StatusText => Status switch

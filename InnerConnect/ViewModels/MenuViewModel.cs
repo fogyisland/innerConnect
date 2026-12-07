@@ -39,7 +39,6 @@ public sealed class MenuViewModel : ObservableObject
         ShowScanHistoryCommand = new RelayCommand(_ => AppEvents.RaiseScanHistoryRequested());
         OpenReadmeCommand = new RelayCommand(_ => OpenHelp());
         OpenNtdsGuideCommand = new RelayCommand(_ => OpenHelp(1));
-        OpenDictionaryGuideCommand = new RelayCommand(_ => OpenHelp(2));
         OpenDonationCommand = new RelayCommand(_ => OpenDonation());
         AboutCommand = new RelayCommand(_ => ShowAbout());
     }
@@ -106,8 +105,6 @@ public sealed class MenuViewModel : ObservableObject
     public ICommand OpenReadmeCommand { get; }
 
     public ICommand OpenNtdsGuideCommand { get; }
-
-    public ICommand OpenDictionaryGuideCommand { get; }
 
     /// <summary>打开捐赠窗口（支持作者）。</summary>
     public ICommand OpenDonationCommand { get; }
