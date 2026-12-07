@@ -146,6 +146,58 @@ public sealed class LocalizationResourceTests
         }
     }
 
+    /// <summary>
+    /// 值首尾带空白的资源键必须声明 <c>xml:space="preserve"</c>。
+    ///
+    /// ## 为什么
+    ///
+    /// XAML 默认会裁掉元素文本内容首尾的空白。
+    /// <c>&lt;s:String x:Key="X"&gt;约 &lt;/s:String&gt;</c> 加载后变成 <c>"约"</c>——
+    /// 不报错、不警告，只是那个空格消失了。
+    ///
+    /// 后果都是「看起来没生效」：
+    ///   - 「约 10 万条」变成「约10 万条」
+    ///   - 「第 1 / 2 页」变成「第1/2页」
+    ///   - 「事实依据：xxx」变成「事实依据：xxx」但英文版少了词间空格
+    ///
+    /// 这类错误在测试里表现为「字符串差一个空格」，很容易被当成测试写错。
+    /// </summary>
+    [Fact]
+    public void 首尾带空白的资源值必须声明preserve()
+    {
+        foreach (string file in new[] { "Strings.zh-CN.xaml", "Strings.en-US.xaml" })
+        {
+            string content = File.ReadAllText(FindResourceFile(file));
+            List<string> offenders = new();
+
+            foreach (Match match in Regex.Matches(
+                         content,
+                         @"<s:String x:Key=""([^""]+)""([^>]*)>(.*?)</s:String>",
+                         RegexOptions.Singleline))
+            {
+                string key = match.Groups[1].Value;
+                string attributes = match.Groups[2].Value;
+                string value = match.Groups[3].Value;
+
+                if (value.Length == 0 || value == value.Trim())
+                {
+                    continue;
+                }
+
+                if (attributes.Contains("xml:space", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                offenders.Add(key);
+            }
+
+            Assert.True(offenders.Count == 0,
+                $"{file} 里这些键的值首尾带空白但没有 xml:space=\"preserve\"，"
+                + "加载后空白会被 XAML 裁掉：\n  " + string.Join("\n  ", offenders));
+        }
+    }
+
     // ---------- 辅助 ----------
 
     private static HashSet<string> ReadKeys(string fileName) =>

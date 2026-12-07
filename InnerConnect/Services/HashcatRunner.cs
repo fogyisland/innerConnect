@@ -165,7 +165,7 @@ public sealed class HashcatRunner
     {
         if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
         {
-            return (false, "还未指定 hashcat 程序位置。");
+            return (false, Core.LocalizationService.Get("L.Hashcat.NotSpecified"));
         }
 
         try
@@ -197,19 +197,21 @@ public sealed class HashcatRunner
                     // 已经退出或无法终止，不追究。
                 }
 
-                return (false, "hashcat 启动超时，可能被安全软件拦截。");
+                return (false, Core.LocalizationService.Get("L.Hashcat.StartTimeout"));
             }
 
             if (process.ExitCode != 0)
             {
-                return (false, "hashcat 无法运行：" + FirstMeaningfulLine(output));
+                return (false, Core.LocalizationService.Format(
+                    "L.Hashcat.CannotRun", FirstMeaningfulLine(output)));
             }
 
-            return (true, "hashcat 可用：" + output.Trim());
+            return (true, Core.LocalizationService.Format("L.Hashcat.Available", output.Trim()));
         }
         catch (Exception exception)
         {
-            return (false, "无法启动 hashcat：" + exception.Message);
+            return (false, Core.LocalizationService.Format(
+                "L.Hashcat.CannotStart", exception.Message));
         }
     }
 
@@ -220,7 +222,7 @@ public sealed class HashcatRunner
     {
         if (string.IsNullOrWhiteSpace(output))
         {
-            return "没有任何输出。";
+            return Core.LocalizationService.Get("L.Hashcat.NoOutput");
         }
 
         foreach (string line in output.Split('\n'))
@@ -232,7 +234,7 @@ public sealed class HashcatRunner
             }
         }
 
-        return "没有任何输出。";
+        return Core.LocalizationService.Get("L.Hashcat.NoOutput");
     }
 
     // ===== 状态解析 =====
@@ -364,17 +366,17 @@ public sealed class HashcatRunner
 
         if (value.Equals("Exhausted", StringComparison.OrdinalIgnoreCase))
         {
-            return (true, "字典已跑完，未全部破解。未破解的账号说明字典没覆盖到，不代表密码安全。");
+            return (true, Core.LocalizationService.Get("L.Hashcat.Finish.Exhausted"));
         }
 
         if (value.Equals("Cracked", StringComparison.OrdinalIgnoreCase))
         {
-            return (true, "全部破解完成。");
+            return (true, Core.LocalizationService.Get("L.Hashcat.Finish.Cracked"));
         }
 
         if (value.Equals("Aborted", StringComparison.OrdinalIgnoreCase))
         {
-            return (true, "运行被中止。");
+            return (true, Core.LocalizationService.Get("L.Hashcat.Finish.Aborted"));
         }
 
         return (false, string.Empty);
@@ -504,17 +506,20 @@ public sealed class HashcatSession : IDisposable
 
         if (!File.Exists(executablePath))
         {
-            throw new InvalidOperationException("hashcat 程序不存在：" + executablePath);
+            throw new InvalidOperationException(Core.LocalizationService.Format(
+                "L.Hashcat.Session.ExeMissing", executablePath));
         }
 
         if (!File.Exists(options.HashFilePath))
         {
-            throw new InvalidOperationException("哈希文件不存在：" + options.HashFilePath);
+            throw new InvalidOperationException(Core.LocalizationService.Format(
+                "L.Hashcat.Session.HashMissing", options.HashFilePath));
         }
 
         if (!File.Exists(options.WordListPath))
         {
-            throw new InvalidOperationException("字典文件不存在：" + options.WordListPath);
+            throw new InvalidOperationException(Core.LocalizationService.Format(
+                "L.Hashcat.Session.WordListMissing", options.WordListPath));
         }
 
         // 输出文件必须可写；目录不存在时提前建，免得跑完才发现存不了。

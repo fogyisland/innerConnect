@@ -258,7 +258,7 @@
   当前并发 {3}，预计耗时{4}{5}
 
 是否继续？扫描过程中可随时点击「停止」，已完成的结果会保留。</s:String>
-    <s:String x:Key="L.Ports.Confirm.MaskHint">
+    <s:String x:Key="L.Ports.Confirm.MaskHint" xml:space="preserve">
 
 建议改用更小的掩码（例如把 /16 换成 /24），或减少端口数量。</s:String>
     <!-- ===================== 远程连接 ===================== -->
@@ -580,10 +580,10 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Groups.Power.ConfirmTitle">远程{0}</s:String>
     <s:String x:Key="L.Groups.Power.Sending">正在向 {0} 发送{1}指令…</s:String>
     <s:String x:Key="L.Groups.Power.Failed">远程{0}失败：{1}</s:String>
-    <s:String x:Key="L.Groups.Power.HibernateHint">
+    <s:String x:Key="L.Groups.Power.HibernateHint" xml:space="preserve">
 
 若目标机没有启用休眠功能，该命令会被系统忽略且没有任何提示。可在目标机上用管理员命令 powercfg /hibernate on 启用后再试。</s:String>
-    <s:String x:Key="L.Groups.Power.ShutdownHint">
+    <s:String x:Key="L.Groups.Power.ShutdownHint" xml:space="preserve">
 
 关机后可用「一键开机」（网络唤醒）把它重新唤醒，前提是目标启用了 WOL。</s:String>
 
@@ -608,7 +608,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Groups.Vuln.ScopeSkipped">；其中 {0} 台没有可用指纹，未参与比对</s:String>
     <s:String x:Key="L.Groups.Vuln.ScopeInterrupted">；扫描被中断（已完成 {0}/{1} 台），结果不完整</s:String>
     <s:String x:Key="L.Groups.Vuln.Completed">漏洞扫描完成：{0} 项命中（{1}）。</s:String>
-    <s:String x:Key="L.Groups.Vuln.ReportPath"> 报告：{0}</s:String>
+    <s:String x:Key="L.Groups.Vuln.ReportPath" xml:space="preserve"> 报告：{0}</s:String>
 
 <!-- ===================== AD 活动目录问题审计 ===================== -->
     <s:String x:Key="L.AdAudit.Title">AD 活动目录问题审计</s:String>
@@ -881,7 +881,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Security.Summary">目标 {0} 个，发现 {1} 项（严重 {2}、高 {3}、中 {4}、低 {5}）</s:String>
     <s:String x:Key="L.Security.Status.CompletedNoRisk">检测完成，未发现明显风险。</s:String>
     <s:String x:Key="L.Security.Status.Completed">检测完成，共 {0} 项发现。</s:String>
-    <s:String x:Key="L.Security.Status.ReportPath"> 报告：{0}</s:String>
+    <s:String x:Key="L.Security.Status.ReportPath" xml:space="preserve"> 报告：{0}</s:String>
     <s:String x:Key="L.Security.Status.Cancelled">检测已取消。</s:String>
     <s:String x:Key="L.Security.Status.Failed">检测失败：{0}</s:String>
     <s:String x:Key="L.Security.Status.NothingToExport">没有可导出的结果。</s:String>
@@ -1143,9 +1143,9 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Pdf.Cover.Confidentiality">保密与边界声明：本报告仅反映采集时刻目标系统的只读配置与暴露状态，不包含任何账号密码明文或完整口令哈希。报告内容仅供受检单位内部安全运维与合规整改使用，未经授权请勿外传。</s:String>
     <s:String x:Key="L.Pdf.Header.ReportId">报告编号：{0}</s:String>
     <s:String x:Key="L.Pdf.Header.Id">编号：{0}</s:String>
-    <s:String x:Key="L.Pdf.Footer.PagePrefix">第 </s:String>
-    <s:String x:Key="L.Pdf.Footer.PageSeparator"> / </s:String>
-    <s:String x:Key="L.Pdf.Footer.PageSuffix"> 页</s:String>
+    <s:String x:Key="L.Pdf.Footer.PagePrefix" xml:space="preserve">第 </s:String>
+    <s:String x:Key="L.Pdf.Footer.PageSeparator" xml:space="preserve"> / </s:String>
+    <s:String x:Key="L.Pdf.Footer.PageSuffix" xml:space="preserve"> 页</s:String>
 
     <!-- 章节标题 -->
     <s:String x:Key="L.Pdf.Section.Summary">执行摘要与风险概览</s:String>
@@ -1218,14 +1218,14 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Pdf.ScopeState.NeedAudit">需先完成 AD 活动目录体检</s:String>
     <s:String x:Key="L.Pdf.ScopeState.NotImported">未导入离线审计或本机 hashcat 结果</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.AdAudit">{0} | 域 {1}（DC: {2}）| 用户 {3}、组 {4}、计算机 {5}</s:String>
-    <s:String x:Key="L.Pdf.ScopeValue.Skipped"> | 未勾选跳过：{0}</s:String>
-    <s:String x:Key="L.Pdf.ScopeValue.Thresholds"> | 判定阈值：闲置 {0} 天 / krbtgt {1} 天</s:String>
+    <s:String x:Key="L.Pdf.ScopeValue.Skipped" xml:space="preserve"> | 未勾选跳过：{0}</s:String>
+    <s:String x:Key="L.Pdf.ScopeValue.Thresholds" xml:space="preserve"> | 判定阈值：闲置 {0} 天 / krbtgt {1} 天</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.PolicyGap">对照 {0} 条基线：符合 {1}、不符合 {2}、无法判定 {3}</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.Accounts">{0} | 读取 {1} 个账号，{2} 个存在风险项</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.Truncated">（注意：已达上限截断，未覆盖全量域账号）</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.Offline">{0} | 共 {1} 条，极弱/弱口令 {2} 条（不含明文与完整哈希）</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.Security">{0} | 目标 {1} 个，发现 {2} 项</s:String>
-    <s:String x:Key="L.Pdf.ScopeValue.Modules"> | 启用模块：{0}</s:String>
+    <s:String x:Key="L.Pdf.ScopeValue.Modules" xml:space="preserve"> | 启用模块：{0}</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.VulnDbEmpty">漏洞库为空（版本比对未执行，请勿将“无漏洞命中”解读为无漏洞）</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.VulnDb">收录 {0} 条规则，最后同步 {1}（自动更新：{2}）</s:String>
 
@@ -1390,7 +1390,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Snapshot.Kind.Other">其他</s:String>
     <s:String x:Key="L.Snapshot.AdTitle">AD 域审计 · {0}</s:String>
     <s:String x:Key="L.Snapshot.AdScope">域控 {0} | 用户 {1} · 计算机 {2}</s:String>
-    <s:String x:Key="L.Snapshot.AdScopeAccounts"> · 合规账号 {0}</s:String>
+    <s:String x:Key="L.Snapshot.AdScopeAccounts" xml:space="preserve"> · 合规账号 {0}</s:String>
     <s:String x:Key="L.Snapshot.AdRisk">发现 {0} 项（严重 {1}、高 {2}</s:String>
     <s:String x:Key="L.Snapshot.AdRiskUnknown">、未知 {0}</s:String>
     <s:String x:Key="L.Snapshot.AdRiskAccounts">）· 风险账号 {0}</s:String>
@@ -1444,6 +1444,145 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Help.WebViewMissingDetail">错误详情：{0}</s:String>
     <s:String x:Key="L.Menu.HelpOpenFailed">无法打开帮助窗口：{0}</s:String>
     <s:String x:Key="L.Menu.HelpOpenFailedTitle">打开帮助失败</s:String>
+    <!-- 口令审计页 -->
+    <s:String x:Key="L.PasswordAudit.Title">口令审计</s:String>
+    <s:String x:Key="L.PasswordAudit.Subtitle">对已授权的哈希做强度评估；程序不含破解算法，调用你自己安装的 hashcat</s:String>
+    <s:String x:Key="L.PasswordAudit.PrerequisiteTitle">使用前提</s:String>
+    <s:String x:Key="L.PasswordAudit.PrerequisiteText1" xml:space="preserve">只对获得书面授权的范围使用。程序不附带、也不自动下载任何破解程序，请自行前往 hashcat 官网下载页 </s:String>
+    <s:String x:Key="L.PasswordAudit.PrerequisiteLinkTooltip">在浏览器打开 hashcat 官方下载页（不会由本程序自动下载）</s:String>
+    <s:String x:Key="L.PasswordAudit.PrerequisiteText2" xml:space="preserve"> 下载解压后，再点下方「手动指定」指向 hashcat.exe；程序只读取你提供的哈希文件，不会主动从域控抓取任何东西，结果中不保存口令明文，只保留长度与字符模式。</s:String>
+    <s:String x:Key="L.PasswordAudit.AutoDetect">自动检测</s:String>
+    <s:String x:Key="L.PasswordAudit.SpecifyManually">手动指定</s:String>
+    <s:String x:Key="L.PasswordAudit.GoToOfficialSite">前往官网</s:String>
+    <s:String x:Key="L.PasswordAudit.GoToOfficialSiteTooltip">在浏览器打开 https://hashcat.net/hashcat/ 自行下载解压（程序不会自动下载可执行文件）</s:String>
+    <s:String x:Key="L.PasswordAudit.HashFile">哈希文件</s:String>
+    <s:String x:Key="L.PasswordAudit.ChooseFile">选择文件</s:String>
+    <s:String x:Key="L.PasswordAudit.BuildTemplate">从账号生成模板</s:String>
+    <s:String x:Key="L.PasswordAudit.BuildTemplateTooltip">生成一份待填充的哈希文件模板，列出需要准备的账号</s:String>
+    <s:String x:Key="L.PasswordAudit.WordList">口令字典</s:String>
+    <s:String x:Key="L.PasswordAudit.WordListTooltip">一行一个口令的文本文件</s:String>
+    <s:String x:Key="L.PasswordAudit.OpenFolder">打开目录</s:String>
+    <s:String x:Key="L.PasswordAudit.ChangeFolder">更改目录</s:String>
+    <s:String x:Key="L.PasswordAudit.Refresh">刷新</s:String>
+    <s:String x:Key="L.PasswordAudit.Download">下载</s:String>
+    <s:String x:Key="L.PasswordAudit.LocalExisting">本地已有</s:String>
+    <s:String x:Key="L.PasswordAudit.NoLocalDictionaries">目录里还没有字典。上面三份可以直接下载，也可以把自己的字典放进上面那个目录。</s:String>
+    <s:String x:Key="L.PasswordAudit.Use">使用</s:String>
+    <s:String x:Key="L.PasswordAudit.Delete">删除</s:String>
+    <s:String x:Key="L.PasswordAudit.DeleteTooltip">从磁盘删除这份字典文件</s:String>
+    <s:String x:Key="L.PasswordAudit.Recovered">已破解</s:String>
+    <s:String x:Key="L.PasswordAudit.Tried">已尝试</s:String>
+    <s:String x:Key="L.PasswordAudit.Speed">速度</s:String>
+    <s:String x:Key="L.PasswordAudit.Estimated">预计剩余</s:String>
+    <s:String x:Key="L.PasswordAudit.Stop">停止</s:String>
+    <s:String x:Key="L.PasswordAudit.StartCracking">开始破解</s:String>
+    <s:String x:Key="L.PasswordAudit.ImportExisting">导入已有结果</s:String>
+    <s:String x:Key="L.PasswordAudit.ImportExistingTooltip">如果结果是在别的机器上跑出来的，可以直接导入</s:String>
+    <s:String x:Key="L.PasswordAudit.GenerateReport">生成评估报告</s:String>
+    <s:String x:Key="L.PasswordAudit.GenerateReportTooltip">用本次结果生成标准弱口令评估报告（PDF），可直接交给管理员</s:String>
+    <s:String x:Key="L.PasswordAudit.ColAccount">账号</s:String>
+    <s:String x:Key="L.PasswordAudit.ColHashPrefix">哈希前缀</s:String>
+    <s:String x:Key="L.PasswordAudit.ColLength">长度</s:String>
+    <s:String x:Key="L.PasswordAudit.ColStrength">强度</s:String>
+    <s:String x:Key="L.PasswordAudit.ColPattern">字符模式</s:String>
+    <s:String x:Key="L.PasswordAudit.NoResults">还没有结果</s:String>
+    <s:String x:Key="L.PasswordAudit.NoResultsHint">按上面三步准备好后点「开始破解」；也可以在别处跑完后点「导入已有结果」</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Detecting">正在检测 hashcat…</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Initial">先指定 hashcat 位置与哈希文件。</s:String>
+    <s:String x:Key="L.PasswordAudit.Env.NotFound">未检测到可用的 hashcat。点「自动检测」或手动指定程序位置。</s:String>
+    <s:String x:Key="L.PasswordAudit.Env.Ready">hashcat 已就绪。</s:String>
+    <s:String x:Key="L.PasswordAudit.HashHint.Empty">每行一个哈希。可从「账号合规」里挑出账号后点「生成哈希文件」。</s:String>
+    <s:String x:Key="L.PasswordAudit.HashHint.NotFound">文件不存在：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.HashHint.Count">共 {0} 个哈希。</s:String>
+    <s:String x:Key="L.PasswordAudit.HashHint.Unreadable">无法读取：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Detect.NotFound">未找到 hashcat。请前往 {0} 下载解压，再点「手动指定」。</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.SpecifyHashcat">指定 hashcat.exe 的位置</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.HashcatFilter">hashcat (hashcat.exe)|hashcat.exe|可执行文件 (*.exe)|*.exe</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.OpenedOfficialSite">已在浏览器打开 hashcat 官网（{0}）。下载解压后点「手动指定」指向 hashcat.exe。</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.CannotOpenBrowser">无法打开浏览器：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Download.Started">正在下载「{0}」…</s:String>
+    <s:String x:Key="L.PasswordAudit.Download.Progress">正在下载「{0}」… {1}/{2} KB</s:String>
+    <s:String x:Key="L.PasswordAudit.Download.Done">已下载：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Download.Failed">下载失败：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.DictionaryChosen">已选用字典：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Delete.Confirm">确定删除这份字典？</s:String>
+    <s:String x:Key="L.PasswordAudit.Delete.ConfirmDetail">{0}（{1}，{2}）</s:String>
+    <s:String x:Key="L.PasswordAudit.Delete.ConfirmWarning">文件会从磁盘删除，无法撤销。</s:String>
+    <s:String x:Key="L.PasswordAudit.Delete.Title">删除字典</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Deleted">已删除：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.DeleteFailed">删除失败：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.CannotOpenFolder">无法打开目录：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ChooseDictionaryFolder">选择存放口令字典的文件夹</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.DictionaryFolderChanged">字典目录已改为：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ChooseHashFile">选择哈希文件</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.HashFileFilter">哈希文件 (*.txt)|*.txt|所有文件 (*.*)|*.*</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ChooseWordList">选择口令字典</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.WordListFilter">文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.NoAccounts">还没有读取过账号。请先在「AD 活动目录问题审计 → 账号合规」里完成一次读取。</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.NoAccountsTitle">没有账号数据</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.SaveTitle">保存哈希文件模板</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.SaveFilter">文本文件 (*.txt)|*.txt</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.FileName">待破解哈希_{0}.txt</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.Header1"># 哈希文件模板</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.Header2"># 把每个账号对应的 NTLM 哈希填在冒号后面，然后去掉行首的 #。</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.Header3"># 哈希来自 ntds.dit，需要用其它工具提取——本程序不读取 ntds.dit。</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.Header4"># 每行一个，只填哈希本身（32 位十六进制），不要带账号名。</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.FillHere"># 在此填入哈希</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.Done">已生成模板：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.DoneBody">这是待填充的模板，里面的哈希需要你从 ntds.dit 里提取后填入。</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.DoneBody2">填完记得去掉每行开头的 #，否则会被当成注释跳过。</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.DoneTitle">模板已生成</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.FailedTitle">生成失败</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.NeedPrepare">请先准备 hashcat、哈希文件与字典。</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Starting">正在启动 hashcat…</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Running">正在运行。</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.StartFailed">启动失败：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.RunEnded">运行结束。</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.FinishedWithResults">已得到 {0} 条结果。</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.FinishedNoResults">没有结果——请检查字典是否覆盖到这些密码。</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.ReadResultsFailed">读取结果失败：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Summary">共 {0} 条：极弱 {1}、弱 {2}、中 {3}、强 {4}、未破解 {5}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Stopping">正在停止…</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ImportTitle">导入已有的结果文件</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ImportFilter">审计结果 (*.txt;*.csv;*.potfile)|*.txt;*.csv;*.potfile|所有文件 (*.*)|*.*</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.ImportEmpty">文件里没有可识别的记录。</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Imported">已导入 {0} 条记录。</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.ImportFailed">导入失败：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.NoResultsForReport">还没有结果，先生成或导入审计数据。</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ReportTitle">保存弱口令评估报告</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ReportFilter">PDF 文件 (*.pdf)|*.pdf</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ReportFileName">弱口令评估报告_{0}.pdf</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.GeneratingReport">正在生成报告…</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.ReportDone">报告已生成：{0}（{1} 条口令记录，涵盖 {2} 个模块）</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.ReportFailed">生成报告失败：{0}</s:String>
+    <s:String x:Key="L.PasswordAudit.SnapshotLabel">本机口令审计</s:String>
+    <!-- 字典服务 -->
+    <s:String x:Key="L.Dictionary.Top10k.Name">常用弱口令 Top 10000</s:String>
+    <s:String x:Key="L.Dictionary.Top10k.Description">按使用频率排名的前一万个常见口令。大多数真实弱口令都在里面，跑一轮通常几分钟，适合作为第一轮筛选。</s:String>
+    <s:String x:Key="L.Dictionary.Top100k.Name">常见口令 Top 10 万</s:String>
+    <s:String x:Key="L.Dictionary.Top100k.Description">英国 NCSC 公布的泄露口令排行前十万。比一万版多覆盖一些，耗时约为其十倍。</s:String>
+    <s:String x:Key="L.Dictionary.Xato.Name">Xato 十万</s:String>
+    <s:String x:Key="L.Dictionary.Xato.Description">从公开泄露库统计出的十万个口令。与上一份来源不同，两者合用的覆盖面比单用一份更广。</s:String>
+    <s:String x:Key="L.Dictionary.LineCount.ApproxPrefix" xml:space="preserve">约 </s:String>
+    <s:String x:Key="L.Dictionary.LineCount.Wan">{0:F0} 万条</s:String>
+    <s:String x:Key="L.Dictionary.LineCount.Plain">{0:N0} 条</s:String>
+    <s:String x:Key="L.Dictionary.Download.HttpFailed">下载失败：服务器返回 {0} {1}。请检查网络，或改用「自定义目录」手动放入字典。</s:String>
+    <s:String x:Key="L.Dictionary.Validate.Empty">下载到的文件是空的，请重试。</s:String>
+    <s:String x:Key="L.Dictionary.Validate.Html">下载到的不是字典文件，而是网页内容。可能被网络代理拦截了，请换网络重试，或手动下载后放入目录。</s:String>
+    <s:String x:Key="L.Dictionary.Validate.NoContent">下载到的文件没有可读内容，请重试。</s:String>
+    <!-- hashcat 编排 -->
+    <s:String x:Key="L.Hashcat.NotSpecified">还未指定 hashcat 程序位置。</s:String>
+    <s:String x:Key="L.Hashcat.StartTimeout">hashcat 启动超时，可能被安全软件拦截。</s:String>
+    <s:String x:Key="L.Hashcat.CannotRun">hashcat 无法运行：{0}</s:String>
+    <s:String x:Key="L.Hashcat.Available">hashcat 可用：{0}</s:String>
+    <s:String x:Key="L.Hashcat.CannotStart">无法启动 hashcat：{0}</s:String>
+    <s:String x:Key="L.Hashcat.NoOutput">没有任何输出。</s:String>
+    <s:String x:Key="L.Hashcat.Finish.Exhausted">字典已跑完，未全部破解。未破解的账号说明字典没覆盖到，不代表密码安全。</s:String>
+    <s:String x:Key="L.Hashcat.Finish.Cracked">全部破解完成。</s:String>
+    <s:String x:Key="L.Hashcat.Finish.Aborted">运行被中止。</s:String>
+    <s:String x:Key="L.Hashcat.Session.ExeMissing">hashcat 程序不存在：{0}</s:String>
+    <s:String x:Key="L.Hashcat.Session.HashMissing">哈希文件不存在：{0}</s:String>
+    <s:String x:Key="L.Hashcat.Session.WordListMissing">字典文件不存在：{0}</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

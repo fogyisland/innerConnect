@@ -42,7 +42,7 @@ public sealed class PasswordAuditViewModel : ObservableObject
 
     // 环境
     private string _hashcatPath = string.Empty;
-    private string _environmentStatus = "正在检测 hashcat…";
+    private string _environmentStatus = Core.LocalizationService.Get("L.PasswordAudit.Status.Detecting");
     private bool _isEnvironmentReady;
 
     // 输入
@@ -52,7 +52,7 @@ public sealed class PasswordAuditViewModel : ObservableObject
 
     // 运行
     private bool _isRunning;
-    private string _statusMessage = "先指定 hashcat 位置与哈希文件。";
+    private string _statusMessage = Core.LocalizationService.Get("L.PasswordAudit.Status.Initial");
     private HashcatProgress _progress = new();
     private string _resultSummary = string.Empty;
 
@@ -207,10 +207,10 @@ public sealed class PasswordAuditViewModel : ObservableObject
         {
             if (!IsEnvironmentReady)
             {
-                return "未检测到可用的 hashcat。点「自动检测」或手动指定程序位置。";
+                return Core.LocalizationService.Get("L.PasswordAudit.Env.NotFound");
             }
 
-            return "hashcat 已就绪。";
+            return Core.LocalizationService.Get("L.PasswordAudit.Env.Ready");
         }
     }
 
@@ -250,22 +250,24 @@ public sealed class PasswordAuditViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(HashFilePath))
             {
-                return "每行一个哈希。可从「账号合规」里挑出账号后点「生成哈希文件」。";
+                return Core.LocalizationService.Get("L.PasswordAudit.HashHint.Empty");
             }
 
             if (!File.Exists(HashFilePath))
             {
-                return "文件不存在：" + HashFilePath;
+                return Core.LocalizationService.Format(
+                    "L.PasswordAudit.HashHint.NotFound", HashFilePath);
             }
 
             try
             {
                 int count = File.ReadLines(HashFilePath).Count(line => !string.IsNullOrWhiteSpace(line));
-                return $"共 {count} 个哈希。";
+                return Core.LocalizationService.Format("L.PasswordAudit.HashHint.Count", count);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                return "无法读取：" + exception.Message;
+                return Core.LocalizationService.Format(
+                    "L.PasswordAudit.HashHint.Unreadable", exception.Message);
             }
         }
     }
@@ -378,7 +380,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
 
         if (found is null)
         {
-            EnvironmentStatus = $"未找到 hashcat。请前往 {HashcatDownloadUrl} 下载解压，再点「手动指定」。";
+            EnvironmentStatus = Core.LocalizationService.Format(
+                "L.PasswordAudit.Detect.NotFound", HashcatDownloadUrl);
             IsEnvironmentReady = false;
             return;
         }
@@ -398,8 +401,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
     {
         OpenFileDialog dialog = new()
         {
-            Title = "指定 hashcat.exe 的位置",
-            Filter = "hashcat (hashcat.exe)|hashcat.exe|可执行文件 (*.exe)|*.exe"
+            Title = Core.LocalizationService.Get("L.PasswordAudit.Dialog.SpecifyHashcat"),
+            Filter = Core.LocalizationService.Get("L.PasswordAudit.Dialog.HashcatFilter")
         };
 
         if (dialog.ShowDialog() != true)
@@ -432,11 +435,13 @@ public sealed class PasswordAuditViewModel : ObservableObject
                 UseShellExecute = true
             });
 
-            StatusMessage = $"已在浏览器打开 hashcat 官网（{HashcatDownloadUrl}）。下载解压后点「手动指定」指向 hashcat.exe。";
+            StatusMessage = Core.LocalizationService.Format(
+                "L.PasswordAudit.Status.OpenedOfficialSite", HashcatDownloadUrl);
         }
         catch (Exception exception)
         {
-            StatusMessage = "无法打开浏览器：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format(
+                "L.PasswordAudit.Status.CannotOpenBrowser", exception.Message);
         }
     }
 
@@ -471,7 +476,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
 
         IsDownloading = true;
         DownloadPercent = 0;
-        DownloadStatus = $"正在下载「{option.Name}」…";
+        DownloadStatus = Core.LocalizationService.Format(
+            "L.PasswordAudit.Download.Started", option.Name);
 
         Progress<(long Received, long Total)> progress = new(pair =>
         {
@@ -482,8 +488,9 @@ public sealed class PasswordAuditViewModel : ObservableObject
             }
 
             DownloadPercent = pair.Received * 100.0 / pair.Total;
-            DownloadStatus = $"正在下载「{option.Name}」… "
-                + $"{pair.Received / 1024}/{pair.Total / 1024} KB";
+            DownloadStatus = Core.LocalizationService.Format(
+                "L.PasswordAudit.Download.Progress",
+                option.Name, pair.Received / 1024, pair.Total / 1024);
         });
 
         try
@@ -496,7 +503,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
             RefreshLocalDictionaries();
 
             DownloadPercent = 100;
-            DownloadStatus = $"已下载：{Path.GetFileName(path)}";
+            DownloadStatus = Core.LocalizationService.Format(
+                "L.PasswordAudit.Download.Done", Path.GetFileName(path));
 
             // 下载完直接选中它，省掉再去列表里点一次。
             WordListPath = path;
@@ -507,7 +515,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
                                               or IOException
                                               or UnauthorizedAccessException)
         {
-            DownloadStatus = "下载失败：" + exception.Message;
+            DownloadStatus = Core.LocalizationService.Format(
+                "L.PasswordAudit.Download.Failed", exception.Message);
             DownloadPercent = 0;
         }
         finally
@@ -525,7 +534,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
         }
 
         WordListPath = file.FilePath;
-        StatusMessage = $"已选用字典：{file.FileName}";
+        StatusMessage = Core.LocalizationService.Format(
+            "L.PasswordAudit.Status.DictionaryChosen", file.FileName);
     }
 
     /// <summary>
@@ -542,11 +552,16 @@ public sealed class PasswordAuditViewModel : ObservableObject
         }
 
         MessageBoxResult choice = MessageBox.Show(
-            $"确定删除这份字典？\r\n\r\n"
-            + $"{file.FileName}（{file.SizeText}，{file.LineCountText}）\r\n"
-            + $"{file.FilePath}\r\n\r\n"
-            + "文件会从磁盘删除，无法撤销。",
-            "删除字典", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            string.Join(
+                "\r\n\r\n",
+                Core.LocalizationService.Get("L.PasswordAudit.Delete.Confirm"),
+                Core.LocalizationService.Format(
+                    "L.PasswordAudit.Delete.ConfirmDetail",
+                    file.FileName, file.SizeText, file.LineCountText),
+                file.FilePath,
+                Core.LocalizationService.Get("L.PasswordAudit.Delete.ConfirmWarning")),
+            Core.LocalizationService.Get("L.PasswordAudit.Delete.Title"),
+            MessageBoxButton.OKCancel, MessageBoxImage.Warning);
 
         if (choice != MessageBoxResult.OK)
         {
@@ -566,11 +581,13 @@ public sealed class PasswordAuditViewModel : ObservableObject
             }
 
             RefreshLocalDictionaries();
-            StatusMessage = $"已删除：{file.FileName}";
+            StatusMessage = Core.LocalizationService.Format(
+                "L.PasswordAudit.Status.Deleted", file.FileName);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            StatusMessage = "删除失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format(
+                "L.PasswordAudit.Status.DeleteFailed", exception.Message);
         }
     }
 
@@ -589,7 +606,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            StatusMessage = "无法打开目录：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format(
+                "L.PasswordAudit.Status.CannotOpenFolder", exception.Message);
         }
     }
 
@@ -598,7 +616,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
         // 用文件夹选择对话框（WPF 没有内置的，走 WinForms 那个）。
         using System.Windows.Forms.FolderBrowserDialog dialog = new()
         {
-            Description = "选择存放口令字典的文件夹",
+            Description = Core.LocalizationService.Get(
+                "L.PasswordAudit.Dialog.ChooseDictionaryFolder"),
             ShowNewFolderButton = true,
             SelectedPath = Directory.Exists(DictionaryFolder) ? DictionaryFolder : DefaultDictionaryBase()
         };
@@ -612,7 +631,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
         AppServices.Settings.Save();
 
         RefreshLocalDictionaries();
-        StatusMessage = "字典目录已改为：" + dialog.SelectedPath;
+        StatusMessage = Core.LocalizationService.Format(
+            "L.PasswordAudit.Status.DictionaryFolderChanged", dialog.SelectedPath);
     }
 
     private static string DefaultDictionaryBase() => PasswordDictionaryService.DefaultFolder;
@@ -621,8 +641,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
     {
         OpenFileDialog dialog = new()
         {
-            Title = "选择哈希文件",
-            Filter = "哈希文件 (*.txt)|*.txt|所有文件 (*.*)|*.*",
+            Title = Core.LocalizationService.Get("L.PasswordAudit.Dialog.ChooseHashFile"),
+            Filter = Core.LocalizationService.Get("L.PasswordAudit.Dialog.HashFileFilter"),
             CheckFileExists = true
         };
 
@@ -639,8 +659,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
     {
         OpenFileDialog dialog = new()
         {
-            Title = "选择口令字典",
-            Filter = "文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*",
+            Title = Core.LocalizationService.Get("L.PasswordAudit.Dialog.ChooseWordList"),
+            Filter = Core.LocalizationService.Get("L.PasswordAudit.Dialog.WordListFilter"),
             CheckFileExists = true
         };
 
@@ -670,16 +690,19 @@ public sealed class PasswordAuditViewModel : ObservableObject
         if (accounts.Count == 0)
         {
             MessageBox.Show(
-                "还没有读取过账号。请先在「AD 活动目录问题审计 → 账号合规」里完成一次读取。",
-                "没有账号数据", MessageBoxButton.OK, MessageBoxImage.Information);
+                Core.LocalizationService.Get("L.PasswordAudit.Template.NoAccounts"),
+                Core.LocalizationService.Get("L.PasswordAudit.Template.NoAccountsTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         SaveFileDialog dialog = new()
         {
-            Title = "保存哈希文件模板",
-            Filter = "文本文件 (*.txt)|*.txt",
-            FileName = $"待破解哈希_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
+            Title = Core.LocalizationService.Get("L.PasswordAudit.Template.SaveTitle"),
+            Filter = Core.LocalizationService.Get("L.PasswordAudit.Template.SaveFilter"),
+            FileName = Core.LocalizationService.Format(
+                "L.PasswordAudit.Template.FileName",
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", System.Globalization.CultureInfo.InvariantCulture))
         };
 
         if (dialog.ShowDialog() != true)
@@ -690,17 +713,18 @@ public sealed class PasswordAuditViewModel : ObservableObject
         try
         {
             System.Text.StringBuilder builder = new();
-            builder.AppendLine("# 哈希文件模板");
+            builder.AppendLine(Core.LocalizationService.Get("L.PasswordAudit.Template.Header1"));
             builder.AppendLine("#");
-            builder.AppendLine("# 把每个账号对应的 NTLM 哈希填在冒号后面，然后去掉行首的 #。");
-            builder.AppendLine("# 哈希来自 ntds.dit，需要用其它工具提取——本程序不读取 ntds.dit。");
-            builder.AppendLine("# 每行一个，只填哈希本身（32 位十六进制），不要带账号名。");
+            builder.AppendLine(Core.LocalizationService.Get("L.PasswordAudit.Template.Header2"));
+            builder.AppendLine(Core.LocalizationService.Get("L.PasswordAudit.Template.Header3"));
+            builder.AppendLine(Core.LocalizationService.Get("L.PasswordAudit.Template.Header4"));
             builder.AppendLine();
 
+            string fillHere = Core.LocalizationService.Get("L.PasswordAudit.Template.FillHere");
             foreach (AdAccountCompliance account in accounts.Where(item => item.Enabled))
             {
                 builder.AppendLine($"# {account.Account}");
-                builder.AppendLine("# 在此填入哈希");
+                builder.AppendLine(fillHere);
             }
 
             File.WriteAllText(dialog.FileName, builder.ToString(), new System.Text.UTF8Encoding(true));
@@ -709,14 +733,21 @@ public sealed class PasswordAuditViewModel : ObservableObject
             OnPropertyChanged(nameof(HashFileHint));
 
             MessageBox.Show(
-                $"已生成模板：{dialog.FileName}\r\n\r\n"
-                + "这是**待填充**的模板，里面的哈希需要你从 ntds.dit 里提取后填入。\r\n"
-                + "填完记得去掉每行开头的 #，否则会被当成注释跳过。",
-                "模板已生成", MessageBoxButton.OK, MessageBoxImage.Information);
+                string.Join(
+                    "\r\n\r\n",
+                    Core.LocalizationService.Format(
+                        "L.PasswordAudit.Template.Done", dialog.FileName),
+                    Core.LocalizationService.Get("L.PasswordAudit.Template.DoneBody"),
+                    Core.LocalizationService.Get("L.PasswordAudit.Template.DoneBody2")),
+                Core.LocalizationService.Get("L.PasswordAudit.Template.DoneTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(exception.Message, "生成失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(
+                exception.Message,
+                Core.LocalizationService.Get("L.PasswordAudit.Template.FailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -724,7 +755,7 @@ public sealed class PasswordAuditViewModel : ObservableObject
     {
         if (!CanStart)
         {
-            StatusMessage = "请先准备 hashcat、哈希文件与字典。";
+            StatusMessage = Core.LocalizationService.Get("L.PasswordAudit.Status.NeedPrepare");
             return;
         }
 
@@ -746,7 +777,7 @@ public sealed class PasswordAuditViewModel : ObservableObject
         };
 
         IsRunning = true;
-        StatusMessage = "正在启动 hashcat…";
+        StatusMessage = Core.LocalizationService.Get("L.PasswordAudit.Status.Starting");
         Progress = new HashcatProgress();
 
         try
@@ -762,11 +793,12 @@ public sealed class PasswordAuditViewModel : ObservableObject
             _progressTimer.Tick += (_, _) => RefreshProgress();
             _progressTimer.Start();
 
-            StatusMessage = "正在运行。";
+            StatusMessage = Core.LocalizationService.Get("L.PasswordAudit.Status.Running");
         }
         catch (Exception exception)
         {
-            StatusMessage = "启动失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format(
+                "L.PasswordAudit.Status.StartFailed", exception.Message);
             IsRunning = false;
             _session?.Dispose();
             _session = null;
@@ -825,7 +857,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
             {
                 ReportDataStore.LastOfflineAuditEntries = entries;
                 ReportDataStore.LastOfflineAuditAt = DateTime.Now;
-                new ReportSnapshotStore().SavePasswordAudit(entries, "本机口令审计");
+                new ReportSnapshotStore().SavePasswordAudit(
+                    entries, Core.LocalizationService.Get("L.PasswordAudit.SnapshotLabel"));
             }
 
             OnPropertyChanged(nameof(HasResults));
@@ -833,13 +866,16 @@ public sealed class PasswordAuditViewModel : ObservableObject
 
             StatusMessage = isFinished
                 ? summary
-                : "运行结束。" + (entries.Count > 0
-                    ? $"已得到 {entries.Count} 条结果。"
-                    : "没有结果——请检查字典是否覆盖到这些密码。");
+                : Core.LocalizationService.Get("L.PasswordAudit.Status.RunEnded")
+                  + (entries.Count > 0
+                      ? Core.LocalizationService.Format(
+                          "L.PasswordAudit.Status.FinishedWithResults", entries.Count)
+                      : Core.LocalizationService.Get("L.PasswordAudit.Status.FinishedNoResults"));
         }
         catch (Exception exception)
         {
-            StatusMessage = "读取结果失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format(
+                "L.PasswordAudit.Status.ReadResultsFailed", exception.Message);
         }
         finally
         {
@@ -861,22 +897,23 @@ public sealed class PasswordAuditViewModel : ObservableObject
         int strong = _results.Count(item => item.Strength == PasswordStrength.Strong);
         int isNotCracked = _results.Count(item => !item.IsCracked);
 
-        ResultSummary = $"共 {_results.Count} 条：极弱 {critical}、弱 {weak}、中 {medium}、"
-            + $"强 {strong}、未破解 {isNotCracked}";
+        ResultSummary = Core.LocalizationService.Format(
+            "L.PasswordAudit.Summary",
+            _results.Count, critical, weak, medium, strong, isNotCracked);
     }
 
     private void Stop()
     {
         _session?.Stop();
-        StatusMessage = "正在停止…";
+        StatusMessage = Core.LocalizationService.Get("L.PasswordAudit.Status.Stopping");
     }
 
     private void ImportManually()
     {
         OpenFileDialog dialog = new()
         {
-            Title = "导入已有的结果文件",
-            Filter = "审计结果 (*.txt;*.csv;*.potfile)|*.txt;*.csv;*.potfile|所有文件 (*.*)|*.*",
+            Title = Core.LocalizationService.Get("L.PasswordAudit.Dialog.ImportTitle"),
+            Filter = Core.LocalizationService.Get("L.PasswordAudit.Dialog.ImportFilter"),
             CheckFileExists = true
         };
 
@@ -899,21 +936,23 @@ public sealed class PasswordAuditViewModel : ObservableObject
             {
                 ReportDataStore.LastOfflineAuditEntries = entries;
                 ReportDataStore.LastOfflineAuditAt = DateTime.Now;
-                new ReportSnapshotStore().SavePasswordAudit(entries, "本机口令审计");
+                new ReportSnapshotStore().SavePasswordAudit(
+                    entries, Core.LocalizationService.Get("L.PasswordAudit.SnapshotLabel"));
             }
 
             OnPropertyChanged(nameof(HasResults));
             RefreshResultSummary();
 
             StatusMessage = entries.Count == 0
-                ? "文件里没有可识别的记录。"
-                : $"已导入 {entries.Count} 条记录。";
+                ? Core.LocalizationService.Get("L.PasswordAudit.Status.ImportEmpty")
+                : Core.LocalizationService.Format("L.PasswordAudit.Status.Imported", entries.Count);
         }
         catch (Exception exception) when (exception is IOException
                                               or UnauthorizedAccessException
                                               or InvalidOperationException)
         {
-            StatusMessage = "导入失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format(
+                "L.PasswordAudit.Status.ImportFailed", exception.Message);
         }
     }
 
@@ -937,15 +976,17 @@ public sealed class PasswordAuditViewModel : ObservableObject
     {
         if (_results.Count == 0)
         {
-            StatusMessage = "还没有结果，先生成或导入审计数据。";
+            StatusMessage = Core.LocalizationService.Get("L.PasswordAudit.Status.NoResultsForReport");
             return;
         }
 
         SaveFileDialog dialog = new()
         {
-            Title = "保存弱口令评估报告",
-            Filter = "PDF 文件 (*.pdf)|*.pdf",
-            FileName = $"弱口令评估报告_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+            Title = Core.LocalizationService.Get("L.PasswordAudit.Dialog.ReportTitle"),
+            Filter = Core.LocalizationService.Get("L.PasswordAudit.Dialog.ReportFilter"),
+            FileName = Core.LocalizationService.Format(
+                "L.PasswordAudit.Dialog.ReportFileName",
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", System.Globalization.CultureInfo.InvariantCulture))
         };
 
         if (dialog.ShowDialog() != true)
@@ -955,7 +996,7 @@ public sealed class PasswordAuditViewModel : ObservableObject
 
         try
         {
-            StatusMessage = "正在生成报告…";
+            StatusMessage = Core.LocalizationService.Get("L.PasswordAudit.Status.GeneratingReport");
 
             // 把本次结果写入报告数据源，确保报告用的是「这一批」而不是上次遗留的。
             ReportDataStore.LastOfflineAuditEntries = _results.ToList();
@@ -976,8 +1017,9 @@ public sealed class PasswordAuditViewModel : ObservableObject
             PdfReportService service = new();
             ReportSummary summary = service.BuildFromData(dialog.FileName, options, input);
 
-            StatusMessage = $"报告已生成：{dialog.FileName}"
-                + $"（{_results.Count} 条口令记录，涵盖 {summary.ModuleCount} 个模块）";
+            StatusMessage = Core.LocalizationService.Format(
+                "L.PasswordAudit.Status.ReportDone",
+                dialog.FileName, _results.Count, summary.ModuleCount);
 
             // 顺手归档到报告历史，方便以后回看。
             try
@@ -992,7 +1034,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            StatusMessage = "生成报告失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format(
+                "L.PasswordAudit.Status.ReportFailed", exception.Message);
         }
     }
 }

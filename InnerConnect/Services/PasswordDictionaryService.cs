@@ -33,34 +33,31 @@ public sealed class PasswordDictionaryService
     {
         new()
         {
-            Name = "常用弱口令 Top 10000",
+            NameKey = "L.Dictionary.Top10k.Name",
             FileName = "10k-most-common.txt",
             Url = "https://raw.githubusercontent.com/danielmiessler/SecLists/master/"
                 + "Passwords/Common-Credentials/10k-most-common.txt",
             // 实测值（磁盘上的实际大小，非压缩传输大小）。
             EstimatedBytes = 73_026,
-            Description = "按使用频率排名的前一万个常见口令。大多数真实弱口令都在里面，"
-                + "跑一轮通常几分钟，适合作为第一轮筛选。"
+            DescriptionKey = "L.Dictionary.Top10k.Description"
         },
         new()
         {
-            Name = "常见口令 Top 10 万",
+            NameKey = "L.Dictionary.Top100k.Name",
             FileName = "100k-most-used-passwords-NCSC.txt",
             Url = "https://raw.githubusercontent.com/danielmiessler/SecLists/master/"
                 + "Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt",
             EstimatedBytes = 835_538,
-            Description = "英国 NCSC 公布的泄露口令排行前十万。比一万版多覆盖一些，"
-                + "耗时约为其十倍。"
+            DescriptionKey = "L.Dictionary.Top100k.Description"
         },
         new()
         {
-            Name = "Xato 十万",
+            NameKey = "L.Dictionary.Xato.Name",
             FileName = "xato-net-10-million-passwords-100000.txt",
             Url = "https://raw.githubusercontent.com/danielmiessler/SecLists/master/"
                 + "Passwords/Common-Credentials/xato-net-10-million-passwords-100000.txt",
             EstimatedBytes = 781_879,
-            Description = "从公开泄露库统计出的十万个口令。与上一份来源不同，"
-                + "两者合用的覆盖面比单用一份更广。"
+            DescriptionKey = "L.Dictionary.Xato.Description"
         }
     };
 
@@ -186,8 +183,9 @@ public sealed class PasswordDictionaryService
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException(
-                $"下载失败：服务器返回 {(int)response.StatusCode} {response.ReasonPhrase}。"
-                + "请检查网络，或改用「自定义目录」手动放入字典。");
+                Core.LocalizationService.Format(
+                    "L.Dictionary.Download.HttpFailed",
+                    (int)response.StatusCode, response.ReasonPhrase));
         }
 
         long total = response.Content.Headers.ContentLength ?? option.EstimatedBytes;
@@ -255,7 +253,8 @@ public sealed class PasswordDictionaryService
 
         if (info.Length == 0)
         {
-            throw new InvalidOperationException("下载到的文件是空的，请重试。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.Dictionary.Validate.Empty"));
         }
 
         using StreamReader reader = new(path, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
@@ -292,13 +291,13 @@ public sealed class PasswordDictionaryService
         if (isHtml)
         {
             throw new InvalidOperationException(
-                "下载到的不是字典文件，而是网页内容。"
-                + "可能被网络代理拦截了，请换网络重试，或手动下载后放入目录。");
+                Core.LocalizationService.Get("L.Dictionary.Validate.Html"));
         }
 
         if (checkedLines == 0)
         {
-            throw new InvalidOperationException("下载到的文件没有可读内容，请重试。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.Dictionary.Validate.NoContent"));
         }
     }
 
@@ -380,7 +379,20 @@ public sealed class PasswordDictionaryService
 /// <summary>一份可下载的字典。</summary>
 public sealed class PasswordDictionaryOption
 {
-    public string Name { get; init; } = string.Empty;
+    /// <summary>
+    /// 名称的资源键。
+    ///
+    /// 名称与说明走资源字典而不是写死：<see cref="Available"/> 是静态清单，
+    /// 写死中文的话英文界面会露出中文名，而且切换语言后不会变。
+    /// </summary>
+    public string NameKey { get; init; } = string.Empty;
+
+    /// <summary>说明的资源键。</summary>
+    public string DescriptionKey { get; init; } = string.Empty;
+
+    public string Name => Core.LocalizationService.Get(NameKey);
+
+    public string Description => Core.LocalizationService.Get(DescriptionKey);
 
     /// <summary>保存到本地时用的文件名。</summary>
     public string FileName { get; init; } = string.Empty;
@@ -389,8 +401,6 @@ public sealed class PasswordDictionaryOption
 
     /// <summary>预估大小，用于在下拉里显示「约 37 KB」。</summary>
     public long EstimatedBytes { get; init; }
-
-    public string Description { get; init; } = string.Empty;
 
     /// <summary>人类可读的大小文本。</summary>
     public string SizeText => EstimatedBytes switch
@@ -431,11 +441,15 @@ public sealed class PasswordDictionaryFile
     {
         get
         {
-            string prefix = IsLineCountExact ? string.Empty : "约 ";
+            string prefix = IsLineCountExact
+                ? string.Empty
+                : Core.LocalizationService.Get("L.Dictionary.LineCount.ApproxPrefix");
 
             return LineCount >= 10000
-                ? $"{prefix}{LineCount / 10000.0:F0} 万条"
-                : $"{prefix}{LineCount:N0} 条";
+                ? prefix + Core.LocalizationService.Format(
+                    "L.Dictionary.LineCount.Wan", LineCount / 10000.0)
+                : prefix + Core.LocalizationService.Format(
+                    "L.Dictionary.LineCount.Plain", LineCount);
         }
     }
 }

@@ -34,7 +34,7 @@
     <s:String x:Key="L.Common.Open">Open</s:String>
     <s:String x:Key="L.Common.Yes">Yes</s:String>
     <s:String x:Key="L.Common.No">No</s:String>
-    <s:String x:Key="L.Common.CopySuffix"> (copied)</s:String>
+    <s:String x:Key="L.Common.CopySuffix" xml:space="preserve"> (copied)</s:String>
     <s:String x:Key="L.Common.More">More</s:String>
     <s:String x:Key="L.Common.Browse">Browse…</s:String>
     <s:String x:Key="L.Common.None">None</s:String>
@@ -259,7 +259,7 @@ InnerConnect only handles 3389 (RDP), 22 (SSH) and 23 (Telnet). For other ports,
   Concurrency {3}, estimated time {4}{5}
 
 Continue? You can click "Stop" at any time; completed results will be kept.</s:String>
-    <s:String x:Key="L.Ports.Confirm.MaskHint">
+    <s:String x:Key="L.Ports.Confirm.MaskHint" xml:space="preserve">
 
 Consider a smaller mask (e.g. /24 instead of /16), or fewer ports.</s:String>
     <!-- ===================== Remote ===================== -->
@@ -581,10 +581,10 @@ Continue?</s:String>
     <s:String x:Key="L.Groups.Power.ConfirmTitle">Remote {0}</s:String>
     <s:String x:Key="L.Groups.Power.Sending">Sending {1} command to {0}…</s:String>
     <s:String x:Key="L.Groups.Power.Failed">Remote {0} failed: {1}</s:String>
-    <s:String x:Key="L.Groups.Power.HibernateHint">
+    <s:String x:Key="L.Groups.Power.HibernateHint" xml:space="preserve">
 
 If hibernation is not enabled on the target, the command is ignored silently. Enable it with the admin command powercfg /hibernate on and try again.</s:String>
-    <s:String x:Key="L.Groups.Power.ShutdownHint">
+    <s:String x:Key="L.Groups.Power.ShutdownHint" xml:space="preserve">
 
 After shutdown, use "Power on" (wake-on-LAN) to wake it again, provided WOL is enabled on the target.</s:String>
 
@@ -609,7 +609,7 @@ Until the database is synced, any "no vulnerabilities found" conclusion is unrel
     <s:String x:Key="L.Groups.Vuln.ScopeSkipped">; {0} had no usable fingerprint and were skipped</s:String>
     <s:String x:Key="L.Groups.Vuln.ScopeInterrupted">; scan was interrupted ({0}/{1} done), results are incomplete</s:String>
     <s:String x:Key="L.Groups.Vuln.Completed">Vulnerability scan complete: {0} matches ({1}).</s:String>
-    <s:String x:Key="L.Groups.Vuln.ReportPath"> Report: {0}</s:String>
+    <s:String x:Key="L.Groups.Vuln.ReportPath" xml:space="preserve"> Report: {0}</s:String>
 
 <!-- ===================== AD directory audit ===================== -->
     <s:String x:Key="L.AdAudit.Title">AD Directory Audit</s:String>
@@ -757,7 +757,7 @@ Until the database is synced, any "no vulnerabilities found" conclusion is unrel
     <s:String x:Key="L.AdAudit.Policy.FineGrainedCount">; plus {0} fine-grained policies</s:String>
     <s:String x:Key="L.AdAudit.Policy.FineGrainedDenied">; fine-grained policies could not be read</s:String>
     <s:String x:Key="L.AdAudit.Policy.NoFineGrained">; no fine-grained policies</s:String>
-    <s:String x:Key="L.AdAudit.Status.Truncated"> (limit of {0} reached; more accounts in the domain were not loaded, so counts are incomplete)</s:String>
+    <s:String x:Key="L.AdAudit.Status.Truncated" xml:space="preserve"> (limit of {0} reached; more accounts in the domain were not loaded, so counts are incomplete)</s:String>
     <s:String x:Key="L.AdAudit.Error.NoModule">Select at least one AD audit module.</s:String>
     <s:String x:Key="L.AdAudit.Error.IdleDays">Idle days must be an integer between 7 and 3650.</s:String>
     <s:String x:Key="L.AdAudit.Error.KrbtgtDays">krbtgt rotation days must be an integer between 30 and 3650.</s:String>
@@ -774,7 +774,7 @@ Until the database is synced, any "no vulnerabilities found" conclusion is unrel
     <s:String x:Key="L.AdAudit.Verify.NeedAccount">Enter the account to verify.</s:String>
     <s:String x:Key="L.AdAudit.Verify.NeedPassword">Enter a candidate password.</s:String>
     <s:String x:Key="L.AdAudit.Verify.Running">Running the permitted verification (single attempt, no retry)...</s:String>
-    <s:String x:Key="L.AdAudit.Verify.LockThreshold"> (failed count before attempt {0}, lockout threshold {1})</s:String>
+    <s:String x:Key="L.AdAudit.Verify.LockThreshold" xml:space="preserve"> (failed count before attempt {0}, lockout threshold {1})</s:String>
     <s:String x:Key="L.AdAudit.Policy.NotEnabled">not enabled</s:String>
     <s:String x:Key="L.AdAudit.Verify.Cancelled">Verification cancelled.</s:String>
     <s:String x:Key="L.AdAudit.Verify.Failed">Verification failed: {0}</s:String>
@@ -882,7 +882,7 @@ Until the database is synced, any "no vulnerabilities found" conclusion is unrel
     <s:String x:Key="L.Security.Summary">{0} targets, {1} findings ({2} critical, {3} high, {4} medium, {5} low)</s:String>
     <s:String x:Key="L.Security.Status.CompletedNoRisk">Scan complete, no obvious risks found.</s:String>
     <s:String x:Key="L.Security.Status.Completed">Scan complete, {0} findings.</s:String>
-    <s:String x:Key="L.Security.Status.ReportPath"> Report: {0}</s:String>
+    <s:String x:Key="L.Security.Status.ReportPath" xml:space="preserve"> Report: {0}</s:String>
     <s:String x:Key="L.Security.Status.Cancelled">Scan cancelled.</s:String>
     <s:String x:Key="L.Security.Status.Failed">Scan failed: {0}</s:String>
     <s:String x:Key="L.Security.Status.NothingToExport">There are no results to export.</s:String>
@@ -895,7 +895,7 @@ Until the database is synced, any "no vulnerabilities found" conclusion is unrel
     <s:String x:Key="L.Security.ExportFailed.Title">Export failed</s:String>
 
     <!-- Report body -->
-    <s:String x:Key="L.Report.LevelSuffix"> findings</s:String>
+    <s:String x:Key="L.Report.LevelSuffix" xml:space="preserve"> findings</s:String>
     <s:String x:Key="L.Security.Vuln.DbEmpty">Vulnerability database empty</s:String>
     <s:String x:Key="L.Security.Vuln.DbLastSync">{0} entries, last synced {1}</s:String>
     <!-- ===================== Vulnerability database ===================== -->
@@ -1144,8 +1144,8 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Pdf.Cover.Confidentiality">Confidentiality and scope notice: this report reflects only the read-only configuration and exposure state of the target systems at the time of collection. It contains no password plaintext or full password hashes. It is intended solely for the assessed unit's internal security operations and remediation; do not distribute it without authorisation.</s:String>
     <s:String x:Key="L.Pdf.Header.ReportId">Report ID: {0}</s:String>
     <s:String x:Key="L.Pdf.Header.Id">ID: {0}</s:String>
-    <s:String x:Key="L.Pdf.Footer.PagePrefix">Page </s:String>
-    <s:String x:Key="L.Pdf.Footer.PageSeparator"> / </s:String>
+    <s:String x:Key="L.Pdf.Footer.PagePrefix" xml:space="preserve">Page </s:String>
+    <s:String x:Key="L.Pdf.Footer.PageSeparator" xml:space="preserve"> / </s:String>
     <s:String x:Key="L.Pdf.Footer.PageSuffix"></s:String>
 
     <!-- Section titles -->
@@ -1163,7 +1163,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Pdf.Rating.CriticalDesc">This assessment found {0} critical and {1} high-risk items, including weaknesses that can be exploited directly to compromise privileges or move laterally. Organise emergency remediation per the P0 list immediately.</s:String>
     <s:String x:Key="L.Pdf.Rating.High">High risk (remediate within a deadline)</s:String>
     <s:String x:Key="L.Pdf.Rating.HighDesc">This assessment found {0} high-risk items{1}. Complete priority remediation and re-test within 7 working days.</s:String>
-    <s:String x:Key="L.Pdf.Rating.HighWeakPasswords"> and {0} very weak / weak password records</s:String>
+    <s:String x:Key="L.Pdf.Rating.HighWeakPasswords" xml:space="preserve"> and {0} very weak / weak password records</s:String>
     <s:String x:Key="L.Pdf.Rating.Medium">Medium risk (plan improvements)</s:String>
     <s:String x:Key="L.Pdf.Rating.MediumDesc">No critical or high-risk items were found; {0} medium-risk items were identified. Include them in the next 30-day hardening plan.</s:String>
     <s:String x:Key="L.Pdf.Rating.Incomplete">Incomplete coverage (further verification needed)</s:String>
@@ -1219,14 +1219,14 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Pdf.ScopeState.NeedAudit">Requires an AD directory checkup first</s:String>
     <s:String x:Key="L.Pdf.ScopeState.NotImported">No offline audit or local hashcat results imported</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.AdAudit">{0} | domain {1} (DC: {2}) | {3} users, {4} groups, {5} computers</s:String>
-    <s:String x:Key="L.Pdf.ScopeValue.Skipped"> | skipped (unchecked): {0}</s:String>
-    <s:String x:Key="L.Pdf.ScopeValue.Thresholds"> | thresholds: idle {0} days / krbtgt {1} days</s:String>
+    <s:String x:Key="L.Pdf.ScopeValue.Skipped" xml:space="preserve"> | skipped (unchecked): {0}</s:String>
+    <s:String x:Key="L.Pdf.ScopeValue.Thresholds" xml:space="preserve"> | thresholds: idle {0} days / krbtgt {1} days</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.PolicyGap">Compared against {0} baseline rules: {1} compliant, {2} not compliant, {3} undeterminable</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.Accounts">{0} | read {1} accounts, {2} with risk items</s:String>
-    <s:String x:Key="L.Pdf.ScopeValue.Truncated"> (note: truncated at the limit, so not all domain accounts are covered)</s:String>
+    <s:String x:Key="L.Pdf.ScopeValue.Truncated" xml:space="preserve"> (note: truncated at the limit, so not all domain accounts are covered)</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.Offline">{0} | {1} records, {2} very weak / weak (no plaintext or full hashes)</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.Security">{0} | {1} targets, {2} findings</s:String>
-    <s:String x:Key="L.Pdf.ScopeValue.Modules"> | modules enabled: {0}</s:String>
+    <s:String x:Key="L.Pdf.ScopeValue.Modules" xml:space="preserve"> | modules enabled: {0}</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.VulnDbEmpty">The vulnerability database is empty (version matching was not performed — do not read "no matches" as "no vulnerabilities")</s:String>
     <s:String x:Key="L.Pdf.ScopeValue.VulnDb">{0} rules, last synced {1} (auto-update: {2})</s:String>
 
@@ -1247,7 +1247,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Pdf.Sla.Default">within 30 days</s:String>
     <!-- Report: security and remediation sections -->
     <s:String x:Key="L.Pdf.Security.Summary">{0} targets scanned, {1} findings{2}</s:String>
-    <s:String x:Key="L.Pdf.Security.Modules"> (modules: {0}).</s:String>
+    <s:String x:Key="L.Pdf.Security.Modules" xml:space="preserve"> (modules: {0}).</s:String>
     <s:String x:Key="L.Pdf.Security.NoModules">.</s:String>
     <s:String x:Key="L.Pdf.Security.LevelHeading">▶ {0} findings ({1})</s:String>
     <s:String x:Key="L.Pdf.Security.TableModule">Check module</s:String>
@@ -1274,7 +1274,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Pdf.Signoff.Ops">System operations lead / date</s:String>
     <s:String x:Key="L.Pdf.Signoff.Security">Security management review / date</s:String>
     <s:String x:Key="L.Pdf.Signoff.Executor">Assessor: {0}</s:String>
-    <s:String x:Key="L.Pdf.Signoff.Signature">Signature: </s:String>
+    <s:String x:Key="L.Pdf.Signoff.Signature" xml:space="preserve">Signature: </s:String>
     <s:String x:Key="L.Pdf.Signoff.Note">Note: this report is generated automatically from read-only collection results. No changes were made to the target systems, and it contains no password plaintext or full hashes.</s:String>
     <s:String x:Key="L.Pdf.Remediation.AdFallback">Remediate against the AD security baseline</s:String>
     <s:String x:Key="L.Pdf.Remediation.SecurityFallback">Review and harden the configuration of the affected assets</s:String>
@@ -1338,10 +1338,10 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Pdf.Ad.FindingList">Risk and audit findings ({0} items)</s:String>
     <s:String x:Key="L.Pdf.Ad.NoFindings">No significant AD configuration or account risks were found.</s:String>
     <s:String x:Key="L.Pdf.Ad.CategoryHeading">▶ {0} ({1} items)</s:String>
-    <s:String x:Key="L.Pdf.Ad.EvidenceLabel">Evidence: </s:String>
-    <s:String x:Key="L.Pdf.Ad.AffectedLabel">Affected objects: </s:String>
+    <s:String x:Key="L.Pdf.Ad.EvidenceLabel" xml:space="preserve">Evidence: </s:String>
+    <s:String x:Key="L.Pdf.Ad.AffectedLabel" xml:space="preserve">Affected objects: </s:String>
     <s:String x:Key="L.Pdf.Ad.MoreObjects">and {0} more objects in total (export the remediation CSV for the full list)</s:String>
-    <s:String x:Key="L.Pdf.Ad.RecommendationLabel">Recommendation: </s:String>
+    <s:String x:Key="L.Pdf.Ad.RecommendationLabel" xml:space="preserve">Recommendation: </s:String>
     <s:String x:Key="L.Pdf.Ad.PolicyList">Domain password policy and fine-grained policies (PSO) ({0} entries)</s:String>
     <s:String x:Key="L.Pdf.Ad.TablePolicyName">Policy name</s:String>
     <s:String x:Key="L.Pdf.Ad.TablePolicyType">Type</s:String>
@@ -1365,7 +1365,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Pdf.Gap.Retest">Re-run after granting query permissions</s:String>
     <s:String x:Key="L.Pdf.Gap.Keep">Keep as is</s:String>
     <s:String x:Key="L.Pdf.Accounts.Summary">Domain account status: {0} accounts checked, {1} enabled accounts with risk items, {2} currently locked out.</s:String>
-    <s:String x:Key="L.Pdf.Accounts.Truncated"> (Note: the read limit was reached and the list was truncated; this reflects only the loaded sample)</s:String>
+    <s:String x:Key="L.Pdf.Accounts.Truncated" xml:space="preserve"> (Note: the read limit was reached and the list was truncated; this reflects only the loaded sample)</s:String>
     <s:String x:Key="L.Pdf.Accounts.NoRisky">No high-risk status items were found among the enabled accounts that were read.</s:String>
     <s:String x:Key="L.Pdf.Accounts.TableAccount">Account</s:String>
     <s:String x:Key="L.Pdf.Accounts.TablePolicy">Effective policy</s:String>
@@ -1391,7 +1391,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Snapshot.Kind.Other">Other</s:String>
     <s:String x:Key="L.Snapshot.AdTitle">AD audit · {0}</s:String>
     <s:String x:Key="L.Snapshot.AdScope">DC {0} | users {1} · computers {2}</s:String>
-    <s:String x:Key="L.Snapshot.AdScopeAccounts"> · compliant accounts {0}</s:String>
+    <s:String x:Key="L.Snapshot.AdScopeAccounts" xml:space="preserve"> · compliant accounts {0}</s:String>
     <s:String x:Key="L.Snapshot.AdRisk">{0} findings (critical {1}, high {2}</s:String>
     <s:String x:Key="L.Snapshot.AdRiskUnknown">, unknown {0}</s:String>
     <s:String x:Key="L.Snapshot.AdRiskAccounts">) · risky accounts {0}</s:String>
@@ -1445,6 +1445,145 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Help.WebViewMissingDetail">Error detail: {0}</s:String>
     <s:String x:Key="L.Menu.HelpOpenFailed">Could not open the help window: {0}</s:String>
     <s:String x:Key="L.Menu.HelpOpenFailedTitle">Failed to open help</s:String>
+    <!-- Password audit page -->
+    <s:String x:Key="L.PasswordAudit.Title">Password audit</s:String>
+    <s:String x:Key="L.PasswordAudit.Subtitle">Evaluates the strength of hashes you are authorised to test. The program contains no cracking algorithm; it calls the hashcat you installed yourself.</s:String>
+    <s:String x:Key="L.PasswordAudit.PrerequisiteTitle">Prerequisites</s:String>
+    <s:String x:Key="L.PasswordAudit.PrerequisiteText1" xml:space="preserve">Use only on a scope you have written authorisation for. The program neither ships with nor downloads any cracking tool; get it from the hashcat download page yourself: </s:String>
+    <s:String x:Key="L.PasswordAudit.PrerequisiteLinkTooltip">Opens the official hashcat download page in your browser (the program does not download it)</s:String>
+    <s:String x:Key="L.PasswordAudit.PrerequisiteText2" xml:space="preserve"> After downloading and unpacking, click "Specify manually" below and point it at hashcat.exe. The program only reads the hash file you provide, never pulls anything from a domain controller, and the results store no password plaintext — only length and character pattern.</s:String>
+    <s:String x:Key="L.PasswordAudit.AutoDetect">Auto-detect</s:String>
+    <s:String x:Key="L.PasswordAudit.SpecifyManually">Specify manually</s:String>
+    <s:String x:Key="L.PasswordAudit.GoToOfficialSite">Official site</s:String>
+    <s:String x:Key="L.PasswordAudit.GoToOfficialSiteTooltip">Opens https://hashcat.net/hashcat/ in your browser so you can download and unpack it yourself (the program never downloads executables)</s:String>
+    <s:String x:Key="L.PasswordAudit.HashFile">Hash file</s:String>
+    <s:String x:Key="L.PasswordAudit.ChooseFile">Choose file</s:String>
+    <s:String x:Key="L.PasswordAudit.BuildTemplate">Build template from accounts</s:String>
+    <s:String x:Key="L.PasswordAudit.BuildTemplateTooltip">Writes a hash file template for you to fill in, listing the accounts to prepare</s:String>
+    <s:String x:Key="L.PasswordAudit.WordList">Word list</s:String>
+    <s:String x:Key="L.PasswordAudit.WordListTooltip">A text file with one password per line</s:String>
+    <s:String x:Key="L.PasswordAudit.OpenFolder">Open folder</s:String>
+    <s:String x:Key="L.PasswordAudit.ChangeFolder">Change folder</s:String>
+    <s:String x:Key="L.PasswordAudit.Refresh">Refresh</s:String>
+    <s:String x:Key="L.PasswordAudit.Download">Download</s:String>
+    <s:String x:Key="L.PasswordAudit.LocalExisting">Already on this computer</s:String>
+    <s:String x:Key="L.PasswordAudit.NoLocalDictionaries">There are no word lists in this folder yet. You can download the three above, or drop your own into the folder shown.</s:String>
+    <s:String x:Key="L.PasswordAudit.Use">Use</s:String>
+    <s:String x:Key="L.PasswordAudit.Delete">Delete</s:String>
+    <s:String x:Key="L.PasswordAudit.DeleteTooltip">Deletes this word list file from disk</s:String>
+    <s:String x:Key="L.PasswordAudit.Recovered">Recovered</s:String>
+    <s:String x:Key="L.PasswordAudit.Tried">Tried</s:String>
+    <s:String x:Key="L.PasswordAudit.Speed">Speed</s:String>
+    <s:String x:Key="L.PasswordAudit.Estimated">Estimated remaining</s:String>
+    <s:String x:Key="L.PasswordAudit.Stop">Stop</s:String>
+    <s:String x:Key="L.PasswordAudit.StartCracking">Start cracking</s:String>
+    <s:String x:Key="L.PasswordAudit.ImportExisting">Import existing results</s:String>
+    <s:String x:Key="L.PasswordAudit.ImportExistingTooltip">If the results were produced on another machine, import them directly</s:String>
+    <s:String x:Key="L.PasswordAudit.GenerateReport">Generate assessment report</s:String>
+    <s:String x:Key="L.PasswordAudit.GenerateReportTooltip">Produces a standard weak-password assessment report (PDF) from these results, ready to hand to an administrator</s:String>
+    <s:String x:Key="L.PasswordAudit.ColAccount">Account</s:String>
+    <s:String x:Key="L.PasswordAudit.ColHashPrefix">Hash prefix</s:String>
+    <s:String x:Key="L.PasswordAudit.ColLength">Length</s:String>
+    <s:String x:Key="L.PasswordAudit.ColStrength">Strength</s:String>
+    <s:String x:Key="L.PasswordAudit.ColPattern">Character pattern</s:String>
+    <s:String x:Key="L.PasswordAudit.NoResults">No results yet</s:String>
+    <s:String x:Key="L.PasswordAudit.NoResultsHint">Prepare the three steps above and click "Start cracking", or click "Import existing results" if you already ran it elsewhere</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Detecting">Detecting hashcat…</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Initial">Specify the hashcat location and the hash file first.</s:String>
+    <s:String x:Key="L.PasswordAudit.Env.NotFound">No usable hashcat was detected. Click "Auto-detect" or specify the program location manually.</s:String>
+    <s:String x:Key="L.PasswordAudit.Env.Ready">hashcat is ready.</s:String>
+    <s:String x:Key="L.PasswordAudit.HashHint.Empty">One hash per line. You can pick accounts under "Account compliance" and click "Build hash file".</s:String>
+    <s:String x:Key="L.PasswordAudit.HashHint.NotFound">File not found: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.HashHint.Count">{0} hashes.</s:String>
+    <s:String x:Key="L.PasswordAudit.HashHint.Unreadable">Cannot read: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Detect.NotFound">hashcat was not found. Download and unpack it from {0}, then click "Specify manually".</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.SpecifyHashcat">Locate hashcat.exe</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.HashcatFilter">hashcat (hashcat.exe)|hashcat.exe|Executables (*.exe)|*.exe</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.OpenedOfficialSite">Opened the hashcat website ({0}) in your browser. After downloading and unpacking, click "Specify manually" and point it at hashcat.exe.</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.CannotOpenBrowser">Cannot open the browser: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Download.Started">Downloading "{0}"…</s:String>
+    <s:String x:Key="L.PasswordAudit.Download.Progress">Downloading "{0}"… {1}/{2} KB</s:String>
+    <s:String x:Key="L.PasswordAudit.Download.Done">Downloaded: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Download.Failed">Download failed: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.DictionaryChosen">Word list selected: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Delete.Confirm">Delete this word list?</s:String>
+    <s:String x:Key="L.PasswordAudit.Delete.ConfirmDetail">{0} ({1}, {2})</s:String>
+    <s:String x:Key="L.PasswordAudit.Delete.ConfirmWarning">The file will be deleted from disk and cannot be recovered.</s:String>
+    <s:String x:Key="L.PasswordAudit.Delete.Title">Delete word list</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Deleted">Deleted: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.DeleteFailed">Delete failed: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.CannotOpenFolder">Cannot open the folder: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ChooseDictionaryFolder">Choose the folder for word lists</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.DictionaryFolderChanged">Word list folder changed to: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ChooseHashFile">Choose the hash file</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.HashFileFilter">Hash files (*.txt)|*.txt|All files (*.*)|*.*</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ChooseWordList">Choose the word list</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.WordListFilter">Text files (*.txt)|*.txt|All files (*.*)|*.*</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.NoAccounts">No accounts have been read yet. Do one read under "AD audit → Account compliance" first.</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.NoAccountsTitle">No account data</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.SaveTitle">Save the hash file template</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.SaveFilter">Text files (*.txt)|*.txt</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.FileName">hashes-to-crack_{0}.txt</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.Header1"># Hash file template</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.Header2"># Put the NTLM hash for each account after the colon, then remove the # at the start of the line.</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.Header3"># The hashes come from ntds.dit and must be extracted with another tool — this program does not read ntds.dit.</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.Header4"># One per line, the hash only (32 hex characters), without the account name.</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.FillHere"># Put the hash here</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.Done">Template written: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.DoneBody">This is a template to be filled in; you need to extract the hashes from ntds.dit and paste them in.</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.DoneBody2">Remember to remove the # at the start of each line when you are done, otherwise the line is skipped as a comment.</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.DoneTitle">Template written</s:String>
+    <s:String x:Key="L.PasswordAudit.Template.FailedTitle">Generation failed</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.NeedPrepare">Prepare hashcat, the hash file and a word list first.</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Starting">Starting hashcat…</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Running">Running.</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.StartFailed">Failed to start: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.RunEnded">Run ended.</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.FinishedWithResults">{0} results obtained.</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.FinishedNoResults">No results — check whether the word list covers these passwords.</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.ReadResultsFailed">Failed to read the results: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Summary">{0} entries: critical {1}, weak {2}, medium {3}, strong {4}, not cracked {5}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Stopping">Stopping…</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ImportTitle">Import an existing result file</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ImportFilter">Audit results (*.txt;*.csv;*.potfile)|*.txt;*.csv;*.potfile|All files (*.*)|*.*</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.ImportEmpty">No recognisable records in the file.</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.Imported">Imported {0} records.</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.ImportFailed">Import failed: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.NoResultsForReport">No results yet; produce or import audit data first.</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ReportTitle">Save the weak-password assessment report</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ReportFilter">PDF files (*.pdf)|*.pdf</s:String>
+    <s:String x:Key="L.PasswordAudit.Dialog.ReportFileName">weak-password-report_{0}.pdf</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.GeneratingReport">Generating the report…</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.ReportDone">Report generated: {0} ({1} password records, {2} modules)</s:String>
+    <s:String x:Key="L.PasswordAudit.Status.ReportFailed">Failed to generate the report: {0}</s:String>
+    <s:String x:Key="L.PasswordAudit.SnapshotLabel">Local password audit</s:String>
+    <!-- Dictionary service -->
+    <s:String x:Key="L.Dictionary.Top10k.Name">Top 10,000 common weak passwords</s:String>
+    <s:String x:Key="L.Dictionary.Top10k.Description">The ten thousand most common passwords by usage frequency. Most real weak passwords are in here, and one pass usually takes minutes, so it suits a first screening round.</s:String>
+    <s:String x:Key="L.Dictionary.Top100k.Name">Top 100,000 common passwords</s:String>
+    <s:String x:Key="L.Dictionary.Top100k.Description">The top hundred thousand leaked passwords published by the UK NCSC. Covers more than the 10k list and takes about ten times as long.</s:String>
+    <s:String x:Key="L.Dictionary.Xato.Name">Xato 100k</s:String>
+    <s:String x:Key="L.Dictionary.Xato.Description">A hundred thousand passwords compiled from public breach data. It comes from a different source than the one above, so using both covers more than either alone.</s:String>
+    <s:String x:Key="L.Dictionary.LineCount.ApproxPrefix" xml:space="preserve">approx. </s:String>
+    <s:String x:Key="L.Dictionary.LineCount.Wan">{0:F0}k entries</s:String>
+    <s:String x:Key="L.Dictionary.LineCount.Plain">{0:N0} entries</s:String>
+    <s:String x:Key="L.Dictionary.Download.HttpFailed">Download failed: the server returned {0} {1}. Check the network, or put a word list into the folder manually.</s:String>
+    <s:String x:Key="L.Dictionary.Validate.Empty">The downloaded file is empty. Try again.</s:String>
+    <s:String x:Key="L.Dictionary.Validate.Html">What was downloaded is not a word list but a web page. A network proxy may have blocked the request; try another network, or download it manually and put it in the folder.</s:String>
+    <s:String x:Key="L.Dictionary.Validate.NoContent">The downloaded file has no readable content. Try again.</s:String>
+    <!-- hashcat orchestration -->
+    <s:String x:Key="L.Hashcat.NotSpecified">The hashcat program location has not been specified yet.</s:String>
+    <s:String x:Key="L.Hashcat.StartTimeout">hashcat did not start in time; security software may be blocking it.</s:String>
+    <s:String x:Key="L.Hashcat.CannotRun">hashcat cannot run: {0}</s:String>
+    <s:String x:Key="L.Hashcat.Available">hashcat is available: {0}</s:String>
+    <s:String x:Key="L.Hashcat.CannotStart">Cannot start hashcat: {0}</s:String>
+    <s:String x:Key="L.Hashcat.NoOutput">No output at all.</s:String>
+    <s:String x:Key="L.Hashcat.Finish.Exhausted">The word list was exhausted and not everything was cracked. Uncracked accounts mean the word list did not cover them — not that the passwords are safe.</s:String>
+    <s:String x:Key="L.Hashcat.Finish.Cracked">Everything was cracked.</s:String>
+    <s:String x:Key="L.Hashcat.Finish.Aborted">The run was aborted.</s:String>
+    <s:String x:Key="L.Hashcat.Session.ExeMissing">The hashcat program does not exist: {0}</s:String>
+    <s:String x:Key="L.Hashcat.Session.HashMissing">The hash file does not exist: {0}</s:String>
+    <s:String x:Key="L.Hashcat.Session.WordListMissing">The word list file does not exist: {0}</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->
