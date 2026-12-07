@@ -50,14 +50,14 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="总览" Style="{StaticResource PageTitle}"/>
-                <TextBlock Text="资产、连接与风险的当前状态。数据仅来自本机数据库，不联网。"
+                <TextBlock Text="{DynamicResource L.Dashboard.Title}" Style="{StaticResource PageTitle}"/>
+                <TextBlock Text="{DynamicResource L.Dashboard.Subtitle}"
                            Style="{StaticResource HintText}" Margin="0,2,0,0"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{Binding LastRefreshText}" Style="{StaticResource HintText}"
                            VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <Button Content="刷新" Command="{Binding RefreshCommand}"/>
+                <Button Content="{DynamicResource L.Dashboard.Refresh}" Command="{Binding RefreshCommand}"/>
             </StackPanel>
         </Grid>
 
@@ -107,13 +107,13 @@
         <!-- 快捷入口 -->
         <Border Grid.Row="2" Style="{StaticResource DenseCard}" Margin="0,2,0,12">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="快速开始" Style="{StaticResource HintText}" VerticalAlignment="Center"
+                <TextBlock Text="{DynamicResource L.Dashboard.QuickStart}" Style="{StaticResource HintText}" VerticalAlignment="Center"
                            Margin="0,0,12,0" FontWeight="SemiBold"/>
-                <Button Content="扫描网段" Click="QuickScan_Click" Style="{StaticResource PrimaryButton}"/>
-                <Button Content="端口探测" Click="QuickPorts_Click"/>
-                <Button Content="远程连接" Click="QuickRemote_Click"/>
-                <Button Content="安全检测" Click="QuickSecurity_Click"/>
-                <Button Content="生成报告" Click="QuickReport_Click" Margin="0"/>
+                <Button Content="{DynamicResource L.Dashboard.Quick.Scan}" Click="QuickScan_Click" Style="{StaticResource PrimaryButton}"/>
+                <Button Content="{DynamicResource L.Dashboard.Quick.Ports}" Click="QuickPorts_Click"/>
+                <Button Content="{DynamicResource L.Dashboard.Quick.Remote}" Click="QuickRemote_Click"/>
+                <Button Content="{DynamicResource L.Dashboard.Quick.Security}" Click="QuickSecurity_Click"/>
+                <Button Content="{DynamicResource L.Dashboard.Quick.Report}" Click="QuickReport_Click" Margin="0"/>
             </StackPanel>
         </Border>
 
@@ -132,7 +132,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Text="分组分布" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                    <TextBlock Text="{DynamicResource L.Dashboard.GroupDistribution}" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
                     <ItemsControl Grid.Row="1" ItemsSource="{Binding GroupSlices}"
                                   Visibility="{Binding HasGroups, Converter={StaticResource BoolToVisibility}}">
                         <ItemsControl.ItemTemplate>
@@ -153,7 +153,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Grid.Row="1" Text="还没有纳管任何主机" Style="{StaticResource HintText}"
+                    <TextBlock Grid.Row="1" Text="{DynamicResource L.Dashboard.NoHosts}" Style="{StaticResource HintText}"
                                VerticalAlignment="Center" HorizontalAlignment="Center"
                                Visibility="{Binding HasHosts, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"/>
                 </Grid>
@@ -166,7 +166,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Text="系统类型" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                    <TextBlock Text="{DynamicResource L.Dashboard.SystemDistribution}" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
                     <ItemsControl Grid.Row="1" ItemsSource="{Binding SystemSlices}"
                                   Visibility="{Binding HasSystems, Converter={StaticResource BoolToVisibility}}">
                         <ItemsControl.ItemTemplate>
@@ -187,7 +187,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Grid.Row="1" Text="还没有纳管任何主机" Style="{StaticResource HintText}"
+                    <TextBlock Grid.Row="1" Text="{DynamicResource L.Dashboard.NoHosts}" Style="{StaticResource HintText}"
                                VerticalAlignment="Center" HorizontalAlignment="Center"
                                Visibility="{Binding HasHosts, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"/>
                 </Grid>
@@ -202,8 +202,8 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <TextBlock Text="最近连接" Style="{StaticResource SectionTitle}"/>
-                        <TextBlock Text="只记元数据，不记口令" Style="{StaticResource HintText}"
+                        <TextBlock Text="{DynamicResource L.Dashboard.RecentConnections}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{DynamicResource L.Dashboard.RecentHint}" Style="{StaticResource HintText}"
                                    VerticalAlignment="Center" Margin="10,1,0,0"/>
                     </StackPanel>
 
@@ -242,11 +242,11 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <TextBlock Grid.Row="1" Text="暂无连接记录" Style="{StaticResource HintText}"
+                    <TextBlock Grid.Row="1" Text="{DynamicResource L.Dashboard.NoConnections}" Style="{StaticResource HintText}"
                                VerticalAlignment="Center" HorizontalAlignment="Center"
                                Visibility="{Binding HasConnections, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"/>
 
-                    <Button Grid.Row="2" Content="查看全部连接审计" Click="OpenAudit_Click"
+                    <Button Grid.Row="2" Content="{DynamicResource L.Dashboard.ViewAllConnections}" Click="OpenAudit_Click"
                             HorizontalAlignment="Left" Margin="0,8,0,0"/>
                 </Grid>
             </Border>

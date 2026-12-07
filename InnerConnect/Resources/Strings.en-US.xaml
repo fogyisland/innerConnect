@@ -105,4 +105,59 @@
     <s:String x:Key="L.Settings.Section.CustomTools">Custom tools</s:String>
     <s:String x:Key="L.Settings.Section.Language">Interface language</s:String>
 
+    <!-- ===================== Overview page ===================== -->
+    <s:String x:Key="L.Dashboard.Title">Overview</s:String>
+    <s:String x:Key="L.Dashboard.Subtitle">Current state of assets, connections and risks. All data comes from the local database; nothing is sent over the network.</s:String>
+    <s:String x:Key="L.Dashboard.Refresh">Refresh</s:String>
+    <s:String x:Key="L.Dashboard.RefreshedAt">Updated at {0}</s:String>
+
+    <s:String x:Key="L.Dashboard.QuickStart">Quick start</s:String>
+    <s:String x:Key="L.Dashboard.Quick.Scan">Scan subnet</s:String>
+    <s:String x:Key="L.Dashboard.Quick.Ports">Port probe</s:String>
+    <s:String x:Key="L.Dashboard.Quick.Remote">Remote access</s:String>
+    <s:String x:Key="L.Dashboard.Quick.Security">Security scan</s:String>
+    <s:String x:Key="L.Dashboard.Quick.Report">Generate report</s:String>
+
+    <!-- Metric cards -->
+    <s:String x:Key="L.Dashboard.Metric.Hosts">Managed assets</s:String>
+    <s:String x:Key="L.Dashboard.Metric.HostsHint">{0} hosts in total</s:String>
+    <s:String x:Key="L.Dashboard.Metric.HostsHintGroups">{0} groups</s:String>
+
+    <s:String x:Key="L.Dashboard.Metric.Online">Online hosts</s:String>
+    <s:String x:Key="L.Dashboard.Metric.OnlineHintPing">Ping responds normally</s:String>
+    <s:String x:Key="L.Dashboard.Metric.OnlineHintPortOnly">{0} more reachable by port only</s:String>
+
+    <s:String x:Key="L.Dashboard.Metric.Remote">Remote-capable</s:String>
+    <s:String x:Key="L.Dashboard.Metric.RemoteHint">At least one of 22 / 3389 / 23 is open</s:String>
+
+    <s:String x:Key="L.Dashboard.Metric.Risk">Critical risks</s:String>
+    <s:String x:Key="L.Dashboard.Metric.RiskNotScanned">Security scan not run yet</s:String>
+    <s:String x:Key="L.Dashboard.Metric.RiskScannedAt">Scanned at {0}</s:String>
+
+    <s:String x:Key="L.Dashboard.Metric.Expired">Expired</s:String>
+    <s:String x:Key="L.Dashboard.Metric.ExpiredHint">Requires review</s:String>
+    <s:String x:Key="L.Dashboard.Metric.ExpiredHintNone">All within validity</s:String>
+
+    <s:String x:Key="L.Dashboard.Metric.Recognized">Identified</s:String>
+    <s:String x:Key="L.Dashboard.Metric.RecognizedHint">{0} by fingerprint · {1} by MAC</s:String>
+
+    <!-- Distributions -->
+    <s:String x:Key="L.Dashboard.GroupDistribution">Group distribution</s:String>
+    <s:String x:Key="L.Dashboard.SystemDistribution">System type</s:String>
+    <s:String x:Key="L.Dashboard.NoHosts">No hosts managed yet</s:String>
+    <s:String x:Key="L.Dashboard.Ungrouped">Ungrouped</s:String>
+    <s:String x:Key="L.Dashboard.OtherGroups">Others ({0})</s:String>
+    <s:String x:Key="L.Dashboard.HostCount">{0} hosts</s:String>
+
+    <!-- Recent connections -->
+    <s:String x:Key="L.Dashboard.RecentConnections">Recent connections</s:String>
+    <s:String x:Key="L.Dashboard.RecentHint">Metadata only, no passwords recorded</s:String>
+    <s:String x:Key="L.Dashboard.NoConnections">No connection records yet</s:String>
+    <s:String x:Key="L.Dashboard.ViewAllConnections">View full connection log</s:String>
+
+    <!-- Risk summary -->
+    <s:String x:Key="L.Dashboard.Risk.NotScanned">Not scanned</s:String>
+    <s:String x:Key="L.Dashboard.Risk.HighCount">{0} critical/high</s:String>
+    <s:String x:Key="L.Dashboard.Risk.None">No critical risks</s:String>
+
 </ResourceDictionary>

@@ -40,7 +40,7 @@ public sealed class DashboardSlice
     /// <summary>占总量的百分比（0~100）。</summary>
     public double Percent { get; init; }
 
-    public string CountText => $"{Count} 台";
+    public string CountText => Core.LocalizationService.Format("L.Dashboard.HostCount", Count);
 
     public string PercentText => $"{Percent:F0}%";
 
@@ -75,6 +75,17 @@ public sealed class DashboardViewModel : ObservableObject
         AppEvents.HostsChanged += OnHostsChanged;
         AppEvents.SettingsChanged += OnHostsChanged;
         AppEvents.ConnectionLogged += OnHostsChanged;
+
+        // 语言切换后卡片标题与提示要重新生成——它们是在 Refresh() 里
+        // 用当前语言拼出来的字符串，不会自动跟着资源变化。
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
+
+        Refresh();
+    }
+
+    private void OnLanguageChanged()
+    {
+        // 直接重跑 Refresh：指标卡片与分布都是按当前语言现拼的。
         Refresh();
     }
 
@@ -127,7 +138,7 @@ public sealed class DashboardViewModel : ObservableObject
         {
             if (!HasSecurityResult)
             {
-                return "未检测";
+                return Core.LocalizationService.Get("L.Dashboard.Risk.NotScanned");
             }
 
             int critical = ReportDataStore.LastSecurityFindings
@@ -137,10 +148,10 @@ public sealed class DashboardViewModel : ObservableObject
 
             if (critical > 0 || high > 0)
             {
-                return $"{critical + high} 项高危";
+                return Core.LocalizationService.Format("L.Dashboard.Risk.HighCount", critical + high);
             }
 
-            return "无高危";
+            return Core.LocalizationService.Get("L.Dashboard.Risk.None");
         }
     }
 
@@ -150,6 +161,7 @@ public sealed class DashboardViewModel : ObservableObject
         AppEvents.HostsChanged -= OnHostsChanged;
         AppEvents.SettingsChanged -= OnHostsChanged;
         AppEvents.ConnectionLogged -= OnHostsChanged;
+        Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
     }
 
     /// <summary>状态栏用的资产总数（无主机时显示破折号，不显示 0 免得像是清空了）。</summary>
@@ -185,58 +197,66 @@ public sealed class DashboardViewModel : ObservableObject
         {
             new()
             {
-                Title = "纳管资产",
+                Title = Core.LocalizationService.Get("L.Dashboard.Metric.Hosts"),
                 Value = _hostTotal.ToString(),
-                Hint = $"{groups.Count} 个分组",
+                Hint = Core.LocalizationService.Format("L.Dashboard.Metric.HostsHintGroups", groups.Count),
                 AccentKey = "BrushPrimary",
                 TargetTab = TabIndexes.Groups
             },
             new()
             {
-                Title = "在线主机",
+                Title = Core.LocalizationService.Get("L.Dashboard.Metric.Online"),
                 Value = _onlineCount.ToString(),
-                Hint = portOnly > 0 ? $"另有 {portOnly} 台仅端口可达" : "Ping 响应正常",
+                Hint = portOnly > 0
+                    ? Core.LocalizationService.Format("L.Dashboard.Metric.OnlineHintPortOnly", portOnly)
+                    : Core.LocalizationService.Get("L.Dashboard.Metric.OnlineHintPing"),
                 AccentKey = "BrushSuccess",
                 TargetTab = TabIndexes.Groups
             },
             new()
             {
-                Title = "可远程连接",
+                Title = Core.LocalizationService.Get("L.Dashboard.Metric.Remote"),
                 Value = reachable.ToString(),
-                Hint = "22 / 3389 / 23 至少一个开放",
+                Hint = Core.LocalizationService.Get("L.Dashboard.Metric.RemoteHint"),
                 AccentKey = "BrushAccent",
                 TargetTab = TabIndexes.Remote
             },
             new()
             {
-                Title = "高危风险",
+                Title = Core.LocalizationService.Get("L.Dashboard.Metric.Risk"),
                 Value = HasSecurityResult ? _riskCount.ToString() : "—",
                 Hint = HasSecurityResult
-                    ? $"检测于 {ReportDataStore.LastSecurityAt:MM-dd HH:mm}"
-                    : "尚未执行安全检测",
+                    ? Core.LocalizationService.Format(
+                        "L.Dashboard.Metric.RiskScannedAt",
+                        ReportDataStore.LastSecurityAt?.ToString("MM-dd HH:mm") ?? string.Empty)
+                    : Core.LocalizationService.Get("L.Dashboard.Metric.RiskNotScanned"),
                 AccentKey = _riskCount > 0 ? "BrushDanger" : "BrushTextSecondary",
                 TargetTab = TabIndexes.Security
             },
             new()
             {
-                Title = "已过期",
+                Title = Core.LocalizationService.Get("L.Dashboard.Metric.Expired"),
                 Value = _expiredCount.ToString(),
-                Hint = _expiredCount > 0 ? "需要复核" : "全部在有效期内",
+                Hint = _expiredCount > 0
+                    ? Core.LocalizationService.Get("L.Dashboard.Metric.ExpiredHint")
+                    : Core.LocalizationService.Get("L.Dashboard.Metric.ExpiredHintNone"),
                 AccentKey = _expiredCount > 0 ? "BrushWarning" : "BrushTextSecondary",
                 TargetTab = TabIndexes.Groups
             },
             new()
             {
-                Title = "识别度",
+                Title = Core.LocalizationService.Get("L.Dashboard.Metric.Recognized"),
                 Value = _hostTotal == 0 ? "—" : $"{withFingerprint * 100 / _hostTotal}%",
-                Hint = $"指纹 {withFingerprint} 台 · MAC {withMac} 台",
+                Hint = Core.LocalizationService.Format("L.Dashboard.Metric.RecognizedHint", withFingerprint, withMac),
                 AccentKey = "BrushPrimaryLight",
                 TargetTab = TabIndexes.Groups
             }
         };
 
         GroupSlices = BuildSlices(
-            hosts.GroupBy(h => string.IsNullOrWhiteSpace(h.GroupName) ? "未分组" : h.GroupName),
+            hosts.GroupBy(h => string.IsNullOrWhiteSpace(h.GroupName)
+                ? Core.LocalizationService.Get("L.Dashboard.Ungrouped")
+                : h.GroupName),
             _hostTotal,
             maxItems: 8);
 
@@ -248,7 +268,8 @@ public sealed class DashboardViewModel : ObservableObject
         RecentConnections = AppServices.Database
             .GetConnectionLogs(string.Empty, null, null, RecentConnectionCount);
 
-        LastRefreshText = $"统计于 {DateTime.Now:HH:mm:ss}";
+        LastRefreshText = Core.LocalizationService.Format(
+            "L.Dashboard.RefreshedAt", DateTime.Now.ToString("HH:mm:ss"));
 
         OnPropertyChanged(nameof(HasHosts));
         OnPropertyChanged(nameof(HasGroups));
@@ -292,7 +313,7 @@ public sealed class DashboardViewModel : ObservableObject
         {
             slices.Add(new DashboardSlice
             {
-                Name = $"其他（{ordered.Count - maxItems} 个）",
+                Name = Core.LocalizationService.Format("L.Dashboard.OtherGroups", ordered.Count - maxItems),
                 Count = restCount,
                 Percent = total == 0 ? 0 : restCount * 100.0 / total
             });

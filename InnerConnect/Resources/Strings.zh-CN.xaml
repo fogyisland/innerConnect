@@ -104,4 +104,59 @@
     <s:String x:Key="L.Settings.Section.CustomTools">自定义工具</s:String>
     <s:String x:Key="L.Settings.Section.Language">界面语言</s:String>
 
+    <!-- ===================== 总览页 ===================== -->
+    <s:String x:Key="L.Dashboard.Title">总览</s:String>
+    <s:String x:Key="L.Dashboard.Subtitle">资产、连接与风险的当前状态。数据仅来自本机数据库，不联网。</s:String>
+    <s:String x:Key="L.Dashboard.Refresh">刷新</s:String>
+    <s:String x:Key="L.Dashboard.RefreshedAt">统计于 {0}</s:String>
+
+    <s:String x:Key="L.Dashboard.QuickStart">快速开始</s:String>
+    <s:String x:Key="L.Dashboard.Quick.Scan">扫描网段</s:String>
+    <s:String x:Key="L.Dashboard.Quick.Ports">端口探测</s:String>
+    <s:String x:Key="L.Dashboard.Quick.Remote">远程连接</s:String>
+    <s:String x:Key="L.Dashboard.Quick.Security">安全检测</s:String>
+    <s:String x:Key="L.Dashboard.Quick.Report">生成报告</s:String>
+
+    <!-- 指标卡片 -->
+    <s:String x:Key="L.Dashboard.Metric.Hosts">纳管资产</s:String>
+    <s:String x:Key="L.Dashboard.Metric.HostsHint">共 {0} 台主机</s:String>
+    <s:String x:Key="L.Dashboard.Metric.HostsHintGroups">{0} 个分组</s:String>
+
+    <s:String x:Key="L.Dashboard.Metric.Online">在线主机</s:String>
+    <s:String x:Key="L.Dashboard.Metric.OnlineHintPing">Ping 响应正常</s:String>
+    <s:String x:Key="L.Dashboard.Metric.OnlineHintPortOnly">另有 {0} 台仅端口可达</s:String>
+
+    <s:String x:Key="L.Dashboard.Metric.Remote">可远程连接</s:String>
+    <s:String x:Key="L.Dashboard.Metric.RemoteHint">22 / 3389 / 23 至少一个开放</s:String>
+
+    <s:String x:Key="L.Dashboard.Metric.Risk">高危风险</s:String>
+    <s:String x:Key="L.Dashboard.Metric.RiskNotScanned">尚未执行安全检测</s:String>
+    <s:String x:Key="L.Dashboard.Metric.RiskScannedAt">检测于 {0}</s:String>
+
+    <s:String x:Key="L.Dashboard.Metric.Expired">已过期</s:String>
+    <s:String x:Key="L.Dashboard.Metric.ExpiredHint">需要复核</s:String>
+    <s:String x:Key="L.Dashboard.Metric.ExpiredHintNone">全部在有效期内</s:String>
+
+    <s:String x:Key="L.Dashboard.Metric.Recognized">识别度</s:String>
+    <s:String x:Key="L.Dashboard.Metric.RecognizedHint">指纹 {0} 台 · MAC {1} 台</s:String>
+
+    <!-- 分布 -->
+    <s:String x:Key="L.Dashboard.GroupDistribution">分组分布</s:String>
+    <s:String x:Key="L.Dashboard.SystemDistribution">系统类型</s:String>
+    <s:String x:Key="L.Dashboard.NoHosts">还没有纳管任何主机</s:String>
+    <s:String x:Key="L.Dashboard.Ungrouped">未分组</s:String>
+    <s:String x:Key="L.Dashboard.OtherGroups">其他（{0} 个）</s:String>
+    <s:String x:Key="L.Dashboard.HostCount">{0} 台</s:String>
+
+    <!-- 最近连接 -->
+    <s:String x:Key="L.Dashboard.RecentConnections">最近连接</s:String>
+    <s:String x:Key="L.Dashboard.RecentHint">只记元数据，不记口令</s:String>
+    <s:String x:Key="L.Dashboard.NoConnections">暂无连接记录</s:String>
+    <s:String x:Key="L.Dashboard.ViewAllConnections">查看全部连接审计</s:String>
+
+    <!-- 风险摘要 -->
+    <s:String x:Key="L.Dashboard.Risk.NotScanned">未检测</s:String>
+    <s:String x:Key="L.Dashboard.Risk.HighCount">{0} 项高危</s:String>
+    <s:String x:Key="L.Dashboard.Risk.None">无高危</s:String>
+
 </ResourceDictionary>
