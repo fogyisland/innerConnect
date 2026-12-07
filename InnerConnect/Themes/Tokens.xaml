@@ -38,6 +38,14 @@
     <Color x:Key="ColorCallToActionBg">#FFF7ED</Color>
     <Color x:Key="ColorCallToActionBorder">#FDBA74</Color>
 
+    <!--
+        深色标题栏上用的橙色。
+
+        ColorCallToAction（#C2410C）是为浅色背景调的，放在深蓝标题栏上
+        对比度不足、发暗。这里用更亮的橙，在 #1E3A5F 上清晰可读。
+    -->
+    <Color x:Key="ColorCallToActionOnDark">#FFB066</Color>
+
     <Color x:Key="ColorTextPrimary">#0F172A</Color>
     <Color x:Key="ColorTextSecondary">#64748B</Color>
     <Color x:Key="ColorTextOnDark">#FFFFFF</Color>
@@ -72,6 +80,7 @@
     <SolidColorBrush x:Key="BrushCallToAction" Color="{StaticResource ColorCallToAction}"/>
     <SolidColorBrush x:Key="BrushCallToActionBg" Color="{StaticResource ColorCallToActionBg}"/>
     <SolidColorBrush x:Key="BrushCallToActionBorder" Color="{StaticResource ColorCallToActionBorder}"/>
+    <SolidColorBrush x:Key="BrushCallToActionOnDark" Color="{StaticResource ColorCallToActionOnDark}"/>
 
     <SolidColorBrush x:Key="BrushTextPrimary" Color="{StaticResource ColorTextPrimary}"/>
     <SolidColorBrush x:Key="BrushTextSecondary" Color="{StaticResource ColorTextSecondary}"/>

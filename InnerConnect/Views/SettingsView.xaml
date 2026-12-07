@@ -177,6 +177,97 @@
                     </StackPanel>
                 </Border>
 
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="MCP 服务接口（HTTP · AI 工具接入）" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource HintText}" Margin="0,0,0,10" TextWrapping="Wrap"
+                                   Text="启用后通过本机 HTTP 提供标准 MCP（Streamable HTTP / JSON-RPC 2.0）接口，外部 AI 客户端可查询主机/凭据元数据、扫描端口、执行安全体检与 AD 审计、生成正式报告，并可按指定协议/端口/账号对接打开 RDP/SSH/Telnet 会话或执行受控 SSH 命令。"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <CheckBox x:Name="CbMcpEnabled" Content="启用 HTTP MCP 接口"
+                                      IsChecked="{Binding McpEnabled}" Margin="0,0,18,0" VerticalAlignment="Center"/>
+                            <CheckBox Content="允许 AI 发起远程连接（RDP/SSH/Telnet）与 SSH 命令"
+                                      IsChecked="{Binding McpAllowRemoteControl}" VerticalAlignment="Center"
+                                      ToolTip="关闭后仅暴露只读查询、扫描、审计与报告工具"/>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding McpStatusText}" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource BrushPrimary}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="160"/>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Text="监听地址" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                            <TextBox Grid.Column="1" Text="{Binding McpHost, UpdateSourceTrigger=PropertyChanged}"
+                                     Margin="0,0,16,8" ToolTip="安全默认 127.0.0.1（仅限本机访问）"/>
+
+                            <TextBlock Grid.Column="2" Text="HTTP 端口" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                            <TextBox x:Name="TbMcpPort" Grid.Column="3" Text="{Binding McpPort, UpdateSourceTrigger=PropertyChanged}"
+                                     Margin="0,0,12,8" ToolTip="1024~65535，默认 18920"/>
+                            <TextBlock Grid.Column="4" Text="仅推荐监听 127.0.0.1" Style="{StaticResource HintText}"
+                                       VerticalAlignment="Center" Margin="0,0,0,8"/>
+
+                            <TextBlock Grid.Row="1" Text="访问密钥（可选）" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
+                                     Text="{Binding McpAuthKey, UpdateSourceTrigger=PropertyChanged}"
+                                     Margin="0,0,10,0"
+                                     ToolTip="留空表示本机免鉴权；填写后需携带 Authorization: Bearer 密钥（使用 Windows DPAPI 加密存库）"/>
+                            <StackPanel Grid.Row="1" Grid.Column="4" Orientation="Horizontal">
+                                <Button Content="生成密钥" Command="{Binding GenerateMcpKeyCommand}"/>
+                                <Button Content="清空" Command="{Binding ClearMcpKeyCommand}" Margin="0"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- 客户端配置用例 -->
+                        <Grid Margin="0,2,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="AI 客户端接入配置用例（Streamable HTTP JSON）" FontSize="12" FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Content="复制配置 JSON" Command="{Binding CopyMcpConfigCommand}"
+                                    Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0"/>
+                        </Grid>
+                        <!--
+                            这两个只读文本框展示的是「拿去就能用」的配置与示例，
+                            内容不长（配置约 10 行、示例 5 行），必须整段可见。
+                            原先写死 MaxHeight 140 / 110 只够显示一半，
+                            用户得在小框里滚动才能看全——复制配置前根本确认不了内容。
+                            改为最小高度保证可读，且允许随内容自然增高。
+                        -->
+                        <TextBox x:Name="TbMcpConfigExample" IsReadOnly="True"
+                                 Text="{Binding McpConfigExample, Mode=OneWay}"
+                                 FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5"
+                                 Background="{StaticResource BrushSubtle}"
+                                 AcceptsReturn="True" TextWrapping="NoWrap"
+                                 HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                 MinHeight="215" Padding="8,6" Margin="0,0,0,10"/>
+
+                        <TextBlock Text="典型调用用例与协议对接示例" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                        <TextBox IsReadOnly="True" Text="{Binding McpUsageExample, Mode=OneWay}"
+                                 FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5"
+                                 Background="{StaticResource BrushSubtle}"
+                                 AcceptsReturn="True" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 MinHeight="130" Padding="8,6"/>
+
+                        <TextBlock Text="{Binding McpCopyHint}" Style="{StaticResource HintText}"
+                                   Margin="0,6,0,0" Foreground="{StaticResource BrushSuccess}"
+                                   Visibility="{Binding McpCopyHint, Converter={StaticResource StringLengthToVisibility}}"/>
+                    </StackPanel>
+                </Border>
+
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="自定义工具" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>

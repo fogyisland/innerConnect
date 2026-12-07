@@ -70,6 +70,32 @@ public partial class MainWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
     }
 
+    /// <summary>
+    /// 点击标题栏的仓库地址，在浏览器打开项目主页。
+    ///
+    /// 地址取自 ProductInfo，不在这里硬编码——仓库换地址时只改一处。
+    /// </summary>
+    private void RepositoryHint_Click(object sender, MouseButtonEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = Core.ProductInfo.RepositoryUrl,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(
+                $"无法打开浏览器：{exception.Message}\r\n\r\n"
+                + $"可以手动访问：{Core.ProductInfo.RepositoryUrl}",
+                "打开失败", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        e.Handled = true;
+    }
+
     private void OnLockRequested()
     {
         LockAttemptResult result = _screenLock.TryLock();

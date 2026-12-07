@@ -91,7 +91,6 @@
                     <MenuItem Header="帮助(_H)">
                         <MenuItem Header="使用说明" Command="{Binding Menu.OpenReadmeCommand}"/>
                         <MenuItem Header="离线审计结果说明" Command="{Binding Menu.OpenNtdsGuideCommand}"/>
-                        <MenuItem Header="弱口令清单说明" Command="{Binding Menu.OpenDictionaryGuideCommand}"/>
                         <Separator/>
                         <MenuItem Header="支持作者（捐赠）" Command="{Binding Menu.OpenDonationCommand}"/>
                         <Separator/>
@@ -100,6 +99,11 @@
                 </Menu>
 
                 <Grid x:Name="TitleBar" Grid.Row="1" Margin="20,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Width="36" Height="36" CornerRadius="9" Background="{StaticResource BrushLogoBackdrop}"
                                 BorderBrush="{StaticResource BrushHeaderBarLight}" BorderThickness="1" Margin="0,0,12,0"
@@ -113,6 +117,26 @@
                             <TextBlock Text="{x:Static core:ProductInfo.Tagline}" FontSize="12" Foreground="{StaticResource BrushTextOnDarkMuted}"
                                        Margin="0,2,0,0"/>
                         </StackPanel>
+                    </StackPanel>
+
+                    <!--
+                        仓库地址与 Star 邀请，放在标题栏右侧空白处。
+
+                        用橙色而不是白色：深色标题栏上白字会和产品名抢注意力，
+                        橙色在这里既能被注意到，又不至于喧宾夺主。
+
+                        整个区域可点击，直接打开仓库——看到地址的人多半想点一下，
+                        再让他自己去复制粘贴是多余的。
+                    -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                Cursor="Hand" ToolTip="点击在浏览器打开项目仓库"
+                                MouseLeftButtonUp="RepositoryHint_Click">
+                        <TextBlock Text="https://github.com/fogyisland/innerConnect"
+                                   FontSize="11.5" HorizontalAlignment="Right"
+                                   Foreground="{StaticResource BrushCallToActionOnDark}"/>
+                        <TextBlock Text="如果喜欢这个项目，欢迎到 GitHub 点个 Star ★"
+                                   FontSize="11.5" HorizontalAlignment="Right" Margin="0,2,0,0"
+                                   Foreground="{StaticResource BrushCallToActionOnDark}"/>
                     </StackPanel>
                 </Grid>
             </Grid>

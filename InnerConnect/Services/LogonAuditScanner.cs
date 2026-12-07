@@ -52,14 +52,18 @@ public sealed class LogonAuditScanner
                 }
                 catch (Exception exception)
                 {
+                    // 失败原因必须说清楚，否则用户看到「无法读取安全日志」
+                    // 只会以为是程序坏了，而实际是权限或远程服务配置的问题。
+                    (string reason, string advice) = DescribeLogonAuditFailure(exception, target);
+
                     findings.Add(new SecurityFinding
                     {
                         Module = "登录审计",
                         Target = target,
                         Item = "无法读取安全日志",
                         Severity = SecuritySeverity.Info,
-                        Evidence = exception.Message,
-                        Recommendation = "需管理员权限并开放远程事件日志读取；非 Windows 主机可忽略。"
+                        Evidence = reason,
+                        Recommendation = advice
                     });
                 }
 
@@ -76,6 +80,151 @@ public sealed class LogonAuditScanner
 
             return findings;
         }, cancellationToken);
+    }
+
+    /// <summary>安全日志的通道名。写错会得到「指定的通道路径无效」。</summary>
+    private const string SecurityLogName = "Security";
+
+    /// <summary>
+    /// 判断目标是否本机。
+    ///
+    /// 本机与远程的读取方式完全不同：本机直接用通道名 <c>Security</c>，
+    /// 远程必须通过 <see cref="EventLogSession"/> 指定主机。
+    /// 把主机名当成日志名传给 <c>EventLogQuery</c>，就会得到
+    /// 「指定的通道路径无效」——这正是先前失败的原因。
+    /// </summary>
+    internal static bool IsLocalTarget(string? target)
+    {
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            return true;
+        }
+
+        string value = target.Trim();
+
+        if (value.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || value.Equals(".", StringComparison.Ordinal)
+            || value.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // 本机 IP 也算本机。
+        try
+        {
+            System.Net.IPAddress[] addresses =
+                System.Net.Dns.GetHostAddresses(Environment.MachineName);
+
+            System.Net.IPAddress? requested = System.Net.IPAddress.TryParse(value, out var parsed)
+                ? parsed
+                : null;
+
+            if (requested is not null && System.Net.IPAddress.IsLoopback(requested))
+            {
+                return true;
+            }
+
+            if (requested is not null
+                && addresses.Any(item => item.Equals(requested)))
+            {
+                return true;
+            }
+        }
+        catch (Exception exception) when (exception is System.Net.Sockets.SocketException
+                                              or ArgumentException)
+        {
+            // 解析失败就当远程处理，让上层给出远程读取的失败原因。
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 创建事件日志读取器。
+    ///
+    /// 本机：<c>new EventLogQuery("Security", PathType.LogName, query)</c>
+    /// 远程：<c>new EventLogQuery("Security", PathType.LogName, query)</c>
+    ///       配合 <c>new EventLogReader(query, session)</c>，
+    ///       session 指定目标主机。
+    ///
+    /// 远程读取安全日志的额外条件（失败时由上层如实说明）：
+    /// 1. 目标开放 RemoteRegistry 服务；
+    /// 2. 当前账号在目标上有读取安全日志的权限（通常需 Domain Admin）；
+    /// 3. 目标防火墙允许「远程事件日志管理」。
+    /// </summary>
+    private static EventLogReader CreateReader(string target, bool isLocal, string query)
+    {
+        if (isLocal)
+        {
+            return new EventLogReader(
+                new EventLogQuery(SecurityLogName, PathType.LogName, query));
+        }
+
+        // 远程：EventLogQuery 的 Session 属性指定目标主机。
+        // 构造函数没有直接接收 session 的重载，必须走属性赋值。
+        EventLogQuery remoteQuery = new(SecurityLogName, PathType.LogName, query)
+        {
+            Session = new EventLogSession(
+                target.Trim(),
+                null,
+                null,
+                null,
+                SessionAuthentication.Default)
+        };
+
+        return new EventLogReader(remoteQuery);
+    }
+
+    /// <summary>
+    /// 把读取失败翻译成「为什么失败 + 该怎么办」。
+    ///
+    /// ## 为什么不能只把异常消息丢给用户
+    ///
+    /// <c>UnauthorizedAccessException</c> 的原文只有
+    /// 「Attempted to perform an unauthorized operation」，
+    /// 用户看不出是「缺管理员权限」还是「目标没开服务」。
+    /// 而本机与远程的解决办法完全不同：
+    ///   - 本机：以管理员身份运行本程序
+    ///   - 远程：目标开 RemoteRegistry、开放防火墙、账号有权限
+    ///
+    /// 这两条建议给错，用户会在错误的方向上白折腾。
+    /// </summary>
+    internal static (string Reason, string Advice) DescribeLogonAuditFailure(
+        Exception exception, string target)
+    {
+        bool isLocal = IsLocalTarget(target);
+        string where = isLocal ? "本机" : $"目标主机 {target}";
+
+        return exception switch
+        {
+            UnauthorizedAccessException => (
+                $"读取{where}安全日志被拒绝（权限不足）。",
+                isLocal
+                    ? "本机安全日志默认仅管理员可读。请以管理员身份重新运行本程序后再次检测；"
+                      + "非管理员权限下这一项无法完成，属于预期行为。"
+                    : "远程读取安全日志需要较高权限：请确认查询账号在目标上属于管理员组，"
+                      + "且目标已开放 RemoteRegistry 服务与「远程事件日志管理」防火墙规则。"),
+
+            EventLogNotFoundException => (
+                $"在{where}上找不到安全日志通道。",
+                isLocal
+                    ? "本机安全日志通道缺失，通常意味着系统受损或审计策略被关闭。"
+                    : "目标可能不是 Windows 主机，或远程事件日志服务未启用。非 Windows 主机可忽略此项。"),
+
+            EventLogException eventLogException => (
+                $"读取{where}安全日志失败：{eventLogException.Message}",
+                isLocal
+                    ? "确认 Windows Event Log 服务（EventLog）正在运行。"
+                    : "确认目标可达、RemoteRegistry 服务已启动，且防火墙允许远程事件日志管理。"),
+
+            System.Net.Sockets.SocketException => (
+                $"无法连接{where}。",
+                "确认主机在线、名称解析正确，且网络防火墙未拦截。"),
+
+            _ => (
+                $"读取{where}安全日志失败：{exception.Message}",
+                "如果这是非 Windows 主机（网络设备、Linux 服务器），可以忽略此项。")
+        };
     }
 
     private List<SecurityFinding> ScanHost(string target, CancellationToken cancellationToken)
@@ -96,7 +245,13 @@ public sealed class LogonAuditScanner
         // 放进 XPath 后由事件日志服务在服务端裁剪，既准确又少传数据。
         string query = BuildQuery(days);
 
-        using EventLogReader reader = new(new EventLogQuery(target, PathType.LogName, query));
+        // 判断是否本机。本机读取用 "Security" 这个通道名，
+        // 远程读取必须走 EventLogSession 带主机参数——两件事混在一个参数里
+        // 是先前「指定的通道路径无效」的根因。
+        bool isLocal = IsLocalTarget(target);
+
+        EventLogReader reader = CreateReader(target, isLocal, query);
+
         EventRecord? record;
         int processed = 0;
         bool truncated = false;
