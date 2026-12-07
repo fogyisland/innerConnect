@@ -1426,6 +1426,24 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Pdf.Scope.SecurityScanOnly">安全检测专项：{0}</s:String>
     <s:String x:Key="L.Pdf.Scope.VulnScanOnly">漏洞扫描专项：{0}</s:String>
     <s:String x:Key="L.Pdf.Scope.AdAuditOnly">AD 活动目录专项审计：{0}（{1}）</s:String>
+    <!-- 内置帮助窗口 -->
+    <s:String x:Key="L.Help.WindowTitle">帮助</s:String>
+    <s:String x:Key="L.Help.Document">文档</s:String>
+    <s:String x:Key="L.Help.Close">关闭</s:String>
+    <s:String x:Key="L.Help.Loading">正在加载帮助文档…</s:String>
+    <s:String x:Key="L.Help.Footer">如需查看其他说明，可在上方「文档」下拉框中切换。</s:String>
+    <s:String x:Key="L.Help.TocTitle">目录</s:String>
+    <s:String x:Key="L.Help.Doc.UserGuide">使用说明（全部功能）</s:String>
+    <s:String x:Key="L.Help.Doc.OfflineAudit">离线审计结果说明</s:String>
+    <s:String x:Key="L.Help.Doc.WeakPasswordList">弱口令清单说明</s:String>
+    <s:String x:Key="L.Help.Fallback.NotFound">未找到对应的帮助文档。请确认程序目录完整。</s:String>
+    <s:String x:Key="L.Help.ConvertFailedTitle">帮助文档生成失败</s:String>
+    <s:String x:Key="L.Help.ConvertFailedBody">错误：{0}</s:String>
+    <s:String x:Key="L.Help.WebViewMissingTitle">无法初始化内置浏览器。</s:String>
+    <s:String x:Key="L.Help.WebViewMissingBody">本功能依赖 Microsoft WebView2 Runtime。Windows 11 与较新的 Windows 10 通常已内置；若缺失，请到微软官网下载「WebView2 Runtime（Evergreen）」安装后重试。</s:String>
+    <s:String x:Key="L.Help.WebViewMissingDetail">错误详情：{0}</s:String>
+    <s:String x:Key="L.Menu.HelpOpenFailed">无法打开帮助窗口：{0}</s:String>
+    <s:String x:Key="L.Menu.HelpOpenFailedTitle">打开帮助失败</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

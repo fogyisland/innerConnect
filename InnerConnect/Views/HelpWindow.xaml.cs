@@ -74,20 +74,41 @@ public partial class HelpWindow : Window
     {
         public string Title { get; init; } = string.Empty;
 
-        /// <summary>Markdown 源文件路径（可能不存在，此时用内置兜底内容）。</summary>
-        public string SourcePath { get; init; } = string.Empty;
+        /// <summary>
+        /// 文档基名（不带语言后缀与扩展名）。
+        ///
+        /// 实际源文件路径按当前语言解析，见 <see cref="ResolveSourcePath"/>。
+        /// </summary>
+        public string BaseName { get; init; } = string.Empty;
 
         /// <summary>生成的 HTML 文件名（位于 help 目录）。</summary>
         public string HtmlFileName { get; init; } = string.Empty;
 
-        /// <summary>源文件缺失时的兜底 Markdown 内容。</summary>
-        public string FallbackMarkdown { get; init; } = string.Empty;
+        /// <summary>
+        /// 源文件缺失时的兜底 Markdown 内容。
+        ///
+        /// 标题用 <see cref="Title"/> 拼，避免把带换行的 Markdown 塞进资源字典
+        /// （XAML 属性值里写换行很别扭）。
+        /// </summary>
+        public string FallbackMarkdown =>
+            "# " + Title + "\n\n"
+            + Core.LocalizationService.Get("L.Help.Fallback.NotFound");
     }
 
     /// <summary>
     /// 帮助文档清单。
     ///
     /// 顺序即下拉框顺序：使用说明排第一，其余按主题分组。
+    ///
+    /// ## 语言
+    ///
+    /// 每份文档登记一个「不带语言后缀的基名」，实际文件按当前语言解析：
+    /// 英文界面读 `<c>{基名}.en-US.md</c>`，中文界面读 `<c>{基名}.md</c>`。
+    /// 找不到当前语言的文件时回落到基名文件——宁可显示另一种语言，
+    /// 也不要显示「未找到文档」。
+    ///
+    /// **新增文档必须追加到末尾**：<c>SecurityAuditView</c> 按下标
+    /// 打开「离线审计结果说明」，插在中间会让它指向别的文档。
     /// </summary>
     private static List<HelpDocument> BuildDocuments()
     {
@@ -98,19 +119,40 @@ public partial class HelpWindow : Window
         {
             new()
             {
-                Title = "使用说明（全部功能）",
-                SourcePath = Path.Combine(docs, "使用说明.md"),
-                HtmlFileName = "index.html",
-                FallbackMarkdown = "# 使用说明\n\n未找到 `docs/使用说明.md`。请确认程序目录完整。"
+                Title = Core.LocalizationService.Get("L.Help.Doc.UserGuide"),
+                BaseName = "使用说明",
+                HtmlFileName = "index.html"
             },
             new()
             {
-                Title = "离线审计结果说明",
-                SourcePath = Path.Combine(docs, "离线审计结果说明.md"),
-                HtmlFileName = "offline-audit.html",
-                FallbackMarkdown = "# 离线审计结果说明\n\n未找到 `docs/离线审计结果说明.md`。"
+                Title = Core.LocalizationService.Get("L.Help.Doc.OfflineAudit"),
+                BaseName = "离线审计结果说明",
+                HtmlFileName = "offline-audit.html"
+            },
+            new()
+            {
+                Title = Core.LocalizationService.Get("L.Help.Doc.WeakPasswordList"),
+                BaseName = "弱口令清单说明",
+                HtmlFileName = "weak-password-list.html"
             }
         };
+    }
+
+    /// <summary>
+    /// 按当前语言解析文档源文件路径。
+    ///
+    /// 英文界面优先读 <c>{基名}.en-US.md</c>；缺失时回落到 <c>{基名}.md</c>。
+    /// </summary>
+    private static string ResolveSourcePath(string docs, string baseName)
+    {
+        string fallback = Path.Combine(docs, baseName + ".md");
+        if (!Core.LocalizationService.IsEnglish)
+        {
+            return fallback;
+        }
+
+        string localized = Path.Combine(docs, baseName + ".en-US.md");
+        return File.Exists(localized) ? localized : fallback;
     }
 
     private async Task InitializeAsync()
@@ -145,12 +187,11 @@ public partial class HelpWindow : Window
         catch (Exception exception)
         {
             // WebView2 Runtime 缺失是常见情况（Win10 老版本），要给出可操作的提示。
-            TbPlaceholder.Text =
-                "无法初始化内置浏览器。\r\n\r\n"
-                + "本功能依赖 Microsoft WebView2 Runtime。\r\n"
-                + "Windows 11 与较新的 Windows 10 通常已内置；\r\n"
-                + "若缺失，请到微软官网下载「WebView2 Runtime（Evergreen）」安装后重试。\r\n\r\n"
-                + "错误详情：" + exception.Message;
+            TbPlaceholder.Text = string.Join(
+                "\r\n\r\n",
+                Core.LocalizationService.Get("L.Help.WebViewMissingTitle"),
+                Core.LocalizationService.Get("L.Help.WebViewMissingBody"),
+                Core.LocalizationService.Format("L.Help.WebViewMissingDetail", exception.Message));
         }
     }
 
@@ -241,10 +282,14 @@ public partial class HelpWindow : Window
         string helpFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, HelpFolderName);
         Directory.CreateDirectory(helpFolder);
 
+        string sourcePath = ResolveSourcePath(
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, DocsFolderName),
+            document.BaseName);
+
         string markdown;
-        if (File.Exists(document.SourcePath))
+        if (File.Exists(sourcePath))
         {
-            markdown = File.ReadAllText(document.SourcePath, Encoding.UTF8);
+            markdown = File.ReadAllText(sourcePath, Encoding.UTF8);
         }
         else
         {
@@ -260,8 +305,10 @@ public partial class HelpWindow : Window
         {
             // 转换失败不该让窗口崩掉：给出可见的错误页。
             html = MarkdownToHtmlConverter.Convert(
-                $"# 帮助文档生成失败\n\n错误：{exception.Message}",
-                "帮助文档生成失败");
+                "# " + Core.LocalizationService.Get("L.Help.ConvertFailedTitle")
+                + "\n\n"
+                + Core.LocalizationService.Format("L.Help.ConvertFailedBody", exception.Message),
+                Core.LocalizationService.Get("L.Help.ConvertFailedTitle"));
         }
 
         string target = Path.Combine(helpFolder, document.HtmlFileName);

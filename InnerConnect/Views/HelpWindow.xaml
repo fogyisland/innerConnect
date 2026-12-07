@@ -3,7 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="帮助" Width="1180" Height="760" MinWidth="760" MinHeight="480"
+        Title="{DynamicResource L.Help.WindowTitle}" Width="1180" Height="760" MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource BrushCanvas}"
         FontFamily="{StaticResource AppFontFamily}">
@@ -24,7 +24,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Text="文档" Style="{StaticResource HintText}" VerticalAlignment="Center"
+                <TextBlock Text="{DynamicResource L.Help.Document}" Style="{StaticResource HintText}" VerticalAlignment="Center"
                            Margin="0,0,8,0"/>
                 <ComboBox x:Name="CmbDocument" Grid.Column="1" Width="230"
                           SelectionChanged="CmbDocument_SelectionChanged"
@@ -35,7 +35,7 @@
                            TextTrimming="CharacterEllipsis"/>
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal">
-                    <Button Content="关闭" Click="BtnClose_Click" Margin="0" IsCancel="True"
+                    <Button Content="{DynamicResource L.Help.Close}" Click="BtnClose_Click" Margin="0" IsCancel="True"
                             Style="{StaticResource GhostButton}"/>
                 </StackPanel>
             </Grid>
@@ -49,12 +49,12 @@
                 <TextBlock x:Name="TbPlaceholder" Style="{StaticResource HintText}"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            TextWrapping="Wrap" MaxWidth="560" TextAlignment="Center"
-                           Text="正在加载帮助文档…"/>
+                           Text="{DynamicResource L.Help.Loading}"/>
             </Grid>
         </Border>
 
         <TextBlock Grid.Row="2" Style="{StaticResource HintText}" Margin="14,0,14,10"
                    TextWrapping="Wrap"
-                   Text="如需查看其他说明，可在上方「文档」下拉框中切换。"/>
+                   Text="{DynamicResource L.Help.Footer}"/>
     </Grid>
 </Window>

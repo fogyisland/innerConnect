@@ -249,11 +249,13 @@ public sealed class MenuViewModel : ObservableObject
         catch (Exception exception)
         {
             MessageBox.Show(
-                $"无法打开帮助窗口：{exception.Message}\r\n\r\n"
-                + "帮助文档需要 Microsoft WebView2 Runtime。\r\n"
-                + "Windows 11 与较新的 Windows 10 通常已内置；\r\n"
-                + "若缺失，请到微软官网下载「WebView2 Runtime（Evergreen）」。",
-                "打开帮助失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                string.Join(
+                    "\r\n\r\n",
+                    Core.LocalizationService.Format("L.Menu.HelpOpenFailed", exception.Message),
+                    Core.LocalizationService.Get("L.Help.WebViewMissingBody")),
+                Core.LocalizationService.Get("L.Menu.HelpOpenFailedTitle"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
     }
 

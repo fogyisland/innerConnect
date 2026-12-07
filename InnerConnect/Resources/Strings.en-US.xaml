@@ -1427,6 +1427,24 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Pdf.Scope.SecurityScanOnly">Security scan only: {0}</s:String>
     <s:String x:Key="L.Pdf.Scope.VulnScanOnly">Vulnerability scan only: {0}</s:String>
     <s:String x:Key="L.Pdf.Scope.AdAuditOnly">AD audit only: {0} ({1})</s:String>
+    <!-- Built-in help window -->
+    <s:String x:Key="L.Help.WindowTitle">Help</s:String>
+    <s:String x:Key="L.Help.Document">Document</s:String>
+    <s:String x:Key="L.Help.Close">Close</s:String>
+    <s:String x:Key="L.Help.Loading">Loading help documents…</s:String>
+    <s:String x:Key="L.Help.Footer">To read another guide, switch it in the "Document" list above.</s:String>
+    <s:String x:Key="L.Help.TocTitle">Contents</s:String>
+    <s:String x:Key="L.Help.Doc.UserGuide">User guide (all features)</s:String>
+    <s:String x:Key="L.Help.Doc.OfflineAudit">Offline audit results</s:String>
+    <s:String x:Key="L.Help.Doc.WeakPasswordList">Weak password list</s:String>
+    <s:String x:Key="L.Help.Fallback.NotFound">The help document was not found. Check that the program folder is complete.</s:String>
+    <s:String x:Key="L.Help.ConvertFailedTitle">Failed to generate the help document</s:String>
+    <s:String x:Key="L.Help.ConvertFailedBody">Error: {0}</s:String>
+    <s:String x:Key="L.Help.WebViewMissingTitle">The built-in browser could not be initialised.</s:String>
+    <s:String x:Key="L.Help.WebViewMissingBody">This feature needs Microsoft WebView2 Runtime. Windows 11 and recent Windows 10 usually ship with it; if it is missing, download "WebView2 Runtime (Evergreen)" from Microsoft's website, install it and try again.</s:String>
+    <s:String x:Key="L.Help.WebViewMissingDetail">Error detail: {0}</s:String>
+    <s:String x:Key="L.Menu.HelpOpenFailed">Could not open the help window: {0}</s:String>
+    <s:String x:Key="L.Menu.HelpOpenFailedTitle">Failed to open help</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

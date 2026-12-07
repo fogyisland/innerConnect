@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using InnerConnect.Services;
 using Xunit;
 
@@ -513,13 +514,16 @@ public sealed class MarkdownToHtmlConverterTests
     public void 帮助文档里不应出现面向开发的技术词汇()
     {
         // 帮助是给使用者看的：类名、内部实现细节、专业缩写都会让人看不懂。
-        // 只检查面向使用者的三份文档——docs 下还有内部待实现说明，
+        // 只检查面向使用者的三份文档（及其英文版）——docs 下还有内部待实现说明，
         // 那些是写给开发者的，本来就该出现技术词汇。
         string[] userFacingDocuments =
         {
             "使用说明.md",
             "离线审计结果说明.md",
-            "弱口令清单说明.md"
+            "弱口令清单说明.md",
+            "使用说明.en-US.md",
+            "离线审计结果说明.en-US.md",
+            "弱口令清单说明.en-US.md"
         };
 
         string[] forbidden =
@@ -563,7 +567,7 @@ public sealed class MarkdownToHtmlConverterTests
             foreach (string word in forbidden)
             {
                 Assert.False(
-                    content.Contains(word, StringComparison.OrdinalIgnoreCase),
+                    ContainsForbiddenTerm(content, word, name),
                     $"{name} 里出现了技术词汇「{word}」，帮助文档应面向使用者而不是开发者");
             }
 
@@ -577,7 +581,7 @@ public sealed class MarkdownToHtmlConverterTests
                 }
 
                 Assert.True(
-                    HasPlainExplanation(content, word),
+                    HasPlainExplanation(content, word, name),
                     $"{name} 里出现了「{word}」，但附近没有一句通俗说明。"
                     + "使用者不知道这是什么，术语就成了拦路虎");
             }
@@ -600,10 +604,41 @@ public sealed class MarkdownToHtmlConverterTests
     /// 整篇的术语都会被判为「已说明」，等于没有检查。
     /// 只甩术语行、不做解释的，视为不合格。
     /// </summary>
-    private static bool HasPlainExplanation(string content, string term)
+    /// <summary>
+    /// 判断文档里是否出现了禁用术语。
+    ///
+    /// 中文文档用子串匹配：中文没有词边界，术语嵌在句子里也只能靠子串找。
+    ///
+    /// 英文文档改用**词边界**匹配。禁用清单里是标识符与缩写
+    /// （<c>Discover</c>、<c>WAL</c>…），子串匹配会把
+    /// "discovers"、"firewall" 这类正常英文单词全判成违规，
+    /// 逼着文档绕开常用词——那是测试写错了，不是文档写错了。
+    /// 独立出现的 <c>Discover</c> / <c>WAL</c> 仍然会被抓到。
+    /// </summary>
+    private static bool ContainsForbiddenTerm(string content, string term, string documentName)
+    {
+        if (!documentName.Contains(".en-US.", StringComparison.Ordinal))
+        {
+            return content.Contains(term, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return Regex.IsMatch(
+            content,
+            $@"\b{Regex.Escape(term)}\b",
+            RegexOptions.IgnoreCase);
+    }
+
+    /// <param name="documentName">文件名，用来判断该用哪一套解释性词。</param>
+    private static bool HasPlainExplanation(string content, string term, string documentName)
     {
         string[] lines = content.Split('\n');
-        string[] hints = { "叫", "就是", "可以理解成", "用来", "指的是", "意思是" };
+
+        // 中英文两套解释性词：英文文档里写「就是」不算做过说明，
+        // 中文文档里写 " is a " 同理。判断依据用文件名，不用内容——
+        // 靠内容猜语言会在混排文档上出错。
+        string[] hints = documentName.Contains(".en-US.", StringComparison.Ordinal)
+            ? new[] { " is a ", " is an ", " means ", " used to ", " which is ", " stands for " }
+            : new[] { "叫", "就是", "可以理解成", "用来", "指的是", "意思是" };
 
         for (int index = 0; index < lines.Length; index++)
         {
@@ -617,7 +652,7 @@ public sealed class MarkdownToHtmlConverterTests
 
             for (int cursor = from; cursor <= to; cursor++)
             {
-                if (hints.Any(hint => lines[cursor].Contains(hint, StringComparison.Ordinal)))
+                if (hints.Any(hint => lines[cursor].Contains(hint, StringComparison.OrdinalIgnoreCase)))
                 {
                     return true;
                 }

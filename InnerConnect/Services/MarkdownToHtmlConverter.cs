@@ -56,8 +56,9 @@ public static class MarkdownToHtmlConverter
 
         if (headings.Count > 0)
         {
-            html.AppendLine("<nav class=\"toc\" aria-label=\"目录\">");
-            html.AppendLine("<div class=\"toc-title\">目录</div>");
+            string tocTitle = Core.LocalizationService.Get("L.Help.TocTitle");
+            html.Append("<nav class=\"toc\" aria-label=\"").Append(Escape(tocTitle)).AppendLine("\">");
+            html.Append("<div class=\"toc-title\">").Append(Escape(tocTitle)).AppendLine("</div>");
             RenderToc(headings, html);
             html.AppendLine("</nav>");
         }
