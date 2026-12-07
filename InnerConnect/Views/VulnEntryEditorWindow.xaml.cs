@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
 using InnerConnect.Models;
@@ -21,8 +22,14 @@ public partial class VulnEntryEditorWindow : Window
     public VulnEntryEditorWindow()
     {
         InitializeComponent();
-        CmbSeverity.ItemsSource = VulnSeverity.All;
-        CmbSeverity.SelectedItem = VulnSeverity.High;
+
+        // 下拉显示本地化文本，取值按 SelectedIndex 映射回稳定标识——
+        // 直接绑英文常量会让中文界面露出 "Critical" 这类标识符，
+        // 直接绑显示文本又会让「存进库的级别」随语言变化。
+        CmbSeverity.ItemsSource = VulnSeverity.All
+            .Select(VulnSeverity.ToDisplay)
+            .ToArray();
+        CmbSeverity.SelectedIndex = Array.IndexOf(VulnSeverity.All, VulnSeverity.High);
     }
 
     public VulnEntry? Result { get; private set; }
@@ -34,9 +41,9 @@ public partial class VulnEntryEditorWindow : Window
         if (!CveIdPattern.IsMatch(cveId))
         {
             MessageBox.Show(this,
-                "漏洞编号格式不正确。\r\n\r\n"
-                + "应为 CVE-年份-序号，例如 CVE-2024-12345。",
-                "输入无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Get("L.VulnEntry.BadCveId"),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             TxtCveId.Focus();
             return;
         }
@@ -49,7 +56,9 @@ public partial class VulnEntryEditorWindow : Window
             if (!double.TryParse(scoreText, NumberStyles.Float, CultureInfo.InvariantCulture, out score)
                 || score is < 0 or > 10)
             {
-                MessageBox.Show(this, "CVSS 评分必须是 0~10 之间的数值。", "输入无效",
+                MessageBox.Show(this,
+                    Core.LocalizationService.Get("L.VulnEntry.BadCvss"),
+                    Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 TxtScore.Focus();
                 return;
@@ -60,9 +69,9 @@ public partial class VulnEntryEditorWindow : Window
         if (product.Length == 0)
         {
             MessageBox.Show(this,
-                "产品名不能为空。\r\n\r\n"
-                + "比对时按产品名精确匹配，缺少产品名的条目永远不会被命中。",
-                "输入无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Get("L.VulnEntry.NeedProduct"),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             TxtProduct.Focus();
             return;
         }
@@ -74,14 +83,19 @@ public partial class VulnEntryEditorWindow : Window
             && CompareVersionText(versionStart, versionEnd) > 0)
         {
             MessageBox.Show(this,
-                $"版本下界「{versionStart}」大于上界「{versionEnd}」，区间永远为空。",
-                "输入无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format("L.VulnEntry.BadRange", versionStart, versionEnd),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             TxtVersionStart.Focus();
             return;
         }
 
         // 级别由用户选择；填了评分但没改级别时按评分自动换算，保持一致。
-        string severity = CmbSeverity.SelectedItem as string ?? VulnSeverity.Unknown;
+        int severityIndex = CmbSeverity.SelectedIndex;
+        string severity = severityIndex >= 0 && severityIndex < VulnSeverity.All.Length
+            ? VulnSeverity.All[severityIndex]
+            : VulnSeverity.Unknown;
+
         if (scoreText.Length > 0 && severity == VulnSeverity.Unknown)
         {
             severity = VulnSeverity.FromCvss(score);

@@ -32,7 +32,7 @@ public sealed class VulnEntryEditorWindowTests
         public string VersionStart { get; init; } = string.Empty;
         public string VersionEnd { get; init; } = string.Empty;
         public string Description { get; init; } = string.Empty;
-        public string? SelectedSeverity { get; init; }
+        public int SelectedSeverityIndex { get; init; }
         public int StartOpIndex { get; init; }
         public int EndOpIndex { get; init; }
         public IReadOnlyList<string> SeverityOptions { get; init; } = Array.Empty<string>();
@@ -57,7 +57,10 @@ public sealed class VulnEntryEditorWindowTests
                 VersionStart = Text(window, "TxtVersionStart"),
                 VersionEnd = Text(window, "TxtVersionEnd"),
                 Description = Text(window, "TxtDescription"),
-                SelectedSeverity = ((ComboBox)window.FindName("CmbSeverity")!).SelectedItem as string,
+
+                // 下拉里放的是本地化显示文本，取值必须按索引映射回稳定标识——
+                // 拿 SelectedItem 的文本当级别存库，会让「高危」在英文界面变成 "High"。
+                SelectedSeverityIndex = ((ComboBox)window.FindName("CmbSeverity")!).SelectedIndex,
                 StartOpIndex = ((ComboBox)window.FindName("CmbStartOp")!).SelectedIndex,
                 EndOpIndex = ((ComboBox)window.FindName("CmbEndOp")!).SelectedIndex,
                 SeverityOptions = ((ComboBox)window.FindName("CmbSeverity")!).Items
@@ -80,7 +83,9 @@ public sealed class VulnEntryEditorWindowTests
     {
         Snapshot s = Read(_ => { });
 
-        Assert.Equal(VulnSeverity.High, s.SelectedSeverity);
+        Assert.Equal(
+            Array.IndexOf(VulnSeverity.All, VulnSeverity.High),
+            s.SelectedSeverityIndex);
         Assert.Equal(0, s.StartOpIndex);   // ≥
         Assert.Equal(0, s.EndOpIndex);     // <
         Assert.Equal(VulnSeverity.All.Length, s.SeverityOptions.Count);
@@ -91,8 +96,10 @@ public sealed class VulnEntryEditorWindowTests
     {
         Snapshot s = Read(_ => { });
 
-        Assert.Contains(VulnSeverity.Critical, s.SeverityOptions);
-        Assert.Contains(VulnSeverity.Unknown, s.SeverityOptions);
+        // 下拉显示本地化文本，且与稳定标识一一对应（顺序与 VulnSeverity.All 相同）。
+        Assert.Equal(
+            VulnSeverity.All.Select(VulnSeverity.ToDisplay).ToList(),
+            s.SeverityOptions);
     }
 
     [Fact]

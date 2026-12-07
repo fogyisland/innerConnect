@@ -40,6 +40,22 @@ public partial class VulnScanResultWindow : Window
     private readonly string _scopeDescription;
     private readonly Dictionary<string, HostInfo> _hosts;
 
+    /// <summary>
+    /// 级别下拉的选项：稳定标识 + 显示文本。
+    ///
+    /// 筛选按 <c>Key</c>（<see cref="VulnSeverity"/> 的英文常量）比对，
+    /// 显示文本只用于下拉框与表格。原先两者都用中文显示文本，
+    /// 一旦本地化，「选 High 却比中文高危」会让筛选静默失效。
+    /// </summary>
+    private static readonly (string Key, string DisplayKey)[] SeverityOptions =
+    {
+        (VulnSeverity.Critical, "L.Vuln.Severity.Critical"),
+        (VulnSeverity.High, "L.Vuln.Severity.High"),
+        (VulnSeverity.Medium, "L.Vuln.Severity.Medium"),
+        (VulnSeverity.Low, "L.Vuln.Severity.Low"),
+        (VulnSeverity.Info, "L.Vuln.Severity.Info")
+    };
+
     public VulnScanResultWindow(
         IReadOnlyList<VulnMatch> matches,
         string scopeDescription,
@@ -53,7 +69,11 @@ public partial class VulnScanResultWindow : Window
             ? new Dictionary<string, HostInfo>(StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, HostInfo>(hosts, StringComparer.OrdinalIgnoreCase);
 
-        CmbSeverity.ItemsSource = new[] { "全部", "严重", "高危", "中危", "低危", "信息" };
+        // 第 0 项是「全部」，其后按 SeverityOptions 的顺序。
+        CmbSeverity.ItemsSource = new[] { Core.LocalizationService.Get("L.Vuln.Severity.All") }
+            .Concat(SeverityOptions.Select(option =>
+                Core.LocalizationService.Get(option.DisplayKey)))
+            .ToArray();
         CmbSeverity.SelectedIndex = 0;
 
         FillHeader();
@@ -69,38 +89,41 @@ public partial class VulnScanResultWindow : Window
         int uncertain = _all.Count(match => !match.IsReliable);
         int hosts = _all.Select(match => match.Identity.Evidence).Distinct().Count();
 
-        Title = $"漏洞扫描结果 - {total} 项";
+        Title = Core.LocalizationService.Format("L.VulnScan.TitleWithCount", total);
 
-        TbTitle.Text = $"漏洞扫描结果：{total} 项命中";
+        TbTitle.Text = Core.LocalizationService.Format("L.VulnScan.Headline", total);
 
         TbSubtitle.Text = _scopeDescription
-            + (total > 0 ? $"　涉及 {hosts} 个指纹来源" : string.Empty);
+            + (total > 0
+                ? Core.LocalizationService.Format("L.VulnScan.SubtitleHosts", hosts)
+                : string.Empty);
 
         TbBoundary.Text = total == 0
-            ? "本次扫描未命中任何条目。注意：未命中不等于没有漏洞——"
-                + "漏洞库的覆盖范围有限（取决于已同步的年份与厂商筛选），"
-                + "且指纹识别不出的服务不会被比对。"
-            : $"其中 {uncertain} 项标注「需人工确认」。"
-                + "版本号命中不等于漏洞存在：发行版可能已 backport 修复，"
-                + "且扫描拿不到 Windows 的补丁修订号。处置前请在主机上核实实际版本与补丁状态。";
+            ? Core.LocalizationService.Get("L.VulnScan.BoundaryNone")
+            : Core.LocalizationService.Format("L.VulnScan.BoundaryUncertain", uncertain);
 
         if (total == 0)
         {
-            TbEmpty.Text = "没有命中任何漏洞条目";
+            TbEmpty.Text = Core.LocalizationService.Get("L.VulnScan.Empty");
         }
     }
 
     private void ApplyFilter()
     {
         string keyword = TbKeyword.Text?.Trim() ?? string.Empty;
-        string severity = CmbSeverity.SelectedItem as string ?? "全部";
         bool onlyUncertain = ChkOnlyUncertain.IsChecked == true;
+
+        // 下拉第 0 项是「全部」，1..n 对应 SeverityOptions。
+        int severityIndex = CmbSeverity.SelectedIndex;
+        string? severityKey = severityIndex >= 1 && severityIndex <= SeverityOptions.Length
+            ? SeverityOptions[severityIndex - 1].Key
+            : null;
 
         IEnumerable<VulnMatch> query = _all;
 
-        if (severity != "全部")
+        if (severityKey is not null)
         {
-            query = query.Where(match => VulnSeverity.ToDisplay(match.Severity) == severity);
+            query = query.Where(match => match.Severity == severityKey);
         }
 
         if (onlyUncertain)
@@ -127,13 +150,15 @@ public partial class VulnScanResultWindow : Window
         }
 
         TbCount.Text = filtered.Count == 0
-            ? "无匹配结果"
+            ? Core.LocalizationService.Get("L.VulnScan.CountNone")
             : filtered.Count > DisplayLimit
-                ? $"显示前 {shown} / {filtered.Count} 条"
-                : $"共 {filtered.Count} 条";
+                ? Core.LocalizationService.Format(
+                    "L.VulnScan.CountShown", shown, filtered.Count)
+                : Core.LocalizationService.Format("L.VulnScan.CountTotal", filtered.Count);
 
         TbTruncated.Text = filtered.Count > DisplayLimit
-            ? $"结果较多，表格只显示前 {DisplayLimit} 条；点「导出 CSV」可获取全部 {filtered.Count} 条。"
+            ? Core.LocalizationService.Format(
+                "L.VulnScan.Truncated", DisplayLimit, filtered.Count)
             : string.Empty;
 
         EmptyPanel.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -158,7 +183,7 @@ public partial class VulnScanResultWindow : Window
         }
 
         return string.IsNullOrWhiteSpace(match.Identity.Evidence)
-            ? "未知主机"
+            ? Core.LocalizationService.Get("L.VulnScan.UnknownHost")
             : match.Identity.Evidence;
     }
 
@@ -174,9 +199,11 @@ public partial class VulnScanResultWindow : Window
     {
         SaveFileDialog dialog = new()
         {
-            Title = "导出漏洞扫描结果",
-            Filter = "CSV 文件 (*.csv)|*.csv",
-            FileName = $"漏洞扫描_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+            Title = Core.LocalizationService.Get("L.VulnScan.Dialog.ExportTitle"),
+            Filter = Core.LocalizationService.Get("L.VulnScan.Dialog.CsvFilter"),
+            FileName = Core.LocalizationService.Format(
+                "L.VulnScan.Dialog.FileName",
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture))
         };
 
         if (dialog.ShowDialog() != true)
@@ -187,7 +214,10 @@ public partial class VulnScanResultWindow : Window
         try
         {
             StringBuilder builder = new();
-            builder.AppendLine("主机,CVE 编号,级别,CVSS,厂商,产品,版本,受影响版本范围,结论,说明");
+            builder.AppendLine(Core.LocalizationService.Get("L.VulnScan.Csv.Header"));
+
+            string confirmed = Core.LocalizationService.Get("L.VulnScan.Reliability.Confirmed");
+            string uncertain = Core.LocalizationService.Get("L.VulnScan.Reliability.Uncertain");
 
             foreach (VulnMatch match in _all)
             {
@@ -200,18 +230,22 @@ public partial class VulnScanResultWindow : Window
                     Escape(match.Identity.Product),
                     Escape(match.Identity.Version),
                     Escape(match.Entry.VersionRangeText),
-                    match.IsReliable ? "已确认" : "需人工确认",
+                    match.IsReliable ? confirmed : uncertain,
                     Escape(match.IsReliable ? match.Entry.Description : match.UncertaintyReason)));
             }
 
             // 写 BOM：Excel 靠它识别中文，否则乱码。
             System.IO.File.WriteAllText(dialog.FileName, builder.ToString(), new UTF8Encoding(true));
-            MessageBox.Show(this, $"已导出 {_all.Count} 条到：\r\n{dialog.FileName}", "导出完成",
+            MessageBox.Show(this,
+                Core.LocalizationService.Format(
+                    "L.VulnScan.Exported", _all.Count, dialog.FileName),
+                Core.LocalizationService.Get("L.VulnScan.ExportDoneTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception exception)
         {
-            MessageBox.Show(this, exception.Message, "导出失败",
+            MessageBox.Show(this, exception.Message,
+                Core.LocalizationService.Get("L.VulnScan.ExportFailedTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -238,7 +272,9 @@ public partial class VulnScanResultWindow : Window
                 : $"{match.Identity.Vendor}/{match.Identity.Product} {match.Identity.Version}";
             RangeText = match.Entry.VersionRangeText;
             IsReliable = match.IsReliable;
-            ReliabilityText = match.IsReliable ? "已确认" : "需人工确认";
+            ReliabilityText = match.IsReliable
+                ? Core.LocalizationService.Get("L.VulnScan.Reliability.Confirmed")
+                : Core.LocalizationService.Get("L.VulnScan.Reliability.Uncertain");
             Note = match.IsReliable
                 ? Truncate(match.Entry.Description, 200)
                 : match.UncertaintyReason;

@@ -13,7 +13,6 @@ namespace InnerConnect.Views;
 /// </summary>
 public partial class RdpCredentialWindow : Window
 {
-    private const string CustomOption = "— 自定义输入 —";
     private readonly List<CredentialEntry> _savedCredentials;
 
     /// <summary>当前选中的已保存凭据；自定义输入时为 null。</summary>
@@ -28,14 +27,17 @@ public partial class RdpCredentialWindow : Window
                 || item.Protocol.Equals("ALL", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        CmbSavedCredential.Items.Add(CustomOption);
+        // 「自定义输入」是下拉框的第 0 项，判断一律用 SelectedIndex，不比文本。
+        CmbSavedCredential.Items.Add(
+            Core.LocalizationService.Get("L.RdpCredential.CustomOption"));
         foreach (CredentialEntry entry in _savedCredentials)
         {
             // 此时密码尚未解密，IsPasswordUnavailable 一律为 false，
             // 因此文案要基于"库里存过密码"来判断，否则会误导成"没设密码"。
             CmbSavedCredential.Items.Add(entry.HasStoredPassword
                 ? entry.Display
-                : entry.Display + "  （未保存密码）");
+                : entry.Display + "  "
+                  + Core.LocalizationService.Get("L.RdpCredential.NoStoredPassword"));
         }
 
         // 默认选中第一条：换机后第一条可能正是解不开的那条，
@@ -76,7 +78,7 @@ public partial class RdpCredentialWindow : Window
             && (_selectedEntry.IsPasswordUnavailable || !_selectedEntry.HasPassword)
             && TbPasswordWarning.Visibility == Visibility.Visible)
         {
-            TbPasswordWarning.Text = "输入密码后点击“连接”，密码会保存到这条凭据。";
+            TbPasswordWarning.Text = Core.LocalizationService.Get("L.RdpCredential.PasswordWillBeSaved");
         }
     }
 
@@ -114,7 +116,7 @@ public partial class RdpCredentialWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
         TbPasswordWarning.Text = entry.IsPasswordUnavailable
-            ? "该凭据的密码无法解密（多为换机器或更换硬件），请重新输入密码。"
+            ? Core.LocalizationService.Get("L.RdpCredential.PasswordUnavailable")
             : string.Empty;
 
         // 只有"需要重新录入"时才显示保存选项，正常凭据不要多一个勾选框打扰用户。
@@ -141,7 +143,9 @@ public partial class RdpCredentialWindow : Window
         string userName = TbUserName.Text.Trim();
         if (userName.Length == 0)
         {
-            MessageBox.Show("请选择已保存凭据，或填写用户名。", "输入无效",
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.RdpCredential.NeedUserName"),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -153,8 +157,9 @@ public partial class RdpCredentialWindow : Window
         if (password.Length == 0)
         {
             MessageBoxResult confirm = MessageBox.Show(
-                "密码为空，连接很可能失败。要改用空密码继续连接吗？",
-                "确认", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                Core.LocalizationService.Get("L.RdpCredential.EmptyPasswordConfirm"),
+                Core.LocalizationService.Get("L.RdpCredential.ConfirmTitle"),
+                MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (confirm != MessageBoxResult.Yes)
             {
                 PbPassword.Focus();
@@ -172,8 +177,9 @@ public partial class RdpCredentialWindow : Window
             {
                 // 保存失败不阻断连接：本次仍可用，只是下次要重输。
                 MessageBox.Show(
-                    "密码本次可用，但未能保存到凭据：" + error,
-                    "密码未保存", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Core.LocalizationService.Format("L.RdpCredential.PasswordNotSaved", error),
+                    Core.LocalizationService.Get("L.RdpCredential.PasswordNotSavedTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -192,9 +198,9 @@ public partial class RdpCredentialWindow : Window
             if (Gateway.Hostname.Length == 0)
             {
                 MessageBox.Show(this,
-                    "已勾选使用网关，但网关地址为空。\r\n\r\n"
-                    + "请填写网关地址（如 gateway.corp.local:443），或取消勾选「使用远程桌面网关」。",
-                    "缺少网关地址", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Core.LocalizationService.Get("L.RdpCredential.GatewayMissingHost"),
+                    Core.LocalizationService.Get("L.RdpCredential.GatewayMissingHostTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 TbGatewayHost.Focus();
                 return;
             }
@@ -210,9 +216,9 @@ public partial class RdpCredentialWindow : Window
                 if (Gateway.UserName.Length == 0)
                 {
                     MessageBox.Show(this,
-                        "网关账号不能为空。\r\n\r\n"
-                        + "如果网关与目标机使用同一套凭据，请勾选「与目标机凭据相同」。",
-                        "缺少网关账号", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        Core.LocalizationService.Get("L.RdpCredential.GatewayMissingUser"),
+                        Core.LocalizationService.Get("L.RdpCredential.GatewayMissingUserTitle"),
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
                     TbGatewayUser.Focus();
                     return;
                 }
@@ -298,8 +304,8 @@ public partial class RdpCredentialWindow : Window
     {
         Microsoft.Win32.OpenFileDialog dialog = new()
         {
-            Title = "选择证书文件",
-            Filter = "证书文件 (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|所有文件 (*.*)|*.*",
+            Title = Core.LocalizationService.Get("L.RdpCredential.CertDialogTitle"),
+            Filter = Core.LocalizationService.Get("L.RdpCredential.CertDialogFilter"),
             CheckFileExists = true
         };
 
@@ -317,7 +323,9 @@ public partial class RdpCredentialWindow : Window
         if (certDialog.Outcome is not null)
         {
             MessageBox.Show(this, certDialog.Outcome.Message,
-                certDialog.Outcome.Succeeded ? "证书已导入" : "导入失败",
+                Core.LocalizationService.Get(certDialog.Outcome.Succeeded
+                    ? "L.RdpCredential.CertImportedTitle"
+                    : "L.RdpCredential.CertImportFailedTitle"),
                 MessageBoxButton.OK,
                 certDialog.Outcome.Succeeded ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }

@@ -15,7 +15,6 @@ namespace InnerConnect.Views;
 /// </summary>
 public partial class SshCredentialWindow : Window
 {
-    private const string CustomOption = "— 自定义输入 —";
     private readonly List<CredentialEntry> _savedCredentials;
 
     /// <summary>当前选中的已保存凭据；自定义输入时为 null。</summary>
@@ -31,13 +30,16 @@ public partial class SshCredentialWindow : Window
                 || item.Protocol.Equals("ALL", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        CmbSavedCredential.Items.Add(CustomOption);
+        // 「自定义输入」是下拉框的第 0 项，判断一律用 SelectedIndex，不比文本。
+        CmbSavedCredential.Items.Add(
+            Core.LocalizationService.Get("L.RdpCredential.CustomOption"));
         foreach (CredentialEntry entry in _savedCredentials)
         {
             // 未解密时 IsPasswordUnavailable 恒为 false，文案按"是否存过密码"区分。
             CmbSavedCredential.Items.Add(entry.HasStoredPassword
                 ? entry.Display
-                : entry.Display + "  （未保存密码）");
+                : entry.Display + "  "
+                  + Core.LocalizationService.Get("L.RdpCredential.NoStoredPassword"));
         }
 
         // 选中的凭据在 ApplySelectedCredential 里才解密，解不开时会在同一次里给出提示。
@@ -68,7 +70,7 @@ public partial class SshCredentialWindow : Window
             && (_selectedEntry.IsPasswordUnavailable || !_selectedEntry.HasPassword)
             && TbPasswordWarning.Visibility == Visibility.Visible)
         {
-            TbPasswordWarning.Text = "输入密码后点击“连接”，密码会保存到这条凭据。";
+            TbPasswordWarning.Text = Core.LocalizationService.Get("L.RdpCredential.PasswordWillBeSaved");
         }
     }
 
@@ -101,7 +103,7 @@ public partial class SshCredentialWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
         TbPasswordWarning.Text = entry.IsPasswordUnavailable
-            ? "该凭据的密码无法解密（多为换机器或更换硬件），请重新输入密码。"
+            ? Core.LocalizationService.Get("L.RdpCredential.PasswordUnavailable")
             : string.Empty;
 
         ChkRememberPassword.Visibility = needsPassword
@@ -129,7 +131,9 @@ public partial class SshCredentialWindow : Window
         string userName = TbUserName.Text.Trim();
         if (userName.Length == 0)
         {
-            MessageBox.Show("请选择已保存凭据，或填写用户名。", "输入无效",
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.RdpCredential.NeedUserName"),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -137,7 +141,9 @@ public partial class SshCredentialWindow : Window
         if (!int.TryParse(TbPort.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int port)
             || port is < 1 or > 65535)
         {
-            MessageBox.Show("端口必须是 1~65535 的整数。", "输入无效",
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.SshCredential.BadPort"),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -147,8 +153,9 @@ public partial class SshCredentialWindow : Window
         if (password.Length == 0)
         {
             MessageBoxResult confirm = MessageBox.Show(
-                "密码为空，连接很可能失败。要改用空密码继续连接吗？",
-                "确认", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                Core.LocalizationService.Get("L.RdpCredential.EmptyPasswordConfirm"),
+                Core.LocalizationService.Get("L.RdpCredential.ConfirmTitle"),
+                MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (confirm != MessageBoxResult.Yes)
             {
                 PbPassword.Focus();
@@ -166,8 +173,9 @@ public partial class SshCredentialWindow : Window
                     _selectedEntry, userName, _selectedEntry.Domain, password, out string error))
             {
                 MessageBox.Show(
-                    "密码本次可用，但未能保存到凭据：" + error,
-                    "密码未保存", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Core.LocalizationService.Format("L.RdpCredential.PasswordNotSaved", error),
+                    Core.LocalizationService.Get("L.RdpCredential.PasswordNotSavedTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -185,9 +193,9 @@ public partial class SshCredentialWindow : Window
             if (Jump.Host.Length == 0)
             {
                 MessageBox.Show(this,
-                    "已勾选经跳板机连接，但跳板地址为空。\r\n\r\n"
-                    + "请填写跳板机地址，或取消勾选「经跳板机连接」。",
-                    "缺少跳板地址", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Core.LocalizationService.Get("L.SshCredential.JumpMissingHost"),
+                    Core.LocalizationService.Get("L.SshCredential.JumpMissingHostTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 TbJumpHost.Focus();
                 return;
             }
@@ -196,7 +204,9 @@ public partial class SshCredentialWindow : Window
                     CultureInfo.InvariantCulture, out int jumpPort)
                 || jumpPort is < 1 or > 65535)
             {
-                MessageBox.Show(this, "跳板端口必须是 1~65535 的整数。", "输入无效",
+                MessageBox.Show(this,
+                    Core.LocalizationService.Get("L.SshCredential.JumpBadPort"),
+                    Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 TbJumpPort.Focus();
                 return;
@@ -213,9 +223,9 @@ public partial class SshCredentialWindow : Window
                 if (Jump.UserName.Length == 0)
                 {
                     MessageBox.Show(this,
-                        "跳板账号不能为空。\r\n\r\n"
-                        + "如果跳板与目标机使用同一套凭据，请勾选「跳板与目标机使用同一套账号密码」。",
-                        "缺少跳板账号", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        Core.LocalizationService.Get("L.SshCredential.JumpMissingUser"),
+                        Core.LocalizationService.Get("L.SshCredential.JumpMissingUserTitle"),
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
                     TbJumpUser.Focus();
                     return;
                 }

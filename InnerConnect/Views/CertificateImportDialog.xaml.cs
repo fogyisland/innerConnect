@@ -27,7 +27,7 @@ public partial class CertificateImportDialog : Window
 
         _path = certificatePath;
 
-        Title = "导入证书";
+        Title = Core.LocalizationService.Get("L.CertImport.Title");
         TbFile.Text = certificatePath;
 
         LoadInfo();
@@ -52,11 +52,11 @@ public partial class CertificateImportDialog : Window
 
     private void ShowPfxPasswordHint()
     {
-        TbSubject.Text = "无法读取证书";
+        TbSubject.Text = Core.LocalizationService.Get("L.CertImport.Unreadable");
         TbIssuer.Text = "—";
         TbValid.Text = "—";
         TbThumbprint.Text = "—";
-        TbRisk.Text = "如果这是 .pfx 文件，请输入密码后点「读取」。";
+        TbRisk.Text = Core.LocalizationService.Get("L.CertImport.PfxHint");
         TbRisk.Visibility = Visibility.Visible;
         BtnImport.IsEnabled = false;
         PfxPanel.Visibility = Visibility.Visible;
@@ -68,14 +68,18 @@ public partial class CertificateImportDialog : Window
         TbIssuer.Text = info.Issuer;
         TbThumbprint.Text = info.Thumbprint;
 
-        string validity = $"{info.NotBefore:yyyy-MM-dd} 至 {info.NotAfter:yyyy-MM-dd}";
+        string validity = Core.LocalizationService.Format(
+            "L.CertImport.ValidityRange",
+            info.NotBefore.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            info.NotAfter.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
         if (info.IsExpired)
         {
-            validity += "（已过期）";
+            validity += Core.LocalizationService.Get("L.CertImport.Expired");
         }
         else if (info.IsNotYetValid)
         {
-            validity += "（尚未生效）";
+            validity += Core.LocalizationService.Get("L.CertImport.NotYetValid");
         }
 
         TbValid.Text = validity;
@@ -85,16 +89,15 @@ public partial class CertificateImportDialog : Window
 
         if (info.IsExpired)
         {
-            risk = "该证书已过期，导入后仍然不会受信任。";
+            risk = Core.LocalizationService.Get("L.CertImport.RiskExpired");
         }
         else if (CertificateImportService.IsSelfSigned(info))
         {
-            risk = "这是自签证书。导入后，系统会无条件信任这一张证书——"
-                + "任何持有对应私钥的服务器都会被当作可信。请确认它确实来自你的网关。";
+            risk = Core.LocalizationService.Get("L.CertImport.RiskSelfSigned");
         }
         else if (info.AlreadyTrusted)
         {
-            risk = "该证书已在受信任列表中，无需重复导入。";
+            risk = Core.LocalizationService.Get("L.CertImport.RiskAlreadyTrusted");
         }
 
         TbRisk.Text = risk;
@@ -102,7 +105,9 @@ public partial class CertificateImportDialog : Window
         TbRiskBorder.Visibility = TbRisk.Visibility;
 
         BtnImport.IsEnabled = !info.IsExpired && !info.AlreadyTrusted;
-        BtnImport.Content = info.AlreadyTrusted ? "已信任" : "确认导入";
+        BtnImport.Content = Core.LocalizationService.Get(info.AlreadyTrusted
+            ? "L.CertImport.AlreadyTrusted"
+            : "L.CertImport.ConfirmImport");
         PfxPanel.Visibility = Visibility.Collapsed;
     }
 
@@ -113,7 +118,8 @@ public partial class CertificateImportDialog : Window
         if (info is null)
         {
             MessageBox.Show(this,
-                "无法读取证书。请确认密码正确。", "读取失败",
+                Core.LocalizationService.Get("L.CertImport.ReadFailed"),
+                Core.LocalizationService.Get("L.CertImport.ReadFailedTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }

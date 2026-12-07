@@ -219,14 +219,21 @@ public static class VulnSeverity
         _ => Unknown
     };
 
+    /// <summary>
+    /// 级别的显示文本。
+    ///
+    /// 走资源字典：这个值只用于展示，**不能拿来做筛选匹配**——
+    /// 筛选必须比 <see cref="VulnSeverity"/> 的英文常量（Critical/High/…），
+    /// 否则切到英文后下拉框选「High」却拿它去比中文「高危」，一条都筛不出来。
+    /// </summary>
     public static string ToDisplay(string severity) => severity switch
     {
-        Critical => "严重",
-        High => "高危",
-        Medium => "中危",
-        Low => "低危",
-        Info => "信息",
-        _ => "未知"
+        Critical => Core.LocalizationService.Get("L.Vuln.Severity.Critical"),
+        High => Core.LocalizationService.Get("L.Vuln.Severity.High"),
+        Medium => Core.LocalizationService.Get("L.Vuln.Severity.Medium"),
+        Low => Core.LocalizationService.Get("L.Vuln.Severity.Low"),
+        Info => Core.LocalizationService.Get("L.Vuln.Severity.Info"),
+        _ => Core.LocalizationService.Get("L.Vuln.Severity.Unknown")
     };
 
     public static string ToBrushKey(string severity) => severity switch
