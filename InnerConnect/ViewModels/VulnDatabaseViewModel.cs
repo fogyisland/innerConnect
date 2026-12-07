@@ -30,7 +30,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
     private ObservableCollection<VulnEntry> _entries = new();
     private VulnEntry? _selectedEntry;
     private string _searchText = string.Empty;
-    private string _statusMessage = "漏洞库尚未同步，可点击「立即同步」下载公开的 NVD 数据。";
+    private string _statusMessage = Core.LocalizationService.Get("L.VulnDb.Status.NotSynced");
     private bool _isSyncing;
     private double _syncPercent;
     private string _syncMessage = string.Empty;
@@ -136,13 +136,23 @@ public sealed class VulnDatabaseViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// 最后同步时间的完整文案（含「上次同步：」前缀）。
+    ///
+    /// 不用 XAML 的 StringFormat 拼前缀——那会让前缀变成不可翻译的硬编码。
+    /// </summary>
+    public string LastUpdateText =>
+        Core.LocalizationService.Format("L.VulnDb.LastUpdateFormat", Policy.LastUpdateText);
+
     public string SeveritySummary
     {
         get => _severitySummary;
         private set => Set(ref _severitySummary, value);
     }
 
-    public string TotalCountText => TotalCount == 0 ? "库为空" : $"共 {TotalCount} 条";
+    public string TotalCountText => TotalCount == 0
+        ? Core.LocalizationService.Get("L.VulnDb.Count.Empty")
+        : Core.LocalizationService.Format("L.VulnDb.Count.Total", TotalCount);
 
     public bool HasEntries => Entries.Count > 0;
 
@@ -177,7 +187,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
             return;
         }
 
-        StatusMessage = "自动更新已到期，正在后台同步…";
+        StatusMessage = Core.LocalizationService.Get("L.VulnDb.Status.AutoUpdateDue");
         await SyncAsync().ConfigureAwait(false);
     }
 
@@ -223,7 +233,9 @@ public sealed class VulnDatabaseViewModel : ObservableObject
             }
         }
 
-        return parts.Count == 0 ? "无分级条目" : string.Join("  ·  ", parts);
+        return parts.Count == 0
+            ? Core.LocalizationService.Get("L.VulnDb.Severity.None")
+            : string.Join("  ·  ", parts);
     }
 
     private async Task SyncAsync()
@@ -240,7 +252,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
         _cancellation = new CancellationTokenSource();
         IsSyncing = true;
         SyncPercent = 0;
-        SyncMessage = "准备同步…";
+        SyncMessage = Core.LocalizationService.Get("L.VulnDb.Sync.Preparing");
 
         Progress<VulnSyncProgress> progress = new(update =>
         {
@@ -264,25 +276,20 @@ public sealed class VulnDatabaseViewModel : ObservableObject
             if (!result.Succeeded && result.ImportedCount == 0)
             {
                 MessageBox.Show(
-                    "未能从数据源下载到任何条目。\r\n\r\n"
-                    + "常见原因：\r\n"
-                    + "  · 本机无法访问外网（NVD 在境外）\r\n"
-                    + "  · 数据源地址不可达或被防火墙拦截\r\n"
-                    + "  · 所选年份的数据尚未发布\r\n\r\n"
-                    + "若内网完全隔离，可在外网机器下载后用「导入」功能离线导入。",
-                    "同步失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Core.LocalizationService.Get("L.VulnDb.Sync.NoEntries"),
+                    Core.LocalizationService.Get("L.VulnDb.Sync.FailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         catch (OperationCanceledException)
         {
             // 用户点停止：保留已下载的部分（SyncAsync 内部是逐年在事务外累积，
             // 取消时还没入库，因此这里如实说明"未写入"）。
-            StatusMessage = "同步已停止，本次未写入任何条目。";
+            StatusMessage = Core.LocalizationService.Get("L.VulnDb.Sync.Stopped");
         }
         catch (Exception exception)
         {
-            StatusMessage = $"同步失败：{exception.Message}";
-            MessageBox.Show(exception.Message, "同步失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.VulnDb.Sync.Failed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.VulnDb.Sync.FailedTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -296,7 +303,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
     private void StopSync()
     {
         _cancellation?.Cancel();
-        SyncMessage = "正在停止…";
+        SyncMessage = Core.LocalizationService.Get("L.VulnDb.Sync.Stopping");
     }
 
     private void SavePolicy() => SavePolicy(silent: false);
@@ -310,10 +317,8 @@ public sealed class VulnDatabaseViewModel : ObservableObject
         if (!VulnDatabaseService.IsAllowedFeedUrl(Policy.FeedBaseUrl))
         {
             MessageBox.Show(
-                "数据源地址无效。\r\n\r\n"
-                + "出于安全考虑，只允许 NVD 官方的 https 地址：\r\n"
-                + $"  {VulnFeedSources.NvdDefault}",
-                "地址无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Get("L.VulnDb.Sync.InvalidSource"),
+                Core.LocalizationService.Get("L.VulnDb.Sync.InvalidSourceTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             Policy.FeedBaseUrl = VulnFeedSources.NvdDefault;
             return;
         }
@@ -322,7 +327,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
 
         if (!silent)
         {
-            StatusMessage = $"更新策略已保存：{Policy.NextUpdateText}。";
+            StatusMessage = Core.LocalizationService.Format("L.VulnDb.Status.PolicySaved", Policy.NextUpdateText);
         }
     }
 
@@ -342,14 +347,13 @@ public sealed class VulnDatabaseViewModel : ObservableObject
 
         if (AppServices.Database.InsertVulnEntry(entry))
         {
-            StatusMessage = $"已添加漏洞条目：{entry.CveId}";
+            StatusMessage = Core.LocalizationService.Format("L.VulnDb.Status.EntryAdded", entry.CveId);
         }
         else
         {
             MessageBox.Show(
-                $"漏洞编号 {entry.CveId} 已存在，未重复添加。\r\n\r\n"
-                + "如需修改，请先删除原条目再添加。",
-                "已存在", MessageBoxButton.OK, MessageBoxImage.Information);
+                Core.LocalizationService.Format("L.VulnDb.Entry.Exists", entry.CveId),
+                Core.LocalizationService.Get("L.VulnDb.Entry.ExistsTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         Refresh();
@@ -363,9 +367,8 @@ public sealed class VulnDatabaseViewModel : ObservableObject
         }
 
         MessageBoxResult choice = MessageBox.Show(
-            $"确定删除漏洞条目 {SelectedEntry.CveId}？\r\n\r\n"
-            + "删除后，基于该条目的比对结果也会消失；下次同步会重新下载。",
-            "删除漏洞条目", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            Core.LocalizationService.Format("L.VulnDb.Entry.DeleteConfirm", SelectedEntry.CveId),
+            Core.LocalizationService.Get("L.VulnDb.Entry.DeleteTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Warning);
 
         if (choice != MessageBoxResult.OK)
         {
@@ -373,16 +376,15 @@ public sealed class VulnDatabaseViewModel : ObservableObject
         }
 
         AppServices.Database.DeleteVulnEntry(SelectedEntry.Id);
-        StatusMessage = $"已删除漏洞条目：{SelectedEntry.CveId}";
+        StatusMessage = Core.LocalizationService.Format("L.VulnDb.Status.EntryDeleted", SelectedEntry.CveId);
         Refresh();
     }
 
     private void ClearAll()
     {
         MessageBoxResult choice = MessageBox.Show(
-            $"确定清空全部 {TotalCount} 条漏洞记录？\r\n\r\n"
-            + "清空后所有比对结果都会消失，需要重新同步或导入。",
-            "清空漏洞库", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            Core.LocalizationService.Format("L.VulnDb.ClearAll.Confirm", TotalCount),
+            Core.LocalizationService.Get("L.VulnDb.ClearAll.Title"), MessageBoxButton.OKCancel, MessageBoxImage.Warning);
 
         if (choice != MessageBoxResult.OK)
         {
@@ -390,7 +392,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
         }
 
         AppServices.Database.ClearVulnEntries();
-        StatusMessage = "漏洞库已清空。";
+        StatusMessage = Core.LocalizationService.Get("L.VulnDb.Status.Cleared");
         Refresh();
     }
 }

@@ -168,6 +168,16 @@ public sealed class ScanHistoryEntry : ObservableObject
 
     public int TotalCount => CriticalCount + HighCount + MediumCount + LowCount + InfoCount;
 
+    /// <summary>
+    /// 漏洞库是否为空。
+    ///
+    /// 界面的 DataTrigger 按这个判断，不按 <see cref="VulnDatabaseInfo"/> 的文本：
+    /// 那是显示文案，随语言变化——用它匹配的话，
+    /// 切到英文后「库为空」的警示色就没了。
+    /// </summary>
+    public bool IsVulnDatabaseEmpty =>
+        string.Equals(VulnDatabaseInfo, "漏洞库为空", StringComparison.Ordinal);
+
     public string ScannedAtText => ScannedAt.ToString("yyyy-MM-dd HH:mm:ss");
 
     public bool HasReport => !string.IsNullOrWhiteSpace(ReportPath);

@@ -896,7 +896,235 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <!-- 报告正文用 -->
     <s:String x:Key="L.Report.LevelSuffix">级发现</s:String>    <s:String x:Key="L.Security.Vuln.DbEmpty">漏洞库为空</s:String>
     <s:String x:Key="L.Security.Vuln.DbLastSync">{0} 条，最后同步 {1}</s:String>
-    <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
+    <!-- ===================== 漏洞库 ===================== -->
+    <s:String x:Key="L.VulnDb.Title">漏洞库</s:String>
+    <s:String x:Key="L.VulnDb.Subtitle">维护本地漏洞库，供安全检测比对使用。同步只下载公开数据，不上传任何内网信息。</s:String>
+    <s:String x:Key="L.VulnDb.SafetyNotice">安全边界：同步时请求只包含公开的 feed 地址，不携带主机、IP、版本等任何内网信息；指纹与漏洞的比对全程在本机完成。若网络完全隔离，可在外网机器下载 feed 后通过「导入文件」离线导入。</s:String>
+    <s:String x:Key="L.VulnDb.Section.Policy">更新策略</s:String>
+    <s:String x:Key="L.VulnDb.Check.AutoUpdate">启用自动更新</s:String>
+    <s:String x:Key="L.VulnDb.Label.Every">每</s:String>
+    <s:String x:Key="L.VulnDb.DaysTip">自动更新间隔天数，1~90</s:String>
+    <s:String x:Key="L.VulnDb.Label.Days">天</s:String>
+    <s:String x:Key="L.VulnDb.Label.RecentYears">下载最近</s:String>
+    <s:String x:Key="L.VulnDb.YearsTip">每次下载最近多少年的数据，1~10。年份越多数据越全，但同步越慢</s:String>
+    <s:String x:Key="L.VulnDb.Label.Years">年</s:String>
+    <s:String x:Key="L.VulnDb.Label.Source">数据源</s:String>
+    <s:String x:Key="L.VulnDb.SourceTip">只允许 NVD 官方的 https 地址</s:String>
+    <s:String x:Key="L.VulnDb.Btn.SavePolicy">保存策略</s:String>
+    <s:String x:Key="L.VulnDb.Label.OnlyLoad">只加载</s:String>
+    <s:String x:Key="L.VulnDb.OnlyLoadTip">逗号分隔的厂商或产品名，如 microsoft, openssh, nginx。留空表示同步全量。</s:String>
+    <s:String x:Key="L.VulnDb.Btn.Sync">立即同步</s:String>
+    <s:String x:Key="L.VulnDb.Btn.Stop">停止</s:String>
+    <s:String x:Key="L.VulnDb.Btn.AddEntry">手动添加漏洞</s:String>
+    <s:String x:Key="L.VulnDb.Btn.ClearAll">清空漏洞库</s:String>
+    <s:String x:Key="L.VulnDb.Btn.Refresh">刷新</s:String>
+    <s:String x:Key="L.VulnDb.LastUpdateFormat">上次同步：{0}</s:String>
+    <s:String x:Key="L.VulnDb.Label.Search">搜索</s:String>
+    <s:String x:Key="L.VulnDb.SearchTip">支持 CVE 编号 / 产品 / 厂商 / 描述</s:String>
+    <s:String x:Key="L.VulnDb.Column.CveId">CVE 编号</s:String>
+    <s:String x:Key="L.VulnDb.Column.Severity">级别</s:String>
+    <s:String x:Key="L.VulnDb.Column.Product">厂商 / 产品</s:String>
+    <s:String x:Key="L.VulnDb.Column.VersionRange">受影响版本</s:String>
+    <s:String x:Key="L.VulnDb.Column.Published">发布日期</s:String>
+    <s:String x:Key="L.VulnDb.Column.Source">来源</s:String>
+    <s:String x:Key="L.VulnDb.Column.Description">描述</s:String>
+    <s:String x:Key="L.VulnDb.Menu.DeleteEntry">删除该条目</s:String>
+    <s:String x:Key="L.VulnDb.Empty.DbEmpty">漏洞库为空</s:String>
+    <s:String x:Key="L.VulnDb.Empty.SyncHint">点击「立即同步」下载 NVD 公开数据，或「手动添加漏洞」录入单条记录</s:String>
+
+    <s:String x:Key="L.VulnDb.Status.NotSynced">漏洞库尚未同步，可点击「立即同步」下载公开的 NVD 数据。</s:String>
+    <s:String x:Key="L.VulnDb.Count.Empty">库为空</s:String>
+    <s:String x:Key="L.VulnDb.Count.Total">共 {0} 条</s:String>
+    <s:String x:Key="L.VulnDb.Status.AutoUpdateDue">自动更新已到期，正在后台同步…</s:String>
+    <s:String x:Key="L.VulnDb.Severity.None">无分级条目</s:String>
+    <s:String x:Key="L.VulnDb.Sync.Preparing">准备同步…</s:String>
+    <s:String x:Key="L.VulnDb.Sync.NoEntries">未能从数据源下载到任何条目。
+
+常见原因：
+  · 本机无法访问外网（NVD 在境外）
+  · 数据源地址不可达或被防火墙拦截
+  · 所选年份的数据尚未发布
+
+若内网完全隔离，可在外网机器下载后用「导入」功能离线导入。</s:String>
+    <s:String x:Key="L.VulnDb.Sync.FailedTitle">同步失败</s:String>
+    <s:String x:Key="L.VulnDb.Sync.Stopped">同步已停止，本次未写入任何条目。</s:String>
+    <s:String x:Key="L.VulnDb.Sync.Failed">同步失败：{0}</s:String>
+    <s:String x:Key="L.VulnDb.Sync.Stopping">正在停止…</s:String>
+    <s:String x:Key="L.VulnDb.Sync.InvalidSource">数据源地址无效。
+
+出于安全考虑，只允许 NVD 官方的 https 地址：</s:String>
+    <s:String x:Key="L.VulnDb.Sync.InvalidSourceTitle">地址无效</s:String>
+    <s:String x:Key="L.VulnDb.Status.PolicySaved">更新策略已保存：{0}。</s:String>
+    <s:String x:Key="L.VulnDb.Status.EntryAdded">已添加漏洞条目：{0}</s:String>
+    <s:String x:Key="L.VulnDb.Entry.Exists">漏洞编号 {0} 已存在，未重复添加。
+
+如需修改，请先删除原条目再添加。</s:String>
+    <s:String x:Key="L.VulnDb.Entry.ExistsTitle">已存在</s:String>
+    <s:String x:Key="L.VulnDb.Entry.DeleteConfirm">确定删除漏洞条目 {0}？
+
+删除后，基于该条目的比对结果也会消失；下次同步会重新下载。</s:String>
+    <s:String x:Key="L.VulnDb.Entry.DeleteTitle">删除漏洞条目</s:String>
+    <s:String x:Key="L.VulnDb.Status.EntryDeleted">已删除漏洞条目：{0}</s:String>
+    <s:String x:Key="L.VulnDb.ClearAll.Confirm">确定清空全部 {0} 条漏洞记录？
+
+清空后所有比对结果都会消失，需要重新同步或导入。</s:String>
+    <s:String x:Key="L.VulnDb.ClearAll.Title">清空漏洞库</s:String>
+    <s:String x:Key="L.VulnDb.Status.Cleared">漏洞库已清空。</s:String>    <!-- ===================== 网络查询 ===================== -->
+    <s:String x:Key="L.NetTools.Title">网络查询</s:String>
+    <s:String x:Key="L.NetTools.Subtitle">域名解析 / 反向 DNS / MX / NS / HTTP 头，全部为只读查询</s:String>
+    <s:String x:Key="L.NetTools.InputTip">域名、IP 或网址</s:String>
+    <s:String x:Key="L.NetTools.Btn.Resolve">解析 A/AAAA</s:String>
+    <s:String x:Key="L.NetTools.Btn.Reverse">反向 DNS</s:String>
+    <s:String x:Key="L.NetTools.Btn.Mx">MX 记录</s:String>
+    <s:String x:Key="L.NetTools.Btn.Ns">NS 记录</s:String>
+    <s:String x:Key="L.NetTools.Btn.Http">HTTP 头</s:String>
+    <s:String x:Key="L.NetTools.Btn.Local">本机信息</s:String>
+    <s:String x:Key="L.NetTools.Column.Category">类型</s:String>
+    <s:String x:Key="L.NetTools.Column.Value">结果</s:String>
+    <s:String x:Key="L.NetTools.Column.Detail">说明</s:String>
+    <s:String x:Key="L.NetTools.Empty.NotRun">尚未执行查询</s:String>
+    <s:String x:Key="L.NetTools.Empty.Hint">选择查询类型后点击「解析」</s:String>
+    <s:String x:Key="L.NetTools.Btn.Copy">复制结果</s:String>
+    <s:String x:Key="L.NetTools.Btn.Clear">清空</s:String>
+    <s:String x:Key="L.NetTools.Status.Ready">输入域名或 IP 后选择查询类型。</s:String>
+    <s:String x:Key="L.NetTools.Status.NoInput">请输入域名或 IP 地址。</s:String>
+    <s:String x:Key="L.NetTools.Status.Querying">查询中...</s:String>
+    <s:String x:Key="L.NetTools.Status.Completed">查询完成，共 {0} 条结果。</s:String>
+    <s:String x:Key="L.NetTools.Status.Cancelled">查询已取消。</s:String>
+    <s:String x:Key="L.NetTools.Status.Failed">查询失败：{0}</s:String>
+    <s:String x:Key="L.NetTools.Status.LocalRead">已读取本机信息 {0} 条。</s:String>
+    <s:String x:Key="L.NetTools.Status.Cleared">已清空结果。</s:String>
+    <s:String x:Key="L.NetTools.Status.Copied">结果已复制到剪贴板。</s:String>
+    <s:String x:Key="L.NetTools.Status.ClipboardBusy">剪贴板被其他程序占用，请稍后重试。</s:String>
+    <s:String x:Key="L.NetTools.Status.CopyFailed">复制失败：{0}</s:String>    <!-- ===================== 安全报告 ===================== -->
+    <s:String x:Key="L.Report.PageTitle">安全报告</s:String>
+    <s:String x:Key="L.Report.PageSubtitle">各模块扫描完成后会自动归档专项 PDF 并落盘保存快照（重启不丢失）；可在此勾选多份历史快照合并汇编成正式《综合安全检查评估报告》与总整改台账。</s:String>
+    <s:String x:Key="L.Report.Tab.Compile">综合报告汇编</s:String>
+    <s:String x:Key="L.Report.Tab.History">历史记录</s:String>
+    <s:String x:Key="L.Report.Snapshot.PickTitle">选择要合并汇编的检查结果快照（本地持久化，重启不丢失）</s:String>
+    <s:String x:Key="L.Report.Snapshot.PickHint">支持跨网段、跨日期多选——例如勾选 1 份 AD 审计 + 多份不同网段的安全检测/漏洞扫描 + 1 份口令审计，自动去重合并。</s:String>
+    <s:String x:Key="L.Report.Btn.Refresh">刷新</s:String>
+    <s:String x:Key="L.Report.Btn.LatestPerModule">各模块选最新</s:String>
+    <s:String x:Key="L.Report.Btn.SelectAll">全选</s:String>
+    <s:String x:Key="L.Report.Btn.ClearSelection">取消全选</s:String>
+    <s:String x:Key="L.Report.Btn.DeleteSelected">删除选中</s:String>
+    <s:String x:Key="L.Report.Column.Include">纳入</s:String>
+    <s:String x:Key="L.Report.Column.CapturedAt">采集时间</s:String>
+    <s:String x:Key="L.Report.Column.Kind">模块类型</s:String>
+    <s:String x:Key="L.Report.Column.Title">标题</s:String>
+    <s:String x:Key="L.Report.Column.Scope">覆盖范围</s:String>
+    <s:String x:Key="L.Report.Column.RiskSummary">风险摘要</s:String>
+    <s:String x:Key="L.Report.Empty.NoSnapshots">暂无已保存的检查快照</s:String>
+    <s:String x:Key="L.Report.Empty.SnapshotHint">执行「AD 域审计」「安全检测」「漏洞扫描」或「口令审计」后，结果会自动保存于此（重启不丢）</s:String>
+    <s:String x:Key="L.Report.Sections">章节开关：</s:String>
+    <s:String x:Key="L.Report.Section.AdAudit">AD 域审计</s:String>
+    <s:String x:Key="L.Report.Section.PolicyGap">CIS/等保基线差距</s:String>
+    <s:String x:Key="L.Report.Section.Accounts">域账号合规明细</s:String>
+    <s:String x:Key="L.Report.Section.PasswordAudit">口令强度分布</s:String>
+    <s:String x:Key="L.Report.Section.Security">主机安全与漏洞明细</s:String>
+    <s:String x:Key="L.Report.Label.Organization">受检单位 / 项目名称</s:String>
+    <s:String x:Key="L.Report.Label.ReportId">报告编号（留空自动）</s:String>
+    <s:String x:Key="L.Report.Label.Assessor">检查执行人</s:String>
+    <s:String x:Key="L.Report.Label.Classification">保密级别</s:String>
+    <s:String x:Key="L.Report.Label.Scope">检查范围说明（留空自动汇总）</s:String>
+    <s:String x:Key="L.Report.Btn.Generate">汇编生成正式 PDF 报告</s:String>
+    <s:String x:Key="L.Report.Btn.ExportRemediation">导出合并整改台账 (CSV)</s:String>
+    <s:String x:Key="L.Report.ExportRemediationTip">按 P0/P1/P2 去重汇总所有选中快照的整改事项，直接用 Excel 分发</s:String>
+    <s:String x:Key="L.Report.Btn.PreviewLast">预览上次报告</s:String>
+    <s:String x:Key="L.Report.Filter.Type">类型</s:String>
+    <s:String x:Key="L.Report.Btn.Preview">预览报告</s:String>
+    <s:String x:Key="L.Report.Btn.ExternalOpen">外部打开</s:String>
+    <s:String x:Key="L.Report.Btn.ExternalOpenTip">用系统默认 PDF 程序打开</s:String>
+    <s:String x:Key="L.Report.Btn.OpenFolder">打开目录</s:String>
+    <s:String x:Key="L.Report.Btn.DeleteRecord">删除记录</s:String>
+    <s:String x:Key="L.Report.Btn.ClearHistory">清空历史</s:String>
+    <s:String x:Key="L.Report.Column.ScannedAt">扫描时间</s:String>
+    <s:String x:Key="L.Report.Column.ScanType">类型</s:String>
+    <s:String x:Key="L.Report.Column.Target">目标</s:String>
+    <s:String x:Key="L.Report.Column.Severity">各级别</s:String>
+    <s:String x:Key="L.Report.Column.Uncertain">需确认</s:String>
+    <s:String x:Key="L.Report.Column.VulnDb">漏洞库</s:String>
+    <s:String x:Key="L.Report.Column.ReportFile">报告</s:String>
+    <s:String x:Key="L.Report.Column.Note">备注</s:String>
+    <s:String x:Key="L.Report.Empty.NoRecords">还没有报告记录</s:String>
+    <s:String x:Key="L.Report.Empty.RecordHint">在「生成报告」子页生成一份，或在扫描完成后自动归档</s:String>
+    <s:String x:Key="L.Report.Label.Report">报告</s:String>    <!-- 报告页：状态与对话框 -->
+    <s:String x:Key="L.Report.Filter.AllTypes">全部类型</s:String>
+    <s:String x:Key="L.Report.Classification.Default">内部秘密 · 仅限授权人员查阅</s:String>
+    <s:String x:Key="L.Report.Status.GenerateReady">勾选要合并的检查结果快照（支持跨网段/跨批次合并），填写封面信息后生成正式 PDF 报告。</s:String>
+    <s:String x:Key="L.Report.Status.HistoryReady">每次扫描完成与手动生成的报告都会归档在这里。</s:String>
+    <s:String x:Key="L.Report.Count.None">暂无记录</s:String>
+    <s:String x:Key="L.Report.Count.Total">共 {0} 条记录</s:String>
+    <s:String x:Key="L.Report.Count.Filtered">，当前显示 {0} 条</s:String>
+    <s:String x:Key="L.Report.Hint.NoReport">这条记录没有生成报告（可能当时保存失败）。</s:String>
+    <s:String x:Key="L.Report.Hint.FileGone">报告文件已不存在，可能被移动或删除。</s:String>
+    <s:String x:Key="L.Report.Snapshot.DeleteConfirm">确定删除已勾选的 {0} 份检查结果快照？
+
+删除后这些记录将无法再参与综合报告汇编（已生成的历史 PDF 文件不受影响）。</s:String>
+    <s:String x:Key="L.Report.Snapshot.DeleteTitle">删除快照</s:String>
+    <s:String x:Key="L.Report.Status.SnapshotsDeleted">已删除 {0} 份快照。</s:String>
+    <s:String x:Key="L.Report.Status.NoSnapshotInMemory">本地暂无归档快照，但当前会话内存中有可用检测结果，可直接生成报告。</s:String>
+    <s:String x:Key="L.Report.Status.NoSnapshotAtAll">暂无可汇编的检查结果。请先执行「AD 域审计」「安全检测」「漏洞扫描」或「口令审计」，结果会自动落盘保存于此。</s:String>
+    <s:String x:Key="L.Report.Status.PickAtLeastOne">本地共保存 {0} 份检查快照，请勾选至少 1 份快照进行汇编。</s:String>
+    <s:String x:Key="L.Report.Status.Selected">已勾选 {0} / {1} 份快照（{2}）—— 将自动合并目标资产、去重汇总生成综合报告与总整改台账。</s:String>
+    <s:String x:Key="L.Report.Status.KindCount">{0} {1} 份</s:String>
+    <s:String x:Key="L.Report.Scope.Compiled">综合汇编（{0} 份快照：{1}）</s:String>
+    <s:String x:Key="L.Report.Scope.CompiledDefault">综合汇编报告</s:String>
+    <s:String x:Key="L.Report.Status.NeedSnapshot">请至少勾选 1 份检查结果快照。</s:String>
+    <s:String x:Key="L.Report.Status.NothingToCompile">当前没有可汇编的检查结果，请先执行一次 AD 审计、安全检测、漏洞扫描或口令审计。</s:String>
+    <s:String x:Key="L.Report.SaveDialog.Title">保存综合安全检查评估报告</s:String>
+    <s:String x:Key="L.Report.SaveDialog.Filter">PDF 文件 (*.pdf)|*.pdf</s:String>
+    <s:String x:Key="L.Report.SaveFileName">综合安全检查评估报告_{0}.pdf</s:String>
+    <s:String x:Key="L.Report.Status.Generating">正在合并快照并生成正式 PDF 报告...</s:String>
+    <s:String x:Key="L.Report.Status.Archived">，已归档到历史报告</s:String>
+    <s:String x:Key="L.Report.Status.ArchiveFailed">，但归档失败（{0}）</s:String>
+    <s:String x:Key="L.Report.Status.Generated">综合报告已生成：{0}（编号 {1}，评级：{2}，整改项 {3} 条）{4}</s:String>
+    <s:String x:Key="L.Report.Status.GenerateFailed">生成失败：{0}</s:String>
+    <s:String x:Key="L.Report.Status.NothingToExport">当前没有可导出的检查结果。</s:String>
+    <s:String x:Key="L.Report.ExportDialog.Title">导出综合安全整改台账（CSV）</s:String>
+    <s:String x:Key="L.Report.ExportDialog.Filter">CSV 文件 (*.csv)|*.csv</s:String>
+    <s:String x:Key="L.Report.ExportFileName">综合安全整改台账_{0}.csv</s:String>
+    <s:String x:Key="L.Report.Status.ExportedEmpty">已导出整改台账：{0}（所选快照无待整改中高危项）</s:String>
+    <s:String x:Key="L.Report.Status.Exported">已导出整改台账：{0}（共 {1} 条去重汇总后的整改项，可直接用 Excel 打开分发）</s:String>
+    <s:String x:Key="L.Report.Status.ExportFailed">导出整改台账失败：{0}</s:String>
+    <s:String x:Key="L.Report.Status.LastReportGone">上次生成的报告已不存在：{0}</s:String>
+    <s:String x:Key="L.Report.FileGoneBody">报告文件已不存在：
+
+{0}
+
+可能被移动或删除。可在「历史记录」里找其他报告。</s:String>
+    <s:String x:Key="L.Report.FileNotFound.Title">文件不存在</s:String>
+    <s:String x:Key="L.Report.Status.CannotOpen">无法打开报告：{0}</s:String>
+    <s:String x:Key="L.Report.Status.HistoryLoadFailed">读取历史记录失败：{0}</s:String>
+    <s:String x:Key="L.Report.NoReport.Body">这条记录没有生成报告。
+
+可能是当时保存失败（磁盘空间不足或目录只读）。
+
+可以切到「生成报告」子页，用当前数据重新生成一份。</s:String>
+    <s:String x:Key="L.Report.NoReport.Title">没有报告</s:String>
+    <s:String x:Key="L.Report.FileGoneBody2">报告文件已不存在：
+
+{0}
+
+可能被移动、重命名，或整个 reports 目录被清理。</s:String>
+    <s:String x:Key="L.Report.Status.Previewed">已预览：{0}</s:String>
+    <s:String x:Key="L.Report.OpenFailed.Body">无法打开报告：{0}
+
+路径：{1}</s:String>
+    <s:String x:Key="L.Report.OpenFailed.Title">打开失败</s:String>
+    <s:String x:Key="L.Report.NothingToOpen">这条记录没有可打开的报告。</s:String>
+    <s:String x:Key="L.Report.Status.OpenedExternally">已用外部程序打开：{0}</s:String>
+    <s:String x:Key="L.Report.Status.FolderOpenFailed">无法打开目录：{0}</s:String>
+    <s:String x:Key="L.Report.DeleteRecordConfirm">确定删除这条记录？
+
+只删除记录，不删除已生成的 PDF 文件。</s:String>
+    <s:String x:Key="L.Report.DeleteRecord.Title">删除记录</s:String>
+    <s:String x:Key="L.Report.Status.RecordDeleted">已删除记录。</s:String>
+    <s:String x:Key="L.Report.ClearHistoryConfirm">确定清空全部 {0} 条历史记录？
+
+只删除记录，不删除已生成的 PDF 文件。</s:String>
+    <s:String x:Key="L.Report.ClearHistory.Title">清空历史</s:String>
+    <s:String x:Key="L.Report.Status.HistoryCleared">历史记录已清空（PDF 文件仍保留在 reports 目录）。</s:String>    <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->
     <s:String x:Key="L.AdAudit.Policy.Default">默认域策略</s:String>

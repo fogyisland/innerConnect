@@ -897,7 +897,235 @@ Until the database is synced, any "no vulnerabilities found" conclusion is unrel
     <!-- Report body -->
     <s:String x:Key="L.Report.LevelSuffix"> findings</s:String>    <s:String x:Key="L.Security.Vuln.DbEmpty">Vulnerability database empty</s:String>
     <s:String x:Key="L.Security.Vuln.DbLastSync">{0} entries, last synced {1}</s:String>
-    <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
+    <!-- ===================== Vulnerability database ===================== -->
+    <s:String x:Key="L.VulnDb.Title">Vulnerability Database</s:String>
+    <s:String x:Key="L.VulnDb.Subtitle">Maintains a local vulnerability database for the security scan to match against. Syncing only downloads public data; no internal network information is uploaded.</s:String>
+    <s:String x:Key="L.VulnDb.SafetyNotice">Safety boundary: a sync request contains only the public feed URL — never hosts, IP addresses or versions. Matching fingerprints against vulnerabilities happens entirely on this machine. If the network is fully isolated, download the feed on an internet-connected machine and import the file offline.</s:String>
+    <s:String x:Key="L.VulnDb.Section.Policy">Update policy</s:String>
+    <s:String x:Key="L.VulnDb.Check.AutoUpdate">Enable automatic updates</s:String>
+    <s:String x:Key="L.VulnDb.Label.Every">Every</s:String>
+    <s:String x:Key="L.VulnDb.DaysTip">Days between automatic updates, 1–90</s:String>
+    <s:String x:Key="L.VulnDb.Label.Days">days</s:String>
+    <s:String x:Key="L.VulnDb.Label.RecentYears">Download the most recent</s:String>
+    <s:String x:Key="L.VulnDb.YearsTip">How many recent years to download each time, 1–10. More years means more complete data but slower syncs</s:String>
+    <s:String x:Key="L.VulnDb.Label.Years">years</s:String>
+    <s:String x:Key="L.VulnDb.Label.Source">Data source</s:String>
+    <s:String x:Key="L.VulnDb.SourceTip">Only the official NVD https URL is allowed</s:String>
+    <s:String x:Key="L.VulnDb.Btn.SavePolicy">Save policy</s:String>
+    <s:String x:Key="L.VulnDb.Label.OnlyLoad">Only load</s:String>
+    <s:String x:Key="L.VulnDb.OnlyLoadTip">Comma-separated vendor or product names, e.g. microsoft, openssh, nginx. Leave empty to sync everything.</s:String>
+    <s:String x:Key="L.VulnDb.Btn.Sync">Sync now</s:String>
+    <s:String x:Key="L.VulnDb.Btn.Stop">Stop</s:String>
+    <s:String x:Key="L.VulnDb.Btn.AddEntry">Add entry manually</s:String>
+    <s:String x:Key="L.VulnDb.Btn.ClearAll">Clear database</s:String>
+    <s:String x:Key="L.VulnDb.Btn.Refresh">Refresh</s:String>
+    <s:String x:Key="L.VulnDb.LastUpdateFormat">Last synced: {0}</s:String>
+    <s:String x:Key="L.VulnDb.Label.Search">Search</s:String>
+    <s:String x:Key="L.VulnDb.SearchTip">Searches CVE ID / product / vendor / description</s:String>
+    <s:String x:Key="L.VulnDb.Column.CveId">CVE ID</s:String>
+    <s:String x:Key="L.VulnDb.Column.Severity">Severity</s:String>
+    <s:String x:Key="L.VulnDb.Column.Product">Vendor / product</s:String>
+    <s:String x:Key="L.VulnDb.Column.VersionRange">Affected versions</s:String>
+    <s:String x:Key="L.VulnDb.Column.Published">Published</s:String>
+    <s:String x:Key="L.VulnDb.Column.Source">Source</s:String>
+    <s:String x:Key="L.VulnDb.Column.Description">Description</s:String>
+    <s:String x:Key="L.VulnDb.Menu.DeleteEntry">Delete this entry</s:String>
+    <s:String x:Key="L.VulnDb.Empty.DbEmpty">The vulnerability database is empty</s:String>
+    <s:String x:Key="L.VulnDb.Empty.SyncHint">Click "Sync now" to download public NVD data, or "Add entry manually" to record a single item</s:String>
+
+    <s:String x:Key="L.VulnDb.Status.NotSynced">The vulnerability database has not been synced yet — click "Sync now" to download public NVD data.</s:String>
+    <s:String x:Key="L.VulnDb.Count.Empty">Empty</s:String>
+    <s:String x:Key="L.VulnDb.Count.Total">{0} entries</s:String>
+    <s:String x:Key="L.VulnDb.Status.AutoUpdateDue">Automatic update is due; syncing in the background…</s:String>
+    <s:String x:Key="L.VulnDb.Severity.None">No rated entries</s:String>
+    <s:String x:Key="L.VulnDb.Sync.Preparing">Preparing to sync…</s:String>
+    <s:String x:Key="L.VulnDb.Sync.NoEntries">No entries could be downloaded from the data source.
+
+Common causes:
+  · This machine cannot reach the internet (NVD is hosted outside China)
+  · The data source URL is unreachable or blocked by a firewall
+  · The selected years have not been published yet
+
+If the network is fully isolated, download the feed elsewhere and import it offline.</s:String>
+    <s:String x:Key="L.VulnDb.Sync.FailedTitle">Sync failed</s:String>
+    <s:String x:Key="L.VulnDb.Sync.Stopped">Sync stopped; no entries were written this time.</s:String>
+    <s:String x:Key="L.VulnDb.Sync.Failed">Sync failed: {0}</s:String>
+    <s:String x:Key="L.VulnDb.Sync.Stopping">Stopping…</s:String>
+    <s:String x:Key="L.VulnDb.Sync.InvalidSource">Invalid data source URL.
+
+For safety, only the official NVD https URL is accepted:</s:String>
+    <s:String x:Key="L.VulnDb.Sync.InvalidSourceTitle">Invalid URL</s:String>
+    <s:String x:Key="L.VulnDb.Status.PolicySaved">Update policy saved: {0}.</s:String>
+    <s:String x:Key="L.VulnDb.Status.EntryAdded">Added vulnerability entry: {0}</s:String>
+    <s:String x:Key="L.VulnDb.Entry.Exists">Vulnerability {0} already exists; it was not added again.
+
+To change it, delete the existing entry first.</s:String>
+    <s:String x:Key="L.VulnDb.Entry.ExistsTitle">Already exists</s:String>
+    <s:String x:Key="L.VulnDb.Entry.DeleteConfirm">Delete vulnerability entry {0}?
+
+Matches based on this entry will disappear too; the next sync downloads it again.</s:String>
+    <s:String x:Key="L.VulnDb.Entry.DeleteTitle">Delete vulnerability entry</s:String>
+    <s:String x:Key="L.VulnDb.Status.EntryDeleted">Deleted vulnerability entry: {0}</s:String>
+    <s:String x:Key="L.VulnDb.ClearAll.Confirm">Clear all {0} vulnerability records?
+
+Every match result disappears; you will need to sync or import again.</s:String>
+    <s:String x:Key="L.VulnDb.ClearAll.Title">Clear vulnerability database</s:String>
+    <s:String x:Key="L.VulnDb.Status.Cleared">The vulnerability database has been cleared.</s:String>    <!-- ===================== Network tools ===================== -->
+    <s:String x:Key="L.NetTools.Title">Network Tools</s:String>
+    <s:String x:Key="L.NetTools.Subtitle">DNS resolution / reverse DNS / MX / NS / HTTP headers — all read-only queries</s:String>
+    <s:String x:Key="L.NetTools.InputTip">Domain, IP address or URL</s:String>
+    <s:String x:Key="L.NetTools.Btn.Resolve">Resolve A/AAAA</s:String>
+    <s:String x:Key="L.NetTools.Btn.Reverse">Reverse DNS</s:String>
+    <s:String x:Key="L.NetTools.Btn.Mx">MX records</s:String>
+    <s:String x:Key="L.NetTools.Btn.Ns">NS records</s:String>
+    <s:String x:Key="L.NetTools.Btn.Http">HTTP headers</s:String>
+    <s:String x:Key="L.NetTools.Btn.Local">Local machine info</s:String>
+    <s:String x:Key="L.NetTools.Column.Category">Type</s:String>
+    <s:String x:Key="L.NetTools.Column.Value">Result</s:String>
+    <s:String x:Key="L.NetTools.Column.Detail">Detail</s:String>
+    <s:String x:Key="L.NetTools.Empty.NotRun">No query run yet</s:String>
+    <s:String x:Key="L.NetTools.Empty.Hint">Pick a query type and click "Resolve"</s:String>
+    <s:String x:Key="L.NetTools.Btn.Copy">Copy results</s:String>
+    <s:String x:Key="L.NetTools.Btn.Clear">Clear</s:String>
+    <s:String x:Key="L.NetTools.Status.Ready">Enter a domain or IP address and pick a query type.</s:String>
+    <s:String x:Key="L.NetTools.Status.NoInput">Enter a domain or IP address.</s:String>
+    <s:String x:Key="L.NetTools.Status.Querying">Querying…</s:String>
+    <s:String x:Key="L.NetTools.Status.Completed">Query complete, {0} results.</s:String>
+    <s:String x:Key="L.NetTools.Status.Cancelled">Query cancelled.</s:String>
+    <s:String x:Key="L.NetTools.Status.Failed">Query failed: {0}</s:String>
+    <s:String x:Key="L.NetTools.Status.LocalRead">Read {0} local machine details.</s:String>
+    <s:String x:Key="L.NetTools.Status.Cleared">Results cleared.</s:String>
+    <s:String x:Key="L.NetTools.Status.Copied">Results copied to the clipboard.</s:String>
+    <s:String x:Key="L.NetTools.Status.ClipboardBusy">The clipboard is busy in another program; please try again.</s:String>
+    <s:String x:Key="L.NetTools.Status.CopyFailed">Copy failed: {0}</s:String>    <!-- ===================== Reports ===================== -->
+    <s:String x:Key="L.Report.PageTitle">Security Reports</s:String>
+    <s:String x:Key="L.Report.PageSubtitle">Each module archives a per-check PDF and stores a snapshot on disk (survives restarts); select several historical snapshots here to merge them into a formal Combined Security Assessment Report and a consolidated remediation list.</s:String>
+    <s:String x:Key="L.Report.Tab.Compile">Combined report</s:String>
+    <s:String x:Key="L.Report.Tab.History">History</s:String>
+    <s:String x:Key="L.Report.Snapshot.PickTitle">Select the check snapshots to merge (stored locally, survives restarts)</s:String>
+    <s:String x:Key="L.Report.Snapshot.PickHint">Cross-subnet and cross-date selection is supported — e.g. one AD audit plus several security/vulnerability scans from different subnets plus one password audit; duplicates are merged automatically.</s:String>
+    <s:String x:Key="L.Report.Btn.Refresh">Refresh</s:String>
+    <s:String x:Key="L.Report.Btn.LatestPerModule">Latest per module</s:String>
+    <s:String x:Key="L.Report.Btn.SelectAll">Select all</s:String>
+    <s:String x:Key="L.Report.Btn.ClearSelection">Clear selection</s:String>
+    <s:String x:Key="L.Report.Btn.DeleteSelected">Delete selected</s:String>
+    <s:String x:Key="L.Report.Column.Include">Include</s:String>
+    <s:String x:Key="L.Report.Column.CapturedAt">Captured</s:String>
+    <s:String x:Key="L.Report.Column.Kind">Module</s:String>
+    <s:String x:Key="L.Report.Column.Title">Title</s:String>
+    <s:String x:Key="L.Report.Column.Scope">Scope</s:String>
+    <s:String x:Key="L.Report.Column.RiskSummary">Risk summary</s:String>
+    <s:String x:Key="L.Report.Empty.NoSnapshots">No saved check snapshots yet</s:String>
+    <s:String x:Key="L.Report.Empty.SnapshotHint">Results from "AD audit", "Security scan", "Vulnerability scan" or "Password audit" are saved here automatically (and survive restarts)</s:String>
+    <s:String x:Key="L.Report.Sections">Sections:</s:String>
+    <s:String x:Key="L.Report.Section.AdAudit">AD domain audit</s:String>
+    <s:String x:Key="L.Report.Section.PolicyGap">CIS / MLPS baseline gap</s:String>
+    <s:String x:Key="L.Report.Section.Accounts">Domain account compliance detail</s:String>
+    <s:String x:Key="L.Report.Section.PasswordAudit">Password strength distribution</s:String>
+    <s:String x:Key="L.Report.Section.Security">Host security and vulnerability detail</s:String>
+    <s:String x:Key="L.Report.Label.Organization">Assessed unit / project name</s:String>
+    <s:String x:Key="L.Report.Label.ReportId">Report ID (auto if left empty)</s:String>
+    <s:String x:Key="L.Report.Label.Assessor">Assessor</s:String>
+    <s:String x:Key="L.Report.Label.Classification">Classification</s:String>
+    <s:String x:Key="L.Report.Label.Scope">Scope description (auto-summary if left empty)</s:String>
+    <s:String x:Key="L.Report.Btn.Generate">Generate combined PDF report</s:String>
+    <s:String x:Key="L.Report.Btn.ExportRemediation">Export consolidated remediation list (CSV)</s:String>
+    <s:String x:Key="L.Report.ExportRemediationTip">Deduplicates remediation items by P0/P1/P2 across all selected snapshots, ready to distribute as Excel</s:String>
+    <s:String x:Key="L.Report.Btn.PreviewLast">Preview last report</s:String>
+    <s:String x:Key="L.Report.Filter.Type">Type</s:String>
+    <s:String x:Key="L.Report.Btn.Preview">Preview report</s:String>
+    <s:String x:Key="L.Report.Btn.ExternalOpen">Open externally</s:String>
+    <s:String x:Key="L.Report.Btn.ExternalOpenTip">Open with the system default PDF program</s:String>
+    <s:String x:Key="L.Report.Btn.OpenFolder">Open folder</s:String>
+    <s:String x:Key="L.Report.Btn.DeleteRecord">Delete record</s:String>
+    <s:String x:Key="L.Report.Btn.ClearHistory">Clear history</s:String>
+    <s:String x:Key="L.Report.Column.ScannedAt">Scanned at</s:String>
+    <s:String x:Key="L.Report.Column.ScanType">Type</s:String>
+    <s:String x:Key="L.Report.Column.Target">Target</s:String>
+    <s:String x:Key="L.Report.Column.Severity">By severity</s:String>
+    <s:String x:Key="L.Report.Column.Uncertain">Uncertain</s:String>
+    <s:String x:Key="L.Report.Column.VulnDb">Vulnerability DB</s:String>
+    <s:String x:Key="L.Report.Column.ReportFile">Report</s:String>
+    <s:String x:Key="L.Report.Column.Note">Note</s:String>
+    <s:String x:Key="L.Report.Empty.NoRecords">No report records yet</s:String>
+    <s:String x:Key="L.Report.Empty.RecordHint">Generate one on the "Combined report" tab, or let a scan archive it automatically</s:String>
+    <s:String x:Key="L.Report.Label.Report">Report</s:String>    <!-- Report page: status and dialogs -->
+    <s:String x:Key="L.Report.Filter.AllTypes">All types</s:String>
+    <s:String x:Key="L.Report.Classification.Default">Internal secret · authorised personnel only</s:String>
+    <s:String x:Key="L.Report.Status.GenerateReady">Select the check snapshots to merge (across subnets and batches), fill in the cover details, then generate the formal PDF report.</s:String>
+    <s:String x:Key="L.Report.Status.HistoryReady">Reports are archived here after every scan and every manual generation.</s:String>
+    <s:String x:Key="L.Report.Count.None">No records</s:String>
+    <s:String x:Key="L.Report.Count.Total">{0} records</s:String>
+    <s:String x:Key="L.Report.Count.Filtered">, showing {0}</s:String>
+    <s:String x:Key="L.Report.Hint.NoReport">This record has no report (it may have failed to save at the time).</s:String>
+    <s:String x:Key="L.Report.Hint.FileGone">The report file no longer exists; it may have been moved or deleted.</s:String>
+    <s:String x:Key="L.Report.Snapshot.DeleteConfirm">Delete the {0} selected check snapshots?
+
+They will no longer take part in combined report generation (previously generated PDF files are unaffected).</s:String>
+    <s:String x:Key="L.Report.Snapshot.DeleteTitle">Delete snapshots</s:String>
+    <s:String x:Key="L.Report.Status.SnapshotsDeleted">Deleted {0} snapshots.</s:String>
+    <s:String x:Key="L.Report.Status.NoSnapshotInMemory">No archived snapshots on disk, but this session still has usable results in memory — you can generate a report right away.</s:String>
+    <s:String x:Key="L.Report.Status.NoSnapshotAtAll">Nothing to compile. Run "AD audit", "Security scan", "Vulnerability scan" or "Password audit" first — the results are stored here automatically.</s:String>
+    <s:String x:Key="L.Report.Status.PickAtLeastOne">{0} check snapshots are stored locally; select at least one to compile.</s:String>
+    <s:String x:Key="L.Report.Status.Selected">Selected {0} of {1} snapshots ({2}) — targets will be merged and findings deduplicated into a combined report and a consolidated remediation list.</s:String>
+    <s:String x:Key="L.Report.Status.KindCount">{0} × {1}</s:String>
+    <s:String x:Key="L.Report.Scope.Compiled">Combined ({0} snapshots: {1})</s:String>
+    <s:String x:Key="L.Report.Scope.CompiledDefault">Combined report</s:String>
+    <s:String x:Key="L.Report.Status.NeedSnapshot">Select at least one check snapshot.</s:String>
+    <s:String x:Key="L.Report.Status.NothingToCompile">Nothing to compile right now — run an AD audit, security scan, vulnerability scan or password audit first.</s:String>
+    <s:String x:Key="L.Report.SaveDialog.Title">Save the Combined Security Assessment Report</s:String>
+    <s:String x:Key="L.Report.SaveDialog.Filter">PDF files (*.pdf)|*.pdf</s:String>
+    <s:String x:Key="L.Report.SaveFileName">combined-security-assessment-{0}.pdf</s:String>
+    <s:String x:Key="L.Report.Status.Generating">Merging snapshots and generating the formal PDF report…</s:String>
+    <s:String x:Key="L.Report.Status.Archived">, archived to the report history</s:String>
+    <s:String x:Key="L.Report.Status.ArchiveFailed">, but archiving failed ({0})</s:String>
+    <s:String x:Key="L.Report.Status.Generated">Combined report generated: {0} (ID {1}, rating: {2}, {3} remediation items){4}</s:String>
+    <s:String x:Key="L.Report.Status.GenerateFailed">Generation failed: {0}</s:String>
+    <s:String x:Key="L.Report.Status.NothingToExport">There is nothing to export.</s:String>
+    <s:String x:Key="L.Report.ExportDialog.Title">Export the consolidated remediation list (CSV)</s:String>
+    <s:String x:Key="L.Report.ExportDialog.Filter">CSV files (*.csv)|*.csv</s:String>
+    <s:String x:Key="L.Report.ExportFileName">remediation-tracker-{0}.csv</s:String>
+    <s:String x:Key="L.Report.Status.ExportedEmpty">Remediation list exported: {0} (no medium/high items in the selected snapshots)</s:String>
+    <s:String x:Key="L.Report.Status.Exported">Remediation list exported: {0} ({1} deduplicated items, ready to open in Excel)</s:String>
+    <s:String x:Key="L.Report.Status.ExportFailed">Exporting the remediation list failed: {0}</s:String>
+    <s:String x:Key="L.Report.Status.LastReportGone">The last generated report no longer exists: {0}</s:String>
+    <s:String x:Key="L.Report.FileGoneBody">The report file no longer exists:
+
+{0}
+
+It may have been moved or deleted. Other reports are available in the "History" tab.</s:String>
+    <s:String x:Key="L.Report.FileNotFound.Title">File not found</s:String>
+    <s:String x:Key="L.Report.Status.CannotOpen">Cannot open the report: {0}</s:String>
+    <s:String x:Key="L.Report.Status.HistoryLoadFailed">Failed to read the report history: {0}</s:String>
+    <s:String x:Key="L.Report.NoReport.Body">This record has no report.
+
+It may have failed to save at the time (disk full, or a read-only folder).
+
+Switch to the "Combined report" tab and generate a new one from the current data.</s:String>
+    <s:String x:Key="L.Report.NoReport.Title">No report</s:String>
+    <s:String x:Key="L.Report.FileGoneBody2">The report file no longer exists:
+
+{0}
+
+It may have been moved or renamed, or the whole reports folder was cleaned up.</s:String>
+    <s:String x:Key="L.Report.Status.Previewed">Previewed: {0}</s:String>
+    <s:String x:Key="L.Report.OpenFailed.Body">Cannot open the report: {0}
+
+Path: {1}</s:String>
+    <s:String x:Key="L.Report.OpenFailed.Title">Open failed</s:String>
+    <s:String x:Key="L.Report.NothingToOpen">This record has no report to open.</s:String>
+    <s:String x:Key="L.Report.Status.OpenedExternally">Opened with the external program: {0}</s:String>
+    <s:String x:Key="L.Report.Status.FolderOpenFailed">Cannot open the folder: {0}</s:String>
+    <s:String x:Key="L.Report.DeleteRecordConfirm">Delete this record?
+
+Only the record is deleted; the generated PDF files are kept.</s:String>
+    <s:String x:Key="L.Report.DeleteRecord.Title">Delete record</s:String>
+    <s:String x:Key="L.Report.Status.RecordDeleted">Record deleted.</s:String>
+    <s:String x:Key="L.Report.ClearHistoryConfirm">Clear all {0} history records?
+
+Only the records are deleted; the generated PDF files are kept.</s:String>
+    <s:String x:Key="L.Report.ClearHistory.Title">Clear history</s:String>
+    <s:String x:Key="L.Report.Status.HistoryCleared">History cleared (the PDF files are still in the reports folder).</s:String>    <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->
     <s:String x:Key="L.AdAudit.Policy.Default">Default Domain Policy</s:String>

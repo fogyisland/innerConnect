@@ -40,7 +40,13 @@ namespace InnerConnect.ViewModels;
 /// </summary>
 public sealed class ReportViewModel : ObservableObject
 {
-    private const string AllTypes = "全部类型";
+    /// <summary>
+    /// 「全部类型」的稳定标识（与显示文本分离）。
+    ///
+    /// 筛选下拉显示的是随语言变化的文字，判断用的是这个标识——
+    /// 两者混在一个字符串里，切到英文后筛选会全部落空。
+    /// </summary>
+    private const string AllTypes = "__ALLTYPES__";
 
     // 综合报告汇编（持久化快照列表）
     private readonly ObservableCollection<SelectableSnapshotItem> _snapshots = new();
@@ -60,7 +66,7 @@ public sealed class ReportViewModel : ObservableObject
     private readonly ObservableCollection<string> _types = new();
     private ObservableCollection<ScanHistoryEntry> _entries = new();
     private ScanHistoryEntry? _selectedEntry;
-    private string _selectedType = AllTypes;
+    private string _selectedType = string.Empty;
     private string _historyStatus = "每次扫描完成与手动生成的报告都会归档在这里。";
     private string _summaryText = "暂无记录";
 
@@ -86,7 +92,10 @@ public sealed class ReportViewModel : ObservableObject
         DeleteCommand = new RelayCommand(_ => DeleteSelected(), _ => SelectedEntry is not null);
         ClearAllCommand = new RelayCommand(_ => ClearAll(), _ => _entries.Count > 0);
 
-        _types.Add(AllTypes);
+        _types.Add(Core.LocalizationService.Get("L.Report.Filter.AllTypes"));
+
+        // 界面状态是现拼的，切语言时要重算。
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
 
         RefreshSummary();
         RefreshHistory();
@@ -141,6 +150,34 @@ public sealed class ReportViewModel : ObservableObject
         get => _assessorName;
         set => Set(ref _assessorName, value);
     }
+
+    /// <summary>
+    /// 语言切换后重算现拼的界面状态。
+    ///
+    /// 字段初始值在构造时给定（那时语言包可能还没装上，只能给中文兜底），
+    /// 切语言后必须重算，否则这些文案会一直停在旧语言。
+    /// </summary>
+    private void OnLanguageChanged()
+    {
+        _classification = Core.LocalizationService.Get("L.Report.Classification.Default");
+        _generateStatus = Core.LocalizationService.Get("L.Report.Status.GenerateReady");
+        _historyStatus = Core.LocalizationService.Get("L.Report.Status.HistoryReady");
+
+        OnPropertyChanged(nameof(Classification));
+        OnPropertyChanged(nameof(GenerateStatus));
+        OnPropertyChanged(nameof(HistoryStatus));
+    }
+
+    /// <summary>
+    /// 生成范围说明（供报告封面与归档使用）。
+    /// </summary>
+    public string ScopeSummary
+    {
+        get => _scopeSummary;
+        private set => Set(ref _scopeSummary, value);
+    }
+
+    private string _scopeSummary = string.Empty;
 
     public string Classification
     {
@@ -257,12 +294,12 @@ public sealed class ReportViewModel : ObservableObject
 
             if (!SelectedEntry.HasReport)
             {
-                return "这条记录没有生成报告（可能当时保存失败）。";
+                return Core.LocalizationService.Get("L.Report.Hint.NoReport");
             }
 
             if (!File.Exists(SelectedEntry.ReportPath))
             {
-                return "报告文件已不存在，可能被移动或删除。";
+                return Core.LocalizationService.Get("L.Report.Hint.FileGone");
             }
 
             return SelectedEntry.ReportPath;
@@ -364,9 +401,8 @@ public sealed class ReportViewModel : ObservableObject
         }
 
         MessageBoxResult choice = MessageBox.Show(
-            $"确定删除已勾选的 {targets.Count} 份检查结果快照？\r\n\r\n"
-            + "删除后这些记录将无法再参与综合报告汇编（已生成的历史 PDF 文件不受影响）。",
-            "删除快照", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            Core.LocalizationService.Format("L.Report.Snapshot.DeleteConfirm", targets.Count),
+            Core.LocalizationService.Get("L.Report.Snapshot.DeleteTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Warning);
         if (choice != MessageBoxResult.OK)
         {
             return;
@@ -384,7 +420,7 @@ public sealed class ReportViewModel : ObservableObject
         SelectAllSnapshotsCommand.RaiseCanExecuteChanged();
         ClearSnapshotSelectionCommand.RaiseCanExecuteChanged();
         UpdateSelectionSummary();
-        GenerateStatus = $"已删除 {targets.Count} 份快照。";
+        GenerateStatus = Core.LocalizationService.Format("L.Report.Status.SnapshotsDeleted", targets.Count);
     }
 
     private void UpdateSelectionSummary()
@@ -403,24 +439,25 @@ public sealed class ReportViewModel : ObservableObject
                 || ReportDataStore.LastSecurityFindings.Count > 0
                 || ReportDataStore.LastOfflineAuditEntries.Count > 0;
             SummaryText = hasMemory
-                ? "本地暂无归档快照，但当前会话内存中有可用检测结果，可直接生成报告。"
-                : "暂无可汇编的检查结果。请先执行「AD 域审计」「安全检测」「漏洞扫描」或「口令审计」，结果会自动落盘保存于此。";
+                ? Core.LocalizationService.Get("L.Report.Status.NoSnapshotInMemory")
+                : Core.LocalizationService.Get("L.Report.Status.NoSnapshotAtAll");
             OnPropertyChanged(nameof(SummaryText));
             return;
         }
 
         if (selected.Count == 0)
         {
-            SummaryText = $"本地共保存 {_snapshots.Count} 份检查快照，请勾选至少 1 份快照进行汇编。";
+            SummaryText = Core.LocalizationService.Format("L.Report.Status.PickAtLeastOne", _snapshots.Count);
             OnPropertyChanged(nameof(SummaryText));
             return;
         }
 
         var kindCounts = selected
             .GroupBy(s => s.KindText)
-            .Select(g => $"{g.Key} {g.Count()} 份");
+            .Select(g => Core.LocalizationService.Format("L.Report.Status.KindCount", g.Key, g.Count()));
 
-        SummaryText = $"已勾选 {selected.Count} / {_snapshots.Count} 份快照（{string.Join(" · ", kindCounts)}）—— 将自动合并目标资产、去重汇总生成综合报告与总整改台账。";
+        SummaryText = Core.LocalizationService.Format("L.Report.Status.Selected",
+            selected.Count, _snapshots.Count, string.Join(" · ", kindCounts));
         OnPropertyChanged(nameof(SummaryText));
     }
 
@@ -434,13 +471,13 @@ public sealed class ReportViewModel : ObservableObject
         if (selected.Count > 0)
         {
             ReportInputData merged = ReportSnapshotStore.MergeSnapshots(selected);
-            string scope = $"综合汇编（{selected.Count} 份快照："
-                + string.Join("、", selected.GroupBy(s => s.KindText).Select(g => $"{g.Key}×{g.Count()}"))
-                + "）";
+            string scope = Core.LocalizationService.Format("L.Report.Scope.Compiled", selected.Count,
+                string.Join("、", selected.GroupBy(s => s.KindText)
+                    .Select(g => Core.LocalizationService.Format("L.Report.Status.KindCount", g.Key, g.Count()))));
             return (merged, scope);
         }
 
-        return (ReportInputData.FromMemoryStore(), "综合汇编报告");
+        return (ReportInputData.FromMemoryStore(), Core.LocalizationService.Get("L.Report.Scope.CompiledDefault"));
     }
 
     private ReportOptions BuildReportOptions() => new()
@@ -468,16 +505,16 @@ public sealed class ReportViewModel : ObservableObject
         if (!hasAnyData)
         {
             GenerateStatus = _snapshots.Count > 0
-                ? "请至少勾选 1 份检查结果快照。"
-                : "当前没有可汇编的检查结果，请先执行一次 AD 审计、安全检测、漏洞扫描或口令审计。";
+                ? Core.LocalizationService.Get("L.Report.Status.NeedSnapshot")
+                : Core.LocalizationService.Get("L.Report.Status.NothingToCompile");
             return;
         }
 
         SaveFileDialog dialog = new()
         {
-            Title = "保存综合安全检查评估报告",
-            Filter = "PDF 文件 (*.pdf)|*.pdf",
-            FileName = $"综合安全检查评估报告_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+            Title = Core.LocalizationService.Get("L.Report.SaveDialog.Title"),
+            Filter = Core.LocalizationService.Get("L.Report.SaveDialog.Filter"),
+            FileName = Core.LocalizationService.Format("L.Report.SaveFileName", DateTime.Now.ToString("yyyyMMdd_HHmmss"))
         };
         if (dialog.ShowDialog() != true)
         {
@@ -486,7 +523,7 @@ public sealed class ReportViewModel : ObservableObject
 
         try
         {
-            GenerateStatus = "正在合并快照并生成正式 PDF 报告...";
+            GenerateStatus = Core.LocalizationService.Get("L.Report.Status.Generating");
 
             PdfReportService service = new();
             ReportSummary summary = service.BuildFromData(dialog.FileName, BuildReportOptions(), input);
@@ -500,8 +537,8 @@ public sealed class ReportViewModel : ObservableObject
                 ScanArchiveResult archived = new ScanHistoryService()
                     .ArchiveManualReport(dialog.FileName, summary, archiveScope);
                 archiveNote = archived.Succeeded
-                    ? "，已归档到历史报告"
-                    : $"，但归档失败（{archived.Message}）";
+                    ? Core.LocalizationService.Get("L.Report.Status.Archived")
+                    : Core.LocalizationService.Format("L.Report.Status.ArchiveFailed", archived.Message);
 
                 if (archived.Succeeded)
                 {
@@ -510,15 +547,17 @@ public sealed class ReportViewModel : ObservableObject
             }
             catch (Exception exception)
             {
-                archiveNote = $"，但归档失败（{exception.Message}）";
+                archiveNote = Core.LocalizationService.Format("L.Report.Status.ArchiveFailed", exception.Message);
             }
 
-            GenerateStatus = $"综合报告已生成：{dialog.FileName}"
-                + $"（编号 {summary.ReportId}，评级：{summary.OverallRiskLevel}，整改项 {summary.RemediationCount} 条）{archiveNote}";
+            GenerateStatus = Core.LocalizationService.Format(
+                "L.Report.Status.Generated",
+                dialog.FileName, summary.ReportId, summary.OverallRiskLevel,
+                summary.RemediationCount, archiveNote);
         }
         catch (Exception exception)
         {
-            GenerateStatus = "生成失败：" + exception.Message;
+            GenerateStatus = Core.LocalizationService.Format("L.Report.Status.GenerateFailed", exception.Message);
         }
     }
 
@@ -533,16 +572,16 @@ public sealed class ReportViewModel : ObservableObject
         if (!hasAnyData)
         {
             GenerateStatus = _snapshots.Count > 0
-                ? "请至少勾选 1 份检查结果快照。"
-                : "当前没有可导出的检查结果。";
+                ? Core.LocalizationService.Get("L.Report.Status.NeedSnapshot")
+                : Core.LocalizationService.Get("L.Report.Status.NothingToExport");
             return;
         }
 
         SaveFileDialog dialog = new()
         {
-            Title = "导出综合安全整改台账（CSV）",
-            Filter = "CSV 文件 (*.csv)|*.csv",
-            FileName = $"综合安全整改台账_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+            Title = Core.LocalizationService.Get("L.Report.ExportDialog.Title"),
+            Filter = Core.LocalizationService.Get("L.Report.ExportDialog.Filter"),
+            FileName = Core.LocalizationService.Format("L.Report.ExportFileName", DateTime.Now.ToString("yyyyMMdd_HHmmss"))
         };
         if (dialog.ShowDialog() != true)
         {
@@ -554,12 +593,12 @@ public sealed class ReportViewModel : ObservableObject
             PdfReportService service = new();
             int count = service.ExportRemediationCsvFromData(dialog.FileName, BuildReportOptions(), input);
             GenerateStatus = count == 0
-                ? $"已导出整改台账：{dialog.FileName}（所选快照无待整改中高危项）"
-                : $"已导出整改台账：{dialog.FileName}（共 {count} 条去重汇总后的整改项，可直接用 Excel 打开分发）";
+                ? Core.LocalizationService.Format("L.Report.Status.ExportedEmpty", dialog.FileName)
+                : Core.LocalizationService.Format("L.Report.Status.Exported", dialog.FileName, count);
         }
         catch (Exception exception)
         {
-            GenerateStatus = "导出整改台账失败：" + exception.Message;
+            GenerateStatus = Core.LocalizationService.Format("L.Report.Status.ExportFailed", exception.Message);
         }
     }
 
@@ -583,15 +622,14 @@ public sealed class ReportViewModel : ObservableObject
                 return;
             }
 
-            GenerateStatus = $"上次生成的报告已不存在：{_lastReportPath}";
+            GenerateStatus = Core.LocalizationService.Format("L.Report.Status.LastReportGone", _lastReportPath);
             MessageBox.Show(
-                $"报告文件已不存在：\r\n{_lastReportPath}\r\n\r\n"
-                + "可能被移动或删除。可在「历史记录」里找其他报告。",
-                "文件不存在", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format("L.Report.FileGoneBody", _lastReportPath),
+                Core.LocalizationService.Get("L.Report.FileNotFound.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception exception)
         {
-            GenerateStatus = "无法打开报告：" + exception.Message;
+            GenerateStatus = Core.LocalizationService.Format("L.Report.Status.CannotOpen", exception.Message);
         }
     }
 
@@ -601,7 +639,9 @@ public sealed class ReportViewModel : ObservableObject
     {
         try
         {
-            string type = SelectedType == AllTypes ? string.Empty : SelectedType;
+            string type = SelectedType == Core.LocalizationService.Get("L.Report.Filter.AllTypes")
+                ? string.Empty
+                : SelectedType;
             List<ScanHistoryEntry> entries = AppServices.Database.GetScanHistory(type);
 
             Entries = new ObservableCollection<ScanHistoryEntry>(entries);
@@ -611,15 +651,16 @@ public sealed class ReportViewModel : ObservableObject
 
             int total = AppServices.Database.GetScanHistoryCount();
             HistorySummaryText = total == 0
-                ? "暂无记录"
-                : $"共 {total} 条记录" + (type.Length > 0 ? $"，当前显示 {Entries.Count} 条" : string.Empty);
+                ? Core.LocalizationService.Get("L.Report.Count.None")
+                : Core.LocalizationService.Format("L.Report.Count.Total", total)
+                + (type.Length > 0 ? Core.LocalizationService.Format("L.Report.Count.Filtered", Entries.Count) : string.Empty);
 
             OnPropertyChanged(nameof(HasEntries));
             ClearAllCommand.RaiseCanExecuteChanged();
         }
         catch (Exception exception)
         {
-            HistoryStatus = "读取历史记录失败：" + exception.Message;
+            HistoryStatus = Core.LocalizationService.Format("L.Report.Status.HistoryLoadFailed", exception.Message);
         }
     }
 
@@ -641,14 +682,17 @@ public sealed class ReportViewModel : ObservableObject
         string previous = SelectedType;
 
         _types.Clear();
-        _types.Add(AllTypes);
+
+        // 「全部类型」这一项是界面文案，走资源；其余是数据库里的扫描类型
+        // （安全检测、漏洞扫描…），是业务数据，保持原值。
+        _types.Add(Core.LocalizationService.Get("L.Report.Filter.AllTypes"));
         foreach (string type in existing)
         {
             _types.Add(type);
         }
 
         // 之前选中的类型若已不存在，回落到「全部类型」。
-        _selectedType = _types.Contains(previous) ? previous : AllTypes;
+        _selectedType = _types.Contains(previous) ? previous : _types[0];
         OnPropertyChanged(nameof(SelectedType));
     }
 
@@ -662,19 +706,16 @@ public sealed class ReportViewModel : ObservableObject
         if (!SelectedEntry.HasReport)
         {
             MessageBox.Show(
-                "这条记录没有生成报告。\r\n\r\n"
-                + "可能是当时保存失败（磁盘空间不足或目录只读）。\r\n\r\n"
-                + "可以切到「生成报告」子页，用当前数据重新生成一份。",
-                "没有报告", MessageBoxButton.OK, MessageBoxImage.Information);
+                Core.LocalizationService.Get("L.Report.NoReport.Body"),
+                Core.LocalizationService.Get("L.Report.NoReport.Title"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (!File.Exists(SelectedEntry.ReportPath))
         {
             MessageBox.Show(
-                $"报告文件已不存在：\r\n{SelectedEntry.ReportPath}\r\n\r\n"
-                + "可能被移动、重命名，或整个 reports 目录被清理。",
-                "文件不存在", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format("L.Report.FileGoneBody2", SelectedEntry.ReportPath),
+                Core.LocalizationService.Get("L.Report.FileNotFound.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -686,13 +727,13 @@ public sealed class ReportViewModel : ObservableObject
             };
             window.ShowDialog();
 
-            HistoryStatus = $"已预览：{Path.GetFileName(SelectedEntry.ReportPath)}";
+            HistoryStatus = Core.LocalizationService.Format("L.Report.Status.Previewed", Path.GetFileName(SelectedEntry.ReportPath));
         }
         catch (Exception exception)
         {
             MessageBox.Show(
-                $"无法打开报告：{exception.Message}\r\n\r\n路径：{SelectedEntry.ReportPath}",
-                "打开失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format("L.Report.OpenFailed.Body", exception.Message, SelectedEntry.ReportPath),
+                Core.LocalizationService.Get("L.Report.OpenFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -700,7 +741,7 @@ public sealed class ReportViewModel : ObservableObject
     {
         if (SelectedEntry is null || !SelectedEntry.HasReport)
         {
-            MessageBox.Show("这条记录没有可打开的报告。", "没有报告",
+            MessageBox.Show(Core.LocalizationService.Get("L.Report.NothingToOpen"), Core.LocalizationService.Get("L.Report.NoReport.Title"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -708,8 +749,8 @@ public sealed class ReportViewModel : ObservableObject
         if (!File.Exists(SelectedEntry.ReportPath))
         {
             MessageBox.Show(
-                $"报告文件已不存在：\r\n{SelectedEntry.ReportPath}",
-                "文件不存在", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format("L.Report.FileGoneBody2", SelectedEntry.ReportPath),
+                Core.LocalizationService.Get("L.Report.FileNotFound.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -720,13 +761,13 @@ public sealed class ReportViewModel : ObservableObject
                 FileName = SelectedEntry.ReportPath,
                 UseShellExecute = true
             });
-            HistoryStatus = $"已用外部程序打开：{Path.GetFileName(SelectedEntry.ReportPath)}";
+            HistoryStatus = Core.LocalizationService.Format("L.Report.Status.OpenedExternally", Path.GetFileName(SelectedEntry.ReportPath));
         }
         catch (Exception exception)
         {
             MessageBox.Show(
-                $"无法打开报告：{exception.Message}\r\n\r\n路径：{SelectedEntry.ReportPath}",
-                "打开失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format("L.Report.OpenFailed.Body", exception.Message, SelectedEntry.ReportPath),
+                Core.LocalizationService.Get("L.Report.OpenFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -741,7 +782,7 @@ public sealed class ReportViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "无法打开目录",
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Report.Status.FolderOpenFailed"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -754,11 +795,8 @@ public sealed class ReportViewModel : ObservableObject
         }
 
         MessageBoxResult choice = MessageBox.Show(
-            $"确定删除这条记录？\r\n\r\n"
-            + $"{SelectedEntry.ScanType} · {SelectedEntry.ScannedAtText}\r\n"
-            + $"{SelectedEntry.SeveritySummary}\r\n\r\n"
-            + "只删除记录，不删除已生成的 PDF 文件。",
-            "删除记录", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            Core.LocalizationService.Get("L.Report.DeleteRecordConfirm"),
+            Core.LocalizationService.Get("L.Report.DeleteRecord.Title"), MessageBoxButton.OKCancel, MessageBoxImage.Warning);
 
         if (choice != MessageBoxResult.OK)
         {
@@ -766,16 +804,15 @@ public sealed class ReportViewModel : ObservableObject
         }
 
         AppServices.Database.DeleteScanHistory(SelectedEntry.Id);
-        HistoryStatus = "已删除记录。";
+        HistoryStatus = Core.LocalizationService.Get("L.Report.Status.RecordDeleted");
         RefreshHistory();
     }
 
     private void ClearAll()
     {
         MessageBoxResult choice = MessageBox.Show(
-            $"确定清空全部 {Entries.Count} 条历史记录？\r\n\r\n"
-            + "只删除记录，不删除已生成的 PDF 文件。",
-            "清空历史", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            Core.LocalizationService.Format("L.Report.ClearHistoryConfirm", Entries.Count),
+            Core.LocalizationService.Get("L.Report.ClearHistory.Title"), MessageBoxButton.OKCancel, MessageBoxImage.Warning);
 
         if (choice != MessageBoxResult.OK)
         {
@@ -783,7 +820,7 @@ public sealed class ReportViewModel : ObservableObject
         }
 
         AppServices.Database.ClearScanHistory();
-        HistoryStatus = "历史记录已清空（PDF 文件仍保留在 reports 目录）。";
+        HistoryStatus = Core.LocalizationService.Get("L.Report.Status.HistoryCleared");
         RefreshHistory();
     }
 }

@@ -16,7 +16,7 @@ public sealed class NetworkToolsViewModel : ObservableObject
     private readonly ObservableCollection<NetworkQueryResult> _results = new();
     private readonly NetworkToolService _service = new();
     private string _input = string.Empty;
-    private string _statusMessage = "输入域名或 IP 后选择查询类型。";
+    private string _statusMessage = Core.LocalizationService.Get("L.NetTools.Status.Ready");
     private bool _isBusy;
     private CancellationTokenSource? _cancellation;
 
@@ -93,7 +93,7 @@ public sealed class NetworkToolsViewModel : ObservableObject
         string target = Input.Trim();
         if (target.Length == 0)
         {
-            StatusMessage = "请输入域名或 IP 地址。";
+            StatusMessage = Core.LocalizationService.Get("L.NetTools.Status.NoInput");
             return;
         }
 
@@ -101,7 +101,7 @@ public sealed class NetworkToolsViewModel : ObservableObject
         _cancellation = new CancellationTokenSource();
         IsBusy = true;
         _results.Clear();
-        StatusMessage = "查询中...";
+        StatusMessage = Core.LocalizationService.Get("L.NetTools.Status.Querying");
 
         try
         {
@@ -119,15 +119,15 @@ public sealed class NetworkToolsViewModel : ObservableObject
                 _results.Add(item);
             }
 
-            StatusMessage = $"查询完成，共 {_results.Count} 条结果。";
+            StatusMessage = Core.LocalizationService.Format("L.NetTools.Status.Completed", _results.Count);
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "查询已取消。";
+            StatusMessage = Core.LocalizationService.Get("L.NetTools.Status.Cancelled");
         }
         catch (Exception exception)
         {
-            StatusMessage = "查询失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format("L.NetTools.Status.Failed", exception.Message);
         }
         finally
         {
@@ -145,13 +145,13 @@ public sealed class NetworkToolsViewModel : ObservableObject
             _results.Add(item);
         }
 
-        StatusMessage = $"已读取本机信息 {_results.Count} 条。";
+        StatusMessage = Core.LocalizationService.Format("L.NetTools.Status.LocalRead", _results.Count);
     }
 
     private void Clear()
     {
         _results.Clear();
-        StatusMessage = "已清空结果。";
+        StatusMessage = Core.LocalizationService.Get("L.NetTools.Status.Cleared");
     }
 
     private void CopyResults()
@@ -184,11 +184,13 @@ public sealed class NetworkToolsViewModel : ObservableObject
                 }
             }
 
-            StatusMessage = copied ? "结果已复制到剪贴板。" : "剪贴板被其他程序占用，请稍后重试。";
+            StatusMessage = copied
+            ? Core.LocalizationService.Get("L.NetTools.Status.Copied")
+            : Core.LocalizationService.Get("L.NetTools.Status.ClipboardBusy");
         }
         catch (Exception exception)
         {
-            StatusMessage = "复制失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format("L.NetTools.Status.CopyFailed", exception.Message);
         }
     }
 }
