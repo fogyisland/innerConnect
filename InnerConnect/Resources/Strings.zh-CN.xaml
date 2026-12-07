@@ -819,6 +819,83 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.AdAudit.Req.FirewallBody">• 防火墙需放行本机到目标域控的 TCP 389（LDAP）或 TCP 636（LDAPS）。&#x0a;• 启用 LDAPS 时，域控需已安装有效的服务器身份验证证书（Kerberos Authentication / Domain Controller 模板），且本机受信任根证书颁发机构（Root CA）已信任签发该证书的 CA。&#x0a;• 建议用 PowerShell 验证 636 端口连通性：Test-NetConnection dc01.corp.local -Port 636</s:String>
     <s:String x:Key="L.AdAudit.Req.SafetyNotice">安全边界：自动审计全程只执行只读 LDAP 查询，不修改任何域对象、不触发账号锁定、不采集密码明文或哈希。权限不足或未勾选的检查项会明确标为「未知 / 无法判定」，绝不给出虚假的“全部符合”结论。请务必仅在获得书面授权的域环境中执行。</s:String>
     <s:String x:Key="L.AdAudit.Req.GotIt">我知道了</s:String>
+    <!-- ===================== 安全检测 ===================== -->
+    <s:String x:Key="L.Security.Title">安全检测</s:String>
+    <s:String x:Key="L.Security.Subtitle">全部为只读探测，不做密码猜测、不写入目标</s:String>
+    <s:String x:Key="L.Security.Label.Targets">目标（逗号或换行分隔）</s:String>
+    <s:String x:Key="L.Security.Btn.LoadFromDb">从数据库载入</s:String>
+    <s:String x:Key="L.Security.Btn.ImportCsv">导入 CSV</s:String>
+    <s:String x:Key="L.Security.ImportCsvTip">支持带表头的 CSV（自动识别 IP/主机/地址列），或无表头取第一列</s:String>
+    <s:String x:Key="L.Security.Btn.ClearResults">清空结果</s:String>
+    <s:String x:Key="L.Security.Btn.ExportCsv">导出 CSV</s:String>
+    <s:String x:Key="L.Security.Section.Modules">检测模块</s:String>
+    <s:String x:Key="L.Security.Module.Exposure">服务暴露面</s:String>
+    <s:String x:Key="L.Security.Module.Certificates">证书与协议</s:String>
+    <s:String x:Key="L.Security.Module.Baseline">主机基线（WMI）</s:String>
+    <s:String x:Key="L.Security.Module.LogonAudit">登录审计（事件日志）</s:String>
+    <s:String x:Key="L.Security.Module.Fingerprint">资产指纹</s:String>
+    <s:String x:Key="L.Security.Module.KnownVuln">已知漏洞比对</s:String>
+    <s:String x:Key="L.Security.KnownVulnTip">把主机库里的服务指纹与本地漏洞库对照。命中不等于漏洞存在，结论需人工确认。</s:String>
+    <s:String x:Key="L.Security.CredentialHint">基线/登录审计需要账号权限（留空用当前账号）</s:String>
+    <s:String x:Key="L.Security.Label.Account">账号</s:String>
+    <s:String x:Key="L.Security.Label.Password">密码（不保存）</s:String>
+    <s:String x:Key="L.Security.Label.Domain">域</s:String>
+    <s:String x:Key="L.Security.Btn.Run">开始检测</s:String>
+    <s:String x:Key="L.Security.Btn.Stop">停止</s:String>
+    <s:String x:Key="L.Security.Label.Module">模块</s:String>
+    <s:String x:Key="L.Security.Column.Severity">级别</s:String>
+    <s:String x:Key="L.Security.Column.Module">模块</s:String>
+    <s:String x:Key="L.Security.Column.Target">目标</s:String>
+    <s:String x:Key="L.Security.Column.Item">问题</s:String>
+    <s:String x:Key="L.Security.Column.Evidence">证据</s:String>
+    <s:String x:Key="L.Security.Column.Recommendation">建议</s:String>
+    <s:String x:Key="L.Security.Empty.NoRisk">尚未发现安全风险</s:String>
+    <s:String x:Key="L.Security.Empty.RunHint">点击「开始检测」执行只读检查</s:String>    <!-- 安全检测：状态与筛选 -->
+    <s:String x:Key="L.Security.Status.Ready">输入目标后开始只读安全检测。</s:String>
+    <s:String x:Key="L.Security.Status.NotScanned">尚未检测</s:String>
+    <s:String x:Key="L.Security.Filter.All">全部</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Exposure">暴露面</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Certificates">证书</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Protocols">协议</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Baseline">基线</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.LogonAudit">登录审计</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Fingerprint">资产指纹</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Smb">SMB</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Middleware">中间件</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Snmp">SNMP</s:String>
+
+    <s:String x:Key="L.Security.Vuln.DbEmptyHint">漏洞库为空：检测时会提示「未执行比对」，不会报「无漏洞」</s:String>
+    <s:String x:Key="L.Security.Vuln.DbCount">漏洞库 {0} 条</s:String>
+    <s:String x:Key="L.Security.Status.LoadedFromDb">已从数据库载入 {0} 个目标。</s:String>
+    <s:String x:Key="L.Security.ImportDialog.Title">导入目标列表（CSV）</s:String>
+    <s:String x:Key="L.Security.ImportDialog.Filter">CSV 文件 (*.csv)|*.csv|文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*</s:String>
+    <s:String x:Key="L.Security.Status.NoTargetsInFile">未从文件中识别出目标地址。</s:String>
+    <s:String x:Key="L.Security.Status.Imported">已从 {0} 导入 {1} 个目标（{2}）</s:String>
+    <s:String x:Key="L.Security.Status.ImportFailed">导入失败：{0}</s:String>
+    <s:String x:Key="L.Security.ImportFailed.Title">导入失败</s:String>
+    <s:String x:Key="L.Security.Status.Cleared">已清空结果。</s:String>
+    <s:String x:Key="L.Security.Status.NoTarget">请输入至少一个目标地址。</s:String>
+    <s:String x:Key="L.Security.Status.NoModule">请至少勾选一个检测模块。</s:String>
+    <s:String x:Key="L.Security.Status.Scanning">正在对 {0} 个目标执行只读检测...</s:String>
+    <s:String x:Key="L.Security.Status.Progress">{0}：{1}（{2}/{3}），发现 {4} 项</s:String>
+    <s:String x:Key="L.Security.Summary">目标 {0} 个，发现 {1} 项（严重 {2}、高 {3}、中 {4}、低 {5}）</s:String>
+    <s:String x:Key="L.Security.Status.CompletedNoRisk">检测完成，未发现明显风险。</s:String>
+    <s:String x:Key="L.Security.Status.Completed">检测完成，共 {0} 项发现。</s:String>
+    <s:String x:Key="L.Security.Status.ReportPath"> 报告：{0}</s:String>
+    <s:String x:Key="L.Security.Status.Cancelled">检测已取消。</s:String>
+    <s:String x:Key="L.Security.Status.Failed">检测失败：{0}</s:String>
+    <s:String x:Key="L.Security.Status.NothingToExport">没有可导出的结果。</s:String>
+    <s:String x:Key="L.Security.ExportDialog.Title">导出安全检测结果</s:String>
+    <s:String x:Key="L.Security.ExportDialog.Filter">CSV 文件 (*.csv)|*.csv</s:String>
+    <s:String x:Key="L.Security.ExportFileName">security-scan-{0}.csv</s:String>
+    <s:String x:Key="L.Security.CsvHeader">级别,模块,目标,问题,证据,建议</s:String>
+    <s:String x:Key="L.Security.Status.Exported">已导出到：{0}（共 {1} 项）</s:String>
+    <s:String x:Key="L.Security.Status.ExportFailed">导出失败：{0}</s:String>
+    <s:String x:Key="L.Security.ExportFailed.Title">导出失败</s:String>
+
+    <!-- 报告正文用 -->
+    <s:String x:Key="L.Report.LevelSuffix">级发现</s:String>    <s:String x:Key="L.Security.Vuln.DbEmpty">漏洞库为空</s:String>
+    <s:String x:Key="L.Security.Vuln.DbLastSync">{0} 条，最后同步 {1}</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

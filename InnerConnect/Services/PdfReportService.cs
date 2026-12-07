@@ -29,7 +29,21 @@ namespace InnerConnect.Services;
 /// </summary>
 public sealed partial class PdfReportService
 {
-    private static readonly string[] SeverityOrder = { "严重", "高", "中", "低", "提示" };
+    /// <summary>
+    /// 报告里发现项的分组顺序（按严重程度从高到低）。
+    ///
+    /// 用枚举而不是显示文本：显示文本随语言变化，
+    /// 拿它做分组依据的话，切到英文后所有发现都会从报告里消失，
+    /// 而且不报错——只表现为「报告是空的」。
+    /// </summary>
+    private static readonly SecuritySeverity[] SeverityOrder =
+    {
+        SecuritySeverity.Critical,
+        SecuritySeverity.High,
+        SecuritySeverity.Medium,
+        SecuritySeverity.Low,
+        SecuritySeverity.Info
+    };
 
     static PdfReportService()
     {
@@ -700,14 +714,42 @@ public sealed partial class PdfReportService
     private static IContainer TableCell(IContainer container) =>
         container.BorderBottom(1).BorderColor("#E2E8F0").PaddingVertical(4.5f).PaddingHorizontal(6);
 
-    private static string SeverityColor(string severity) => severity switch
+    /// <summary>
+    /// AD 发现项的级别配色。
+    ///
+    /// 与 <see cref="SeverityColor(SecuritySeverity)"/> 分开：
+    /// 两者是不同模型的级别（<c>AdFinding.Severity</c> 与
+    /// <c>SecurityFinding.Severity</c>），取值范围不同，不能共用一个函数。
+    /// </summary>
+    private static string AdSeverityColor(Models.AdFinding finding) => finding.Severity switch
     {
-        "严重" => "#DC2626",
-        "高" => "#EA580C",
-        "中" => "#D97706",
-        "低" => "#2563EB",
-        "未知" => "#A8712A",
+        Models.FindingSeverity.Critical => "#DC2626",
+        Models.FindingSeverity.High => "#EA580C",
+        Models.FindingSeverity.Medium => "#D97706",
+        Models.FindingSeverity.Low => "#2563EB",
         _ => "#64748B"
+    };
+
+    /// <summary>级别对应的配色。按枚举取，不按显示文本——
+    /// 显示文本随语言变化，用它匹配会让英文报告整份失去配色。
+    /// </summary>
+    private static string SeverityColor(SecuritySeverity severity) => severity switch
+    {
+        SecuritySeverity.Critical => "#DC2626",
+        SecuritySeverity.High => "#EA580C",
+        SecuritySeverity.Medium => "#D97706",
+        SecuritySeverity.Low => "#2563EB",
+        _ => "#64748B"
+    };
+
+    /// <summary>级别对应的资源键。</summary>
+    private static string SeverityResourceKey(SecuritySeverity severity) => severity switch
+    {
+        SecuritySeverity.Critical => "L.Common.Severity.Critical",
+        SecuritySeverity.High => "L.Common.Severity.High",
+        SecuritySeverity.Medium => "L.Common.Severity.Medium",
+        SecuritySeverity.Low => "L.Common.Severity.Low",
+        _ => "L.Common.Severity.Info"
     };
 
     private static string ChineseNumber(int number) => number switch

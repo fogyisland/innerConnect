@@ -104,17 +104,21 @@ public sealed partial class PdfReportService
             }
 
             // 按严重级别展开完整明细（保留目标、模块、检测项、检测证据 Evidence、整改建议 Recommendation）
-            foreach (string severity in SeverityOrder)
+            foreach (SecuritySeverity severity in SeverityOrder)
             {
                 List<SecurityFinding> items = snapshot.SecurityFindings
-                    .Where(item => item.SeverityText == severity)
+                    .Where(item => item.Severity == severity)
                     .ToList();
                 if (items.Count == 0)
                 {
                     continue;
                 }
 
-                column.Item().PaddingTop(6).Text($"▶ {severity}级发现（{items.Count} 项）")
+                // 标题用显示文本（随语言变化），分组用枚举（稳定）。
+                string severityLabel = Core.LocalizationService.Get(SeverityResourceKey(severity));
+
+                column.Item().PaddingTop(6).Text(
+                        $"▶ {severityLabel}{Core.LocalizationService.Get("L.Report.LevelSuffix")}（{items.Count}）")
                     .FontSize(9.8f).SemiBold().FontColor(SeverityColor(severity));
 
                 // 严重/高/中级使用含完整证据与整改建议的 5 列表格；低/提示使用紧凑 4 列表格保留证据
@@ -138,7 +142,9 @@ public sealed partial class PdfReportService
                         header.Cell().Element(TableHeaderCell).Text("整改建议");
                     });
 
-                    int limit = severity is "严重" or "高" ? 200 : 120;
+                    int limit = severity is SecuritySeverity.Critical or SecuritySeverity.High
+                        ? 200
+                        : 120;
                     foreach (SecurityFinding finding in items.Take(limit))
                     {
                         table.Cell().Element(TableCell).Text(finding.Target).SemiBold().FontSize(7.8f);
@@ -151,7 +157,9 @@ public sealed partial class PdfReportService
                     }
                 });
 
-                int cap = severity is "严重" or "高" ? 200 : 120;
+                int cap = severity is SecuritySeverity.Critical or SecuritySeverity.High
+                    ? 200
+                    : 120;
                 if (items.Count > cap)
                 {
                     column.Item().Text($"该级别共 {items.Count} 项，为控制篇幅仅展示前 {cap} 项；完整明细请在「安全检测」页或整改台账 CSV 中查看。")

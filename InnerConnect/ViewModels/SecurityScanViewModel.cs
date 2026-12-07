@@ -32,9 +32,9 @@ public sealed class SecurityScanViewModel : ObservableObject
     private string _domain = string.Empty;
     private bool _isRunning;
     private double _progressPercent;
-    private string _statusMessage = "输入目标后开始只读安全检测。";
-    private string _summaryText = "尚未检测";
-    private string _moduleFilter = "全部";
+    private string _statusMessage = Core.LocalizationService.Get("L.Security.Status.Ready");
+    private string _summaryText = Core.LocalizationService.Get("L.Security.Status.NotScanned");
+    private ModuleFilterOption _moduleFilter = null!;
     private CancellationTokenSource? _cancellation;
 
     /// <summary>请求视图清空密码框。仅改 ViewModel 属性清不掉 PasswordBox 里的内容。</summary>
@@ -48,14 +48,81 @@ public sealed class SecurityScanViewModel : ObservableObject
         ImportCsvCommand = new RelayCommand(_ => ImportTargetsFromCsv());
         ClearCommand = new RelayCommand(_ => Clear());
         ExportCommand = new RelayCommand(_ => ExportCsv());
-        ModuleFilters = new[]
-        {
-            "全部", "暴露面", "证书", "协议", "基线", "登录审计", "资产指纹",
-            "SMB", "中间件", "SNMP", VulnScanScanner.ModuleName
-        };
+        ModuleFilters = BuildModuleFilters();
+
+        // 默认选中「全部」。必须在 ModuleFilters 建好之后赋，
+        // 否则 _moduleFilter 还是 null，绑定时会抛。
+        _moduleFilter = ModuleFilters[0];
     }
 
-    public IReadOnlyList<string> ModuleFilters { get; }
+    /// <summary>
+    /// 构造模块筛选项。
+    ///
+    /// 每项带两样东西：**原值**（用于筛选匹配，与扫描器产生的 Module 一致）
+    /// 与 **显示文本**（随语言变化）。
+    ///
+    /// 两者必须分开：模块名是中文业务数据，直接进 PDF 报告，
+    /// 翻译它会让报告里的模块列变英文、筛选按中文匹配却匹配不到英文结果。
+    /// </summary>
+    private static IReadOnlyList<ModuleFilterOption> BuildModuleFilters()
+    {
+        List<ModuleFilterOption> options = new()
+        {
+            new ModuleFilterOption("全部", "L.Security.Filter.All")
+        };
+
+        (string Value, string ResourceKey)[] modules =
+        {
+            ("暴露面", "L.Security.ModuleFilter.Exposure"),
+            ("证书", "L.Security.ModuleFilter.Certificates"),
+            ("协议", "L.Security.ModuleFilter.Protocols"),
+            ("基线", "L.Security.ModuleFilter.Baseline"),
+            ("登录审计", "L.Security.ModuleFilter.LogonAudit"),
+            ("资产指纹", "L.Security.ModuleFilter.Fingerprint"),
+            ("SMB", "L.Security.ModuleFilter.Smb"),
+            ("中间件", "L.Security.ModuleFilter.Middleware"),
+            ("SNMP", "L.Security.ModuleFilter.Snmp"),
+            (Services.VulnScanScanner.ModuleName, "L.Security.ModuleFilter.KnownVuln")
+        };
+
+        foreach ((string value, string resourceKey) in modules)
+        {
+            options.Add(new ModuleFilterOption(value, resourceKey));
+        }
+
+        return options;
+    }
+
+    public IReadOnlyList<ModuleFilterOption> ModuleFilters { get; }
+
+    /// <summary>
+    /// 模块筛选项：原值 + 显示文本。
+    ///
+    /// 原值用于匹配发现项（与扫描器产生的 Module 完全一致），
+    /// 显示文本随语言变化。
+    /// </summary>
+    public sealed class ModuleFilterOption
+    {
+        public ModuleFilterOption(string value, string resourceKey)
+        {
+            Value = value;
+            ResourceKey = resourceKey;
+        }
+
+        /// <summary>模块原值，用于筛选匹配。</summary>
+        public string Value { get; }
+
+        /// <summary>显示文本的资源键。</summary>
+        public string ResourceKey { get; }
+
+        /// <summary>是否为「全部」（不筛选）。</summary>
+        public bool IsAll => Value == "全部";
+
+        /// <summary>当前语言下的显示文本。</summary>
+        public string DisplayText => Core.LocalizationService.Get(ResourceKey, Value);
+
+        public override string ToString() => DisplayText;
+    }
 
     public string TargetsInput
     {
@@ -123,8 +190,8 @@ public sealed class SecurityScanViewModel : ObservableObject
 
             int count = AppServices.Database.GetVulnEntryCount();
             return count == 0
-                ? "漏洞库为空：检测时会提示「未执行比对」，不会报「无漏洞」"
-                : $"漏洞库 {count} 条";
+                ? Core.LocalizationService.Get("L.Security.Vuln.DbEmptyHint")
+                : Core.LocalizationService.Format("L.Security.Vuln.DbCount", count);
         }
     }
 
@@ -177,7 +244,13 @@ public sealed class SecurityScanViewModel : ObservableObject
         private set => Set(ref _summaryText, value);
     }
 
-    public string ModuleFilter
+    /// <summary>
+    /// 当前选中的模块筛选项。
+    ///
+    /// 类型是对象而非字符串：显示文本随语言变化，判断必须用原值，
+    /// 两者混在一个字符串里就会在切语言后失效。
+    /// </summary>
+    public ModuleFilterOption ModuleFilter
     {
         get => _moduleFilter;
         set
@@ -216,7 +289,7 @@ public sealed class SecurityScanViewModel : ObservableObject
             .ToList();
 
         TargetsInput = string.Join(Environment.NewLine, addresses);
-        StatusMessage = $"已从数据库载入 {addresses.Count} 个目标。";
+        StatusMessage = Core.LocalizationService.Format("L.Security.Status.LoadedFromDb", addresses.Count);
     }
 
     /// <summary>
@@ -230,8 +303,8 @@ public sealed class SecurityScanViewModel : ObservableObject
     {
         OpenFileDialog dialog = new()
         {
-            Title = "导入目标列表（CSV）",
-            Filter = "CSV 文件 (*.csv)|*.csv|文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*",
+            Title = Core.LocalizationService.Get("L.Security.ImportDialog.Title"),
+            Filter = Core.LocalizationService.Get("L.Security.ImportDialog.Filter"),
             CheckFileExists = true
         };
 
@@ -247,17 +320,18 @@ public sealed class SecurityScanViewModel : ObservableObject
 
             if (targets.Count == 0)
             {
-                StatusMessage = "未从文件中识别出目标地址。";
+                StatusMessage = Core.LocalizationService.Get("L.Security.Status.NoTargetsInFile");
                 return;
             }
 
             TargetsInput = string.Join(Environment.NewLine, targets);
-            StatusMessage = $"已从 {System.IO.Path.GetFileName(dialog.FileName)} 导入 {targets.Count} 个目标（{description}）";
+            StatusMessage = Core.LocalizationService.Format("L.Security.Status.Imported",
+                System.IO.Path.GetFileName(dialog.FileName), targets.Count, description);
         }
         catch (Exception exception)
         {
-            StatusMessage = "导入失败：" + exception.Message;
-            MessageBox.Show(exception.Message, "导入失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusMessage = Core.LocalizationService.Format("L.Security.Status.ImportFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Security.ImportFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -265,9 +339,9 @@ public sealed class SecurityScanViewModel : ObservableObject
     {
         _allFindings.Clear();
         Findings = Array.Empty<SecurityFinding>();
-        SummaryText = "尚未检测";
+        SummaryText = Core.LocalizationService.Get("L.Security.Status.NotScanned");
         ProgressPercent = 0;
-        StatusMessage = "已清空结果。";
+        StatusMessage = Core.LocalizationService.Get("L.Security.Status.Cleared");
     }
 
     private async Task RunAsync()
@@ -277,14 +351,14 @@ public sealed class SecurityScanViewModel : ObservableObject
 
         if (targets.Count == 0)
         {
-            StatusMessage = "请输入至少一个目标地址。";
+            StatusMessage = Core.LocalizationService.Get("L.Security.Status.NoTarget");
             return;
         }
 
         if (!CheckExposure && !CheckCertificates && !CheckBaseline && !CheckLogonAudit
             && !CheckFingerprint && !CheckKnownVulnerabilities)
         {
-            StatusMessage = "请至少勾选一个检测模块。";
+            StatusMessage = Core.LocalizationService.Get("L.Security.Status.NoModule");
             return;
         }
 
@@ -294,8 +368,8 @@ public sealed class SecurityScanViewModel : ObservableObject
         ProgressPercent = 0;
         _allFindings.Clear();
         Findings = Array.Empty<SecurityFinding>();
-        ModuleFilter = "全部";
-        StatusMessage = $"正在对 {targets.Count} 个目标执行只读检测...";
+        ModuleFilter = ModuleFilters[0];
+        StatusMessage = Core.LocalizationService.Format("L.Security.Status.Scanning", targets.Count);
 
         SecurityScanOptions options = new()
         {
@@ -318,7 +392,8 @@ public sealed class SecurityScanViewModel : ObservableObject
         Progress<SecurityProgress> progress = new(update =>
         {
             ProgressPercent = update.Percent;
-            StatusMessage = $"{update.Phase}：{update.Current}（{update.Completed}/{update.Total}），发现 {update.Findings} 项";
+            StatusMessage = Core.LocalizationService.Format("L.Security.Status.Progress",
+                update.Phase, update.Current, update.Completed, update.Total, update.Findings);
         });
 
         try
@@ -331,13 +406,14 @@ public sealed class SecurityScanViewModel : ObservableObject
             ApplyFilter();
             ProgressPercent = 100;
 
-            SummaryText = $"目标 {targets.Count} 个，发现 {results.Count} 项"
-                + $"（严重 {Count(SecuritySeverity.Critical)}、高 {Count(SecuritySeverity.High)}、"
-                + $"中 {Count(SecuritySeverity.Medium)}、低 {Count(SecuritySeverity.Low)}）";
+            SummaryText = Core.LocalizationService.Format("L.Security.Summary",
+                targets.Count, results.Count,
+                Count(SecuritySeverity.Critical), Count(SecuritySeverity.High),
+                Count(SecuritySeverity.Medium), Count(SecuritySeverity.Low));
 
             StatusMessage = results.Count == 0
-                ? "检测完成，未发现明显风险。"
-                : $"检测完成，共 {results.Count} 项发现。";
+                ? Core.LocalizationService.Get("L.Security.Status.CompletedNoRisk")
+                : Core.LocalizationService.Format("L.Security.Status.Completed", results.Count);
 
             ReportDataStore.LastSecurityFindings = results;
             ReportDataStore.LastSecurityAt = DateTime.Now;
@@ -355,7 +431,7 @@ public sealed class SecurityScanViewModel : ObservableObject
 
                 if (archived.Succeeded)
                 {
-                    StatusMessage += $" 报告：{archived.ReportPath}";
+                    StatusMessage += Core.LocalizationService.Format("L.Security.Status.ReportPath", archived.ReportPath);
                 }
                 else
                 {
@@ -369,11 +445,11 @@ public sealed class SecurityScanViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "检测已取消。";
+            StatusMessage = Core.LocalizationService.Get("L.Security.Status.Cancelled");
         }
         catch (Exception exception)
         {
-            StatusMessage = "检测失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format("L.Security.Status.Failed", exception.Message);
         }
         finally
         {
@@ -401,11 +477,11 @@ public sealed class SecurityScanViewModel : ObservableObject
             int count = AppServices.Database.GetVulnEntryCount();
             if (count == 0)
             {
-                return "漏洞库为空";
+                return Core.LocalizationService.Get("L.Security.Vuln.DbEmpty");
             }
 
             VulnUpdatePolicy policy = AppServices.Database.GetVulnPolicy();
-            return $"{count} 条，最后同步 {policy.LastUpdateText}";
+            return Core.LocalizationService.Format("L.Security.Vuln.DbLastSync", count, policy.LastUpdateText);
         }
         catch (Exception)
         {
@@ -415,24 +491,25 @@ public sealed class SecurityScanViewModel : ObservableObject
 
     private void ApplyFilter()
     {
-        Findings = ModuleFilter == "全部"
+        // 按原值匹配：模块名是中文业务数据，与扫描器产生的 Module 一致。
+        Findings = ModuleFilter.IsAll
             ? _allFindings.ToList()
-            : _allFindings.Where(item => item.Module == ModuleFilter).ToList();
+            : _allFindings.Where(item => item.Module == ModuleFilter.Value).ToList();
     }
 
     private void ExportCsv()
     {
         if (_allFindings.Count == 0)
         {
-            StatusMessage = "没有可导出的结果。";
+            StatusMessage = Core.LocalizationService.Get("L.Security.Status.NothingToExport");
             return;
         }
 
         SaveFileDialog dialog = new()
         {
-            Title = "导出安全检测结果",
-            Filter = "CSV 文件 (*.csv)|*.csv",
-            FileName = $"安全检测_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+            Title = Core.LocalizationService.Get("L.Security.ExportDialog.Title"),
+            Filter = Core.LocalizationService.Get("L.Security.ExportDialog.Filter"),
+            FileName = Core.LocalizationService.Format("L.Security.ExportFileName", DateTime.Now.ToString("yyyyMMdd_HHmmss"))
         };
         if (dialog.ShowDialog() != true)
         {
@@ -442,7 +519,7 @@ public sealed class SecurityScanViewModel : ObservableObject
         try
         {
             System.Text.StringBuilder builder = new();
-            builder.AppendLine("级别,模块,目标,问题,证据,建议");
+            builder.AppendLine(Core.LocalizationService.Get("L.Security.CsvHeader"));
             foreach (SecurityFinding finding in _allFindings)
             {
                 builder.AppendLine(string.Join(",",
@@ -456,11 +533,11 @@ public sealed class SecurityScanViewModel : ObservableObject
 
             // 写 BOM 供 Excel 正确识别中文。
             System.IO.File.WriteAllText(dialog.FileName, builder.ToString(), new System.Text.UTF8Encoding(true));
-            StatusMessage = $"已导出到：{dialog.FileName}（共 {_allFindings.Count} 项）";
+            StatusMessage = Core.LocalizationService.Format("L.Security.Status.Exported", dialog.FileName, _allFindings.Count);
         }
         catch (Exception exception)
         {
-            StatusMessage = "导出失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format("L.Security.Status.ExportFailed", exception.Message);
         }
     }
 

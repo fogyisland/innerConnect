@@ -388,6 +388,22 @@ public static class LocalizationService
     }
 
     /// <summary>
+    /// 取模块名的显示文本（随语言变化）。
+    ///
+    /// ## 为什么需要单独的映射
+    ///
+    /// 安全检测的模块名（"基线"、"证书"、"暴露面"…）是**中文业务数据**：
+    /// 它们直接进入 PDF 报告的表格，也用于界面筛选。
+    /// 翻译它们会让两处同时失效——
+    /// 报告里的模块列变成英文、筛选按中文匹配却匹配不到英文结果。
+    ///
+    /// 所以：模块名保持中文原值，界面显示时用这个映射转换。
+    /// 报告里也用这个映射显示，但**筛选与分组仍按原值**。
+    /// </summary>
+    public static string GetModuleDisplayText(string module) =>
+        Services.LocalizationModules.DisplayText(module);
+
+    /// <summary>
     /// 带格式参数的本地化文本。
     ///
     /// 资源里的写法：<c>共 {0} 台主机</c> / <c>{0} hosts in total</c>。

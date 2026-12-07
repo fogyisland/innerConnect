@@ -146,11 +146,11 @@ public sealed partial class PdfReportService
                 {
                     column.Item().PaddingBottom(4).Background("#FAFAFA")
                         .Border(0.5f).BorderColor("#E2E8F0")
-                        .BorderLeft(3).BorderColor(SeverityColor(finding.SeverityText))
+                        .BorderLeft(3).BorderColor(AdSeverityColor(finding))
                         .Padding(7).Column(item =>
                         {
                             item.Item().Text($"[{finding.SeverityText}] {finding.Title}")
-                                .FontSize(9).SemiBold().FontColor(SeverityColor(finding.SeverityText));
+                                .FontSize(9).SemiBold().FontColor(AdSeverityColor(finding));
 
                             if (!string.IsNullOrWhiteSpace(finding.Detail))
                             {

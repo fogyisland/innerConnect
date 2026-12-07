@@ -21,39 +21,39 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,14,0">
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="安全检测" Style="{StaticResource SectionTitle}"/>
-                        <TextBlock Text="全部为只读探测，不做密码猜测、不写入目标"
+                        <TextBlock Text="{DynamicResource L.Security.Title}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{DynamicResource L.Security.Subtitle}"
                                    Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,1,0,0"/>
                     </StackPanel>
-                    <TextBlock Text="目标（逗号或换行分隔）" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                    <TextBlock Text="{DynamicResource L.Security.Label.Targets}" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
                     <TextBox x:Name="TbTargets" Text="{Binding TargetsInput, UpdateSourceTrigger=PropertyChanged}"
                              AcceptsReturn="True" Height="94" TextWrapping="Wrap"
                              VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button x:Name="BtnLoadDb" Content="从数据库载入" Command="{Binding LoadFromDatabaseCommand}"/>
-                        <Button x:Name="BtnImportCsv" Content="导入 CSV" Command="{Binding ImportCsvCommand}"
-                                ToolTip="支持带表头的 CSV（自动识别 IP/主机/地址列），或无表头取第一列"/>
-                        <Button Content="清空结果" Command="{Binding ClearCommand}"/>
-                        <Button Content="导出 CSV" Command="{Binding ExportCommand}"/>
+                        <Button x:Name="BtnLoadDb" Content="{DynamicResource L.Security.Btn.LoadFromDb}" Command="{Binding LoadFromDatabaseCommand}"/>
+                        <Button x:Name="BtnImportCsv" Content="{DynamicResource L.Security.Btn.ImportCsv}" Command="{Binding ImportCsvCommand}"
+                                ToolTip="{DynamicResource L.Security.ImportCsvTip}"/>
+                        <Button Content="{DynamicResource L.Security.Btn.ClearResults}" Command="{Binding ClearCommand}"/>
+                        <Button Content="{DynamicResource L.Security.Btn.ExportCsv}" Command="{Binding ExportCommand}"/>
                     </StackPanel>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1">
-                    <TextBlock Text="检测模块" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{DynamicResource L.Security.Section.Modules}" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
                     <WrapPanel>
-                        <CheckBox x:Name="CbExposure" Content="服务暴露面" IsChecked="{Binding CheckExposure}" Margin="0,0,16,8"/>
-                        <CheckBox x:Name="CbCert" Content="证书与协议" IsChecked="{Binding CheckCertificates}" Margin="0,0,16,8"/>
-                        <CheckBox x:Name="CbBaseline" Content="主机基线（WMI）" IsChecked="{Binding CheckBaseline}" Margin="0,0,16,8"/>
-                        <CheckBox x:Name="CbLogon" Content="登录审计（事件日志）" IsChecked="{Binding CheckLogonAudit}" Margin="0,0,16,8"/>
-                        <CheckBox x:Name="CbFingerprint" Content="资产指纹" IsChecked="{Binding CheckFingerprint}" Margin="0,0,16,8"/>
-                        <CheckBox x:Name="CbKnownVuln" Content="已知漏洞比对" IsChecked="{Binding CheckKnownVulnerabilities}"
+                        <CheckBox x:Name="CbExposure" Content="{DynamicResource L.Security.Module.Exposure}" IsChecked="{Binding CheckExposure}" Margin="0,0,16,8"/>
+                        <CheckBox x:Name="CbCert" Content="{DynamicResource L.Security.Module.Certificates}" IsChecked="{Binding CheckCertificates}" Margin="0,0,16,8"/>
+                        <CheckBox x:Name="CbBaseline" Content="{DynamicResource L.Security.Module.Baseline}" IsChecked="{Binding CheckBaseline}" Margin="0,0,16,8"/>
+                        <CheckBox x:Name="CbLogon" Content="{DynamicResource L.Security.Module.LogonAudit}" IsChecked="{Binding CheckLogonAudit}" Margin="0,0,16,8"/>
+                        <CheckBox x:Name="CbFingerprint" Content="{DynamicResource L.Security.Module.Fingerprint}" IsChecked="{Binding CheckFingerprint}" Margin="0,0,16,8"/>
+                        <CheckBox x:Name="CbKnownVuln" Content="{DynamicResource L.Security.Module.KnownVuln}" IsChecked="{Binding CheckKnownVulnerabilities}"
                                   Margin="0,0,16,8"
-                                  ToolTip="把主机库里的服务指纹与本地漏洞库对照。命中不等于漏洞存在，结论需人工确认。"/>
+                                  ToolTip="{DynamicResource L.Security.KnownVulnTip}"/>
                     </WrapPanel>
                     <TextBlock Text="{Binding VulnDatabaseHint}" Style="{StaticResource HintText}"
                                Margin="0,0,0,6" TextWrapping="Wrap"
                                Visibility="{Binding VulnDatabaseHint, Converter={StaticResource StringLengthToVisibility}}"/>
-                    <TextBlock Text="基线/登录审计需要账号权限（留空用当前账号）" Style="{StaticResource HintText}" Margin="0,4,0,8"/>
+                    <TextBlock Text="{DynamicResource L.Security.CredentialHint}" Style="{StaticResource HintText}" Margin="0,4,0,8"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -61,22 +61,22 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,8,0">
-                            <TextBlock Text="账号" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                            <TextBlock Text="{DynamicResource L.Security.Label.Account}" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
                             <TextBox x:Name="TbUser" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                            <TextBlock Text="密码（不保存）" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                            <TextBlock Text="{DynamicResource L.Security.Label.Password}" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
                             <PasswordBox x:Name="PbPassword" PasswordChanged="PbPassword_OnPasswordChanged"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="域" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
+                            <TextBlock Text="{DynamicResource L.Security.Label.Domain}" Style="{StaticResource HintText}" Margin="0,0,0,5"/>
                             <TextBox Text="{Binding Domain, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                     </Grid>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button x:Name="BtnRun" Content="开始检测" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}"
+                        <Button x:Name="BtnRun" Content="{DynamicResource L.Security.Btn.Run}" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}"
                                 IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"/>
-                        <Button Content="停止" Command="{Binding CancelCommand}" Style="{StaticResource GhostButton}"/>
+                        <Button Content="{DynamicResource L.Security.Btn.Stop}" Command="{Binding CancelCommand}" Style="{StaticResource GhostButton}"/>
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -91,9 +91,10 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding SummaryText}" Style="{StaticResource HintText}" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="1" Text="模块" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock Grid.Column="1" Text="{DynamicResource L.Security.Label.Module}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <ComboBox x:Name="CbModule" Grid.Column="2" ItemsSource="{Binding ModuleFilters}"
-                          SelectedItem="{Binding ModuleFilter}" Width="130"/>
+                          SelectedItem="{Binding ModuleFilter, Mode=TwoWay}"
+                          DisplayMemberPath="DisplayText" Width="130"/>
             </Grid>
         </Border>
 
@@ -101,19 +102,19 @@
         <DataGrid ItemsSource="{Binding Findings}"
                   Visibility="{Binding Findings.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="级别" Binding="{Binding SeverityText}" Width="70"/>
-                <DataGridTextColumn Header="模块" Binding="{Binding Module}" Width="90"/>
-                <DataGridTextColumn Header="目标" Binding="{Binding Target}" Width="140"/>
-                <DataGridTextColumn Header="问题" Binding="{Binding Item}" Width="280"/>
-                <DataGridTextColumn Header="证据" Binding="{Binding Evidence}" Width="280"/>
-                <DataGridTextColumn Header="建议" Binding="{Binding Recommendation}" Width="*"/>
+                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Severity}" Binding="{Binding SeverityText}" Width="70"/>
+                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Module}" Binding="{Binding ModuleText}" Width="90"/>
+                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Target}" Binding="{Binding Target}" Width="140"/>
+                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Item}" Binding="{Binding Item}" Width="280"/>
+                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Evidence}" Binding="{Binding Evidence}" Width="280"/>
+                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Recommendation}" Binding="{Binding Recommendation}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>
         <StackPanel Style="{StaticResource EmptyState}"
                     Visibility="{Binding Findings.Count, Converter={StaticResource CountToVisibility}}">
             <TextBlock Style="{StaticResource EmptyStateIcon}"/>
-            <TextBlock Text="尚未发现安全风险" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
-            <TextBlock Text="点击「开始检测」执行只读检查" Style="{StaticResource HintText}"
+            <TextBlock Text="{DynamicResource L.Security.Empty.NoRisk}" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource L.Security.Empty.RunHint}" Style="{StaticResource HintText}"
                        HorizontalAlignment="Center" Margin="0,4,0,0"/>
         </StackPanel>
         </Grid>

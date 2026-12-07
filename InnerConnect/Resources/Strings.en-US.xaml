@@ -820,6 +820,83 @@ Until the database is synced, any "no vulnerabilities found" conclusion is unrel
     <s:String x:Key="L.AdAudit.Req.FirewallBody">• The firewall must allow this machine to reach TCP 389 (LDAP) or TCP 636 (LDAPS) on the target domain controller.&#x0a;• With LDAPS enabled, the domain controller needs a valid server authentication certificate (Kerberos Authentication / Domain Controller template), and the Root CA that issued it must be trusted by this machine.&#x0a;• Verify port 636 with PowerShell: Test-NetConnection dc01.corp.local -Port 636</s:String>
     <s:String x:Key="L.AdAudit.Req.SafetyNotice">Safety boundary: the audit performs read-only LDAP queries only. It modifies no domain objects, triggers no account lockout, and collects no password plaintext or hashes. Checks that lack permission, or that you deselected, are explicitly marked "Unknown / undeterminable" — it never claims a false "all compliant" result. Run it only in domain environments where you are authorised in writing.</s:String>
     <s:String x:Key="L.AdAudit.Req.GotIt">Got it</s:String>
+    <!-- ===================== Security scan ===================== -->
+    <s:String x:Key="L.Security.Title">Security Scan</s:String>
+    <s:String x:Key="L.Security.Subtitle">Everything is read-only: no password guessing, no changes to the targets</s:String>
+    <s:String x:Key="L.Security.Label.Targets">Targets (comma or line separated)</s:String>
+    <s:String x:Key="L.Security.Btn.LoadFromDb">Load from database</s:String>
+    <s:String x:Key="L.Security.Btn.ImportCsv">Import CSV</s:String>
+    <s:String x:Key="L.Security.ImportCsvTip">Accepts CSV with headers (auto-detects IP/host/address columns), or headerless files using the first column</s:String>
+    <s:String x:Key="L.Security.Btn.ClearResults">Clear results</s:String>
+    <s:String x:Key="L.Security.Btn.ExportCsv">Export CSV</s:String>
+    <s:String x:Key="L.Security.Section.Modules">Check modules</s:String>
+    <s:String x:Key="L.Security.Module.Exposure">Service exposure</s:String>
+    <s:String x:Key="L.Security.Module.Certificates">Certificates and protocols</s:String>
+    <s:String x:Key="L.Security.Module.Baseline">Host baseline (WMI)</s:String>
+    <s:String x:Key="L.Security.Module.LogonAudit">Logon audit (event log)</s:String>
+    <s:String x:Key="L.Security.Module.Fingerprint">Asset fingerprint</s:String>
+    <s:String x:Key="L.Security.Module.KnownVuln">Known vulnerability match</s:String>
+    <s:String x:Key="L.Security.KnownVulnTip">Compares the service fingerprints in the asset database against the local vulnerability database. A match does not mean the vulnerability exists — confirm manually.</s:String>
+    <s:String x:Key="L.Security.CredentialHint">Baseline and logon audit need account rights (leave empty to use the current account)</s:String>
+    <s:String x:Key="L.Security.Label.Account">Account</s:String>
+    <s:String x:Key="L.Security.Label.Password">Password (not saved)</s:String>
+    <s:String x:Key="L.Security.Label.Domain">Domain</s:String>
+    <s:String x:Key="L.Security.Btn.Run">Start scan</s:String>
+    <s:String x:Key="L.Security.Btn.Stop">Stop</s:String>
+    <s:String x:Key="L.Security.Label.Module">Module</s:String>
+    <s:String x:Key="L.Security.Column.Severity">Severity</s:String>
+    <s:String x:Key="L.Security.Column.Module">Module</s:String>
+    <s:String x:Key="L.Security.Column.Target">Target</s:String>
+    <s:String x:Key="L.Security.Column.Item">Issue</s:String>
+    <s:String x:Key="L.Security.Column.Evidence">Evidence</s:String>
+    <s:String x:Key="L.Security.Column.Recommendation">Recommendation</s:String>
+    <s:String x:Key="L.Security.Empty.NoRisk">No security risks found yet</s:String>
+    <s:String x:Key="L.Security.Empty.RunHint">Click "Start scan" to run the read-only checks</s:String>    <!-- Security scan: status and filters -->
+    <s:String x:Key="L.Security.Status.Ready">Enter targets to start the read-only security scan.</s:String>
+    <s:String x:Key="L.Security.Status.NotScanned">Not scanned yet</s:String>
+    <s:String x:Key="L.Security.Filter.All">All</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Exposure">Exposure</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Certificates">Certificates</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Protocols">Protocols</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Baseline">Baseline</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.LogonAudit">Logon audit</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Fingerprint">Fingerprint</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Smb">SMB</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Middleware">Middleware</s:String>
+    <s:String x:Key="L.Security.ModuleFilter.Snmp">SNMP</s:String>
+
+    <s:String x:Key="L.Security.Vuln.DbEmptyHint">The vulnerability database is empty: the scan will report "not compared" instead of "no vulnerabilities"</s:String>
+    <s:String x:Key="L.Security.Vuln.DbCount">{0} entries in the vulnerability database</s:String>
+    <s:String x:Key="L.Security.Status.LoadedFromDb">Loaded {0} targets from the database.</s:String>
+    <s:String x:Key="L.Security.ImportDialog.Title">Import target list (CSV)</s:String>
+    <s:String x:Key="L.Security.ImportDialog.Filter">CSV files (*.csv)|*.csv|Text files (*.txt)|*.txt|All files (*.*)|*.*</s:String>
+    <s:String x:Key="L.Security.Status.NoTargetsInFile">No target addresses found in the file.</s:String>
+    <s:String x:Key="L.Security.Status.Imported">Imported {1} targets from {0} ({2})</s:String>
+    <s:String x:Key="L.Security.Status.ImportFailed">Import failed: {0}</s:String>
+    <s:String x:Key="L.Security.ImportFailed.Title">Import failed</s:String>
+    <s:String x:Key="L.Security.Status.Cleared">Results cleared.</s:String>
+    <s:String x:Key="L.Security.Status.NoTarget">Enter at least one target address.</s:String>
+    <s:String x:Key="L.Security.Status.NoModule">Select at least one check module.</s:String>
+    <s:String x:Key="L.Security.Status.Scanning">Running read-only checks against {0} targets...</s:String>
+    <s:String x:Key="L.Security.Status.Progress">{0}: {1} ({2}/{3}), {4} findings so far</s:String>
+    <s:String x:Key="L.Security.Summary">{0} targets, {1} findings ({2} critical, {3} high, {4} medium, {5} low)</s:String>
+    <s:String x:Key="L.Security.Status.CompletedNoRisk">Scan complete, no obvious risks found.</s:String>
+    <s:String x:Key="L.Security.Status.Completed">Scan complete, {0} findings.</s:String>
+    <s:String x:Key="L.Security.Status.ReportPath"> Report: {0}</s:String>
+    <s:String x:Key="L.Security.Status.Cancelled">Scan cancelled.</s:String>
+    <s:String x:Key="L.Security.Status.Failed">Scan failed: {0}</s:String>
+    <s:String x:Key="L.Security.Status.NothingToExport">There are no results to export.</s:String>
+    <s:String x:Key="L.Security.ExportDialog.Title">Export security scan results</s:String>
+    <s:String x:Key="L.Security.ExportDialog.Filter">CSV files (*.csv)|*.csv</s:String>
+    <s:String x:Key="L.Security.ExportFileName">security-scan-{0}.csv</s:String>
+    <s:String x:Key="L.Security.CsvHeader">Severity,Module,Target,Issue,Evidence,Recommendation</s:String>
+    <s:String x:Key="L.Security.Status.Exported">Exported to {0} ({1} findings)</s:String>
+    <s:String x:Key="L.Security.Status.ExportFailed">Export failed: {0}</s:String>
+    <s:String x:Key="L.Security.ExportFailed.Title">Export failed</s:String>
+
+    <!-- Report body -->
+    <s:String x:Key="L.Report.LevelSuffix"> findings</s:String>    <s:String x:Key="L.Security.Vuln.DbEmpty">Vulnerability database empty</s:String>
+    <s:String x:Key="L.Security.Vuln.DbLastSync">{0} entries, last synced {1}</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

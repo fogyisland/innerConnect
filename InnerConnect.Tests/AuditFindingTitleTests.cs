@@ -123,3 +123,91 @@ public sealed class AuditFindingTitleTests
         throw new InvalidOperationException($"找不到源文件：{relativePath}");
     }
 }
+
+/// <summary>
+/// 安全检测的「模块名」是中文业务数据，不能翻译。
+///
+/// ## 为什么
+///
+/// 模块名（"基线"、"证书"、"暴露面"…）由各扫描器产生，
+/// 直接进入 PDF 报告的表格，也用于界面筛选。
+///
+/// 如果把模块名做成资源，两处会同时失效：
+/// - 报告里的模块列变成英文，与其它中文内容混排；
+/// - 筛选按中文原值匹配，却匹配不到显示为英文的结果——筛出空的列表。
+///
+/// 规则与「审计发现标题」一致：数据保持原值，显示走映射。
+/// </summary>
+public sealed class SecurityModuleNameTests
+{
+    /// <summary>
+    /// 各扫描器产生的模块名必须保持中文原值。
+    /// </summary>
+    [Theory]
+    [InlineData("BaselineScanner.cs", "基线")]
+    [InlineData("CertificateScanner.cs", "证书")]
+    [InlineData("CertificateScanner.cs", "协议")]
+    [InlineData("ExposureScanner.cs", "暴露面")]
+    [InlineData("ExposureScanner.cs", "中间件")]
+    [InlineData("FingerprintScanner.cs", "资产指纹")]
+    [InlineData("LogonAuditScanner.cs", "登录审计")]
+    public void 扫描器产生的模块名不得改为资源引用(string fileName, string module)
+    {
+        string source = ReadSource(Path.Combine("InnerConnect", "Services", fileName));
+
+        Assert.Contains($"Module = \"{module}\"", source, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 显示映射必须覆盖所有会出现在界面上的模块名。
+    ///
+    /// 少一个就会在英文界面里露出中文——不报错，只是混排。
+    /// </summary>
+    [Fact]
+    public void 显示映射覆盖全部模块名()
+    {
+        string service = ReadSource(Path.Combine("InnerConnect", "Services", "LocalizationModules.cs"));
+
+        foreach (string module in new[] { "基线", "证书", "协议", "暴露面", "登录审计", "资产指纹", "SMB", "中间件", "SNMP", "已知漏洞" })
+        {
+            Assert.Contains($"\"{module}\"", service, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// 报告按级别分组必须用枚举，不能用显示文本。
+    ///
+    /// 显示文本随语言变化，用它分组的话，切到英文后报告里
+    /// 一条发现都不会出现——而且不报错。
+    /// </summary>
+    [Fact]
+    public void 报告按枚举分组而非显示文本()
+    {
+        string report = ReadSource(Path.Combine("InnerConnect", "Services", "PdfReportService.cs"));
+        string security = ReadSource(Path.Combine("InnerConnect", "Services", "PdfReportService.security.cs"));
+
+        Assert.Contains("SecuritySeverity[] SeverityOrder", report, StringComparison.Ordinal);
+        Assert.Contains("item.Severity == severity", security, StringComparison.Ordinal);
+
+        // 不能再按显示文本过滤。
+        Assert.DoesNotContain("item.SeverityText == severity", security, StringComparison.Ordinal);
+    }
+
+    private static string ReadSource(string relativePath)
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+
+        while (directory is not null)
+        {
+            string candidate = Path.Combine(directory.FullName, relativePath);
+            if (File.Exists(candidate))
+            {
+                return File.ReadAllText(candidate);
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException($"找不到源文件：{relativePath}");
+    }
+}
