@@ -56,7 +56,7 @@ public sealed class ExposureScanner
             completed++;
             progress.Report(new SecurityProgress
             {
-                Phase = "暴露面检测",
+                Phase = Core.LocalizationService.Get("L.ScanPhase.Exposure"),
                 Completed = completed,
                 Total = total,
                 Findings = findings.Count,
@@ -84,10 +84,11 @@ public sealed class ExposureScanner
             {
                 Module = "暴露面",
                 Target = target,
-                Item = "NetBIOS 会话服务 139 开放",
+                Item = Core.LocalizationService.Get("L.Exposure.Netbios.Item"),
                 Severity = SecuritySeverity.Low,
-                Evidence = "TCP/139 可连接。",
-                Recommendation = "如无历史应用依赖，关闭 NetBIOS over TCP/IP，仅保留 445。"
+                Evidence = Core.LocalizationService.Get("L.Exposure.Netbios.Evidence"),
+                Recommendation = Core.LocalizationService.Get("L.Exposure.Netbios.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -97,10 +98,11 @@ public sealed class ExposureScanner
             {
                 Module = "暴露面",
                 Target = target,
-                Item = "WinRM HTTP 5985 开放",
+                Item = Core.LocalizationService.Get("L.Exposure.WinRmHttp.Item"),
                 Severity = SecuritySeverity.Medium,
-                Evidence = "TCP/5985 可连接，WinRM 默认明文传输。",
-                Recommendation = "改用 5986(HTTPS)，或限制 5985 仅内网管理网段可访问。"
+                Evidence = Core.LocalizationService.Get("L.Exposure.WinRmHttp.Evidence"),
+                Recommendation = Core.LocalizationService.Get("L.Exposure.WinRmHttp.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -110,10 +112,11 @@ public sealed class ExposureScanner
             {
                 Module = "暴露面",
                 Target = target,
-                Item = "WinRM HTTPS 5986 开放",
+                Item = Core.LocalizationService.Get("L.Exposure.WinRmHttps.Item"),
                 Severity = SecuritySeverity.Info,
-                Evidence = "TCP/5986 可连接。",
-                Recommendation = "确认证书有效，并将访问限制到管理网段。"
+                Evidence = Core.LocalizationService.Get("L.Exposure.WinRmHttps.Evidence"),
+                Recommendation = Core.LocalizationService.Get("L.Exposure.WinRmHttps.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -169,12 +172,16 @@ public sealed class ExposureScanner
             {
                 Module = "SMB",
                 Target = target,
-                Item = signingRequired ? "SMB 签名已强制" : "SMB 签名未强制",
+                Item = Core.LocalizationService.Get(signingRequired
+                    ? "L.Exposure.SmbSigningRequired.Item"
+                    : "L.Exposure.SmbSigningNotRequired.Item"),
                 Severity = signingRequired ? SecuritySeverity.Info : SecuritySeverity.High,
-                Evidence = $"SMB2 协商成功：Dialect=0x{dialect:X4}，SecurityMode=0x{securityMode:X2}。",
-                Recommendation = signingRequired
-                    ? "保持现状。"
-                    : "启用“Microsoft 网络服务器: 数字签名通信(始终)”，防止 NTLM 中继攻击。"
+                Evidence = Core.LocalizationService.Format(
+                    "L.Exposure.SmbSigning.Evidence", dialect, securityMode),
+                Recommendation = Core.LocalizationService.Get(signingRequired
+                    ? "L.Exposure.SmbSigning.RecKeep"
+                    : "L.Exposure.SmbSigning.RecEnable"),
+                IsUncertain = false
             });
             return findings;
         }
@@ -188,10 +195,13 @@ public sealed class ExposureScanner
             {
                 Module = "SMB",
                 Target = target,
-                Item = (mode & 0x08) != 0 ? "SMB1 仍启用（已强制签名）" : "SMB1 可用且未强制签名",
+                Item = Core.LocalizationService.Get((mode & 0x08) != 0
+                    ? "L.Exposure.Smb1Signed.Item"
+                    : "L.Exposure.Smb1Unsigned.Item"),
                 Severity = (mode & 0x08) != 0 ? SecuritySeverity.High : SecuritySeverity.Critical,
-                Evidence = $"返回 SMB1 协商响应，SecurityMode=0x{mode:X2}。",
-                Recommendation = "禁用 SMB1（Set-SmbServerConfiguration -EnableSMB1Protocol $false），并强制 SMB 签名。"
+                Evidence = Core.LocalizationService.Format("L.Exposure.Smb1.Evidence", mode),
+                Recommendation = Core.LocalizationService.Get("L.Exposure.Smb1.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -219,10 +229,11 @@ public sealed class ExposureScanner
             {
                 Module = "中间件",
                 Target = target,
-                Item = "Redis 未授权访问",
+                Item = Core.LocalizationService.Get("L.Exposure.RedisOpen.Item"),
                 Severity = SecuritySeverity.Critical,
-                Evidence = "无认证即可执行 INFO 命令并返回版本信息。",
-                Recommendation = "启用 requirepass / ACL，绑定 127.0.0.1 或内网地址，并在边界禁止 6379。"
+                Evidence = Core.LocalizationService.Get("L.Exposure.RedisOpen.Evidence"),
+                Recommendation = Core.LocalizationService.Get("L.Exposure.RedisOpen.Recommendation"),
+                IsUncertain = false
             });
         }
         else if (response.Contains("NOAUTH", StringComparison.OrdinalIgnoreCase))
@@ -237,10 +248,13 @@ public sealed class ExposureScanner
             {
                 Module = "中间件",
                 Target = target,
-                Item = "6379 端口响应无法识别为 Redis",
+                Item = Core.LocalizationService.Get("L.Exposure.RedisUnknown.Item"),
                 Severity = SecuritySeverity.Info,
-                Evidence = $"INFO 命令返回 {response.Length} 字符，未包含 redis_version，也未返回 NOAUTH。",
-                Recommendation = "确认该端口实际运行的服务；若确为 Redis，检查是否被 ACL 或代理拦截了 INFO 命令。"
+                Evidence = Core.LocalizationService.Format(
+                    "L.Exposure.RedisUnknown.Evidence", response.Length),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Exposure.RedisUnknown.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -264,11 +278,13 @@ public sealed class ExposureScanner
             {
                 Module = "中间件",
                 Target = target,
-                Item = "MongoDB 27017 对外可达",
+                Item = Core.LocalizationService.Get("L.Exposure.MongoReachable.Item"),
                 Severity = SecuritySeverity.Medium,
-                Evidence = $"TCP/27017 可连接并返回 {response.Length} 字节响应。"
-                    + "本次探测未做认证尝试，无法确认是否已启用 authorization。",
-                Recommendation = "确认实例已启用 authorization 并绑定内网地址；如无需对外提供服务，限制来源网段。"
+                Evidence = Core.LocalizationService.Format(
+                    "L.Exposure.MongoReachable.Evidence", response.Length),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Exposure.MongoReachable.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -296,10 +312,11 @@ public sealed class ExposureScanner
             {
                 Module = "中间件",
                 Target = target,
-                Item = "Elasticsearch 未授权访问",
+                Item = Core.LocalizationService.Get("L.Exposure.EsOpen.Item"),
                 Severity = SecuritySeverity.Critical,
-                Evidence = "无需认证即可读取集群信息。",
-                Recommendation = "启用 X-Pack 安全或前置反向代理认证，并限制 9200 访问来源。"
+                Evidence = Core.LocalizationService.Get("L.Exposure.EsOpen.Evidence"),
+                Recommendation = Core.LocalizationService.Get("L.Exposure.EsOpen.Recommendation"),
+                IsUncertain = false
             });
         }
         else if (response.Contains(" 401 ", StringComparison.Ordinal)
@@ -315,10 +332,11 @@ public sealed class ExposureScanner
             {
                 Module = "中间件",
                 Target = target,
-                Item = "9200 端口响应无法识别为 Elasticsearch",
+                Item = Core.LocalizationService.Get("L.Exposure.EsUnknown.Item"),
                 Severity = SecuritySeverity.Info,
-                Evidence = $"GET / 返回内容未包含 cluster_name，也未返回 401/403。",
-                Recommendation = "确认该端口实际运行的服务，或手工访问 9200 核实。"
+                Evidence = Core.LocalizationService.Get("L.Exposure.EsUnknown.Evidence"),
+                Recommendation = Core.LocalizationService.Get("L.Exposure.EsUnknown.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -342,12 +360,16 @@ public sealed class ExposureScanner
                 {
                     Module = "SNMP",
                     Target = target,
-                    Item = $"SNMP 默认社团字可用：{community}",
+                    Item = Core.LocalizationService.Format(
+                        "L.Exposure.SnmpDefault.Item", community),
                     Severity = community.Equals("public", StringComparison.OrdinalIgnoreCase)
                         ? SecuritySeverity.High
                         : SecuritySeverity.Medium,
-                    Evidence = $"使用社团字“{community}”成功读取 sysDescr。",
-                    Recommendation = "更换为强社团字或迁移到 SNMPv3(认证+加密)，并限制 UDP/161 来源。"
+                    Evidence = Core.LocalizationService.Format(
+                        "L.Exposure.SnmpDefault.Evidence", community),
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.Exposure.SnmpDefault.Recommendation"),
+                    IsUncertain = false
                 });
             }
         }

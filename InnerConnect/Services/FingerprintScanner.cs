@@ -97,7 +97,7 @@ public sealed class FingerprintScanner
             completed++;
             progress.Report(new SecurityProgress
             {
-                Phase = "资产指纹",
+                Phase = Core.LocalizationService.Get("L.ScanPhase.Fingerprint"),
                 Completed = completed,
                 Total = targets.Count,
                 Findings = findings.Count,

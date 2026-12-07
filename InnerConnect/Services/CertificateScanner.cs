@@ -53,7 +53,7 @@ public sealed class CertificateScanner
             completed++;
             progress.Report(new SecurityProgress
             {
-                Phase = "证书与协议",
+                Phase = Core.LocalizationService.Get("L.ScanPhase.Certificates"),
                 Completed = completed,
                 Total = targets.Count,
                 Findings = findings.Count,
@@ -110,10 +110,13 @@ public sealed class CertificateScanner
                 {
                     Module = "证书",
                     Target = target,
-                    Item = $"{port} 端口 TLS 握手失败",
+                    Item = Core.LocalizationService.Format("L.Cert.HandshakeFailed.Item", port),
                     Severity = SecuritySeverity.Low,
-                    Evidence = probe.Error ?? "未知原因",
-                    Recommendation = "确认该端口是否应为 TLS 服务；若为 RDP，检查是否启用了 TLS 安全层。"
+                    Evidence = probe.Error ?? Core.LocalizationService.Get(
+                        "L.Cert.HandshakeFailed.UnknownReason"),
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.Cert.HandshakeFailed.Recommendation"),
+                    IsUncertain = false
                 });
             }
 
@@ -134,10 +137,12 @@ public sealed class CertificateScanner
             {
                 Module = "证书",
                 Target = target,
-                Item = $"{port} 端口证书尚未生效",
+                Item = Core.LocalizationService.Format("L.Cert.NotYetValid.Item", port),
                 Severity = SecuritySeverity.High,
-                Evidence = $"Subject={subject}，生效时间 {certificate.NotBefore:yyyy-MM-dd HH:mm}（晚于当前时间）。",
-                Recommendation = "检查主机时钟是否准确，或证书是否被错误地配置为未来生效。"
+                Evidence = Core.LocalizationService.Format(
+                    "L.Cert.NotYetValid.Evidence", subject, certificate.NotBefore),
+                Recommendation = Core.LocalizationService.Get("L.Cert.NotYetValid.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -147,10 +152,12 @@ public sealed class CertificateScanner
             {
                 Module = "证书",
                 Target = target,
-                Item = $"{port} 端口证书已过期",
+                Item = Core.LocalizationService.Format("L.Cert.Expired.Item", port),
                 Severity = SecuritySeverity.High,
-                Evidence = $"Subject={subject}，到期时间 {certificate.NotAfter:yyyy-MM-dd}。",
-                Recommendation = "更新证书；过期证书会导致客户端告警或连接被拒。"
+                Evidence = Core.LocalizationService.Format(
+                    "L.Cert.Expiry.Evidence", subject, certificate.NotAfter),
+                Recommendation = Core.LocalizationService.Get("L.Cert.Expired.Recommendation"),
+                IsUncertain = false
             });
         }
         else if (certificate.NotAfter < DateTime.Now.AddDays(30))
@@ -159,10 +166,12 @@ public sealed class CertificateScanner
             {
                 Module = "证书",
                 Target = target,
-                Item = $"{port} 端口证书将在 30 天内过期",
+                Item = Core.LocalizationService.Format("L.Cert.ExpiringSoon.Item", port),
                 Severity = SecuritySeverity.Medium,
-                Evidence = $"Subject={subject}，到期时间 {certificate.NotAfter:yyyy-MM-dd}。",
-                Recommendation = "提前安排证书续期。"
+                Evidence = Core.LocalizationService.Format(
+                    "L.Cert.Expiry.Evidence", subject, certificate.NotAfter),
+                Recommendation = Core.LocalizationService.Get("L.Cert.ExpiringSoon.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -172,10 +181,11 @@ public sealed class CertificateScanner
             {
                 Module = "证书",
                 Target = target,
-                Item = $"{port} 端口证书使用 SHA-1 签名",
+                Item = Core.LocalizationService.Format("L.Cert.Sha1.Item", port),
                 Severity = SecuritySeverity.Medium,
                 Evidence = $"SignatureAlgorithm={certificate.SignatureAlgorithm.FriendlyName}。",
-                Recommendation = "改用 SHA-256 及以上签名算法。"
+                Recommendation = Core.LocalizationService.Get("L.Cert.Sha1.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -187,11 +197,14 @@ public sealed class CertificateScanner
             {
                 Module = "证书",
                 Target = target,
-                Item = $"{port} 端口证书密钥强度不足（{certificate.PublicKey.Oid.FriendlyName} {keySize} 位）",
+                Item = Core.LocalizationService.Format(
+                    "L.Cert.WeakKey.Item",
+                    port, certificate.PublicKey.Oid.FriendlyName, keySize),
                 Severity = SecuritySeverity.Medium,
                 Evidence = $"PublicKey={certificate.PublicKey.Oid.FriendlyName}，KeySize={keySize}，"
-                    + $"最低要求：RSA 2048 位 / ECDSA 256 位。",
-                Recommendation = "RSA 至少 2048 位；ECC 至少 P-256。"
+                    + Core.LocalizationService.Get("L.Cert.WeakKey.EvidenceMin"),
+                Recommendation = Core.LocalizationService.Get("L.Cert.WeakKey.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -201,10 +214,11 @@ public sealed class CertificateScanner
             {
                 Module = "证书",
                 Target = target,
-                Item = $"{port} 端口使用自签名证书",
+                Item = Core.LocalizationService.Format("L.Cert.SelfSigned.Item", port),
                 Severity = SecuritySeverity.Low,
                 Evidence = $"Subject={subject}，Issuer={issuer}。",
-                Recommendation = "内网服务建议使用内部 CA 签发，便于集中轮换与吊销。"
+                Recommendation = Core.LocalizationService.Get("L.Cert.SelfSigned.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -229,10 +243,13 @@ public sealed class CertificateScanner
             {
                 Module = "协议",
                 Target = target,
-                Item = $"{port} 端口支持弱 TLS 协议：{string.Join("、", weakProtocols)}",
+                Item = Core.LocalizationService.Format(
+                    "L.Cert.WeakProtocol.Item", port, string.Join("、", weakProtocols)),
                 Severity = SecuritySeverity.High,
-                Evidence = $"协商成功：{string.Join(", ", weakProtocols)}。",
-                Recommendation = "禁用 TLS 1.0/1.1，仅保留 TLS 1.2/1.3。"
+                Evidence = Core.LocalizationService.Format(
+                    "L.Cert.WeakProtocol.Evidence", string.Join(", ", weakProtocols)),
+                Recommendation = Core.LocalizationService.Get("L.Cert.WeakProtocol.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -244,10 +261,14 @@ public sealed class CertificateScanner
             {
                 Module = "协议",
                 Target = target,
-                Item = $"{port} 端口弱协议探测未完成",
+                Item = Core.LocalizationService.Format("L.Cert.ProbeInconclusive.Item", port),
                 Severity = SecuritySeverity.Info,
-                Evidence = "旧协议探测超时或连接被拒，无法确认是否支持 TLS 1.0/1.1。",
-                Recommendation = "该项未得出确定结论，请结合主机侧配置或手工验证。"
+                Evidence = Core.LocalizationService.Get("L.Cert.ProbeInconclusive.Evidence"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Cert.ProbeInconclusive.Recommendation"),
+
+                // 探测未完成 ≠ 不支持：必须让报告把它算进「需人工确认」。
+                IsUncertain = true
             });
         }
     }
@@ -392,7 +413,7 @@ public sealed class CertificateScanner
         }
         catch (OperationCanceledException)
         {
-            result.Error = "连接超时。";
+            result.Error = Core.LocalizationService.Get("L.Cert.Probe.Timeout");
         }
         catch (AuthenticationException exception)
         {

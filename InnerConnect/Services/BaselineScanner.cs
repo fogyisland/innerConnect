@@ -57,17 +57,19 @@ public sealed class BaselineScanner
                     {
                         Module = "基线",
                         Target = target,
-                        Item = "WMI 只读采集失败",
+                        Item = Core.LocalizationService.Get("L.Baseline.WmiFailed.Item"),
                         Severity = SecuritySeverity.Info,
                         Evidence = Describe(exception),
-                        Recommendation = "确认目标开放 135/RPC、账号具备远程 WMI 读取权限；非 Windows 主机可忽略。"
+                        Recommendation = Core.LocalizationService.Get(
+                            "L.Baseline.WmiFailed.Recommendation"),
+                        IsUncertain = false
                     });
                 }
 
                 completed++;
                 progress.Report(new SecurityProgress
                 {
-                    Phase = "主机基线",
+                    Phase = Core.LocalizationService.Get("L.ScanPhase.Baseline"),
                     Completed = completed,
                     Total = targets.Count,
                     Findings = findings.Count,
@@ -103,19 +105,19 @@ public sealed class BaselineScanner
         cancellationToken.ThrowIfCancellationRequested();
 
         // 每项检查独立兜底：一项读不到不应吞掉其余项。
-        RunGuarded("操作系统与补丁", target, findings,
+        RunGuarded(Core.LocalizationService.Get("L.Baseline.Check.OsAndPatch"), target, findings,
             () => CheckOperatingSystem(scope, target, findings));
         cancellationToken.ThrowIfCancellationRequested();
 
-        RunGuarded("防火墙", target, findings,
+        RunGuarded(Core.LocalizationService.Get("L.Baseline.Check.Firewall"), target, findings,
             () => CheckFirewall(scope, target, findings));
         cancellationToken.ThrowIfCancellationRequested();
 
-        RunGuarded("远程桌面", target, findings,
+        RunGuarded(Core.LocalizationService.Get("L.Baseline.Check.Rdp"), target, findings,
             () => CheckRdp(scope, target, findings));
         cancellationToken.ThrowIfCancellationRequested();
 
-        RunGuarded("共享", target, findings,
+        RunGuarded(Core.LocalizationService.Get("L.Baseline.Check.Shares"), target, findings,
             () => CheckShares(scope, target, findings));
 
         return findings;
@@ -138,10 +140,12 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = $"{item}检查未能完成",
+                Item = Core.LocalizationService.Format("L.Baseline.Guarded.Incomplete.Item", item),
                 Severity = SecuritySeverity.Info,
                 Evidence = Describe(exception),
-                Recommendation = $"该项未得出任何结论，不应据此认为{item}配置安全；请手工核实。"
+                Recommendation = Core.LocalizationService.Format(
+                    "L.Baseline.Guarded.Incomplete.Recommendation", item),
+                IsUncertain = false
             });
         }
         catch (UnauthorizedAccessException exception)
@@ -151,10 +155,12 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = $"{item}检查权限不足",
+                Item = Core.LocalizationService.Format("L.Baseline.Guarded.Denied.Item", item),
                 Severity = SecuritySeverity.Info,
                 Evidence = Describe(exception),
-                Recommendation = "使用的账号缺少该项的远程读取权限；该项未得出结论，不应视为安全。"
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Baseline.Guarded.Denied.Recommendation"),
+                IsUncertain = false
             });
         }
         catch (Exception exception)
@@ -164,10 +170,12 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = $"{item}检查未能完成",
+                Item = Core.LocalizationService.Format("L.Baseline.Guarded.Incomplete.Item", item),
                 Severity = SecuritySeverity.Info,
                 Evidence = Describe(exception),
-                Recommendation = $"该项未得出任何结论，不应据此认为{item}配置安全；请手工核实。"
+                Recommendation = Core.LocalizationService.Format(
+                    "L.Baseline.Guarded.Incomplete.Recommendation", item),
+                IsUncertain = false
             });
         }
     }
@@ -199,10 +207,12 @@ public sealed class BaselineScanner
                     {
                         Module = "基线",
                         Target = target,
-                        Item = "无法判定操作系统支持状态",
+                        Item = Core.LocalizationService.Get("L.Baseline.Support.Unknown.Item"),
                         Severity = SecuritySeverity.Info,
                         Evidence = $"{caption} ({version})，{verdict.Evidence}",
-                        Recommendation = "核对微软生命周期页面确认该版本是否仍在支持期内。"
+                        Recommendation = Core.LocalizationService.Get(
+                            "L.Baseline.Support.Unknown.Recommendation"),
+                        IsUncertain = false
                     });
                 }
                 else if (verdict.IsExpired)
@@ -211,10 +221,13 @@ public sealed class BaselineScanner
                     {
                         Module = "基线",
                         Target = target,
-                        Item = $"操作系统已停止支持（{verdict.ProductName}）",
+                        Item = Core.LocalizationService.Format(
+                            "L.Baseline.Support.Expired.Item", verdict.ProductName),
                         Severity = verdict.Severity,
                         Evidence = $"{caption} ({version}.{buildNumber})，{verdict.Evidence}",
-                        Recommendation = "升级到受支持的操作系统版本；停支系统不再获得安全更新。"
+                        Recommendation = Core.LocalizationService.Get(
+                            "L.Baseline.Support.Expired.Recommendation"),
+                        IsUncertain = false
                     });
                 }
                 else if (verdict.IsAmbiguous)
@@ -223,11 +236,15 @@ public sealed class BaselineScanner
                     {
                         Module = "基线",
                         Target = target,
-                        Item = $"操作系统支持状态需按版本确认（{verdict.ProductName}）",
+                        Item = Core.LocalizationService.Format(
+                            "L.Baseline.Support.Ambiguous.Item", verdict.ProductName),
                         Severity = SecurityFindingSeverityFloor(verdict.Severity),
                         Evidence = $"{caption} ({version}.{buildNumber})，{verdict.Evidence}",
-                        Recommendation = "按实际 SKU（家庭版/专业版 或 企业版/教育版）确认停支日期；"
-                            + "若为家庭版/专业版应立即升级。"
+                        Recommendation = Core.LocalizationService.Get(
+                            "L.Baseline.Support.Ambiguous.Recommendation"),
+
+                        // 版本内停支日期差异导致无法判定——必须让报告知道这条要人工确认。
+                        IsUncertain = true
                     });
                 }
             }
@@ -277,10 +294,12 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = "无法读取补丁记录",
+                Item = Core.LocalizationService.Get("L.Baseline.Patch.NoRecords.Item"),
                 Severity = SecuritySeverity.Medium,
-                Evidence = "Win32_QuickFixEngineering 返回 0 条。",
-                Recommendation = "确认 WSUS/Windows Update 是否正常，或改用 MSU 目录核查。"
+                Evidence = Core.LocalizationService.Get("L.Baseline.Patch.NoRecords.Evidence"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Baseline.Patch.NoRecords.Recommendation"),
+                IsUncertain = false
             });
             return;
         }
@@ -292,11 +311,13 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = "补丁安装日期无法解析",
+                Item = Core.LocalizationService.Get("L.Baseline.Patch.Unparsable.Item"),
                 Severity = SecuritySeverity.Info,
-                Evidence = $"共 {count} 条补丁记录，其中 {unparsable} 条 InstalledOn 为空或格式无法识别，"
-                    + "因此无法判断补丁新鲜度。",
-                Recommendation = "该项未得出补丁是否及时的结论；请手工核查最近一次累积更新。"
+                Evidence = Core.LocalizationService.Format(
+                    "L.Baseline.Patch.Unparsable.Evidence", count, unparsable),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Baseline.Patch.Unparsable.Recommendation"),
+                IsUncertain = false
             });
             return;
         }
@@ -308,11 +329,17 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = $"最近补丁距今超过 90 天（{latest:yyyy-MM-dd}）",
+                Item = Core.LocalizationService.Format("L.Baseline.Patch.Stale.Item", latest.Value),
                 Severity = SecuritySeverity.Medium,
-                Evidence = $"共 {count} 条补丁记录，最近一次 {latest:yyyy-MM-dd}，距今 {days:F0} 天。"
-                    + (unparsable > 0 ? $"另有 {unparsable} 条日期无法解析。" : string.Empty),
-                Recommendation = "核对补丁策略与更新通道，确认是否漏装累积更新。"
+                Evidence = Core.LocalizationService.Format(
+                        "L.Baseline.Patch.Stale.Evidence", count, latest.Value, days)
+                    + (unparsable > 0
+                        ? Core.LocalizationService.Format(
+                            "L.Baseline.Patch.Stale.EvidenceUnparsable", unparsable)
+                        : string.Empty),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Baseline.Patch.Stale.Recommendation"),
+                IsUncertain = false
             });
         }
     }
@@ -354,10 +381,14 @@ public sealed class BaselineScanner
                 {
                     Module = "基线",
                     Target = target,
-                    Item = $"防火墙状态无法读取：{name}",
+                    Item = Core.LocalizationService.Format(
+                        "L.Baseline.Firewall.Unreadable.Item", name),
                     Severity = SecuritySeverity.Info,
-                    Evidence = $"MSFT_NetFirewallProfile.Enabled 为 null 或不可转换（{name}）。",
-                    Recommendation = "该项未得出结论，不应视为防火墙已启用；请手工核实。"
+                    Evidence = Core.LocalizationService.Format(
+                        "L.Baseline.Firewall.Unreadable.Evidence", name),
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.Baseline.Firewall.Unreadable.Recommendation"),
+                    IsUncertain = false
                 });
                 continue;
             }
@@ -368,10 +399,13 @@ public sealed class BaselineScanner
                 {
                     Module = "基线",
                     Target = target,
-                    Item = $"防火墙配置未启用：{name}",
+                    Item = Core.LocalizationService.Format(
+                        "L.Baseline.Firewall.Disabled.Item", name),
                     Severity = SecuritySeverity.Medium,
                     Evidence = $"MSFT_NetFirewallProfile.Enabled = False（{name}）。",
-                    Recommendation = "启用该配置文件防火墙，并仅放行业务端口。"
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.Baseline.Firewall.Disabled.Recommendation"),
+                    IsUncertain = false
                 });
             }
         }
@@ -382,10 +416,12 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = "未读取到防火墙配置文件",
+                Item = Core.LocalizationService.Get("L.Baseline.Firewall.NoProfile.Item"),
                 Severity = SecuritySeverity.Info,
-                Evidence = "MSFT_NetFirewallProfile 返回 0 条记录。",
-                Recommendation = "该项未得出结论，不应视为防火墙已启用；请手工核实。"
+                Evidence = Core.LocalizationService.Get("L.Baseline.Firewall.NoProfile.Evidence"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Baseline.Firewall.NoProfile.Recommendation"),
+                IsUncertain = false
             });
         }
     }
@@ -430,10 +466,12 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = "远程桌面状态无法读取",
+                Item = Core.LocalizationService.Get("L.Baseline.Rdp.Unreadable.Item"),
                 Severity = SecuritySeverity.Info,
-                Evidence = "TerminalServerMode 与注册表 fDenyTSConnections 均未能读取。",
-                Recommendation = "该项未得出结论，不应视为远程桌面已关闭；请手工核实。"
+                Evidence = Core.LocalizationService.Get("L.Baseline.Rdp.Unreadable.Evidence"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Baseline.Rdp.Unreadable.Recommendation"),
+                IsUncertain = false
             });
             return findings;
         }
@@ -450,10 +488,13 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = "远程桌面已启用（NLA 状态未知）",
+                Item = Core.LocalizationService.Get("L.Baseline.Rdp.EnabledNlaUnknown.Item"),
                 Severity = SecuritySeverity.Low,
-                Evidence = "TerminalServerMode = 1；UserAuthenticationRequired 读取失败。",
-                Recommendation = "确认 3389 仅对管理网段开放，并确认已启用网络级身份验证（NLA）。"
+                Evidence = Core.LocalizationService.Get(
+                    "L.Baseline.Rdp.EnabledNlaUnknown.Evidence"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Baseline.Rdp.EnabledNlaUnknown.Recommendation"),
+                IsUncertain = false
             });
             return findings;
         }
@@ -463,19 +504,23 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = "远程桌面已启用（已启用 NLA）",
+                Item = Core.LocalizationService.Get("L.Baseline.Rdp.EnabledNlaOn.Item"),
                 Severity = SecuritySeverity.Info,
                 Evidence = "TerminalServerMode = 1，UserAuthenticationRequired = 1。",
-                Recommendation = "确认 3389 仅对管理网段开放。"
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Baseline.Rdp.EnabledNlaOn.Recommendation"),
+                IsUncertain = false
             }
             : new SecurityFinding
             {
                 Module = "基线",
                 Target = target,
-                Item = "远程桌面已启用且未启用 NLA",
+                Item = Core.LocalizationService.Get("L.Baseline.Rdp.EnabledNlaOff.Item"),
                 Severity = SecuritySeverity.Medium,
                 Evidence = "TerminalServerMode = 1，UserAuthenticationRequired = 0。",
-                Recommendation = "启用网络级身份验证（NLA），并要求使用强口令与账号锁定策略。"
+                Recommendation = Core.LocalizationService.Get(
+                    "L.Baseline.Rdp.EnabledNlaOff.Recommendation"),
+                IsUncertain = false
             });
 
         return findings;
@@ -582,12 +627,13 @@ public sealed class BaselineScanner
             {
                 Module = "基线",
                 Target = target,
-                Item = $"存在共享目录：{name}",
+                Item = Core.LocalizationService.Format("L.Baseline.Share.Present.Item", name),
                 Severity = isSensitive ? SecuritySeverity.Medium : SecuritySeverity.Low,
                 Evidence = $"Path={path}",
-                Recommendation = isSensitive
-                    ? "该共享指向整个磁盘或系统目录，确认 ACL 遵循最小权限并尽量收窄。"
-                    : "确认共享 ACL 遵循最小权限。"
+                Recommendation = Core.LocalizationService.Get(isSensitive
+                    ? "L.Baseline.Share.Sensitive.Recommendation"
+                    : "L.Baseline.Share.Normal.Recommendation"),
+                IsUncertain = false
             });
         }
     }

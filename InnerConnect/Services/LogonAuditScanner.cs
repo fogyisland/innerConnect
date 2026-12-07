@@ -60,17 +60,18 @@ public sealed class LogonAuditScanner
                     {
                         Module = "登录审计",
                         Target = target,
-                        Item = "无法读取安全日志",
+                        Item = Core.LocalizationService.Get("L.LogonAudit.CannotRead.Item"),
                         Severity = SecuritySeverity.Info,
                         Evidence = reason,
-                        Recommendation = advice
+                        Recommendation = advice,
+                        IsUncertain = false
                     });
                 }
 
                 completed++;
                 progress.Report(new SecurityProgress
                 {
-                    Phase = "登录审计",
+                    Phase = Core.LocalizationService.Get("L.ScanPhase.LogonAudit"),
                     Completed = completed,
                     Total = targets.Count,
                     Findings = findings.Count,
@@ -193,37 +194,38 @@ public sealed class LogonAuditScanner
         Exception exception, string target)
     {
         bool isLocal = IsLocalTarget(target);
-        string where = isLocal ? "本机" : $"目标主机 {target}";
+        string where = isLocal
+            ? Core.LocalizationService.Get("L.LogonAudit.Where.Local")
+            : Core.LocalizationService.Format("L.LogonAudit.Where.Remote", target);
 
         return exception switch
         {
             UnauthorizedAccessException => (
-                $"读取{where}安全日志被拒绝（权限不足）。",
-                isLocal
-                    ? "本机安全日志默认仅管理员可读。请以管理员身份重新运行本程序后再次检测；"
-                      + "非管理员权限下这一项无法完成，属于预期行为。"
-                    : "远程读取安全日志需要较高权限：请确认查询账号在目标上属于管理员组，"
-                      + "且目标已开放 RemoteRegistry 服务与「远程事件日志管理」防火墙规则。"),
+                Core.LocalizationService.Format("L.LogonAudit.Error.AccessDenied", where),
+                Core.LocalizationService.Get(isLocal
+                    ? "L.LogonAudit.Error.AccessDeniedLocal"
+                    : "L.LogonAudit.Error.AccessDeniedRemote")),
 
             EventLogNotFoundException => (
-                $"在{where}上找不到安全日志通道。",
-                isLocal
-                    ? "本机安全日志通道缺失，通常意味着系统受损或审计策略被关闭。"
-                    : "目标可能不是 Windows 主机，或远程事件日志服务未启用。非 Windows 主机可忽略此项。"),
+                Core.LocalizationService.Format("L.LogonAudit.Error.NoChannel", where),
+                Core.LocalizationService.Get(isLocal
+                    ? "L.LogonAudit.Error.NoChannelLocal"
+                    : "L.LogonAudit.Error.NoChannelRemote")),
 
             EventLogException eventLogException => (
-                $"读取{where}安全日志失败：{eventLogException.Message}",
-                isLocal
-                    ? "确认 Windows Event Log 服务（EventLog）正在运行。"
-                    : "确认目标可达、RemoteRegistry 服务已启动，且防火墙允许远程事件日志管理。"),
+                Core.LocalizationService.Format(
+                    "L.LogonAudit.Error.ReadFailed", where, eventLogException.Message),
+                Core.LocalizationService.Get(isLocal
+                    ? "L.LogonAudit.Error.ReadFailedLocal"
+                    : "L.LogonAudit.Error.ReadFailedRemote")),
 
             System.Net.Sockets.SocketException => (
-                $"无法连接{where}。",
-                "确认主机在线、名称解析正确，且网络防火墙未拦截。"),
+                Core.LocalizationService.Format("L.LogonAudit.Error.CannotConnect", where),
+                Core.LocalizationService.Get("L.LogonAudit.Error.CannotConnectAdvice")),
 
             _ => (
-                $"读取{where}安全日志失败：{exception.Message}",
-                "如果这是非 Windows 主机（网络设备、Linux 服务器），可以忽略此项。")
+                Core.LocalizationService.Format("L.LogonAudit.Error.Other", where, exception.Message),
+                Core.LocalizationService.Get("L.LogonAudit.Error.OtherAdvice"))
         };
     }
 
@@ -310,11 +312,13 @@ public sealed class LogonAuditScanner
             {
                 Module = "登录审计",
                 Target = target,
-                Item = $"事件数量超过 {MaxRecords} 条，统计不完整",
+                Item = Core.LocalizationService.Format("L.LogonAudit.Truncated.Item", MaxRecords),
                 Severity = SecuritySeverity.Info,
-                Evidence = $"已达单机读取上限 {MaxRecords} 条，仅覆盖最近 {days} 天窗口内的一部分；"
-                    + "下方统计数据偏少，不代表实际风险低。",
-                Recommendation = "缩短统计天数，或直接在目标主机上用事件查看器按账号筛选后核对。"
+                Evidence = Core.LocalizationService.Format(
+                    "L.LogonAudit.Truncated.Evidence", MaxRecords, days),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.LogonAudit.Truncated.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -324,8 +328,8 @@ public sealed class LogonAuditScanner
         }
 
         string windowNote = truncated
-            ? $"统计窗口：最近 {days} 天（已截断，仅含最近 {MaxRecords} 条事件），事件 4625。"
-            : $"统计窗口：最近 {days} 天，事件 4625。";
+            ? Core.LocalizationService.Format("L.LogonAudit.Window.Truncated", days, MaxRecords)
+            : Core.LocalizationService.Format("L.LogonAudit.Window.Normal", days);
 
         foreach (KeyValuePair<string, int> pair in failureByUser.OrderByDescending(item => item.Value).Take(10))
         {
@@ -333,10 +337,13 @@ public sealed class LogonAuditScanner
             {
                 Module = "登录审计",
                 Target = target,
-                Item = $"账号“{pair.Key}”登录失败 {pair.Value} 次",
+                Item = Core.LocalizationService.Format(
+                    "L.LogonAudit.AccountFailures.Item", pair.Key, pair.Value),
                 Severity = pair.Value >= 20 ? SecuritySeverity.High : SecuritySeverity.Medium,
                 Evidence = windowNote,
-                Recommendation = "确认是否为密码喷洒或过期凭据；必要时重置口令并排查来源。"
+                Recommendation = Core.LocalizationService.Get(
+                    "L.LogonAudit.AccountFailures.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -346,10 +353,13 @@ public sealed class LogonAuditScanner
             {
                 Module = "登录审计",
                 Target = target,
-                Item = $"来源 {pair.Key} 产生 {pair.Value} 次登录失败",
+                Item = Core.LocalizationService.Format(
+                    "L.LogonAudit.SourceFailures.Item", pair.Key, pair.Value),
                 Severity = pair.Value >= 50 ? SecuritySeverity.High : SecuritySeverity.Low,
-                Evidence = "按 4625 事件中的 IpAddress 聚合。",
-                Recommendation = "确认该来源主机是否被入侵或存在错误配置的服务账号。"
+                Evidence = Core.LocalizationService.Get("L.LogonAudit.SourceFailures.Evidence"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.LogonAudit.SourceFailures.Recommendation"),
+                IsUncertain = false
             });
         }
 
@@ -359,10 +369,12 @@ public sealed class LogonAuditScanner
             {
                 Module = "登录审计",
                 Target = target,
-                Item = $"账号“{pair.Key}”被锁定 {pair.Value} 次",
+                Item = Core.LocalizationService.Format(
+                    "L.LogonAudit.Lockouts.Item", pair.Key, pair.Value),
                 Severity = SecuritySeverity.Medium,
-                Evidence = "事件 4740。",
-                Recommendation = "核对是否为弱口令尝试导致；关注锁定策略是否被攻击者利用造成拒绝服务。"
+                Evidence = Core.LocalizationService.Get("L.LogonAudit.Lockouts.Evidence"),
+                Recommendation = Core.LocalizationService.Get("L.LogonAudit.Lockouts.Recommendation"),
+                IsUncertain = false
             });
         }
 
