@@ -21,23 +21,23 @@ public partial class LockPasswordWindow : Window
 
         if (confirmMode)
         {
-            Title = "关闭程序锁";
+            Title = Core.LocalizationService.Get("L.LockPassword.DisableTitle");
             Height = 300;
-            TbHint.Text = "关闭程序锁需要验证当前密码。";
+            TbHint.Text = Core.LocalizationService.Get("L.LockPassword.DisableHint");
             ConfirmPanel.Visibility = Visibility.Collapsed;
             TbLabel1.Visibility = Visibility.Collapsed;
             PbPassword1.Visibility = Visibility.Collapsed;
             CurrentPasswordPanel.Visibility = Visibility.Visible;
-            TbCurrentLabel.Text = "当前密码";
+            TbCurrentLabel.Text = Core.LocalizationService.Get("L.LockPassword.CurrentPassword");
             Loaded += (_, _) => PbCurrent.Focus();
             return;
         }
 
         if (_requireCurrent)
         {
-            Title = "修改启动密码";
+            Title = Core.LocalizationService.Get("L.LockPassword.ChangeTitle");
             Height = 400;
-            TbHint.Text = "修改启动密码需要先验证当前密码，再输入两次新密码。";
+            TbHint.Text = Core.LocalizationService.Get("L.LockPassword.ChangeHint");
             CurrentPasswordPanel.Visibility = Visibility.Visible;
         }
 
@@ -50,6 +50,14 @@ public partial class LockPasswordWindow : Window
     /// <summary>修改密码时用户填写的当前密码（首次设置时为空）。</summary>
     public string CurrentPassword { get; private set; } = string.Empty;
 
+    private static void Warn(string key)
+    {
+        MessageBox.Show(
+            Core.LocalizationService.Get(key),
+            Core.LocalizationService.Get("L.Common.NoticeTitle"),
+            MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
     private void BtnOk_Click(object sender, RoutedEventArgs e)
     {
         if (_confirmMode)
@@ -57,7 +65,7 @@ public partial class LockPasswordWindow : Window
             string current = PbCurrent.Password;
             if (current.Length == 0)
             {
-                MessageBox.Show("请输入当前密码。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Warn("L.LockPassword.NeedCurrent");
                 PbCurrent.Focus();
                 return;
             }
@@ -70,7 +78,7 @@ public partial class LockPasswordWindow : Window
 
         if (_requireCurrent && PbCurrent.Password.Length == 0)
         {
-            MessageBox.Show("请输入当前密码。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Warn("L.LockPassword.NeedCurrent");
             PbCurrent.Focus();
             return;
         }
@@ -78,14 +86,14 @@ public partial class LockPasswordWindow : Window
         string first = PbPassword1.Password;
         if (first.Length < 6)
         {
-            MessageBox.Show("启动密码至少 6 位。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Warn("L.LockPassword.TooShort");
             PbPassword1.Focus();
             return;
         }
 
         if (first != PbPassword2.Password)
         {
-            MessageBox.Show("两次输入的密码不一致。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Warn("L.LockPassword.Mismatch");
             PbPassword2.Clear();
             PbPassword2.Focus();
             return;

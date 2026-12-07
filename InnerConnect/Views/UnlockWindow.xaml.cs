@@ -23,8 +23,8 @@ public partial class UnlockWindow : Window
 
         if (lockMode)
         {
-            Title = "InnerConnect 已锁定";
-            TbSubtitle.Text = "界面暂时不可操作，请输入密码解锁";
+            Title = Core.LocalizationService.Get("L.Unlock.Title");
+            TbSubtitle.Text = Core.LocalizationService.Get("L.Unlock.Subtitle");
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Topmost = false;
 
@@ -38,7 +38,9 @@ public partial class UnlockWindow : Window
                 Height = owner.ActualHeight;
             }
 
-            TbLockedAt.Text = $"锁定时间：{DateTime.Now:yyyy-MM-dd HH:mm:ss}";
+            TbLockedAt.Text = Core.LocalizationService.Format(
+                "L.Unlock.LockedAt",
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
         }
 
         Loaded += (_, _) => PbPassword.Focus();
@@ -76,7 +78,7 @@ public partial class UnlockWindow : Window
         string password = PbPassword.Password;
         if (password.Length == 0)
         {
-            TbError.Text = "请输入密码。";
+            TbError.Text = Core.LocalizationService.Get("L.Unlock.NeedPassword");
             return;
         }
 
@@ -96,8 +98,10 @@ public partial class UnlockWindow : Window
         int remaining = MaxAttempts - _attempts;
         if (remaining <= 0)
         {
-            TbError.Text = "尝试次数过多，程序将退出。";
-            MessageBox.Show("密码错误次数过多，程序将退出。", "InnerConnect",
+            TbError.Text = Core.LocalizationService.Get("L.Unlock.TooManyAttempts");
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.Unlock.TooManyAttemptsDialog"),
+                Core.LocalizationService.Get("L.Unlock.Title"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             _allowClose = true;
             DialogResult = false;
@@ -105,7 +109,7 @@ public partial class UnlockWindow : Window
             return;
         }
 
-        TbError.Text = $"密码不正确，还可尝试 {remaining} 次。";
+        TbError.Text = Core.LocalizationService.Format("L.Unlock.WrongPassword", remaining);
     }
 
     private void BtnExit_Click(object sender, RoutedEventArgs e)

@@ -2,7 +2,7 @@
         x:Name="HostDetailRoot"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="主机详情" Width="620" MinHeight="520" MinWidth="560"
+        Title="{DynamicResource L.HostDetail.Title}" Width="620" MinHeight="520" MinWidth="560"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource BrushCanvas}"
@@ -49,7 +49,7 @@
         <!-- 基本信息 -->
         <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,10,0,0">
             <StackPanel>
-                <TextBlock Text="基本信息" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                <TextBlock Text="{DynamicResource L.HostDetail.Section.Basic}" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="84"/>
@@ -66,34 +66,34 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Text="IP 地址" Style="{StaticResource DetailLabel}"/>
+                    <TextBlock Text="{DynamicResource L.HostDetail.Ip}" Style="{StaticResource DetailLabel}"/>
                     <TextBlock x:Name="TbIp" Grid.Column="1" Style="{StaticResource DetailValue}" Margin="0,0,0,8"/>
 
-                    <TextBlock Grid.Row="1" Text="主机名" Style="{StaticResource DetailLabel}"/>
+                    <TextBlock Grid.Row="1" Text="{DynamicResource L.HostDetail.HostName}" Style="{StaticResource DetailLabel}"/>
                     <TextBlock x:Name="TbHostname" Grid.Row="1" Grid.Column="1"
                                Style="{StaticResource DetailValue}" Margin="0,0,0,8"/>
 
-                    <TextBlock Grid.Row="2" Text="分组" Style="{StaticResource DetailLabel}"/>
+                    <TextBlock Grid.Row="2" Text="{DynamicResource L.HostDetail.Group}" Style="{StaticResource DetailLabel}"/>
                     <TextBlock x:Name="TbGroup" Grid.Row="2" Grid.Column="1"
                                Style="{StaticResource DetailValue}" Margin="0,0,0,8"/>
 
-                    <TextBlock Grid.Row="3" Text="系统类型" Style="{StaticResource DetailLabel}"/>
+                    <TextBlock Grid.Row="3" Text="{DynamicResource L.HostDetail.SystemType}" Style="{StaticResource DetailLabel}"/>
                     <TextBlock x:Name="TbSystem" Grid.Row="3" Grid.Column="1"
                                Style="{StaticResource DetailValue}" Margin="0,0,0,8"/>
 
-                    <TextBlock Grid.Row="4" Text="MAC 地址" Style="{StaticResource DetailLabel}"/>
+                    <TextBlock Grid.Row="4" Text="{DynamicResource L.HostDetail.Mac}" Style="{StaticResource DetailLabel}"/>
                     <TextBlock x:Name="TbMac" Grid.Row="4" Grid.Column="1"
                                Style="{StaticResource DetailValue}" Margin="0,0,0,8"/>
 
-                    <TextBlock Grid.Row="5" Text="开放端口" Style="{StaticResource DetailLabel}"/>
+                    <TextBlock Grid.Row="5" Text="{DynamicResource L.HostDetail.OpenPorts}" Style="{StaticResource DetailLabel}"/>
                     <TextBlock x:Name="TbPorts" Grid.Row="5" Grid.Column="1"
                                Style="{StaticResource DetailValue}" Margin="0,0,0,8"/>
 
-                    <TextBlock Grid.Row="6" Text="过期日期" Style="{StaticResource DetailLabel}"/>
+                    <TextBlock Grid.Row="6" Text="{DynamicResource L.HostDetail.ExpiryDate}" Style="{StaticResource DetailLabel}"/>
                     <TextBlock x:Name="TbExpiry" Grid.Row="6" Grid.Column="1"
                                Style="{StaticResource DetailValue}" Margin="0,0,0,8"/>
 
-                    <TextBlock Grid.Row="7" Text="最近发现" Style="{StaticResource DetailLabel}"/>
+                    <TextBlock Grid.Row="7" Text="{DynamicResource L.HostDetail.LastSeen}" Style="{StaticResource DetailLabel}"/>
                     <TextBlock x:Name="TbLastSeen" Grid.Row="7" Grid.Column="1"
                                Style="{StaticResource DetailValue}"/>
                 </Grid>
@@ -104,8 +104,8 @@
         <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,10,0,0">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                    <TextBlock Text="服务指纹" Style="{StaticResource SectionTitle}"/>
-                    <TextBlock Text="由扫描时抓取的协议 banner 推断，仅供参考"
+                    <TextBlock Text="{DynamicResource L.HostDetail.Section.Fingerprint}" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="{DynamicResource L.HostDetail.FingerprintHint}"
                                Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,1,0,0"/>
                 </StackPanel>
 
@@ -113,7 +113,7 @@
                         CornerRadius="6" Padding="10">
                     <TextBlock TextWrapping="Wrap" FontSize="12"
                                Foreground="{StaticResource BrushTextSecondary}"
-                               Text="未采集到指纹信息。可能原因：端口未开放、服务不返回 banner、跨网段被防火墙拦截，或该主机尚未被扫描过。"/>
+                               Text="{DynamicResource L.HostDetail.NoFingerprint}"/>
                 </Border>
 
                 <ItemsControl x:Name="IcFingerprints" Visibility="Collapsed">
@@ -143,7 +143,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock Text="备注" Style="{StaticResource DetailLabel}" Margin="0,10,0,4"/>
+                <TextBlock Text="{DynamicResource L.HostDetail.Note}" Style="{StaticResource DetailLabel}" Margin="0,10,0,4"/>
                 <Border Background="{StaticResource BrushSubtle}" CornerRadius="6" Padding="10" MinHeight="48">
                     <TextBlock x:Name="TbNote" Text="" FontSize="12" TextWrapping="Wrap"/>
                 </Border>
@@ -154,34 +154,34 @@
         <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,10,0,0">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                    <TextBlock Text="电源操作" Style="{StaticResource SectionTitle}"/>
-                    <TextBlock Text="开机走网络唤醒；关机 / 重启 / 休眠需要目标机管理员凭据"
+                    <TextBlock Text="{DynamicResource L.HostDetail.Section.Power}" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="{DynamicResource L.HostDetail.PowerHint}"
                                Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,1,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <Button x:Name="BtnPowerOn" Content="一键开机" Click="BtnPowerOn_Click" MinWidth="96"
-                            ToolTip="发送网络唤醒魔术包（需同一广播域、目标 BIOS 与网卡启用 WOL）"/>
-                    <Button x:Name="BtnPowerOff" Content="一键关机" Click="BtnPowerOff_Click" MinWidth="96"
+                    <Button x:Name="BtnPowerOn" Content="{DynamicResource L.HostDetail.PowerOn}" Click="BtnPowerOn_Click" MinWidth="96"
+                            ToolTip="{DynamicResource L.HostDetail.PowerOnTooltip}"/>
+                    <Button x:Name="BtnPowerOff" Content="{DynamicResource L.HostDetail.PowerOff}" Click="BtnPowerOff_Click" MinWidth="96"
                             Style="{StaticResource DangerButton}"
-                            ToolTip="通过网络让目标执行关机，需要管理员账号"/>
-                    <Button x:Name="BtnReboot" Content="重启" Click="BtnReboot_Click" MinWidth="80"
-                            ToolTip="通过网络让目标重启，需要管理员账号"/>
-                    <Button x:Name="BtnHibernate" Content="休眠" Click="BtnHibernate_Click" MinWidth="80" Margin="0"
-                            ToolTip="需要目标机已启用休眠功能，否则不会生效"/>
+                            ToolTip="{DynamicResource L.HostDetail.PowerOffTooltip}"/>
+                    <Button x:Name="BtnReboot" Content="{DynamicResource L.HostDetail.Reboot}" Click="BtnReboot_Click" MinWidth="80"
+                            ToolTip="{DynamicResource L.HostDetail.RebootTooltip}"/>
+                    <Button x:Name="BtnHibernate" Content="{DynamicResource L.HostDetail.Hibernate}" Click="BtnHibernate_Click" MinWidth="80" Margin="0"
+                            ToolTip="{DynamicResource L.HostDetail.HibernateTooltip}"/>
                 </StackPanel>
             </StackPanel>
         </Border>
 
         <!-- 操作区 -->
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-            <Button x:Name="BtnCopyIp" Content="复制地址" Click="BtnCopyIp_Click" MinWidth="86"/>
+            <Button x:Name="BtnCopyIp" Content="{DynamicResource L.HostDetail.CopyIp}" Click="BtnCopyIp_Click" MinWidth="86"/>
             <Button x:Name="BtnConnectRdp" Content="RDP" Click="BtnConnectRdp_Click"
                     Style="{StaticResource SuccessButton}" MinWidth="76"/>
             <Button x:Name="BtnConnectSsh" Content="SSH" Click="BtnConnectSsh_Click"
                     Style="{StaticResource SuccessButton}" MinWidth="76"/>
-            <Button x:Name="BtnEdit" Content="编辑…" Click="BtnEdit_Click"
+            <Button x:Name="BtnEdit" Content="{DynamicResource L.HostDetail.Edit}" Click="BtnEdit_Click"
                     Style="{StaticResource PrimaryButton}" MinWidth="86"/>
-            <Button Content="关闭" Click="BtnClose_Click" Margin="0" IsCancel="True"
+            <Button Content="{DynamicResource L.Common.Close}" Click="BtnClose_Click" Margin="0" IsCancel="True"
                     Style="{StaticResource GhostButton}" MinWidth="76"/>
         </StackPanel>
     </Grid>

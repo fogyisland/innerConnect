@@ -57,21 +57,30 @@ public partial class HostEditorWindow : Window
     {
         if (string.IsNullOrWhiteSpace(TxtIp.Text))
         {
-            MessageBox.Show("请填写 IP 地址或主机名。", "输入无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.HostEditor.NeedIpOrHostName"),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!int.TryParse(TxtRdpPort.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int rdpPort)
             || rdpPort is < 1 or > 65535)
         {
-            MessageBox.Show("RDP 端口必须是 1~65535 的整数。", "输入无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.HostEditor.BadRdpPort"),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!int.TryParse(TxtSshPort.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int sshPort)
             || sshPort is < 1 or > 65535)
         {
-            MessageBox.Show("SSH 端口必须是 1~65535 的整数。", "输入无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.HostEditor.BadSshPort"),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -80,7 +89,10 @@ public partial class HostEditorWindow : Window
         {
             if (!DpExpiry.SelectedDate.HasValue)
             {
-                MessageBox.Show("请选取过期日期，或取消勾选“启用过期日期”。", "输入无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(
+                    Core.LocalizationService.Get("L.HostEditor.NeedExpiryDate"),
+                    Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 

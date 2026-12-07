@@ -59,7 +59,8 @@ public partial class HostDetailWindow : Window
 
     private void Fill()
     {
-        Title = $"主机详情 - {_host.DisplayName}";
+        Title = Core.LocalizationService.Format(
+            "L.HostDetail.TitleWithHost", _host.DisplayName);
 
         TbTitle.Text = _host.DisplayName;
         TbSubtitle.Text = BuildSubtitle();
@@ -72,18 +73,22 @@ public partial class HostDetailWindow : Window
 
         // MAC 为空时说明是协议拿不到，把原因直接写在值里，避免被当成"程序坏了"。
         TbMac.Text = string.IsNullOrWhiteSpace(_host.MacAddress)
-            ? "未获取（跨网段或本机未与该主机通信过）"
+            ? Core.LocalizationService.Get("L.HostDetail.MacUnavailable")
             : _host.MacDisplay;
 
         TbPorts.Text = BuildPortsText();
         TbExpiry.Text = _host.ExpiryDate.HasValue
-            ? $"{_host.ExpiryDate.Value:yyyy-MM-dd}（{(IsExpired ? "已过期" : "有效")}）"
-            : "长期有效";
+            ? Core.LocalizationService.Format(
+                IsExpired ? "L.HostDetail.ExpiryExpired" : "L.HostDetail.ExpiryValid",
+                _host.ExpiryDate.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))
+            : Core.LocalizationService.Get("L.HostDetail.ExpiryNever");
         TbLastSeen.Text = _host.LastSeen.HasValue
             ? _host.LastSeen.Value.ToString("yyyy-MM-dd HH:mm:ss")
-            : "未记录";
+            : Core.LocalizationService.Get("L.HostDetail.NotRecorded");
 
-        TbNote.Text = string.IsNullOrWhiteSpace(_host.Note) ? "（无）" : _host.Note;
+        TbNote.Text = string.IsNullOrWhiteSpace(_host.Note)
+            ? Core.LocalizationService.Get("L.HostDetail.NoNote")
+            : _host.Note;
 
         BindFingerprints();
         BindActions();
@@ -101,20 +106,22 @@ public partial class HostDetailWindow : Window
 
         if (_host.RdpPort != 3389)
         {
-            parts.Add($"RDP 端口 {_host.RdpPort}");
+            parts.Add(Core.LocalizationService.Format("L.HostDetail.RdpPort", _host.RdpPort));
         }
 
         if (_host.SshPort != 22)
         {
-            parts.Add($"SSH 端口 {_host.SshPort}");
+            parts.Add(Core.LocalizationService.Format("L.HostDetail.SshPort", _host.SshPort));
         }
 
         if (_host.DiscoveredByScan)
         {
-            parts.Add("由扫描发现");
+            parts.Add(Core.LocalizationService.Get("L.HostDetail.FoundByScan"));
         }
 
-        return parts.Count == 0 ? "手动录入的主机" : string.Join("  ·  ", parts);
+        return parts.Count == 0
+            ? Core.LocalizationService.Get("L.HostDetail.ManualEntry")
+            : string.Join("  ·  ", parts);
     }
 
     private void FillAliveBadge()
@@ -124,7 +131,7 @@ public partial class HostDetailWindow : Window
         if (_host.IsAlive)
         {
             BdAlive.Background = (MediaBrush)FindResource("BrushSuccess");
-            TbAlive.Text = "在线";
+            TbAlive.Text = Core.LocalizationService.Get("L.HostDetail.AliveOnline");
             TbAlive.Foreground = MediaBrushes.White;
             return;
         }
@@ -132,13 +139,13 @@ public partial class HostDetailWindow : Window
         if (_host.HasConnectablePort)
         {
             BdAlive.Background = (MediaBrush)FindResource("BrushWarning");
-            TbAlive.Text = "端口可达";
+            TbAlive.Text = Core.LocalizationService.Get("L.HostDetail.AlivePortReachable");
             TbAlive.Foreground = MediaBrushes.White;
             return;
         }
 
         BdAlive.Background = (MediaBrush)FindResource("BrushBorderSoft");
-        TbAlive.Text = "状态未知";
+        TbAlive.Text = Core.LocalizationService.Get("L.HostDetail.AliveUnknown");
         TbAlive.Foreground = (MediaBrush)FindResource("BrushTextSecondary");
     }
 
@@ -162,14 +169,15 @@ public partial class HostDetailWindow : Window
 
         if (ports.Count == 0)
         {
-            return "未检测到可用的远程端口";
+            return Core.LocalizationService.Get("L.HostDetail.NoRemotePort");
         }
 
         // 顺带说明自定义端口，避免用户以为「3389 未开放」就完全不能用。
         string baseText = string.Join("  ·  ", ports);
         return _host.RdpPort == 3389 && _host.SshPort == 22
             ? baseText
-            : $"{baseText}（连接使用 RDP {_host.RdpPort} / SSH {_host.SshPort}）";
+            : baseText + Core.LocalizationService.Format(
+                "L.HostDetail.ConnectPorts", _host.RdpPort, _host.SshPort);
     }
 
     private void BindFingerprints()
@@ -196,9 +204,11 @@ public partial class HostDetailWindow : Window
         IcFingerprints.ItemsSource = _fingerprints.Select(item => new FingerprintRow
         {
             Protocol = item.Protocol,
-            PortText = $"{item.Port} 端口",
+            PortText = Core.LocalizationService.Format("L.HostDetail.PortLabel", item.Port),
             Detail = item.Detail,
-            RawBanner = string.IsNullOrWhiteSpace(item.RawBanner) ? string.Empty : $"原始：{item.RawBanner}"
+            RawBanner = string.IsNullOrWhiteSpace(item.RawBanner)
+                ? string.Empty
+                : Core.LocalizationService.Format("L.HostDetail.RawBanner", item.RawBanner)
         }).ToList();
     }
 
@@ -227,7 +237,7 @@ public partial class HostDetailWindow : Window
             rows.Add(new FingerprintRow
             {
                 Protocol = protocol,
-                PortText = "历史记录",
+                PortText = Core.LocalizationService.Get("L.HostDetail.HistoryEntry"),
                 Detail = detail.Length > 0 ? detail : part.Trim(),
                 RawBanner = string.Empty
             });
@@ -241,8 +251,8 @@ public partial class HostDetailWindow : Window
         // 开机依赖 MAC（WOL 魔术包需要网卡地址）。
         BtnPowerOn.IsEnabled = _host.CanWake;
         BtnPowerOn.ToolTip = _host.CanWake
-            ? $"向 {_host.MacAddress} 发送唤醒包"
-            : "该主机没有 MAC 地址，无法唤醒（跨网段扫描通常拿不到 MAC）";
+            ? Core.LocalizationService.Format("L.HostDetail.WakeTarget", _host.MacAddress)
+            : Core.LocalizationService.Get("L.HostDetail.WakeNoMac");
 
         // 关机/重启/休眠走远程调用，不需要 MAC，但目标必须在运行。
         // 已明确离线的机器禁用，避免点了必然失败。
@@ -252,13 +262,13 @@ public partial class HostDetailWindow : Window
         BtnHibernate.IsEnabled = canRemoteControl;
 
         string remoteHint = canRemoteControl
-            ? "需要目标机的管理员账号"
-            : "目标当前不在线，无法远程执行（可先用「一键开机」唤醒）";
+            ? Core.LocalizationService.Get("L.HostDetail.PowerNeedAdmin")
+            : Core.LocalizationService.Get("L.HostDetail.PowerOffline");
 
         BtnPowerOff.ToolTip = remoteHint;
         BtnReboot.ToolTip = remoteHint;
         BtnHibernate.ToolTip = canRemoteControl
-            ? "需要目标机已启用休眠功能，否则不会生效"
+            ? Core.LocalizationService.Get("L.HostDetail.HibernateNeedEnabled")
             : remoteHint;
 
         // 只有对应端口开放才给连接按钮：否则点开只会是一个连不上的窗口。
@@ -306,12 +316,14 @@ public partial class HostDetailWindow : Window
         try
         {
             WpfClipboard.SetText(_host.IpAddress);
-            BtnCopyIp.Content = "已复制";
+            BtnCopyIp.Content = Core.LocalizationService.Get("L.HostDetail.Copied");
         }
         catch (Exception exception)
         {
             // 剪贴板可能被其它进程占用（COM 异常），这时如实提示而不是静默失败。
-            MessageBox.Show(this, $"复制失败：{exception.Message}", "复制地址",
+            MessageBox.Show(this,
+                Core.LocalizationService.Format("L.HostDetail.CopyFailed", exception.Message),
+                Core.LocalizationService.Get("L.HostDetail.CopyIp"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

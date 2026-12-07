@@ -15,7 +15,7 @@ public partial class PowerCredentialWindow : Window
     {
         InitializeComponent();
 
-        Title = $"远程{actionName}";
+        Title = Core.LocalizationService.Format("L.PowerCredential.TitleWithAction", actionName);
         TbTarget.Text = host;
         TbAction.Text = actionName;
     }
@@ -32,9 +32,9 @@ public partial class PowerCredentialWindow : Window
         if (userName.Length == 0)
         {
             MessageBox.Show(this,
-                "请填写目标机上的管理员账号。\r\n\r\n"
-                + "留空不会使用当前账号——远程电源操作需要目标机的显式管理员凭据。",
-                "需要账号", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Get("L.PowerCredential.NeedAccount"),
+                Core.LocalizationService.Get("L.PowerCredential.NeedAccountTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             TbUserName.Focus();
             return;
         }

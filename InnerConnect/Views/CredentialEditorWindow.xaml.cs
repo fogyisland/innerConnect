@@ -80,14 +80,20 @@ public partial class CredentialEditorWindow : Window
         string name = TxtName.Text.Trim();
         if (name.Length == 0)
         {
-            MessageBox.Show("请填写凭据名称。", "输入无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.CredentialEditor.NeedName"),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         string userName = TxtUserName.Text.Trim();
         if (userName.Length == 0)
         {
-            MessageBox.Show("请填写用户名。", "输入无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.CredentialEditor.NeedUserName"),
+                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
