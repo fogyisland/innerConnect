@@ -5,7 +5,12 @@ namespace InnerConnect.Models;
 /// <summary>域密码策略（含默认策略与细粒度 PSO）。</summary>
 public sealed class AdPasswordPolicy
 {
-    public string Name { get; set; } = "默认域策略";
+    /// <summary>
+    /// 策略名称。
+    ///
+    /// 默认值走资源字典：这是显示值，会出现在表格与报告里。
+    /// </summary>
+    public string Name { get; set; } = Core.LocalizationService.Get("L.AdAudit.Policy.Default");
 
     public string DistinguishedName { get; set; } = string.Empty;
 
@@ -46,34 +51,57 @@ public sealed class AdPasswordPolicy
 
     public bool IsFineGrained { get; set; }
 
-    public string TypeText => IsFineGrained ? "细粒度 (PSO)" : "默认域策略";
+    public string TypeText => IsFineGrained
+        ? Core.LocalizationService.Get("L.AdAudit.Policy.FineGrained")
+        : Core.LocalizationService.Get("L.AdAudit.Policy.Default");
 
-    public string MinLengthText => MinLengthReadable ? $"{MinLength} 位" : "未知";
+    public string MinLengthText => MinLengthReadable
+        ? Core.LocalizationService.Format("L.AdAudit.Policy.Chars", MinLength)
+        : Core.LocalizationService.Get("L.AdAudit.Policy.Unknown");
 
-    public string ComplexityText => !ComplexityReadable ? "未知" : (ComplexityEnabled ? "开" : "关");
+    public string ComplexityText => !ComplexityReadable
+        ? Core.LocalizationService.Get("L.AdAudit.Policy.Unknown")
+        : Core.LocalizationService.Get(ComplexityEnabled
+            ? "L.AdAudit.Policy.On"
+            : "L.AdAudit.Policy.Off");
 
-    public string HistoryLengthText => HistoryLengthReadable ? $"{HistoryLength} 次" : "未知";
+    public string HistoryLengthText => HistoryLengthReadable
+        ? Core.LocalizationService.Format("L.AdAudit.Policy.Times", HistoryLength)
+        : Core.LocalizationService.Get("L.AdAudit.Policy.Unknown");
 
     public string MaxAgeText => !MaxAgeReadable
-        ? "未知"
-        : MaxAgeDays <= 0 ? "永不过期" : $"{MaxAgeDays} 天";
+        ? Core.LocalizationService.Get("L.AdAudit.Policy.Unknown")
+        : MaxAgeDays <= 0
+            ? Core.LocalizationService.Get("L.AdAudit.Policy.NeverExpires")
+            : Core.LocalizationService.Format("L.AdAudit.Policy.Days", MaxAgeDays);
 
     public string LockoutThresholdText => !LockoutThresholdReadable
-        ? "未知"
-        : LockoutThreshold <= 0 ? "未启用" : $"{LockoutThreshold} 次";
+        ? Core.LocalizationService.Get("L.AdAudit.Policy.Unknown")
+        : LockoutThreshold <= 0
+            ? Core.LocalizationService.Get("L.AdAudit.Policy.NotEnabled")
+            : Core.LocalizationService.Format("L.AdAudit.Policy.Times", LockoutThreshold);
 
     public string LockoutDurationText => DurationText;
 
-    public string Summary =>
-        $"最小长度 {MinLengthText} · 复杂性 {ComplexityText} · 历史 {HistoryLengthText} · "
-        + $"最长使用期 {MaxAgeText} · "
-        + $"锁定 {(!LockoutThresholdReadable ? "未知" : LockoutThreshold <= 0 ? "未启用" : LockoutThreshold + " 次 / " + DurationText)}";
+    public string Summary => Core.LocalizationService.Format(
+        "L.AdAudit.Policy.Summary",
+        MinLengthText,
+        ComplexityText,
+        HistoryLengthText,
+        MaxAgeText,
+        !LockoutThresholdReadable
+            ? Core.LocalizationService.Get("L.AdAudit.Policy.Unknown")
+            : LockoutThreshold <= 0
+                ? Core.LocalizationService.Get("L.AdAudit.Policy.NotEnabled")
+                : Core.LocalizationService.Format("L.AdAudit.Policy.Times", LockoutThreshold)
+                    + " / " + DurationText);
 
     private string DurationText => !LockoutDurationReadable
-        ? "锁定时长未知"
+        ? Core.LocalizationService.Get("L.AdAudit.Policy.LockDurationUnknown")
         : LockoutDurationMinutes <= 0
-            ? "锁定至管理员解锁"
-            : LockoutDurationMinutes + " 分钟";
+            ? Core.LocalizationService.Get("L.AdAudit.Policy.LockUntilAdmin")
+            : Core.LocalizationService.Format(
+                "L.AdAudit.Policy.Minutes", LockoutDurationMinutes);
 }
 
 /// <summary>一次策略读取的结果，包含 PSO 权限异常信息。</summary>
@@ -115,7 +143,7 @@ public sealed class AdAccountCompliance
     public bool SmartCardRequired { get; set; }
 
     /// <summary>账号实际生效的策略名（来自 msDS-ResultantPSO）。</summary>
-    public string EffectivePolicy { get; set; } = "默认域策略";
+    public string EffectivePolicy { get; set; } = Core.LocalizationService.Get("L.AdAudit.Policy.Default");
 
     /// <summary>是否处于锁定状态（已按锁定时长判断是否过期）。</summary>
     public bool LockedOut { get; set; }
@@ -127,12 +155,17 @@ public sealed class AdAccountCompliance
 
     public List<string> Risks { get; } = new();
 
-    public string RiskText => Risks.Count == 0 ? "无" : string.Join("、", Risks);
+    public string RiskText => Risks.Count == 0
+        ? Core.LocalizationService.Get("L.AdAudit.Account.RiskNone")
+        : string.Join("、", Risks);
 
-    public string StatusText => !Enabled ? "已禁用"
-        : LockedOut ? "已锁定"
-        : Risks.Count == 0 ? "合规"
-        : "需关注";
+    public string StatusText => !Enabled
+        ? Core.LocalizationService.Get("L.AdAudit.Account.Disabled")
+        : LockedOut
+            ? Core.LocalizationService.Get("L.AdAudit.Account.Locked")
+            : Risks.Count == 0
+                ? Core.LocalizationService.Get("L.AdAudit.Account.Compliant")
+                : Core.LocalizationService.Get("L.AdAudit.Account.NeedsAttention");
 
     public string PasswordExpiryText
     {
@@ -145,25 +178,27 @@ public sealed class AdAccountCompliance
 
             if (SmartCardRequired && PasswordNeverExpires)
             {
-                return "智能卡账号";
+                return Core.LocalizationService.Get("L.AdAudit.Account.SmartCard");
             }
 
             if (PasswordNeverExpires)
             {
-                return "永不过期";
+                return Core.LocalizationService.Get("L.AdAudit.Policy.NeverExpires");
             }
 
             if (MustChangePassword)
             {
-                return "下次登录须改";
+                return Core.LocalizationService.Get("L.AdAudit.Account.MustChange");
             }
 
             if (PasswordExpired)
             {
-                return "已过期";
+                return Core.LocalizationService.Get("L.AdAudit.Account.Expired");
             }
 
-            return PasswordAgeDays > 0 ? $"{PasswordAgeDays} 天" : "未知";
+            return PasswordAgeDays > 0
+                ? Core.LocalizationService.Format("L.AdAudit.Policy.Days", PasswordAgeDays)
+                : Core.LocalizationService.Get("L.AdAudit.Policy.Unknown");
         }
     }
 }

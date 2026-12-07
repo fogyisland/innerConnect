@@ -70,13 +70,47 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
     // 体检发现
     private IReadOnlyList<AdFinding> _findings = Array.Empty<AdFinding>();
     private string _severityFilter = AllSeverities;
+        // 初始文案在构造时取一次。资源字典此时通常还没装上（语言在
+    // App 启动时才应用），所以这里给中文兜底；语言切换后会由
+    // OnLanguageChanged 重算。
     private string _summaryText = "尚未审计";
-    private string _statusMessage = "填写域控地址后开始审计。";
+    private string _statusMessage = Core.LocalizationService.Get("L.AdAudit.Status.Ready");
 
     // 运行状态
     private bool _isRunning;
 
-    private const string AllSeverities = "全部";
+    /// <summary>
+    /// 筛选下拉里「全部」这一项的显示文本。
+    ///
+    /// 显示文本随语言变化，判断时另用 <see cref="AllSeveritiesKey"/>。
+    /// </summary>
+    private static string AllSeverities => Core.LocalizationService.Get("L.Common.AllSeverities");
+
+    /// <summary>「全部」的稳定标识（与显示文本分离）。</summary>
+    private const string AllSeveritiesKey = "__ALL__";
+
+    /// <summary>「未知」筛选项的稳定标识（与显示文本分离）。</summary>
+    private const string SeverityKeyUnknown = "Unknown";
+
+    /// <summary>
+    /// 各级别的稳定标识与显示文本对照。
+    ///
+    /// 下拉框显示的是 Display（随语言变化），筛选判断用的是 Key。
+    /// 两者若混用，切到英文后筛选会全部落空——
+    /// 用户看到「严重」却筛不出严重项。
+    ///
+    /// 做成对照表而不是两个平行数组：平行数组长度不一致时
+    /// 会静默错位（显示「高」但筛的是「中」）。
+    /// </summary>
+    private static readonly (string Key, string Display)[] SeverityOptions =
+    {
+        ("Critical", "L.Common.Severity.Critical"),
+        ("High", "L.Common.Severity.High"),
+        ("Medium", "L.Common.Severity.Medium"),
+        ("Low", "L.Common.Severity.Low"),
+        ("Info", "L.Common.Severity.Info"),
+        (SeverityKeyUnknown, "L.Common.Severity.Unknown")
+    };
 
     public SecurityAuditViewModel()
     {
@@ -93,7 +127,10 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
 
         // 「未知」必须能单独筛出来：读不到策略的发现项严重级别仍是 Info，
         // 混在「提示」里会被当成无关紧要的说明，而它其实是「这次没查出来」。
-        SeverityFilters = new[] { AllSeverities, "严重", "高", "中", "低", "提示", "未知" };
+        SeverityFilters = new[] { AllSeverities }
+            .Concat(SeverityOptions.Select(option =>
+                Core.LocalizationService.Get(option.Display)))
+            .ToArray();
     }
 
     public IReadOnlyList<string> SeverityFilters { get; }
@@ -262,7 +299,9 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
                 + (CheckComputers ? 1 : 0)
                 + (CheckInfrastructure ? 1 : 0)
                 + (CheckAdcs ? 1 : 0);
-            return $"审计范围与阈值配置：已选 {selected}/5 项 · 闲置 {StaleDaysText.Trim()} 天 · krbtgt {KrbtgtRotationDaysText.Trim()} 天 · 宽限 {NewAccountGraceDaysText.Trim()} 天";
+            return Core.LocalizationService.Format("L.AdAudit.ScopeSummary", selected,
+                StaleDaysText.Trim(), KrbtgtRotationDaysText.Trim(),
+                NewAccountGraceDaysText.Trim());
         }
     }
 
@@ -371,8 +410,8 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
         // Basic 绑定在明文 LDAP 上会暴露凭据。不阻断，但必须让用户看见风险。
         bool isPlaintextCredentials = !UseCurrentAccount && !UseSsl;
         StatusMessage = isPlaintextCredentials
-            ? "警告：显式账号 + 非 LDAPS，凭据以明文传输。建议勾选 LDAPS；正在以只读方式查询..."
-            : "正在以只读方式查询域信息...";
+            ? Core.LocalizationService.Get("L.AdAudit.Status.PlaintextWarning")
+            : Core.LocalizationService.Get("L.AdAudit.Status.Querying");
 
         try
         {
@@ -380,17 +419,17 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
 
             if (isAuditOk && !token.IsCancellationRequested)
             {
-                StatusMessage = "体检完成，正在读取域密码策略与账号合规状态...";
+                StatusMessage = Core.LocalizationService.Get("L.AdAudit.Status.ReadingPolicy");
                 await ReadPoliciesAndAccountsAsync(options, token).ConfigureAwait(true);
             }
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "审计已取消。";
+            StatusMessage = Core.LocalizationService.Get("L.AdAudit.Status.Cancelled");
         }
         catch (Exception exception)
         {
-            StatusMessage = "审计失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format("L.AdAudit.Status.Failed", exception.Message);
         }
         finally
         {
@@ -422,12 +461,21 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
 
             int unknownCount = result.Findings.Count(item => item.IsUnknown);
             int infoCount = Count(result, FindingSeverity.Info);
-            SummaryText = $"域：{result.DomainName}    域控：{result.DomainController}\n"
-                + $"用户 {result.UserCount} · 组 {result.GroupCount} · 计算机 {result.ComputerCount}\n"
-                + $"发现 {result.Findings.Count} 项（严重 {Count(result, FindingSeverity.Critical)}、"
-                + $"高 {Count(result, FindingSeverity.High)}、中 {Count(result, FindingSeverity.Medium)}、"
-                + $"低 {Count(result, FindingSeverity.Low)}、提示 {infoCount}"
-                + (unknownCount > 0 ? $"、未知 {unknownCount}" : string.Empty)
+            SummaryText = Core.LocalizationService.Format("L.AdAudit.Summary.Domain", result.DomainName, result.DomainController)
+                + "\n"
+                + Core.LocalizationService.Format("L.AdAudit.Summary.Counts",
+                    result.UserCount, result.GroupCount, result.ComputerCount)
+                + "\n"
+                + Core.LocalizationService.Format("L.AdAudit.Summary.Findings",
+                    result.Findings.Count,
+                    Count(result, FindingSeverity.Critical),
+                    Count(result, FindingSeverity.High),
+                    Count(result, FindingSeverity.Medium),
+                    Count(result, FindingSeverity.Low),
+                    infoCount,
+                    unknownCount > 0
+                        ? Core.LocalizationService.Format("L.AdAudit.Summary.UnknownCount", unknownCount)
+                        : string.Empty)
                 + "）";
 
             ReportDataStore.LastAdAudit = result;
@@ -443,8 +491,8 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
         catch (Exception exception)
         {
             // 体检本身失败：没有发现项可展示，如实说清楚。
-            SummaryText = "体检未完成";
-            StatusMessage = "体检失败：" + exception.Message;
+            SummaryText = Core.LocalizationService.Get("L.AdAudit.Summary.NotComplete");
+            StatusMessage = Core.LocalizationService.Format("L.AdAudit.Status.CheckFailed", exception.Message);
             return false;
         }
     }
@@ -473,12 +521,14 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
 
             PolicySummary = readResult.Default.Summary
                 + (readResult.FineGrained.Count > 0
-                    ? $"；另有 {readResult.FineGrained.Count} 条细粒度策略"
-                    : readResult.FineGrainedAccessDenied ? "；细粒度策略读取受限" : "；无细粒度策略");
+                    ? Core.LocalizationService.Format("L.AdAudit.Policy.FineGrainedCount", readResult.FineGrained.Count)
+                    : readResult.FineGrainedAccessDenied
+                ? Core.LocalizationService.Get("L.AdAudit.Policy.FineGrainedDenied")
+                : Core.LocalizationService.Get("L.AdAudit.Policy.NoFineGrained"));
 
             PolicyNote = readResult.FineGrainedAccessDenied ? readResult.FineGrainedNote : string.Empty;
 
-            AccountStatus = "策略读取完成，正在读取账号合规状态...";
+            AccountStatus = Core.LocalizationService.Get("L.AdAudit.Status.PolicyRead");
             (List<AdAccountCompliance> accounts, bool accountsTruncated) = await Task.Run(
                 () =>
                 {
@@ -495,9 +545,8 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
 
             int risky = accounts.Count(item => item.Risks.Count > 0 && item.Enabled);
             int locked = accounts.Count(item => item.LockedOut);
-            AccountStatus = $"共读取 {accounts.Count} 个账号，{risky} 个存在风险项，{locked} 个当前锁定。"
-                + (accountsTruncated ? $"（已达到上限 {MaxAccounts}，域内仍有未加载账号，统计不完整）" : string.Empty)
-                + "（失败次数仅来自当前域控，不跨域控复制）";
+            AccountStatus = Core.LocalizationService.Format("L.AdAudit.Status.AccountsRead", accounts.Count, risky, locked)
+                + (accountsTruncated ? Core.LocalizationService.Format("L.AdAudit.Status.Truncated", MaxAccounts) : string.Empty);
 
             ReportDataStore.LastPolicyRead = readResult;
             ReportDataStore.LastAccounts = accounts;
@@ -523,10 +572,11 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
 
             int unknown = _allFindings.Count(item => item.IsUnknown);
             StatusMessage = _allFindings.Count == 0
-                ? "审计完成，未发现明显风险项。"
-                : $"审计完成：{_allFindings.Count} 项发现"
-                  + (unknown > 0 ? $"（其中 {unknown} 项因权限不足无法判定）" : string.Empty)
-                  + "。";
+            ? Core.LocalizationService.Get("L.AdAudit.Status.NoFindings")
+            : Core.LocalizationService.Format("L.AdAudit.Status.FindingCount", _allFindings.Count)
+            + (unknown > 0
+                ? Core.LocalizationService.Format("L.AdAudit.Status.UnknownCount", unknown)
+                : string.Empty);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -534,8 +584,8 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            PolicySummary = "域密码策略读取失败。";
-            AccountStatus = "账号合规状态读取失败。";
+            PolicySummary = Core.LocalizationService.Get("L.AdAudit.Status.PolicyFailed");
+            AccountStatus = Core.LocalizationService.Get("L.AdAudit.Status.AccountsFailed");
             PolicyNote = string.Empty;
 
             // 即使第二步策略读取失败，也要把第一步成功的 AD 体检落盘快照，避免重启丢失。
@@ -553,8 +603,7 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
             }
 
             // 显式说明：策略那部分没读到，但上面的发现项依然有效。
-            StatusMessage = $"审计部分完成：发现项已列出，但策略与账号明细读取失败（{exception.Message}）。"
-                + "策略相关结论请勿视为「已符合」。";
+            StatusMessage = Core.LocalizationService.Format("L.AdAudit.Status.PartialFailed", exception.Message);
         }
     }
 
@@ -615,46 +664,46 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
         if (!int.TryParse(portText?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int port)
             || port is < 1 or > 65535)
         {
-            error = "端口必须是 1~65535 的整数。";
+            error = Core.LocalizationService.Get("L.AdAudit.Status.InvalidPort");
             return false;
         }
 
         if (string.IsNullOrWhiteSpace(server))
         {
-            error = "请填写域控地址。";
+            error = Core.LocalizationService.Get("L.AdAudit.Status.NoServer");
             return false;
         }
 
         if (!useCurrentAccount && string.IsNullOrWhiteSpace(userName))
         {
-            error = "请填写只读查询账号，或勾选“使用当前 Windows 账号”。";
+            error = Core.LocalizationService.Get("L.AdAudit.Status.NoUser");
             return false;
         }
 
         if (!checkPasswordPolicy && !checkUsers && !checkComputers && !checkInfrastructure && !checkAdcs)
         {
-            error = "请至少勾选一个 AD 审计检查模块。";
+            error = Core.LocalizationService.Get("L.AdAudit.Error.NoModule");
             return false;
         }
 
         if (!int.TryParse(staleDaysText?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int staleDays)
             || staleDays is < 7 or > 3650)
         {
-            error = "闲置未登录天数必须是 7~3650 的整数。";
+            error = Core.LocalizationService.Get("L.AdAudit.Error.IdleDays");
             return false;
         }
 
         if (!int.TryParse(krbtgtRotationDaysText?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int krbtgtDays)
             || krbtgtDays is < 30 or > 3650)
         {
-            error = "krbtgt 轮换天数必须是 30~3650 的整数。";
+            error = Core.LocalizationService.Get("L.AdAudit.Error.KrbtgtDays");
             return false;
         }
 
         if (!int.TryParse(newAccountGraceDaysText?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int graceDays)
             || graceDays is < 1 or > 365)
         {
-            error = "新账号宽限天数必须是 1~365 的整数。";
+            error = Core.LocalizationService.Get("L.AdAudit.Error.NewAccountDays");
             return false;
         }
 
@@ -683,33 +732,62 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
         result.Findings.Count(item => !item.IsUnknown && item.Severity == severity);
 
     private void ApplyFilter() => Findings = FilterFindings(_allFindings, SeverityFilter);
+    /// <summary>
+    /// 把筛选下拉里的显示文本映射回稳定标识。
+    ///
+    /// 下拉显示的是随语言变化的文字，而筛选判断用的是稳定标识。
+    /// 这里做一次映射，两边就始终对得上。
+    /// </summary>
+    internal static string ResolveSeverityKey(string displayText)
+    {
+        if (displayText == AllSeverities)
+        {
+            return AllSeveritiesKey;
+        }
+
+        foreach ((string key, string resourceKey) in SeverityOptions)
+        {
+            if (displayText == Core.LocalizationService.Get(resourceKey))
+            {
+                return key;
+            }
+        }
+
+        // 认不出来时按「全部」处理，而不是漏筛——漏筛会让人以为没有该级别的项。
+        return AllSeveritiesKey;
+    }
 
     /// <summary>
     /// 按级别筛选发现项。
     ///
-    /// 关键点：「未知」不是严重级别，而是「这次没读到」。
-    /// 读不到的项 <see cref="AdFinding.Severity"/> 仍是 Info，
-    /// 所以按 SeverityText 匹配会把它们混进「提示」——
-    /// 用户看到一片"提示"，以为只是些无关紧要的说明，实际是没查出来。
+    /// ## 为什么按 SeverityKey 而不是 SeverityText
     ///
-    /// 因此「未知」按 IsUnknown 单独判定，「提示」等具体级别则必须排除 IsUnknown。
+    /// SeverityText 随语言变化，SeverityKey 是稳定标识。
+    /// 若拿显示文本做比较，切到英文后筛选会全部落空——
+    /// 用户看到「严重」却筛不出严重项。
+    ///
+    /// 另外「未知」不是严重级别，而是「这次没读到」：
+    /// 读不到的项 Severity 仍是 Info，所以必须按 IsUnknown 单独判定，
+    /// 具体级别则要排除 IsUnknown。
     /// </summary>
     internal static IReadOnlyList<AdFinding> FilterFindings(
         IReadOnlyList<AdFinding> findings,
         string severityFilter)
     {
-        if (severityFilter == AllSeverities)
+        string key = ResolveSeverityKey(severityFilter);
+
+        if (key == AllSeveritiesKey)
         {
             return findings.ToList();
         }
 
-        if (severityFilter == "未知")
+        if (key == SeverityKeyUnknown)
         {
             return findings.Where(item => item.IsUnknown).ToList();
         }
 
         return findings
-            .Where(item => !item.IsUnknown && item.SeverityText == severityFilter)
+            .Where(item => !item.IsUnknown && item.SeverityKey == key)
             .ToList();
     }
 }

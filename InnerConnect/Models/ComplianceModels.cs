@@ -32,11 +32,26 @@ public sealed class OfflineAuditEntry
 
     public string SeverityText => Strength switch
     {
-        PasswordStrength.Critical => "极弱",
-        PasswordStrength.Weak => "弱",
-        PasswordStrength.Medium => "中",
-        PasswordStrength.Strong => "强",
-        _ => "未破解"
+        PasswordStrength.Critical => Core.LocalizationService.Get("L.Common.Strength.Critical"),
+        PasswordStrength.Weak => Core.LocalizationService.Get("L.Common.Strength.Weak"),
+        PasswordStrength.Medium => Core.LocalizationService.Get("L.Common.Strength.Medium"),
+        PasswordStrength.Strong => Core.LocalizationService.Get("L.Common.Strength.Strong"),
+        _ => Core.LocalizationService.Get("L.Common.Strength.NotCracked")
+    };
+
+    /// <summary>
+    /// 强度的稳定标识，供界面做配色匹配。
+    ///
+    /// 界面的 DataTrigger 应匹配这个值而不是 SeverityText——
+    /// 后者随语言变化，语言一切换触发条件就失效（颜色不再显示）。
+    /// </summary>
+    public string StrengthKey => Strength switch
+    {
+        PasswordStrength.Critical => "Critical",
+        PasswordStrength.Weak => "Weak",
+        PasswordStrength.Medium => "Medium",
+        PasswordStrength.Strong => "Strong",
+        _ => "Unknown"
     };
 }
 
@@ -64,11 +79,11 @@ public sealed class PasswordCheckResult
 
     public string StrengthText => Strength switch
     {
-        PasswordStrength.Critical => "极弱",
-        PasswordStrength.Weak => "弱",
-        PasswordStrength.Medium => "中",
-        PasswordStrength.Strong => "强",
-        _ => "未知"
+        PasswordStrength.Critical => Core.LocalizationService.Get("L.Common.Strength.Critical"),
+        PasswordStrength.Weak => Core.LocalizationService.Get("L.Common.Strength.Weak"),
+        PasswordStrength.Medium => Core.LocalizationService.Get("L.Common.Strength.Medium"),
+        PasswordStrength.Strong => Core.LocalizationService.Get("L.Common.Strength.Strong"),
+        _ => Core.LocalizationService.Get("L.AdAudit.Policy.Unknown")
     };
 }
 
@@ -131,8 +146,8 @@ public sealed class PolicyGapResult
 
     public string StatusText => Status switch
     {
-        PolicyGapStatus.Passed => "符合",
-        PolicyGapStatus.Failed => "不符合",
-        _ => "无法判定"
+        PolicyGapStatus.Passed => Core.LocalizationService.Get("L.Common.Gap.Passed"),
+        PolicyGapStatus.Failed => Core.LocalizationService.Get("L.Common.Gap.Failed"),
+        _ => Core.LocalizationService.Get("L.Common.Gap.Unknown")
     };
 }

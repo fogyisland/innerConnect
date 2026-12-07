@@ -113,6 +113,29 @@ public static class LocalizationService
     }
 
     /// <summary>
+    /// 装入语言字典到指定 Application（测试环境用）。
+    ///
+    /// 单元测试里没有真正的 App 启动流程，字典不会自动加载，
+    /// 此时 <see cref="Get"/> 只会返回键名——断言「文案包含某个词」
+    /// 就会失败。这里让测试显式装一次。
+    /// </summary>
+    public static void LoadInto(Application application)
+    {
+        if (application is null)
+        {
+            return;
+        }
+
+        ResourceDictionary dictionary = new()
+        {
+            Source = Current == AppLanguage.English ? EnglishUri : ChineseUri
+        };
+
+        application.Resources.MergedDictionaries.Add(dictionary);
+        _currentDictionary = dictionary;
+    }
+
+    /// <summary>
     /// 切换语言并立即生效。
     ///
     /// 资源字典替换后，所有用 <c>DynamicResource</c> 绑定的界面会自动刷新；
@@ -192,6 +215,8 @@ public static class LocalizationService
             return string.Empty;
         }
 
+        // 优先走 Application 的资源字典：那是界面实际在用的那份，
+        // 切换语言时也由它统一替换。
         try
         {
             object? value = App?.TryFindResource(key);
@@ -205,8 +230,45 @@ public static class LocalizationService
             System.Diagnostics.Debug.WriteLine($"读取资源 {key} 失败：" + exception.Message);
         }
 
+        // 没有 Application 时（纯逻辑测试、后台线程）退回自行加载的字典。
+        // 否则 Get() 只会返回键名，断言文案的测试会集体失败，
+        // 而代码里用它拼出来的提示也会变成「L.AdAudit.Status.InvalidPort」。
+        string? standalone = TryGetStandalone(key);
+        if (standalone is not null)
+        {
+            return standalone;
+        }
+
         return fallback ?? key;
     }
+
+    /// <summary>
+    /// 从独立加载的字典里取值。加载失败时返回 null。
+    /// </summary>
+    private static string? TryGetStandalone(string key)
+    {
+        ResourceDictionary? dictionary = _standaloneDictionary;
+        if (dictionary is null)
+        {
+            dictionary = new ResourceDictionary
+            {
+                Source = Current == AppLanguage.English ? EnglishUri : ChineseUri
+            };
+
+            _standaloneDictionary = dictionary;
+        }
+
+        try
+        {
+            return dictionary[key] as string;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static ResourceDictionary? _standaloneDictionary;
 
     /// <summary>
     /// 带格式参数的本地化文本。

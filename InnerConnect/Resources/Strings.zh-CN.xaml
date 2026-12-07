@@ -610,4 +610,264 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Groups.Vuln.Completed">漏洞扫描完成：{0} 项命中（{1}）。</s:String>
     <s:String x:Key="L.Groups.Vuln.ReportPath"> 报告：{0}</s:String>
 
+<!-- ===================== AD 活动目录问题审计 ===================== -->
+    <s:String x:Key="L.AdAudit.Title">AD 活动目录问题审计</s:String>
+    <s:String x:Key="L.AdAudit.Subtitle">只读审计域策略与账号风险，不做口令猜解</s:String>
+    <s:String x:Key="L.AdAudit.RequirementsTip">点击查看完整配置与权限要求：&#x0a;1. 填写域控 FQDN/IP，默认 389 端口（LDAPS 为 636）&#x0a;2. 已加域可勾选当前 Windows 账号；未加域取消勾选并填只读域账号&#x0a;3. 普通只读账号可查约 90% 项目；读 PSO 细粒度策略需域管或委派只读权限</s:String>
+    <s:String x:Key="L.AdAudit.Requirements">审计要求</s:String>
+
+    <s:String x:Key="L.AdAudit.Label.Server">域控地址</s:String>
+    <s:String x:Key="L.AdAudit.Label.Port">端口</s:String>
+    <s:String x:Key="L.AdAudit.Label.UserName">查询账号（可选）</s:String>
+    <s:String x:Key="L.AdAudit.Label.Password">密码（不保存）</s:String>
+    <s:String x:Key="L.AdAudit.Label.Domain">域（可选，如 CORP.LOCAL）</s:String>
+    <s:String x:Key="L.AdAudit.Check.CurrentAccount">使用当前 Windows 账号</s:String>
+    <s:String x:Key="L.AdAudit.Check.Ssl">加密传输 (LDAPS)</s:String>
+    <s:String x:Key="L.AdAudit.SslTip">勾选后凭据走加密连接。填了账号密码却不勾选时，凭据会以明文经过网络，仅限内网可信链路使用。</s:String>
+    <s:String x:Key="L.AdAudit.Btn.Run">开始审计</s:String>
+    <s:String x:Key="L.AdAudit.Btn.Cancel">取消</s:String>
+    <s:String x:Key="L.AdAudit.Btn.ClearPassword">清除密码</s:String>
+
+    <s:String x:Key="L.AdAudit.CheckModules">检查模块：</s:String>
+    <s:String x:Key="L.AdAudit.Check.PasswordPolicy">密码与锁定策略 (含PSO)</s:String>
+    <s:String x:Key="L.AdAudit.Check.PasswordPolicyTip">检查最小长度、复杂性、可逆加密、历史长度、最短/最长使用期、锁定阈值/观察窗口与细粒度 PSO</s:String>
+    <s:String x:Key="L.AdAudit.Check.Users">用户账号/Kerberos/特权</s:String>
+    <s:String x:Key="L.AdAudit.Check.UsersTip">检查 AS-REP、Kerberoasting(SPN)、DES、可逆加密、非约束/协议转换委派、krbtgt 轮换、Guest、Protected Users、残留 adminCount 与闲置账号</s:String>
+    <s:String x:Key="L.AdAudit.Check.Computers">成员服务器委派/RBCD</s:String>
+    <s:String x:Key="L.AdAudit.Check.ComputersTip">枚举域内计算机并检查非域控成员服务器的非约束委派、协议转换与 RBCD</s:String>
+    <s:String x:Key="L.AdAudit.Check.Infrastructure">域基础设施/域控/信任</s:String>
+    <s:String x:Key="L.AdAudit.Check.InfrastructureTip">检查域/林功能级别、已停支域控 OS、MachineAccountQuota、域信任与 SID 过滤、AD 回收站</s:String>
+    <s:String x:Key="L.AdAudit.Check.Adcs">AD CS 证书模板 (ESC1)</s:String>
+    <s:String x:Key="L.AdAudit.Check.AdcsTip">只读筛查已发布证书模板是否具备 ESC1 高危静态特征</s:String>
+
+    <s:String x:Key="L.AdAudit.Thresholds">判定阈值：</s:String>
+    <s:String x:Key="L.AdAudit.Label.IdleDays">闲置未登录(天)</s:String>
+    <s:String x:Key="L.AdAudit.Label.IdleDaysTip">账号超过该天数未登录或从未登录时触发风险提示（7~3650，默认 180）</s:String>
+    <s:String x:Key="L.AdAudit.Label.KrbtgtDays">krbtgt 轮换(天)</s:String>
+    <s:String x:Key="L.AdAudit.Label.KrbtgtDaysTip">krbtgt 密码超过该天数未轮换时报高风险（30~3650，默认 180）</s:String>
+    <s:String x:Key="L.AdAudit.Label.NewAccountDays">新账号宽限(天)</s:String>
+    <s:String x:Key="L.AdAudit.Label.NewAccountDaysTip">新建账号超过该天数仍未设密时触发告警（1~365，默认 7）</s:String>
+    <s:String x:Key="L.AdAudit.Btn.ResetScope">恢复默认</s:String>
+
+    <s:String x:Key="L.AdAudit.Tab.Findings">体检发现</s:String>
+    <s:String x:Key="L.AdAudit.Tab.Policy">域密码策略</s:String>
+    <s:String x:Key="L.AdAudit.Tab.Accounts">账号合规</s:String>
+    <s:String x:Key="L.AdAudit.Tab.Gap">基线差距</s:String>
+    <s:String x:Key="L.AdAudit.Tab.Offline">离线审计</s:String>
+    <s:String x:Key="L.AdAudit.Tab.Verify">口令验证</s:String>
+
+    <s:String x:Key="L.AdAudit.Label.Severity">级别</s:String>
+    <s:String x:Key="L.AdAudit.Column.Severity">级别</s:String>
+    <s:String x:Key="L.AdAudit.Column.Category">类别</s:String>
+    <s:String x:Key="L.AdAudit.Column.Title">问题</s:String>
+    <s:String x:Key="L.AdAudit.Column.Detail">说明</s:String>
+    <s:String x:Key="L.AdAudit.Column.Recommendation">建议</s:String>
+    <s:String x:Key="L.AdAudit.Empty.NotRun">尚未执行审计</s:String>
+    <s:String x:Key="L.AdAudit.Empty.FillAndRun">填写域控信息后点击「开始审计」</s:String>
+
+    <s:String x:Key="L.AdAudit.Column.PolicyName">策略</s:String>
+    <s:String x:Key="L.AdAudit.Column.PolicyType">类型</s:String>
+    <s:String x:Key="L.AdAudit.Column.Complexity">复杂性</s:String>
+    <s:String x:Key="L.AdAudit.Column.MinLength">最小长度</s:String>
+    <s:String x:Key="L.AdAudit.Column.HistoryLength">历史次数</s:String>
+    <s:String x:Key="L.AdAudit.Column.MaxAge">最长使用期</s:String>
+    <s:String x:Key="L.AdAudit.Column.LockoutThreshold">锁定阈值</s:String>
+    <s:String x:Key="L.AdAudit.Column.LockoutDuration">锁定时长</s:String>
+    <s:String x:Key="L.AdAudit.Empty.PolicyNotRead">尚未读取域密码策略</s:String>
+
+    <s:String x:Key="L.AdAudit.Label.AccountLimit">账号上限</s:String>
+    <s:String x:Key="L.AdAudit.AccountLimitHint">域很大时只读前 N 个账号，避免长时间等待</s:String>
+    <s:String x:Key="L.AdAudit.Column.Account">账号</s:String>
+    <s:String x:Key="L.AdAudit.Column.Status">状态</s:String>
+    <s:String x:Key="L.AdAudit.Column.Enabled">启用</s:String>
+    <s:String x:Key="L.AdAudit.Column.PasswordExpiry">密码状态</s:String>
+    <s:String x:Key="L.AdAudit.Column.EffectivePolicy">生效策略</s:String>
+    <s:String x:Key="L.AdAudit.Column.LockedOut">已锁定</s:String>
+    <s:String x:Key="L.AdAudit.Column.BadPasswordCount">失败次数</s:String>
+    <s:String x:Key="L.AdAudit.Column.Risks">风险项</s:String>
+    <s:String x:Key="L.AdAudit.Empty.AccountsNotRead">尚未读取域账号状态</s:String>
+
+    <s:String x:Key="L.AdAudit.Btn.Reanalyze">重新对照基线</s:String>
+    <s:String x:Key="L.AdAudit.GapHint">把体检结果对照 CIS / 等保 2.0 基线逐条判定</s:String>
+    <s:String x:Key="L.AdAudit.Column.RuleId">编号</s:String>
+    <s:String x:Key="L.AdAudit.Column.Requirement">基线要求</s:String>
+    <s:String x:Key="L.AdAudit.Column.Verdict">判定</s:String>
+    <s:String x:Key="L.AdAudit.Column.Evidence">证据</s:String>
+    <s:String x:Key="L.AdAudit.Empty.GapNotRun">尚未执行基线对照</s:String>
+    <s:String x:Key="L.AdAudit.Empty.GapHint">完成一次审计后会自动对照，也可点上方按钮手动重跑</s:String>
+
+    <s:String x:Key="L.AdAudit.Offline.Intro">这个功能不做破解，也不做导出：它只接收你在别处已经做完的结果，帮你汇总成风险清单。完整流程分三步。</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step1">1 · 从域控导出账号密码文件（需域管理员权限，在授权范围内操作）</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step1Detail">文件叫 ntds.dit，是域控上的账号库。用系统自带的 ntdsutil 做快照导出，不需要装任何软件。</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step2">2 · 在隔离机器上把文件里的密码算出来（可选）</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step2Detail">用支持域账号格式的破解工具跑一遍，得到一个结果文件。这一步最花时间，通常只跑弱口令字典。不做这步也能做第 3 步，只是没法标出哪些账号密码确实很弱。</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step3">3 · 回到这里导入结果</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step3Detail">把上一步的结果文件拖进来。程序只读长度和字符类型，密码原文既不显示也不保存。</s:String>
+    <s:String x:Key="L.AdAudit.Btn.OpenGuide">打开详细操作说明</s:String>
+    <s:String x:Key="L.AdAudit.Offline.GuideHint">里面写了每一步的具体命令、工具在哪下载、文件格式长什么样</s:String>
+    <s:String x:Key="L.AdAudit.Offline.NoToolsHint">不熟悉这些工具也没关系——「体检发现」和「账号合规」两个子页能直接告诉你哪些账号有问题，不需要导出任何文件。</s:String>
+    <s:String x:Key="L.AdAudit.Btn.ImportOffline">导入结果文件</s:String>
+    <s:String x:Key="L.AdAudit.Btn.ExportCsv">导出 CSV</s:String>
+    <s:String x:Key="L.AdAudit.Btn.Clear">清空</s:String>
+    <s:String x:Key="L.AdAudit.Column.HashPrefix">哈希前缀</s:String>
+    <s:String x:Key="L.AdAudit.Column.IsCracked">已破解</s:String>
+    <s:String x:Key="L.AdAudit.Column.Length">长度</s:String>
+    <s:String x:Key="L.AdAudit.Column.Strength">强度</s:String>
+    <s:String x:Key="L.AdAudit.Column.Pattern">字符模式</s:String>
+    <s:String x:Key="L.AdAudit.Empty.OfflineNotImported">尚未导入离线审计结果</s:String>
+    <s:String x:Key="L.AdAudit.Empty.OfflineHint">导入后在此核对每个账号的口令强度</s:String>
+
+    <s:String x:Key="L.AdAudit.Label.VerifyAccount">目标账号（单个）</s:String>
+    <s:String x:Key="L.AdAudit.Label.VerifyPassword">候选口令（单次验证，不重试）</s:String>
+    <s:String x:Key="L.AdAudit.Btn.Verify">验证</s:String>
+    <s:String x:Key="L.AdAudit.Btn.ClearVerify">清除</s:String>
+    <s:String x:Key="L.AdAudit.VerifyConstraints">安全约束说明</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule1">1. 每次只验证一个账号、一个口令，失败即停止，不会重试或切换口令。</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule2">2. 验证前读取该账号的失败次数与锁定阈值；剩余次数不足时直接拒绝执行。</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule3">3. 账号已禁用或已锁定时不执行验证。</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule4">4. 密码只在内存中用于本次连接，随即清空，不写入数据库或日志。</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule5">5. 同一账号本次运行中失败过就不再尝试，避免把账号推到锁定。</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule6">6. 验证成功也会给出强度评级，便于判断该口令是否虽然有效但过弱。</s:String>
+
+    <!-- 状态与提示 -->
+    <s:String x:Key="L.AdAudit.Status.Ready">填写域控地址后开始审计。</s:String>
+    <s:String x:Key="L.AdAudit.Status.InvalidPort">端口必须是 1~65535 的整数。</s:String>
+    <s:String x:Key="L.AdAudit.Status.NoServer">请填写域控地址。</s:String>
+    <s:String x:Key="L.AdAudit.Status.NoUser">请填写只读查询账号，或勾选“使用当前 Windows 账号”。</s:String>
+    <s:String x:Key="L.AdAudit.Status.PlaintextWarning">警告：显式账号 + 非 LDAPS，凭据以明文传输。建议勾选 LDAPS；正在以只读方式查询...</s:String>
+    <s:String x:Key="L.AdAudit.Status.Querying">正在以只读方式查询域信息...</s:String>
+    <s:String x:Key="L.AdAudit.Status.Cancelled">审计已取消。</s:String>
+    <s:String x:Key="L.AdAudit.Status.Failed">审计失败：{0}</s:String>
+    <s:String x:Key="L.AdAudit.Status.NoFindings">审计完成，未发现明显风险项。</s:String>
+    <s:String x:Key="L.AdAudit.Status.FindingCount">审计完成，共 {0} 项发现。</s:String>
+    <s:String x:Key="L.AdAudit.Status.ReadingPolicy">体检完成，正在读取域密码策略与账号合规状态...</s:String>
+    <s:String x:Key="L.AdAudit.Status.PolicyRead">策略读取完成，正在读取账号合规状态...</s:String>
+    <s:String x:Key="L.AdAudit.Status.AccountsRead">共读取 {0} 个账号，{1} 个存在风险项，{2} 个当前锁定。（失败次数仅来自当前域控，不跨域控复制）</s:String>
+    <s:String x:Key="L.AdAudit.Status.PartialFailed">审计部分完成：发现项已列出，但策略与账号明细读取失败（{0}）。策略相关结论请勿视为「已符合」。</s:String>
+    <s:String x:Key="L.AdAudit.Status.PolicyFailed">域密码策略读取失败。</s:String>
+    <s:String x:Key="L.AdAudit.Status.AccountsFailed">账号合规状态读取失败。</s:String>
+    <s:String x:Key="L.AdAudit.ScopeSummary">审计范围与阈值配置：已选 {0}/5 项 · 闲置 {1} 天 · krbtgt {2} 天 · 宽限 {3} 天</s:String>
+    <s:String x:Key="L.AdAudit.Summary.Domain">域：{0}    域控：{1}</s:String>
+    <s:String x:Key="L.AdAudit.Summary.Counts">用户 {0} · 组 {1} · 计算机 {2}</s:String>
+    <s:String x:Key="L.AdAudit.Summary.Findings">发现 {0} 项（严重 {1}、高 {2}、中 {3}、低 {4}、提示 {5}{6}）</s:String>
+    <s:String x:Key="L.AdAudit.Summary.UnknownCount">、未知 {0}</s:String>
+    <s:String x:Key="L.AdAudit.Summary.NotComplete">体检未完成</s:String>
+    <s:String x:Key="L.AdAudit.Status.CheckFailed">体检失败：{0}</s:String>
+    <s:String x:Key="L.AdAudit.Policy.FineGrainedCount">；另有 {0} 条细粒度策略</s:String>
+    <s:String x:Key="L.AdAudit.Policy.FineGrainedDenied">；细粒度策略读取受限</s:String>
+    <s:String x:Key="L.AdAudit.Policy.NoFineGrained">；无细粒度策略</s:String>
+    <s:String x:Key="L.AdAudit.Status.Truncated">（已达到上限 {0}，域内仍有未加载账号，统计不完整）</s:String>
+    <s:String x:Key="L.AdAudit.Error.NoModule">请至少勾选一个 AD 审计检查模块。</s:String>
+    <s:String x:Key="L.AdAudit.Error.IdleDays">闲置未登录天数必须是 7~3650 的整数。</s:String>
+    <s:String x:Key="L.AdAudit.Error.KrbtgtDays">krbtgt 轮换天数必须是 30~3650 的整数。</s:String>
+    <s:String x:Key="L.AdAudit.Error.NewAccountDays">新账号宽限天数必须是 1~365 的整数。</s:String>
+    <s:String x:Key="L.AdAudit.Policy.NotRead">尚未读取域密码策略</s:String>
+    <s:String x:Key="L.AdAudit.Accounts.Hint">点击「开始审计」后会自动读取策略与账号。</s:String>
+    <s:String x:Key="L.AdAudit.Gap.Hint">完成一次审计后会自动对照基线。</s:String>
+    <s:String x:Key="L.AdAudit.Offline.NotImported">尚未导入离线审计结果。</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Hint">填写账号与候选口令后执行验证。</s:String>
+    <s:String x:Key="L.AdAudit.Gap.NoResult">还没有可用的体检结果，请先执行一次只读体检。</s:String>
+    <s:String x:Key="L.AdAudit.Gap.Summary">共 {0} 条基线：符合 {1} 条，不符合 {2} 条{3}。（数据来自 {4} 的体检结果）</s:String>
+    <s:String x:Key="L.AdAudit.Gap.UnknownCount">，无法判定 {0} 条（相关属性未读取到）</s:String>
+    <s:String x:Key="L.AdAudit.Gap.Updated">基线对照已更新。</s:String>
+    <s:String x:Key="L.AdAudit.Verify.NeedAccount">请填写要验证的账号。</s:String>
+    <s:String x:Key="L.AdAudit.Verify.NeedPassword">请填写候选口令。</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Running">正在执行许可式验证（单次，不重试）...</s:String>
+    <s:String x:Key="L.AdAudit.Verify.LockThreshold">（验证前失败计数 {0}，锁定阈值 {1}）</s:String>
+    <s:String x:Key="L.AdAudit.Policy.NotEnabled">未启用</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Cancelled">验证已取消。</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Failed">验证失败：{0}</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Cleared">已清除。</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ImportTitle">导入离线审计结果</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ImportFilter">审计结果 (*.txt;*.csv;*.potfile)|*.txt;*.csv;*.potfile|所有文件 (*.*)|*.*</s:String>
+    <s:String x:Key="L.AdAudit.Offline.NoRecords">文件中没有可识别的记录（支持常见破解工具的输出与「账号,哈希[,明文]」CSV）。</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Parsed">已从 {0} 解析 {1} 条记录。</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ImportFailed">导入失败：{0}</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ImportFailedTitle">导入失败</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Summary">共 {0} 条：极弱 {1}、弱 {2}、中 {3}、强 {4}、未破解 {5}</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Cleared">已清空离线审计结果。</s:String>
+    <s:String x:Key="L.AdAudit.Offline.NothingToExport">没有可导出的结果。</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ExportTitle">导出离线审计结果</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ExportFilter">CSV 文件 (*.csv)|*.csv</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ExportFileName">离线审计结果_{0}.csv</s:String>
+    <s:String x:Key="L.AdAudit.Offline.CsvHeader">账号,哈希前缀,是否已破解,口令长度,强度,字符模式</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Yes">是</s:String>
+    <s:String x:Key="L.AdAudit.Offline.No">否</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Exported">已导出 {0} 条记录到：{1}</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ExportFailed">导出失败：{0}</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ExportFailedTitle">导出失败</s:String>
+    <s:String x:Key="L.AdAudit.Req.WindowTitle">AD 活动目录审计配置与要求</s:String>
+    <s:String x:Key="L.AdAudit.Req.Heading">AD 活动目录问题审计 · 完整配置指南与审计要求</s:String>
+    <s:String x:Key="L.AdAudit.Req.Intro">本页汇总界面参数、审计范围与阈值配置、各子页用法，以及 AD 域控侧最小权限只读账号与 LDAPS 前置要求。</s:String>
+    <s:String x:Key="L.AdAudit.Req.Section1">一、连接与身份验证配置</s:String>
+    <s:String x:Key="L.AdAudit.Req.S1Title">1. 域控地址（必填）</s:String>
+    <s:String x:Key="L.AdAudit.Req.S1Body">填写目标域控制器的 FQDN（推荐，如 dc01.corp.local）或 IP（如 10.0.0.10）。启用 LDAPS 时强烈建议填写 FQDN，避免因证书主体名不匹配导致 TLS 握手失败。</s:String>
+    <s:String x:Key="L.AdAudit.Req.S2Title">2. 端口与加密传输 (LDAPS)</s:String>
+    <s:String x:Key="L.AdAudit.Req.S2Body">默认 LDAP 为 389 端口；勾选「加密传输 (LDAPS)」后自动切为 636（自定义非标准端口不会被覆盖）。使用显式账号密码时强烈建议勾选 LDAPS，否则凭据将以明文过网。</s:String>
+    <s:String x:Key="L.AdAudit.Req.S3Title">3. 身份验证方式（二选一）</s:String>
+    <s:String x:Key="L.AdAudit.Req.S3Body">• 本机已加域：勾选「使用当前 Windows 账号」，直接通过当前域登录会话认证，无需填写下方账号和密码。&#x0a;• 未加域或跨域审计：取消勾选，填写「查询账号」「密码」和「域」。账号可直接写 CORP\audit 或 audit@corp.local，也可只填用户名并在「域」栏填 corp.local 或 CORP。密码仅用于本次绑定，完成后自动清空。</s:String>
+    <s:String x:Key="L.AdAudit.Req.Section2">二、审计范围开关与判定阈值（页面顶部可展开配置）</s:String>
+    <s:String x:Key="L.AdAudit.Req.ModulesBody">• 密码与锁定策略 (含 PSO)：检查最小长度、复杂性、可逆加密、历史长度、最短/最长使用期、锁定阈值、观察窗口与细粒度密码策略。&#x0a;• 用户账号 / Kerberos / 特权：检查 AS-REP Roastable、Kerberoasting(SPN)、DES 弱加密、可逆加密、非约束/协议转换委派、krbtgt 轮换、内置 Guest、Protected Users、残留 adminCount 与闲置账号。&#x0a;• 成员服务器委派 / RBCD：枚举计算机对象，排查非域控成员服务器的非约束委派、协议转换与 RBCD。&#x0a;• 域基础设施 / 域控 / 信任：检查域/林功能级别、已停支域控 OS（2003/2008/2012）、MachineAccountQuota、域信任与 SID 过滤、AD 回收站。&#x0a;• AD CS 证书模板 (ESC1)：只读筛查已发布 CA 启用的模板是否具备 ESC1 静态高危特征（需进一步核查模板 ACL）。</s:String>
+    <s:String x:Key="L.AdAudit.Req.ThresholdsTitle">判定阈值（均支持自定义与一键恢复默认）：</s:String>
+    <s:String x:Key="L.AdAudit.Req.ThresholdsBody">• 闲置未登录天数（7~3650，默认 180）：超过该天数未登录或自创建起从未登录的启用账号会触发风险提示。&#x0a;• krbtgt 轮换天数（30~3650，默认 180）：krbtgt 密码超过该天数未轮换时报高风险（黄金票据防护）。&#x0a;• 新账号宽限天数（1~365，默认 7）：新建账号超过该天数仍未设密（pwdLastSet=0）时告警。&#x0a;• 注意：若主动取消勾选某个检查模块，对应的 CIS / 等保基线会诚实标为「无法判定」，不会误判为「符合」。</s:String>
+    <s:String x:Key="L.AdAudit.Req.Section3">三、各子页功能与补充配置</s:String>
+    <s:String x:Key="L.AdAudit.Req.SubPagesBody">• 体检发现：点击「开始审计」自动汇总上述全部已勾选模块的结果，可按严重/高/中/低/提示/未知筛选。&#x0a;• 域密码策略：展示默认域策略与细粒度策略（PSO）明细表，读不到的属性显示为「未知」。&#x0a;• 账号合规：支持在子页顶部调整「账号上限」（默认 300，最高 5000）；达到上限时状态栏会提示统计不完整。&#x0a;• 基线差距：审计完成后自动对照 CIS / 等保 2.0 产出 10 条结论（符合 / 不符合 / 无法判定）。&#x0a;• 离线审计 / 独立「口令审计」页：用于对授权导出的哈希做离线强度评估，结果会自动纳入「安全报告」，但不含明文与完整哈希。&#x0a;• 口令验证：在单独子页填写单个账号与候选口令，仅发一次绑定、失败即停，且受 PSO 锁定阈值与进程级去重保护。</s:String>
+    <s:String x:Key="L.AdAudit.Req.Section4">四、AD 域控侧前置准备（最小权限只读账号与 LDAPS）</s:String>
+    <s:String x:Key="L.AdAudit.Req.PermTitle">1. 权限分级与覆盖差异</s:String>
+    <s:String x:Key="L.AdAudit.Req.PermBody">• 普通域只读账号（Domain Users）：可完成约 90% 检查（域策略、功能级别、MAQ、域控版本、信任、用户/计算机委派、Kerberos、AD CS 静态特征）。&#x0a;• 推荐做法（最小权限只读审计账号）：无需加入 Domain Admins，只需新建一个普通域账号（如 ad_auditor），在域控上执行以下命令授予读取细粒度密码策略（PSO）的只读权限即可补齐主要盲区：</s:String>
+    <s:String x:Key="L.AdAudit.Req.FirewallTitle">2. 网络防火墙与 LDAPS (636) 要求</s:String>
+    <s:String x:Key="L.AdAudit.Req.FirewallBody">• 防火墙需放行本机到目标域控的 TCP 389（LDAP）或 TCP 636（LDAPS）。&#x0a;• 启用 LDAPS 时，域控需已安装有效的服务器身份验证证书（Kerberos Authentication / Domain Controller 模板），且本机受信任根证书颁发机构（Root CA）已信任签发该证书的 CA。&#x0a;• 建议用 PowerShell 验证 636 端口连通性：Test-NetConnection dc01.corp.local -Port 636</s:String>
+    <s:String x:Key="L.AdAudit.Req.SafetyNotice">安全边界：自动审计全程只执行只读 LDAP 查询，不修改任何域对象、不触发账号锁定、不采集密码明文或哈希。权限不足或未勾选的检查项会明确标为「未知 / 无法判定」，绝不给出虚假的“全部符合”结论。请务必仅在获得书面授权的域环境中执行。</s:String>
+    <s:String x:Key="L.AdAudit.Req.GotIt">我知道了</s:String>
+    <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
+
+    <!-- 策略显示值 -->
+    <s:String x:Key="L.AdAudit.Policy.Default">默认域策略</s:String>
+    <s:String x:Key="L.AdAudit.Policy.FineGrained">细粒度 (PSO)</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Unknown">未知</s:String>
+    <s:String x:Key="L.AdAudit.Policy.On">开</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Off">关</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Chars">{0} 位</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Times">{0} 次</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Days">{0} 天</s:String>
+    <s:String x:Key="L.AdAudit.Policy.NeverExpires">永不过期</s:String>
+    <s:String x:Key="L.AdAudit.Policy.LockDurationUnknown">锁定时长未知</s:String>
+    <s:String x:Key="L.AdAudit.Policy.LockUntilAdmin">锁定至管理员解锁</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Minutes">{0} 分钟</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Summary">最小长度 {0} · 复杂性 {1} · 历史 {2} · 最长使用期 {3} · 锁定 {4}</s:String>
+
+    <!-- 账号显示值 -->
+    <s:String x:Key="L.AdAudit.Account.RiskNone">无</s:String>
+    <s:String x:Key="L.AdAudit.Account.Disabled">已禁用</s:String>
+    <s:String x:Key="L.AdAudit.Account.Locked">已锁定</s:String>
+    <s:String x:Key="L.AdAudit.Account.Compliant">合规</s:String>
+    <s:String x:Key="L.AdAudit.Account.NeedsAttention">需关注</s:String>
+    <s:String x:Key="L.AdAudit.Account.SmartCard">智能卡账号</s:String>
+    <s:String x:Key="L.AdAudit.Account.MustChange">下次登录须改</s:String>
+    <s:String x:Key="L.AdAudit.Account.Expired">已过期</s:String>
+
+    <!-- 通用显示值（跨模块共用） -->
+    <s:String x:Key="L.Common.Severity.Critical">严重</s:String>
+    <s:String x:Key="L.Common.Severity.High">高</s:String>
+    <s:String x:Key="L.Common.Severity.Medium">中</s:String>
+    <s:String x:Key="L.Common.Severity.Low">低</s:String>
+    <s:String x:Key="L.Common.Severity.Info">提示</s:String>
+    <s:String x:Key="L.Common.Severity.Unknown">未知</s:String>
+    <s:String x:Key="L.Common.AllSeverities">全部</s:String>
+
+    <s:String x:Key="L.Common.Strength.Critical">极弱</s:String>
+    <s:String x:Key="L.Common.Strength.Weak">弱</s:String>
+    <s:String x:Key="L.Common.Strength.Medium">中</s:String>
+    <s:String x:Key="L.Common.Strength.Strong">强</s:String>
+    <s:String x:Key="L.Common.Strength.NotCracked">未破解</s:String>
+
+    <s:String x:Key="L.Common.Gap.Passed">符合</s:String>
+    <s:String x:Key="L.Common.Gap.Failed">不符合</s:String>
+    <s:String x:Key="L.Common.Gap.Unknown">无法判定</s:String>
+
+    <s:String x:Key="L.Common.Dc.Rodc">RODC（只读域控）</s:String>
+    <s:String x:Key="L.Common.Dc.Rwdc">RWDC（可写域控）</s:String>
+    <s:String x:Key="L.Common.Trust.InForest">林内信任</s:String>
+    <s:String x:Key="L.Common.Trust.External">外部/跨林信任</s:String>
+
 </ResourceDictionary>

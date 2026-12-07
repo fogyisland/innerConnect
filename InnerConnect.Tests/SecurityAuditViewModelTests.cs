@@ -54,7 +54,7 @@ public sealed class SecurityAuditViewModelTests
             out _, out string error);
 
         Assert.False(isOk);
-        Assert.Contains("域控地址", error);
+        Assert.Contains(Core.LocalizationService.Get("L.AdAudit.Status.NoServer"), error);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class SecurityAuditViewModelTests
 
         Assert.False(isOk);
         // 提示必须给出两条出路：只说"请填写账号"会让只有当前账号的人卡住。
-        Assert.Contains("使用当前 Windows 账号", error);
+        Assert.Contains(Core.LocalizationService.Get("L.AdAudit.Status.NoUser"), error);
     }
 
     [Fact]
@@ -165,6 +165,15 @@ public sealed class SecurityAuditViewModelTests
 
     // ---------- 发现项筛选 ----------
 
+    /// <summary>
+    /// 取当前语言下某个筛选级别的显示文本。
+    ///
+    /// 筛选下拉里显示的是随语言变化的文字，测试不应写死中文——
+    /// 否则切到英文后测试会误报失败。
+    /// </summary>
+    private static string FilterText(string resourceKey) =>
+        Core.LocalizationService.Get(resourceKey);
+
     [Fact]
     public void 严重级别筛选列表包含未知()
     {
@@ -172,14 +181,14 @@ public sealed class SecurityAuditViewModelTests
         // 不能混在「提示」里，否则权限不足时用户看到一片"提示"以为没事。
         SecurityAuditViewModel viewModel = new();
 
-        Assert.Contains("未知", viewModel.SeverityFilters);
+        Assert.Contains(
+            FilterText("L.Common.Severity.Unknown"),
+            viewModel.SeverityFilters);
     }
 
     [Fact]
     public void 筛选未知时只返回读不到的项()
     {
-        SecurityAuditViewModel viewModel = new();
-
         IReadOnlyList<AdFinding> filtered = SecurityAuditViewModel.FilterFindings(
             new List<AdFinding>
             {
@@ -187,7 +196,7 @@ public sealed class SecurityAuditViewModelTests
                 NewFinding("密码永不过期", FindingSeverity.High),
                 NewFinding("长期未登录", FindingSeverity.Low)
             },
-            "未知");
+            FilterText("L.Common.Severity.Unknown"));
 
         Assert.Single(filtered);
         Assert.True(filtered[0].IsUnknown);
@@ -204,7 +213,7 @@ public sealed class SecurityAuditViewModelTests
                 NewFinding("无法读取锁定策略", FindingSeverity.Info, isUnknown: true),
                 NewFinding("小提示", FindingSeverity.Info)
             },
-            "提示");
+            FilterText("L.Common.Severity.Info"));
 
         Assert.Single(filtered);
         Assert.False(filtered[0].IsUnknown);
@@ -219,7 +228,7 @@ public sealed class SecurityAuditViewModelTests
                 NewFinding("无法读取锁定策略", FindingSeverity.Info, isUnknown: true),
                 NewFinding("密码永不过期", FindingSeverity.High)
             },
-            "全部");
+            FilterText("L.Common.AllSeverities"));
 
         Assert.Equal(2, filtered.Count);
     }
@@ -234,10 +243,31 @@ public sealed class SecurityAuditViewModelTests
                 NewFinding("高级项", FindingSeverity.High),
                 NewFinding("中级项", FindingSeverity.Medium)
             },
-            "高");
+            FilterText("L.Common.Severity.High"));
 
         Assert.Single(filtered);
         Assert.Equal("高级项", filtered[0].Title);
+    }
+
+    /// <summary>
+    /// 显示文本与判断值必须分开。
+    ///
+    /// 若拿显示文本（随语言变化）做筛选判断，切到英文后筛选会全部落空：
+    /// 用户看到「严重」却筛不出严重项。这是最容易被忽略的一类问题，
+    /// 因为在中文下一切正常。
+    /// </summary>
+    [Fact]
+    public void 筛选判断使用稳定标识而不是显示文本()
+    {
+        // 显示文本是「严重」，稳定标识是 "Critical"。
+        Assert.Equal("Critical", SecurityAuditViewModel.ResolveSeverityKey(
+            FilterText("L.Common.Severity.Critical")));
+
+        Assert.Equal("Unknown", SecurityAuditViewModel.ResolveSeverityKey(
+            FilterText("L.Common.Severity.Unknown")));
+
+        Assert.Equal("High", SecurityAuditViewModel.ResolveSeverityKey(
+            FilterText("L.Common.Severity.High")));
     }
 
     // ---------- 源码契约：LDAPS 必须真的生效 ----------
@@ -335,7 +365,7 @@ public sealed class SecurityAuditViewModelTests
 
         Assert.Contains("BtnAuditRequirements", xaml, StringComparison.Ordinal);
         Assert.Contains("BrushCallToAction", xaml, StringComparison.Ordinal);
-        Assert.Contains("审计要求", xaml, StringComparison.Ordinal);
+        Assert.Contains("L.AdAudit.Requirements", xaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"?\"", xaml, StringComparison.Ordinal);
         Assert.Contains("ExpAuditConfig", xaml, StringComparison.Ordinal);
     }
@@ -346,10 +376,21 @@ public sealed class SecurityAuditViewModelTests
         string xaml = ReadSourceFile(
             System.IO.Path.Combine("InnerConnect", "Views", "AdAuditRequirementsWindow.xaml"));
 
+        // 可复制的授权命令留在弹窗里（命令本身不该翻译）。
         Assert.Contains("dsacls", xaml, StringComparison.Ordinal);
         Assert.Contains("Password Settings Container", xaml, StringComparison.Ordinal);
-        Assert.Contains("LDAPS", xaml, StringComparison.Ordinal);
-        Assert.Contains("判定阈值", xaml, StringComparison.Ordinal);
+
+        // 说明文字已改为资源键，断言键名而不是中文文案。
+        Assert.Contains("L.AdAudit.Req.ThresholdsTitle", xaml, StringComparison.Ordinal);
+        Assert.Contains("L.AdAudit.Req.PermBody", xaml, StringComparison.Ordinal);
+        Assert.Contains("L.AdAudit.Req.SafetyNotice", xaml, StringComparison.Ordinal);
+
+        // LDAPS 是技术术语，不翻译：中英文都保留原样。
+        // 内容搬到了资源里，所以这里查资源文件而不是 XAML。
+        string resources = ReadSourceFile(
+            System.IO.Path.Combine("InnerConnect", "Resources", "Strings.zh-CN.xaml"));
+
+        Assert.Contains("LDAPS", resources, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -362,7 +403,7 @@ public sealed class SecurityAuditViewModelTests
             out _, out string error);
 
         Assert.False(isOk);
-        Assert.Contains("至少勾选一个", error);
+        Assert.Contains(Core.LocalizationService.Get("L.AdAudit.Error.NoModule"), error);
     }
 
     [Theory]

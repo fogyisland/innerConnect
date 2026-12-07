@@ -33,14 +33,40 @@ public sealed class AdFinding
     /// <summary>受影响的账号/主机/模板等对象名称（上限截断保护，供正式报告与整改台账导出）。</summary>
     public List<string> AffectedItems { get; set; } = new();
 
-    public string SeverityText => IsUnknown ? "未知" : Severity switch
-    {
-        FindingSeverity.Critical => "严重",
-        FindingSeverity.High => "高",
-        FindingSeverity.Medium => "中",
-        FindingSeverity.Low => "低",
-        _ => "提示"
-    };
+    /// <summary>
+    /// 严重级别的显示文本。
+    ///
+    /// 走资源字典而不是硬编码中文：界面上有 DataTrigger 按这个值匹配配色
+    /// （<c>Value="严重"</c>），若显示文本随语言变化而触发条件不变，
+    /// 切到英文后颜色就失效了。
+    /// </summary>
+    public string SeverityText => IsUnknown
+        ? Core.LocalizationService.Get("L.Common.Severity.Unknown")
+        : Severity switch
+        {
+            FindingSeverity.Critical => Core.LocalizationService.Get("L.Common.Severity.Critical"),
+            FindingSeverity.High => Core.LocalizationService.Get("L.Common.Severity.High"),
+            FindingSeverity.Medium => Core.LocalizationService.Get("L.Common.Severity.Medium"),
+            FindingSeverity.Low => Core.LocalizationService.Get("L.Common.Severity.Low"),
+            _ => Core.LocalizationService.Get("L.Common.Severity.Info")
+        };
+
+    /// <summary>
+    /// 严重级别的稳定标识，供界面做配色匹配。
+    ///
+    /// 界面的 DataTrigger 应匹配这个值而不是 SeverityText——
+    /// 后者随语言变化，一旦语言切换，触发条件就失效（颜色不再生效）。
+    /// </summary>
+    public string SeverityKey => IsUnknown
+        ? "Unknown"
+        : Severity switch
+        {
+            FindingSeverity.Critical => "Critical",
+            FindingSeverity.High => "High",
+            FindingSeverity.Medium => "Medium",
+            FindingSeverity.Low => "Low",
+            _ => "Info"
+        };
 }
 
 /// <summary>域控制器基础信息（只读采集，供正式报告与版本风险评估）。</summary>
@@ -56,7 +82,9 @@ public sealed class AdDomainControllerInfo
 
     public bool IsReadOnly { get; set; }
 
-    public string RoleText => IsReadOnly ? "RODC（只读域控）" : "RWDC（可写域控）";
+    public string RoleText => IsReadOnly
+        ? Core.LocalizationService.Get("L.Common.Dc.Rodc")
+        : Core.LocalizationService.Get("L.Common.Dc.Rwdc");
 }
 
 /// <summary>域信任关系基础信息（只读采集）。</summary>
@@ -70,7 +98,9 @@ public sealed class AdTrustInfo
 
     public bool SidFilteringEnabled { get; set; }
 
-    public string TypeText => IsWithinForest ? "林内信任" : "外部/跨林信任";
+    public string TypeText => IsWithinForest
+        ? Core.LocalizationService.Get("L.Common.Trust.InForest")
+        : Core.LocalizationService.Get("L.Common.Trust.External");
 }
 
 /// <summary>一次 AD 体检的完整结果。</summary>

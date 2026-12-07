@@ -611,4 +611,264 @@ Until the database is synced, any "no vulnerabilities found" conclusion is unrel
     <s:String x:Key="L.Groups.Vuln.Completed">Vulnerability scan complete: {0} matches ({1}).</s:String>
     <s:String x:Key="L.Groups.Vuln.ReportPath"> Report: {0}</s:String>
 
+<!-- ===================== AD directory audit ===================== -->
+    <s:String x:Key="L.AdAudit.Title">AD Directory Audit</s:String>
+    <s:String x:Key="L.AdAudit.Subtitle">Read-only audit of domain policy and account risks; no password guessing</s:String>
+    <s:String x:Key="L.AdAudit.RequirementsTip">Click for full setup and permission requirements:&#x0a;1. Enter the domain controller FQDN/IP; default port 389 (636 for LDAPS)&#x0a;2. Domain-joined machines can use the current Windows account; otherwise uncheck it and supply a read-only domain account&#x0a;3. A normal read-only account covers about 90% of checks; reading fine-grained PSO policies needs Domain Admin or delegated read access</s:String>
+    <s:String x:Key="L.AdAudit.Requirements">Audit requirements</s:String>
+
+    <s:String x:Key="L.AdAudit.Label.Server">Domain controller</s:String>
+    <s:String x:Key="L.AdAudit.Label.Port">Port</s:String>
+    <s:String x:Key="L.AdAudit.Label.UserName">Query account (optional)</s:String>
+    <s:String x:Key="L.AdAudit.Label.Password">Password (not saved)</s:String>
+    <s:String x:Key="L.AdAudit.Label.Domain">Domain (optional, e.g. CORP.LOCAL)</s:String>
+    <s:String x:Key="L.AdAudit.Check.CurrentAccount">Use current Windows account</s:String>
+    <s:String x:Key="L.AdAudit.Check.Ssl">Encrypted transport (LDAPS)</s:String>
+    <s:String x:Key="L.AdAudit.SslTip">When checked, credentials travel over an encrypted connection. Without it, credentials are sent in clear text across the network — acceptable only on trusted internal links.</s:String>
+    <s:String x:Key="L.AdAudit.Btn.Run">Start audit</s:String>
+    <s:String x:Key="L.AdAudit.Btn.Cancel">Cancel</s:String>
+    <s:String x:Key="L.AdAudit.Btn.ClearPassword">Clear password</s:String>
+
+    <s:String x:Key="L.AdAudit.CheckModules">Check modules:</s:String>
+    <s:String x:Key="L.AdAudit.Check.PasswordPolicy">Password and lockout policy (incl. PSO)</s:String>
+    <s:String x:Key="L.AdAudit.Check.PasswordPolicyTip">Checks minimum length, complexity, reversible encryption, history length, min/max age, lockout threshold and observation window, plus fine-grained PSO policies</s:String>
+    <s:String x:Key="L.AdAudit.Check.Users">User accounts / Kerberos / privileges</s:String>
+    <s:String x:Key="L.AdAudit.Check.UsersTip">Checks AS-REP, Kerberoasting (SPN), DES, reversible encryption, unconstrained/protocol-transition delegation, krbtgt rotation, Guest, Protected Users, leftover adminCount and idle accounts</s:String>
+    <s:String x:Key="L.AdAudit.Check.Computers">Member server delegation / RBCD</s:String>
+    <s:String x:Key="L.AdAudit.Check.ComputersTip">Enumerates domain computers and checks unconstrained delegation, protocol transition and RBCD on non-DC member servers</s:String>
+    <s:String x:Key="L.AdAudit.Check.Infrastructure">Domain infrastructure / DCs / trusts</s:String>
+    <s:String x:Key="L.AdAudit.Check.InfrastructureTip">Checks domain and forest functional levels, out-of-support DC operating systems, MachineAccountQuota, domain trusts and SID filtering, AD recycle bin</s:String>
+    <s:String x:Key="L.AdAudit.Check.Adcs">AD CS certificate templates (ESC1)</s:String>
+    <s:String x:Key="L.AdAudit.Check.AdcsTip">Read-only screening of published certificate templates for ESC1 high-risk static traits</s:String>
+
+    <s:String x:Key="L.AdAudit.Thresholds">Thresholds:</s:String>
+    <s:String x:Key="L.AdAudit.Label.IdleDays">Idle (days)</s:String>
+    <s:String x:Key="L.AdAudit.Label.IdleDaysTip">Accounts idle longer than this (or never used) raise a risk finding (7–3650, default 180)</s:String>
+    <s:String x:Key="L.AdAudit.Label.KrbtgtDays">krbtgt rotation (days)</s:String>
+    <s:String x:Key="L.AdAudit.Label.KrbtgtDaysTip">A krbtgt password older than this without rotation is reported as high risk (30–3650, default 180)</s:String>
+    <s:String x:Key="L.AdAudit.Label.NewAccountDays">New account grace (days)</s:String>
+    <s:String x:Key="L.AdAudit.Label.NewAccountDaysTip">New accounts still without a password after this many days raise a warning (1–365, default 7)</s:String>
+    <s:String x:Key="L.AdAudit.Btn.ResetScope">Restore defaults</s:String>
+
+    <s:String x:Key="L.AdAudit.Tab.Findings">Findings</s:String>
+    <s:String x:Key="L.AdAudit.Tab.Policy">Password policy</s:String>
+    <s:String x:Key="L.AdAudit.Tab.Accounts">Account compliance</s:String>
+    <s:String x:Key="L.AdAudit.Tab.Gap">Baseline gap</s:String>
+    <s:String x:Key="L.AdAudit.Tab.Offline">Offline audit</s:String>
+    <s:String x:Key="L.AdAudit.Tab.Verify">Password verification</s:String>
+
+    <s:String x:Key="L.AdAudit.Label.Severity">Severity</s:String>
+    <s:String x:Key="L.AdAudit.Column.Severity">Severity</s:String>
+    <s:String x:Key="L.AdAudit.Column.Category">Category</s:String>
+    <s:String x:Key="L.AdAudit.Column.Title">Issue</s:String>
+    <s:String x:Key="L.AdAudit.Column.Detail">Detail</s:String>
+    <s:String x:Key="L.AdAudit.Column.Recommendation">Recommendation</s:String>
+    <s:String x:Key="L.AdAudit.Empty.NotRun">No audit run yet</s:String>
+    <s:String x:Key="L.AdAudit.Empty.FillAndRun">Fill in the domain controller details and click "Start audit"</s:String>
+
+    <s:String x:Key="L.AdAudit.Column.PolicyName">Policy</s:String>
+    <s:String x:Key="L.AdAudit.Column.PolicyType">Type</s:String>
+    <s:String x:Key="L.AdAudit.Column.Complexity">Complexity</s:String>
+    <s:String x:Key="L.AdAudit.Column.MinLength">Min length</s:String>
+    <s:String x:Key="L.AdAudit.Column.HistoryLength">History</s:String>
+    <s:String x:Key="L.AdAudit.Column.MaxAge">Max age</s:String>
+    <s:String x:Key="L.AdAudit.Column.LockoutThreshold">Lockout threshold</s:String>
+    <s:String x:Key="L.AdAudit.Column.LockoutDuration">Lockout duration</s:String>
+    <s:String x:Key="L.AdAudit.Empty.PolicyNotRead">Domain password policy not read yet</s:String>
+
+    <s:String x:Key="L.AdAudit.Label.AccountLimit">Account limit</s:String>
+    <s:String x:Key="L.AdAudit.AccountLimitHint">On large domains only the first N accounts are read, to avoid long waits</s:String>
+    <s:String x:Key="L.AdAudit.Column.Account">Account</s:String>
+    <s:String x:Key="L.AdAudit.Column.Status">Status</s:String>
+    <s:String x:Key="L.AdAudit.Column.Enabled">Enabled</s:String>
+    <s:String x:Key="L.AdAudit.Column.PasswordExpiry">Password status</s:String>
+    <s:String x:Key="L.AdAudit.Column.EffectivePolicy">Effective policy</s:String>
+    <s:String x:Key="L.AdAudit.Column.LockedOut">Locked out</s:String>
+    <s:String x:Key="L.AdAudit.Column.BadPasswordCount">Failed count</s:String>
+    <s:String x:Key="L.AdAudit.Column.Risks">Risks</s:String>
+    <s:String x:Key="L.AdAudit.Empty.AccountsNotRead">Domain account status not read yet</s:String>
+
+    <s:String x:Key="L.AdAudit.Btn.Reanalyze">Re-run baseline comparison</s:String>
+    <s:String x:Key="L.AdAudit.GapHint">Compares the audit results against CIS / MLPS 2.0 baselines rule by rule</s:String>
+    <s:String x:Key="L.AdAudit.Column.RuleId">ID</s:String>
+    <s:String x:Key="L.AdAudit.Column.Requirement">Baseline requirement</s:String>
+    <s:String x:Key="L.AdAudit.Column.Verdict">Verdict</s:String>
+    <s:String x:Key="L.AdAudit.Column.Evidence">Evidence</s:String>
+    <s:String x:Key="L.AdAudit.Empty.GapNotRun">No baseline comparison yet</s:String>
+    <s:String x:Key="L.AdAudit.Empty.GapHint">It runs automatically after an audit; you can also re-run it above</s:String>
+
+    <s:String x:Key="L.AdAudit.Offline.Intro">This feature neither cracks passwords nor exports data: it only takes results you produced elsewhere and summarises them into a risk list. Three steps:</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step1">1 · Export the account database from the domain controller (needs Domain Admin rights; stay within your authorised scope)</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step1Detail">The file is called ntds.dit and holds the domain accounts. Use the built-in ntdsutil to take a snapshot — no extra software needed.</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step2">2 · Recover the passwords on an isolated machine (optional)</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step2Detail">Run a cracking tool that supports the domain account format to get a result file. This is the slow step; a weak-password wordlist usually suffices. You can skip it and still do step 3 — you just cannot tell which accounts are genuinely weak.</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step3">3 · Import the results here</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Step3Detail">Drop in the result file from step 2. The program reads only length and character classes; plaintext passwords are never shown or saved.</s:String>
+    <s:String x:Key="L.AdAudit.Btn.OpenGuide">Open detailed guide</s:String>
+    <s:String x:Key="L.AdAudit.Offline.GuideHint">It covers the exact commands for each step, where to download the tools, and what the files look like</s:String>
+    <s:String x:Key="L.AdAudit.Offline.NoToolsHint">Not comfortable with these tools? The "Findings" and "Account compliance" tabs show which accounts are problematic without exporting anything.</s:String>
+    <s:String x:Key="L.AdAudit.Btn.ImportOffline">Import result file</s:String>
+    <s:String x:Key="L.AdAudit.Btn.ExportCsv">Export CSV</s:String>
+    <s:String x:Key="L.AdAudit.Btn.Clear">Clear</s:String>
+    <s:String x:Key="L.AdAudit.Column.HashPrefix">Hash prefix</s:String>
+    <s:String x:Key="L.AdAudit.Column.IsCracked">Cracked</s:String>
+    <s:String x:Key="L.AdAudit.Column.Length">Length</s:String>
+    <s:String x:Key="L.AdAudit.Column.Strength">Strength</s:String>
+    <s:String x:Key="L.AdAudit.Column.Pattern">Character pattern</s:String>
+    <s:String x:Key="L.AdAudit.Empty.OfflineNotImported">No offline audit results imported yet</s:String>
+    <s:String x:Key="L.AdAudit.Empty.OfflineHint">Import results to review the strength of each account's password</s:String>
+
+    <s:String x:Key="L.AdAudit.Label.VerifyAccount">Target account (single)</s:String>
+    <s:String x:Key="L.AdAudit.Label.VerifyPassword">Candidate password (single attempt, no retry)</s:String>
+    <s:String x:Key="L.AdAudit.Btn.Verify">Verify</s:String>
+    <s:String x:Key="L.AdAudit.Btn.ClearVerify">Clear</s:String>
+    <s:String x:Key="L.AdAudit.VerifyConstraints">Safety constraints</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule1">1. One account and one password per attempt; it stops on failure and never retries or cycles passwords.</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule2">2. The account's failure count and lockout threshold are read first; if too few attempts remain the check is refused outright.</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule3">3. Disabled or locked-out accounts are never verified.</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule4">4. The password is used in memory for this one connection and cleared immediately; it is never written to the database or logs.</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule5">5. An account that failed earlier in this run is not tried again, to avoid pushing it into a lockout.</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Rule6">6. A successful verification still reports a strength rating, so you can tell whether a valid password is weak.</s:String>
+
+    <!-- Status and prompts -->
+    <s:String x:Key="L.AdAudit.Status.Ready">Fill in the domain controller details and start the audit.</s:String>
+    <s:String x:Key="L.AdAudit.Status.InvalidPort">Port must be an integer between 1 and 65535.</s:String>
+    <s:String x:Key="L.AdAudit.Status.NoServer">Enter the domain controller address.</s:String>
+    <s:String x:Key="L.AdAudit.Status.NoUser">Enter a read-only query account, or check "Use current Windows account".</s:String>
+    <s:String x:Key="L.AdAudit.Status.PlaintextWarning">Warning: explicit account without LDAPS sends credentials in clear text. Enable LDAPS; querying read-only in the meantime...</s:String>
+    <s:String x:Key="L.AdAudit.Status.Querying">Querying domain information read-only...</s:String>
+    <s:String x:Key="L.AdAudit.Status.Cancelled">Audit cancelled.</s:String>
+    <s:String x:Key="L.AdAudit.Status.Failed">Audit failed: {0}</s:String>
+    <s:String x:Key="L.AdAudit.Status.NoFindings">Audit complete, no obvious risk items found.</s:String>
+    <s:String x:Key="L.AdAudit.Status.FindingCount">Audit complete, {0} findings.</s:String>
+    <s:String x:Key="L.AdAudit.Status.ReadingPolicy">Checkup done, now reading the domain password policy and account compliance...</s:String>
+    <s:String x:Key="L.AdAudit.Status.PolicyRead">Policy read, now reading account compliance...</s:String>
+    <s:String x:Key="L.AdAudit.Status.AccountsRead">Read {0} accounts; {1} have risk items and {2} are currently locked. (Failure counts come from the current DC only and are not replicated.)</s:String>
+    <s:String x:Key="L.AdAudit.Status.PartialFailed">Audit partly completed: findings are listed, but the policy and account details could not be read ({0}). Do not read the policy-related conclusions as "compliant".</s:String>
+    <s:String x:Key="L.AdAudit.Status.PolicyFailed">Domain password policy could not be read.</s:String>
+    <s:String x:Key="L.AdAudit.Status.AccountsFailed">Account compliance status could not be read.</s:String>
+    <s:String x:Key="L.AdAudit.ScopeSummary">Scope and thresholds: {0}/5 modules selected · idle {1} days · krbtgt {2} days · grace {3} days</s:String>
+    <s:String x:Key="L.AdAudit.Summary.Domain">Domain: {0}    DC: {1}</s:String>
+    <s:String x:Key="L.AdAudit.Summary.Counts">Users {0} · groups {1} · computers {2}</s:String>
+    <s:String x:Key="L.AdAudit.Summary.Findings">{0} findings ({1} critical, {2} high, {3} medium, {4} low, {5} info{6})</s:String>
+    <s:String x:Key="L.AdAudit.Summary.UnknownCount">, {0} undeterminable</s:String>
+    <s:String x:Key="L.AdAudit.Summary.NotComplete">Checkup did not complete</s:String>
+    <s:String x:Key="L.AdAudit.Status.CheckFailed">Checkup failed: {0}</s:String>
+    <s:String x:Key="L.AdAudit.Policy.FineGrainedCount">; plus {0} fine-grained policies</s:String>
+    <s:String x:Key="L.AdAudit.Policy.FineGrainedDenied">; fine-grained policies could not be read</s:String>
+    <s:String x:Key="L.AdAudit.Policy.NoFineGrained">; no fine-grained policies</s:String>
+    <s:String x:Key="L.AdAudit.Status.Truncated"> (limit of {0} reached; more accounts in the domain were not loaded, so counts are incomplete)</s:String>
+    <s:String x:Key="L.AdAudit.Error.NoModule">Select at least one AD audit module.</s:String>
+    <s:String x:Key="L.AdAudit.Error.IdleDays">Idle days must be an integer between 7 and 3650.</s:String>
+    <s:String x:Key="L.AdAudit.Error.KrbtgtDays">krbtgt rotation days must be an integer between 30 and 3650.</s:String>
+    <s:String x:Key="L.AdAudit.Error.NewAccountDays">New account grace days must be an integer between 1 and 365.</s:String>
+    <s:String x:Key="L.AdAudit.Policy.NotRead">Domain password policy not read yet</s:String>
+    <s:String x:Key="L.AdAudit.Accounts.Hint">Policy and accounts are read automatically after an audit.</s:String>
+    <s:String x:Key="L.AdAudit.Gap.Hint">The baseline comparison runs automatically after an audit.</s:String>
+    <s:String x:Key="L.AdAudit.Offline.NotImported">No offline audit results imported yet.</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Hint">Enter an account and a candidate password to verify.</s:String>
+    <s:String x:Key="L.AdAudit.Gap.NoResult">No audit results available yet; run a read-only audit first.</s:String>
+    <s:String x:Key="L.AdAudit.Gap.Summary">{0} baseline rules: {1} compliant, {2} not compliant{3} (from the audit at {4})</s:String>
+    <s:String x:Key="L.AdAudit.Gap.UnknownCount">, {0} undeterminable (the relevant attributes could not be read)</s:String>
+    <s:String x:Key="L.AdAudit.Gap.Updated">Baseline comparison updated.</s:String>
+    <s:String x:Key="L.AdAudit.Verify.NeedAccount">Enter the account to verify.</s:String>
+    <s:String x:Key="L.AdAudit.Verify.NeedPassword">Enter a candidate password.</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Running">Running the permitted verification (single attempt, no retry)...</s:String>
+    <s:String x:Key="L.AdAudit.Verify.LockThreshold"> (failed count before attempt {0}, lockout threshold {1})</s:String>
+    <s:String x:Key="L.AdAudit.Policy.NotEnabled">not enabled</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Cancelled">Verification cancelled.</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Failed">Verification failed: {0}</s:String>
+    <s:String x:Key="L.AdAudit.Verify.Cleared">Cleared.</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ImportTitle">Import offline audit results</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ImportFilter">Audit results (*.txt;*.csv;*.potfile)|*.txt;*.csv;*.potfile|All files (*.*)|*.*</s:String>
+    <s:String x:Key="L.AdAudit.Offline.NoRecords">No recognisable records in the file (supports common cracking tool output and "account,hash[,plaintext]" CSV).</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Parsed">Parsed {1} records from {0}.</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ImportFailed">Import failed: {0}</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ImportFailedTitle">Import failed</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Summary">{0} records: {1} very weak, {2} weak, {3} medium, {4} strong, {5} not cracked</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Cleared">Offline audit results cleared.</s:String>
+    <s:String x:Key="L.AdAudit.Offline.NothingToExport">There are no results to export.</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ExportTitle">Export offline audit results</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ExportFilter">CSV files (*.csv)|*.csv</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ExportFileName">offline-audit-{0}.csv</s:String>
+    <s:String x:Key="L.AdAudit.Offline.CsvHeader">Account,Hash prefix,Cracked,Password length,Strength,Character pattern</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Yes">Yes</s:String>
+    <s:String x:Key="L.AdAudit.Offline.No">No</s:String>
+    <s:String x:Key="L.AdAudit.Offline.Exported">Exported {0} records to: {1}</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ExportFailed">Export failed: {0}</s:String>
+    <s:String x:Key="L.AdAudit.Offline.ExportFailedTitle">Export failed</s:String>
+    <s:String x:Key="L.AdAudit.Req.WindowTitle">AD Directory Audit — Setup and Requirements</s:String>
+    <s:String x:Key="L.AdAudit.Req.Heading">AD Directory Audit · Complete configuration guide and requirements</s:String>
+    <s:String x:Key="L.AdAudit.Req.Intro">This page collects the interface settings, audit scope and thresholds, how each sub-tab works, and the least-privilege read-only account plus LDAPS prerequisites on the domain controller side.</s:String>
+    <s:String x:Key="L.AdAudit.Req.Section1">1. Connection and authentication</s:String>
+    <s:String x:Key="L.AdAudit.Req.S1Title">1. Domain controller (required)</s:String>
+    <s:String x:Key="L.AdAudit.Req.S1Body">Enter the target domain controller's FQDN (recommended, e.g. dc01.corp.local) or IP (e.g. 10.0.0.10). When LDAPS is enabled, strongly prefer the FQDN: an IP makes the TLS handshake fail because the certificate subject name does not match.</s:String>
+    <s:String x:Key="L.AdAudit.Req.S2Title">2. Port and encrypted transport (LDAPS)</s:String>
+    <s:String x:Key="L.AdAudit.Req.S2Body">LDAP defaults to port 389; checking "Encrypted transport (LDAPS)" switches it to 636 automatically (a custom non-standard port is left alone). Always enable LDAPS when supplying explicit credentials — otherwise they travel in clear text.</s:String>
+    <s:String x:Key="L.AdAudit.Req.S3Title">3. Authentication method (pick one)</s:String>
+    <s:String x:Key="L.AdAudit.Req.S3Body">• Machine joined to the domain: check "Use current Windows account" and authenticate through the existing domain logon session — no account or password needed below.&#x0a;• Not joined, or auditing another domain: uncheck it and fill in "Query account", "Password" and "Domain". The account may be written as CORP\audit or audit@corp.local, or you may give just the user name and put corp.local or CORP in the Domain field. The password is used only for this bind and is cleared afterwards.</s:String>
+    <s:String x:Key="L.AdAudit.Req.Section2">2. Audit scope switches and decision thresholds (expandable at the top of the page)</s:String>
+    <s:String x:Key="L.AdAudit.Req.ModulesBody">• Password and lockout policy (incl. PSO): minimum length, complexity, reversible encryption, history length, min/max age, lockout threshold and observation window, and fine-grained password policies.&#x0a;• User accounts / Kerberos / privileges: AS-REP Roastable, Kerberoasting (SPN), DES weak encryption, reversible encryption, unconstrained and protocol-transition delegation, krbtgt rotation, the built-in Guest account, Protected Users, leftover adminCount and idle accounts.&#x0a;• Member server delegation / RBCD: enumerates computer objects and looks for unconstrained delegation, protocol transition and RBCD on non-DC member servers.&#x0a;• Domain infrastructure / DCs / trusts: domain and forest functional levels, out-of-support DC operating systems (2003/2008/2012), MachineAccountQuota, domain trusts and SID filtering, and the AD recycle bin.&#x0a;• AD CS certificate templates (ESC1): read-only screening of published CA templates for ESC1 static high-risk traits (template ACLs still need a manual check).</s:String>
+    <s:String x:Key="L.AdAudit.Req.ThresholdsTitle">Decision thresholds (all adjustable, with a one-click restore):</s:String>
+    <s:String x:Key="L.AdAudit.Req.ThresholdsBody">• Idle days (7–3650, default 180): enabled accounts that have not signed in within this window — or never signed in since creation — raise a risk finding.&#x0a;• krbtgt rotation days (30–3650, default 180): a krbtgt password older than this without rotation is reported as high risk (golden-ticket defence).&#x0a;• New account grace days (1–365, default 7): accounts still without a password (pwdLastSet=0) after this many days raise a warning.&#x0a;• Note: if you uncheck a module, the matching CIS / MLPS baseline is honestly marked "undeterminable" rather than "compliant".</s:String>
+    <s:String x:Key="L.AdAudit.Req.Section3">3. What each sub-tab does</s:String>
+    <s:String x:Key="L.AdAudit.Req.SubPagesBody">• Findings: "Start audit" summarises the results of every module checked above; filter by critical/high/medium/low/info/undeterminable.&#x0a;• Password policy: shows the default domain policy and fine-grained (PSO) policies in detail; unreadable attributes appear as "Unknown".&#x0a;• Account compliance: adjust "Account limit" at the top of the sub-tab (default 300, max 5000); when the limit is hit, the status line says the counts are incomplete.&#x0a;• Baseline gap: after the audit, ten CIS / MLPS 2.0 conclusions are produced automatically (compliant / not compliant / undeterminable).&#x0a;• Offline audit and the separate "Password Audit" page: assess the strength of authorised exported hashes offline; results feed into "Reports" automatically and never contain plaintext or full hashes.&#x0a;• Password verification: on its own sub-tab you enter a single account and candidate password; exactly one bind is attempted, it stops on failure, and the PSO lockout threshold plus process-level de-duplication protect the account.</s:String>
+    <s:String x:Key="L.AdAudit.Req.Section4">4. Domain controller prerequisites (least-privilege read-only account and LDAPS)</s:String>
+    <s:String x:Key="L.AdAudit.Req.PermTitle">1. Permission tiers and coverage differences</s:String>
+    <s:String x:Key="L.AdAudit.Req.PermBody">• Ordinary domain read-only account (Domain Users): completes roughly 90% of the checks (domain policy, functional levels, MAQ, DC versions, trusts, user and computer delegation, Kerberos, AD CS static traits).&#x0a;• Recommended (least-privilege read-only audit account): you do not need Domain Admins. Create an ordinary domain account (e.g. ad_auditor) and run the following command on the domain controller to grant read access to fine-grained password policies (PSO), which closes the main gap:</s:String>
+    <s:String x:Key="L.AdAudit.Req.FirewallTitle">2. Network firewall and LDAPS (636) requirements</s:String>
+    <s:String x:Key="L.AdAudit.Req.FirewallBody">• The firewall must allow this machine to reach TCP 389 (LDAP) or TCP 636 (LDAPS) on the target domain controller.&#x0a;• With LDAPS enabled, the domain controller needs a valid server authentication certificate (Kerberos Authentication / Domain Controller template), and the Root CA that issued it must be trusted by this machine.&#x0a;• Verify port 636 with PowerShell: Test-NetConnection dc01.corp.local -Port 636</s:String>
+    <s:String x:Key="L.AdAudit.Req.SafetyNotice">Safety boundary: the audit performs read-only LDAP queries only. It modifies no domain objects, triggers no account lockout, and collects no password plaintext or hashes. Checks that lack permission, or that you deselected, are explicitly marked "Unknown / undeterminable" — it never claims a false "all compliant" result. Run it only in domain environments where you are authorised in writing.</s:String>
+    <s:String x:Key="L.AdAudit.Req.GotIt">Got it</s:String>
+    <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
+
+    <!-- Policy display values -->
+    <s:String x:Key="L.AdAudit.Policy.Default">Default Domain Policy</s:String>
+    <s:String x:Key="L.AdAudit.Policy.FineGrained">Fine-grained (PSO)</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Unknown">Unknown</s:String>
+    <s:String x:Key="L.AdAudit.Policy.On">On</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Off">Off</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Chars">{0} chars</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Times">{0} times</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Days">{0} days</s:String>
+    <s:String x:Key="L.AdAudit.Policy.NeverExpires">Never expires</s:String>
+    <s:String x:Key="L.AdAudit.Policy.LockDurationUnknown">Lockout duration unknown</s:String>
+    <s:String x:Key="L.AdAudit.Policy.LockUntilAdmin">Locked until an administrator unlocks it</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Minutes">{0} minutes</s:String>
+    <s:String x:Key="L.AdAudit.Policy.Summary">Min length {0} · complexity {1} · history {2} · max age {3} · lockout {4}</s:String>
+
+    <!-- Account display values -->
+    <s:String x:Key="L.AdAudit.Account.RiskNone">None</s:String>
+    <s:String x:Key="L.AdAudit.Account.Disabled">Disabled</s:String>
+    <s:String x:Key="L.AdAudit.Account.Locked">Locked out</s:String>
+    <s:String x:Key="L.AdAudit.Account.Compliant">Compliant</s:String>
+    <s:String x:Key="L.AdAudit.Account.NeedsAttention">Needs attention</s:String>
+    <s:String x:Key="L.AdAudit.Account.SmartCard">Smart card account</s:String>
+    <s:String x:Key="L.AdAudit.Account.MustChange">Must change at next sign-in</s:String>
+    <s:String x:Key="L.AdAudit.Account.Expired">Expired</s:String>
+
+    <!-- Shared display values -->
+    <s:String x:Key="L.Common.Severity.Critical">Critical</s:String>
+    <s:String x:Key="L.Common.Severity.High">High</s:String>
+    <s:String x:Key="L.Common.Severity.Medium">Medium</s:String>
+    <s:String x:Key="L.Common.Severity.Low">Low</s:String>
+    <s:String x:Key="L.Common.Severity.Info">Info</s:String>
+    <s:String x:Key="L.Common.Severity.Unknown">Unknown</s:String>
+    <s:String x:Key="L.Common.AllSeverities">All</s:String>
+
+    <s:String x:Key="L.Common.Strength.Critical">Very weak</s:String>
+    <s:String x:Key="L.Common.Strength.Weak">Weak</s:String>
+    <s:String x:Key="L.Common.Strength.Medium">Medium</s:String>
+    <s:String x:Key="L.Common.Strength.Strong">Strong</s:String>
+    <s:String x:Key="L.Common.Strength.NotCracked">Not cracked</s:String>
+
+    <s:String x:Key="L.Common.Gap.Passed">Compliant</s:String>
+    <s:String x:Key="L.Common.Gap.Failed">Not compliant</s:String>
+    <s:String x:Key="L.Common.Gap.Unknown">Undeterminable</s:String>
+
+    <s:String x:Key="L.Common.Dc.Rodc">RODC (read-only DC)</s:String>
+    <s:String x:Key="L.Common.Dc.Rwdc">RWDC (writable DC)</s:String>
+    <s:String x:Key="L.Common.Trust.InForest">Intra-forest trust</s:String>
+    <s:String x:Key="L.Common.Trust.External">External / cross-forest</s:String>
+
 </ResourceDictionary>

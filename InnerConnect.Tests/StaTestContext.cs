@@ -119,6 +119,10 @@ internal sealed class StaTestContext
         {
             Source = new Uri("pack://application:,,,/InnerConnect;component/Resources/Strings.zh-CN.xaml")
         });
+
+        // 让 LocalizationService 知道字典已装上——
+        // 否则 Get() 只会返回键名，断言文案就会失败。
+        InnerConnect.Core.LocalizationService.LoadInto(_application);
     }
 
     /// <summary>当前 STA 线程上的 Application 实例。</summary>

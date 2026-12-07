@@ -159,7 +159,7 @@ public sealed partial class SecurityAuditViewModel
         AdAuditResult? audit = ReportDataStore.LastAdAudit;
         if (audit is null)
         {
-            PolicyGapStatus = "还没有可用的体检结果，请先执行一次只读体检。";
+            PolicyGapStatus = Core.LocalizationService.Get("L.AdAudit.Gap.NoResult");
             PolicyGapSummary = string.Empty;
             _policyGaps.Clear();
             return;
@@ -182,10 +182,13 @@ public sealed partial class SecurityAuditViewModel
 
         // 「无法判定」必须单独列出。混进「不符合」会让人去改没问题的配置，
         // 混进「符合」则是最危险的——权限不足读不到策略看起来像全部达标。
-        PolicyGapSummary = $"共 {results.Count} 条基线：符合 {passed} 条，不符合 {failed} 条"
-            + (unknown > 0 ? $"，无法判定 {unknown} 条（相关属性未读取到）" : string.Empty)
-            + $"。（数据来自 {ReportDataStore.LastAdAuditAt:yyyy-MM-dd HH:mm} 的体检结果）";
-        PolicyGapStatus = "基线对照已更新。";
+            PolicyGapSummary = Core.LocalizationService.Format("L.AdAudit.Gap.Summary",
+                results.Count, passed, failed,
+                unknown > 0
+                    ? Core.LocalizationService.Format("L.AdAudit.Gap.UnknownCount", unknown)
+                    : string.Empty,
+                ReportDataStore.LastAdAuditAt?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty);
+        PolicyGapStatus = Core.LocalizationService.Get("L.AdAudit.Gap.Updated");
     }
 
     /// <summary>
@@ -204,13 +207,13 @@ public sealed partial class SecurityAuditViewModel
 
         if (string.IsNullOrWhiteSpace(VerifyAccount))
         {
-            VerifyStatus = "请填写要验证的账号。";
+            VerifyStatus = Core.LocalizationService.Get("L.AdAudit.Verify.NeedAccount");
             return;
         }
 
         if (string.IsNullOrEmpty(VerifyPassword))
         {
-            VerifyStatus = "请填写候选口令。";
+            VerifyStatus = Core.LocalizationService.Get("L.AdAudit.Verify.NeedPassword");
             return;
         }
 
@@ -223,7 +226,7 @@ public sealed partial class SecurityAuditViewModel
         _cancellation?.Dispose();
         _cancellation = new CancellationTokenSource();
         IsRunning = true;
-        VerifyStatus = "正在执行许可式验证（单次，不重试）...";
+        VerifyStatus = Core.LocalizationService.Get("L.AdAudit.Verify.Running");
 
         try
         {
@@ -237,20 +240,20 @@ public sealed partial class SecurityAuditViewModel
             VerifyResult = result;
             VerifyStatus = result.Message
                 + (result.Attempted
-                    ? $"（验证前失败计数 {result.BadPasswordBefore}，锁定阈值 "
-                      + (result.LockoutThreshold <= 0
-                          ? "未启用"
-                          : result.LockoutThreshold.ToString(CultureInfo.InvariantCulture))
-                      + "）"
+                    ? Core.LocalizationService.Format("L.AdAudit.Verify.LockThreshold",
+                        result.BadPasswordBefore,
+                        result.LockoutThreshold <= 0
+                            ? Core.LocalizationService.Get("L.AdAudit.Policy.NotEnabled")
+                            : result.LockoutThreshold.ToString(CultureInfo.InvariantCulture))
                     : string.Empty);
         }
         catch (OperationCanceledException)
         {
-            VerifyStatus = "验证已取消。";
+            VerifyStatus = Core.LocalizationService.Get("L.AdAudit.Verify.Cancelled");
         }
         catch (Exception exception)
         {
-            VerifyStatus = "验证失败：" + exception.Message;
+            VerifyStatus = Core.LocalizationService.Format("L.AdAudit.Verify.Failed", exception.Message);
         }
         finally
         {
@@ -269,7 +272,7 @@ public sealed partial class SecurityAuditViewModel
         VerifyAccount = string.Empty;
         VerifyPassword = string.Empty;
         VerifyResult = null;
-        VerifyStatus = "已清除。";
+        VerifyStatus = Core.LocalizationService.Get("L.AdAudit.Verify.Cleared");
         VerifyPasswordCleared?.Invoke();
     }
 
@@ -282,8 +285,8 @@ public sealed partial class SecurityAuditViewModel
     {
         OpenFileDialog dialog = new()
         {
-            Title = "导入离线审计结果",
-            Filter = "审计结果 (*.txt;*.csv;*.potfile)|*.txt;*.csv;*.potfile|所有文件 (*.*)|*.*",
+            Title = Core.LocalizationService.Get("L.AdAudit.Offline.ImportTitle"),
+            Filter = Core.LocalizationService.Get("L.AdAudit.Offline.ImportFilter"),
             CheckFileExists = true
         };
 
@@ -316,15 +319,16 @@ public sealed partial class SecurityAuditViewModel
             RefreshOfflineSummary();
 
             OfflineStatus = entries.Count == 0
-                ? "文件中没有可识别的记录（支持常见破解工具的输出与「账号,哈希[,明文]」CSV）。"
-                : $"已从 {System.IO.Path.GetFileName(dialog.FileName)} 解析 {entries.Count} 条记录。";
+                ? Core.LocalizationService.Get("L.AdAudit.Offline.NoRecords")
+                : Core.LocalizationService.Format("L.AdAudit.Offline.Parsed",
+                    System.IO.Path.GetFileName(dialog.FileName), entries.Count);
         }
         catch (Exception exception) when (exception is System.IO.IOException
                                               or UnauthorizedAccessException
                                               or InvalidOperationException)
         {
-            OfflineStatus = "导入失败：" + exception.Message;
-            MessageBox.Show(exception.Message, "导入失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            OfflineStatus = Core.LocalizationService.Format("L.AdAudit.Offline.ImportFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.AdAudit.Offline.ImportFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -343,7 +347,8 @@ public sealed partial class SecurityAuditViewModel
         int strong = _offlineEntries.Count(item => item.Strength == PasswordStrength.Strong);
         int isNotCracked = _offlineEntries.Count(item => !item.IsCracked);
 
-        OfflineSummary = $"共 {total} 条：极弱 {critical}、弱 {weak}、中 {medium}、强 {strong}、未破解 {isNotCracked}";
+            OfflineSummary = Core.LocalizationService.Format("L.AdAudit.Offline.Summary",
+                total, critical, weak, medium, strong, isNotCracked);
     }
 
     private void ClearOfflineAudit()
@@ -352,7 +357,7 @@ public sealed partial class SecurityAuditViewModel
         ClearOfflineCommand.RaiseCanExecuteChanged();
         ExportOfflineCommand.RaiseCanExecuteChanged();
         OfflineSummary = string.Empty;
-        OfflineStatus = "已清空离线审计结果。";
+        OfflineStatus = Core.LocalizationService.Get("L.AdAudit.Offline.Cleared");
     }
 
     /// <summary>
@@ -365,15 +370,16 @@ public sealed partial class SecurityAuditViewModel
     {
         if (_offlineEntries.Count == 0)
         {
-            OfflineStatus = "没有可导出的结果。";
+            OfflineStatus = Core.LocalizationService.Get("L.AdAudit.Offline.NothingToExport");
             return;
         }
 
         SaveFileDialog dialog = new()
         {
-            Title = "导出离线审计结果",
-            Filter = "CSV 文件 (*.csv)|*.csv",
-            FileName = $"离线审计结果_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+            Title = Core.LocalizationService.Get("L.AdAudit.Offline.ExportTitle"),
+            Filter = Core.LocalizationService.Get("L.AdAudit.Offline.ExportFilter"),
+            FileName = Core.LocalizationService.Format("L.AdAudit.Offline.ExportFileName",
+                DateTime.Now.ToString("yyyyMMdd_HHmmss"))
         };
 
         if (dialog.ShowDialog() != true)
@@ -384,13 +390,15 @@ public sealed partial class SecurityAuditViewModel
         try
         {
             System.Text.StringBuilder builder = new();
-            builder.AppendLine("账号,哈希前缀,是否已破解,口令长度,强度,字符模式");
+            builder.AppendLine(Core.LocalizationService.Get("L.AdAudit.Offline.CsvHeader"));
             foreach (OfflineAuditEntry entry in _offlineEntries)
             {
                 builder.AppendLine(string.Join(",",
                     Escape(entry.Account),
                     Escape(entry.HashPrefix),
-                    entry.IsCracked ? "是" : "否",
+                    entry.IsCracked
+                        ? Core.LocalizationService.Get("L.AdAudit.Offline.Yes")
+                        : Core.LocalizationService.Get("L.AdAudit.Offline.No"),
                     entry.PasswordLength.ToString(CultureInfo.InvariantCulture),
                     Escape(entry.SeverityText),
                     Escape(entry.Pattern)));
@@ -398,12 +406,12 @@ public sealed partial class SecurityAuditViewModel
 
             System.IO.File.WriteAllText(
                 dialog.FileName, builder.ToString(), new System.Text.UTF8Encoding(true));
-            OfflineStatus = $"已导出 {_offlineEntries.Count} 条记录到：{dialog.FileName}";
+            OfflineStatus = Core.LocalizationService.Format("L.AdAudit.Offline.Exported", _offlineEntries.Count, dialog.FileName);
         }
         catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
         {
-            OfflineStatus = "导出失败：" + exception.Message;
-            MessageBox.Show(exception.Message, "导出失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            OfflineStatus = Core.LocalizationService.Format("L.AdAudit.Offline.ExportFailed", exception.Message);
+            MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.AdAudit.Offline.ExportFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
