@@ -813,8 +813,14 @@ public sealed partial class AdAuditService
         }
 
         int remaining = totalCount - 8;
-        string suffix = remaining > 0 ? $"，另有 {remaining} 个" : string.Empty;
-        return $" 示例：{string.Join("、", head)}{suffix}。";
+        string suffix = remaining > 0
+            ? Core.LocalizationService.Format("L.AdSample.More", remaining)
+            : string.Empty;
+
+        return Core.LocalizationService.Get("L.AdSample.Prefix")
+            + string.Join("、", head)
+            + suffix
+            + Core.LocalizationService.Get("L.AdSample.Suffix");
     }
 
 }

@@ -46,8 +46,10 @@ public sealed partial class AdAuditService
             {
                 result.Findings.Add(UnknownFinding(
                     Models.AdFindingKeys.CannotReadDomainObject,
-                    "密码策略", "无法读取域对象", "域根查询未返回结果。",
-                    "确认查询账号具备读取域对象属性的权限。"));
+                    "密码策略",
+                    Core.LocalizationService.Get("L.AdFinding.CannotReadDomainObject.Title"),
+                    Core.LocalizationService.Get("L.AdFinding.CannotReadDomainObject.Detail"),
+                    Core.LocalizationService.Get("L.AdFinding.Common.RecReadDomainObject")));
                 return reading;
             }
 
@@ -110,8 +112,10 @@ public sealed partial class AdAuditService
         {
             result.Findings.Add(UnknownFinding(
                 Models.AdFindingKeys.CannotReadDomainPasswordPolicy,
-                "密码策略", "无法读取域密码策略", exception.Message,
-                "确认查询账号具备读取域对象属性的权限。"));
+                "密码策略",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadDomainPasswordPolicy.Title"),
+                exception.Message,
+                Core.LocalizationService.Get("L.AdFinding.Common.RecReadDomainObject")));
         }
 
         return reading;
@@ -141,10 +145,13 @@ public sealed partial class AdAuditService
                 {
                     Key = Models.AdFindingKeys.FineGrainedPoliciesPresent,
                     Category = "密码策略",
-                    Title = $"存在 {psoResponse.Entries.Count} 条细粒度密码策略（PSO）",
+                    Title = Core.LocalizationService.Format(
+                        "L.AdFinding.FineGrainedPoliciesPresent.Title", psoResponse.Entries.Count),
                     Severity = FindingSeverity.Info,
-                    Detail = "细粒度密码策略会覆盖域默认策略，实际强度需逐条核对。",
-                    Recommendation = "确认每个 PSO 的适用范围，避免对特权账号套用弱策略。"
+                    Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.FineGrainedPoliciesPresent.Detail"),
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.AdFinding.FineGrainedPoliciesPresent.Recommendation")
                 });
             }
         }
@@ -153,19 +160,27 @@ public sealed partial class AdAuditService
             // P0：读取失败不能静默当作"没有 PSO"。
             result.Findings.Add(UnknownFinding(
                 Models.AdFindingKeys.CannotReadFineGrainedPolicies,
-                "密码策略", "无法读取细粒度密码策略（PSO）",
-                exception.Message + "。此时不能断言域内没有 PSO。",
-                "确认查询账号对 CN=Password Settings Container 具有读取权限。"));
+                "密码策略",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadFineGrainedPolicies.Title"),
+                exception.Message + Core.LocalizationService.Get(
+                    "L.AdFinding.CannotReadFineGrainedPolicies.DetailSuffix"),
+                Core.LocalizationService.Get(
+                    "L.AdFinding.CannotReadFineGrainedPolicies.Recommendation")));
         }
     }
 
     private static void AddPasswordPolicyFindings(List<AdFinding> findings, PolicyReading reading)
     {
+        string readDomainObjectAdvice =
+            Core.LocalizationService.Get("L.AdFinding.Common.RecReadDomainObject");
+
         if (!reading.MinLength.HasValue)
         {
             findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadMinPasswordLength,
-                "密码策略", "无法读取最小密码长度", "属性 minPwdLength 未返回。",
-                "确认查询账号具备读取域对象属性的权限。"));
+                "密码策略",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadMinPasswordLength.Title"),
+                Core.LocalizationService.Get("L.AdFinding.CannotReadMinPasswordLength.Detail"),
+                readDomainObjectAdvice));
         }
         else if (reading.MinLength.Value < 8)
         {
@@ -173,18 +188,23 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.MinPasswordLengthTooShort,
                 Category = "密码策略",
-                Title = $"最小密码长度仅为 {reading.MinLength.Value} 位",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.MinPasswordLengthTooShort.Title", reading.MinLength.Value),
                 Severity = reading.MinLength.Value <= 6 ? FindingSeverity.High : FindingSeverity.Medium,
-                Detail = "过短的密码容易被离线破解，尤其是 NTLM 哈希泄露后。",
-                Recommendation = "将最小长度提升到 12~14 位以上，优先推行长口令而非频繁更换。"
+                Detail = Core.LocalizationService.Get(
+                    "L.AdFinding.MinPasswordLengthTooShort.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.MinPasswordLengthTooShort.Recommendation")
             });
         }
 
         if (!reading.ComplexityEnabled.HasValue)
         {
             findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadPasswordComplexity,
-                "密码策略", "无法读取密码复杂性设置", "属性 pwdProperties 未返回。",
-                "确认查询账号具备读取域对象属性的权限。"));
+                "密码策略",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadPasswordComplexity.Title"),
+                Core.LocalizationService.Get("L.AdFinding.CannotReadPasswordComplexity.Detail"),
+                readDomainObjectAdvice));
         }
         else if (!reading.ComplexityEnabled.Value)
         {
@@ -192,10 +212,11 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.PasswordComplexityDisabled,
                 Category = "密码策略",
-                Title = "未启用密码复杂性要求",
+                Title = Core.LocalizationService.Get("L.AdFinding.PasswordComplexityDisabled.Title"),
                 Severity = FindingSeverity.Medium,
-                Detail = "关闭复杂性会允许纯字母或纯数字口令。",
-                Recommendation = "启用复杂性要求，或改用更长的最小长度配合禁用弱口令清单。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.PasswordComplexityDisabled.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.PasswordComplexityDisabled.Recommendation")
             });
         }
 
@@ -205,18 +226,21 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.ReversibleEncryptionEnabled,
                 Category = "密码策略",
-                Title = "域策略启用了可逆加密保存密码",
+                Title = Core.LocalizationService.Get("L.AdFinding.ReversibleEncryptionEnabled.Title"),
                 Severity = FindingSeverity.Critical,
-                Detail = "pwdProperties 包含 DOMAIN_PASSWORD_STORE_CLEARTEXT (0x10)，新设口令将以可逆加密保存，安全性等价于明文存储。",
-                Recommendation = "立即在默认域策略中关闭“使用可逆的加密来储存密码”，并要求受影响账号重置口令。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.ReversibleEncryptionEnabled.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.ReversibleEncryptionEnabled.Recommendation")
             });
         }
 
         if (!reading.HistoryLength.HasValue)
         {
             findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadPasswordHistory,
-                "密码策略", "无法读取密码历史长度", "属性 pwdHistoryLength 未返回。",
-                "确认查询账号具备读取域对象属性的权限。"));
+                "密码策略",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadPasswordHistory.Title"),
+                Core.LocalizationService.Get("L.AdFinding.CannotReadPasswordHistory.Detail"),
+                readDomainObjectAdvice));
         }
         else if (reading.HistoryLength.Value < 10)
         {
@@ -224,10 +248,12 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.PasswordHistoryTooShort,
                 Category = "密码策略",
-                Title = $"密码历史仅记录 {reading.HistoryLength.Value} 次",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.PasswordHistoryTooShort.Title", reading.HistoryLength.Value),
                 Severity = FindingSeverity.Low,
-                Detail = "历史记录过少时用户容易在少数几个口令间循环。",
-                Recommendation = "建议不少于 24 次。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.PasswordHistoryTooShort.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.PasswordHistoryTooShort.Recommendation")
             });
         }
 
@@ -237,10 +263,11 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.MinPasswordAgeZero,
                 Category = "密码策略",
-                Title = "密码最短使用期为 0 天",
+                Title = Core.LocalizationService.Get("L.AdFinding.MinPasswordAgeZero.Title"),
                 Severity = FindingSeverity.Low,
-                Detail = "minPwdAge=0 允许用户连续多次改密，从而瞬间绕过密码历史限制改回旧口令。",
-                Recommendation = "建议将密码最短使用期设为至少 1 天（CIS 1.1.3）。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.MinPasswordAgeZero.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.MinPasswordAgeZero.Recommendation")
             });
         }
 
@@ -248,9 +275,10 @@ public sealed partial class AdAuditService
         if (!reading.MaxAgeReadable)
         {
             findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadMaxPasswordAge,
-                "密码策略", "无法读取密码最长使用期",
-                "属性 maxPwdAge 未返回，无法判断是否永不过期。",
-                "确认查询账号具备读取域对象属性的权限。"));
+                "密码策略",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadMaxPasswordAge.Title"),
+                Core.LocalizationService.Get("L.AdFinding.CannotReadMaxPasswordAge.Detail"),
+                readDomainObjectAdvice));
         }
         // P0：maxPwdAge = 0 表示永不过期，必须告警。
         else if (reading.PasswordNeverExpires)
@@ -259,10 +287,11 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.DomainPasswordNeverExpires,
                 Category = "密码策略",
-                Title = "域策略配置密码永不过期",
+                Title = Core.LocalizationService.Get("L.AdFinding.DomainPasswordNeverExpires.Title"),
                 Severity = FindingSeverity.High,
-                Detail = "maxPwdAge=0 表示域内密码没有最长使用期限制，历史泄露口令可长期有效。",
-                Recommendation = "设置合理的最长使用期，或改用离线泄露检测 + 长口令组合。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.DomainPasswordNeverExpires.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.DomainPasswordNeverExpires.Recommendation")
             });
         }
         else if (reading.MaxAgeDays.HasValue && reading.MaxAgeDays.Value <= 30)
@@ -271,18 +300,22 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.MaxPasswordAgeTooShort,
                 Category = "密码策略",
-                Title = $"密码最长使用期仅 {reading.MaxAgeDays.Value} 天",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.MaxPasswordAgeTooShort.Title", reading.MaxAgeDays.Value),
                 Severity = FindingSeverity.Low,
-                Detail = "过短的更换周期会导致口令模式化（如 2026Spring1 → 2026Summer1）。",
-                Recommendation = "若非合规硬性要求，建议取消定期更换，改为依赖长度与泄露检测。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.MaxPasswordAgeTooShort.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.MaxPasswordAgeTooShort.Recommendation")
             });
         }
 
         if (!reading.LockoutThreshold.HasValue)
         {
             findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadLockoutThreshold,
-                "锁定策略", "无法读取账户锁定阈值", "属性 lockoutThreshold 未返回。",
-                "确认查询账号具备读取域对象属性的权限。"));
+                "锁定策略",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadLockoutThreshold.Title"),
+                Core.LocalizationService.Get("L.AdFinding.CannotReadLockoutThreshold.Detail"),
+                readDomainObjectAdvice));
         }
         else if (reading.LockoutThreshold.Value == 0)
         {
@@ -290,10 +323,11 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.LockoutThresholdNotSet,
                 Category = "锁定策略",
-                Title = "未设置账户锁定阈值",
+                Title = Core.LocalizationService.Get("L.AdFinding.LockoutThresholdNotSet.Title"),
                 Severity = FindingSeverity.High,
-                Detail = "无锁定策略意味着可以无限次尝试口令，在线喷洒不会被阻断。",
-                Recommendation = "设置合理的锁定阈值（如 5~10 次）与观察窗口，并同步调整帮助台流程。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.LockoutThresholdNotSet.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.LockoutThresholdNotSet.Recommendation")
             });
         }
         else if (reading.LockoutThreshold.Value > 20)
@@ -302,10 +336,12 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.LockoutThresholdTooHigh,
                 Category = "锁定策略",
-                Title = $"账户锁定阈值偏高（{reading.LockoutThreshold.Value} 次）",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.LockoutThresholdTooHigh.Title", reading.LockoutThreshold.Value),
                 Severity = FindingSeverity.Medium,
-                Detail = "阈值过高给在线猜测留出较大空间。",
-                Recommendation = "结合业务容忍度收紧到 10 次以内。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.LockoutThresholdTooHigh.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.LockoutThresholdTooHigh.Recommendation")
             });
         }
 
@@ -315,9 +351,12 @@ public sealed partial class AdAuditService
             if (!reading.LockoutObservationMinutes.HasValue)
             {
                 findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadLockoutObservationWindow,
-                    "锁定策略", "无法读取锁定观察窗口",
-                    "属性 lockOutObservationWindow 未返回或为 0，无法判断锁定阈值的实际防护强度。",
-                    "确认查询账号具备读取域对象属性的权限。"));
+                    "锁定策略",
+                    Core.LocalizationService.Get(
+                        "L.AdFinding.CannotReadLockoutObservationWindow.Title"),
+                    Core.LocalizationService.Get(
+                        "L.AdFinding.CannotReadLockoutObservationWindow.Detail"),
+                    readDomainObjectAdvice));
             }
             else if (reading.LockoutObservationMinutes.Value > 1440)
             {
@@ -325,10 +364,14 @@ public sealed partial class AdAuditService
                 {
                     Key = Models.AdFindingKeys.LockoutObservationWindowTooLong,
                     Category = "锁定策略",
-                    Title = $"锁定观察窗口长达 {reading.LockoutObservationMinutes.Value} 分钟",
+                    Title = Core.LocalizationService.Format(
+                        "L.AdFinding.LockoutObservationWindowTooLong.Title",
+                        reading.LockoutObservationMinutes.Value),
                     Severity = FindingSeverity.Medium,
-                    Detail = "窗口超过 1 天时，攻击者可在窗口内从容低速喷洒，锁定阈值形同虚设。",
-                    Recommendation = "将观察窗口收紧到 15~60 分钟，与锁定阈值配合评估。"
+                    Detail = Core.LocalizationService.Get(
+                        "L.AdFinding.LockoutObservationWindowTooLong.Detail"),
+                    Recommendation = Core.LocalizationService.Get(
+                        "L.AdFinding.LockoutObservationWindowTooLong.Recommendation")
                 });
             }
         }
@@ -336,9 +379,10 @@ public sealed partial class AdAuditService
         if (!reading.LockoutDurationReadable)
         {
             findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadLockoutDuration,
-                "锁定策略", "无法读取锁定时长",
-                "属性 lockoutDuration 未返回，无法判断是否会自动解锁。",
-                "确认查询账号具备读取域对象属性的权限。"));
+                "锁定策略",
+                Core.LocalizationService.Get("L.AdFinding.CannotReadLockoutDuration.Title"),
+                Core.LocalizationService.Get("L.AdFinding.CannotReadLockoutDuration.Detail"),
+                readDomainObjectAdvice));
         }
         else if (reading.LockoutUntilAdmin)
         {
@@ -346,10 +390,11 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.LockoutUntilAdminUnlock,
                 Category = "锁定策略",
-                Title = "锁定时长为“直到管理员解锁”",
+                Title = Core.LocalizationService.Get("L.AdFinding.LockoutUntilAdminUnlock.Title"),
                 Severity = FindingSeverity.Info,
-                Detail = "lockoutDuration=0，锁定不会自动解除。该配置强度高，但会增加帮助台工作量。",
-                Recommendation = "确认有明确的解锁流程与责任人。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.LockoutUntilAdminUnlock.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.LockoutUntilAdminUnlock.Recommendation")
             });
         }
         else if (reading.LockoutMinutes.HasValue && reading.LockoutMinutes.Value >= 30)
@@ -358,10 +403,12 @@ public sealed partial class AdAuditService
             {
                 Key = Models.AdFindingKeys.LockoutDurationValue,
                 Category = "锁定策略",
-                Title = $"账户锁定时长为 {reading.LockoutMinutes.Value} 分钟",
+                Title = Core.LocalizationService.Format(
+                    "L.AdFinding.LockoutDurationValue.Title", reading.LockoutMinutes.Value),
                 Severity = FindingSeverity.Info,
-                Detail = "较长锁定时间会放大误锁定造成的业务影响。",
-                Recommendation = "常与低阈值配合；确认帮助台有解锁流程。"
+                Detail = Core.LocalizationService.Get("L.AdFinding.LockoutDurationValue.Detail"),
+                Recommendation = Core.LocalizationService.Get(
+                    "L.AdFinding.LockoutDurationValue.Recommendation")
             });
         }
     }

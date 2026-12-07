@@ -2147,6 +2147,72 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.CredentialPrompt.NotSavedYet">This credential has not been saved yet, so the password cannot be written back.</s:String>
     <s:String x:Key="L.CredentialPrompt.EmptyUserName">The user name is empty, so nothing was saved.</s:String>
     <s:String x:Key="L.CredentialPrompt.EmptyPassword">The password is empty, so nothing was saved.</s:String>
+    <!-- AD finding text (resource keys map 1:1 to the stable identifiers in Models/AdFindingKeys) -->
+    <s:String x:Key="L.AdSample.Prefix" xml:space="preserve"> Examples: </s:String>
+    <s:String x:Key="L.AdSample.More">, and {0} more</s:String>
+    <s:String x:Key="L.AdSample.Suffix">.</s:String>
+    <s:String x:Key="L.AdFinding.Common.RecReadDomainObject">Check that the query account has permission to read domain object attributes.</s:String>
+    <!-- Domain password policy -->
+    <s:String x:Key="L.AdFinding.CannotReadDomainObject.Title">Could not read the domain object</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadDomainObject.Detail">The domain root query returned no results.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadDomainPasswordPolicy.Title">Could not read the domain password policy</s:String>
+    <s:String x:Key="L.AdFinding.FineGrainedPoliciesPresent.Title">{0} fine-grained password policies (PSO) exist</s:String>
+    <s:String x:Key="L.AdFinding.FineGrainedPoliciesPresent.Detail">Fine-grained password policies override the domain default policy, so the real strength has to be checked one by one.</s:String>
+    <s:String x:Key="L.AdFinding.FineGrainedPoliciesPresent.Recommendation">Confirm the scope of each PSO, and avoid applying a weak policy to privileged accounts.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadFineGrainedPolicies.Title">Could not read the fine-grained password policies (PSO)</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadFineGrainedPolicies.DetailSuffix">. The absence of PSOs in the domain cannot be concluded from this.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadFineGrainedPolicies.Recommendation">Check that the query account has read permission on CN=Password Settings Container.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadMinPasswordLength.Title">Could not read the minimum password length</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadMinPasswordLength.Detail">The minPwdLength attribute was not returned.</s:String>
+    <s:String x:Key="L.AdFinding.MinPasswordLengthTooShort.Title">The minimum password length is only {0} characters</s:String>
+    <s:String x:Key="L.AdFinding.MinPasswordLengthTooShort.Detail">Short passwords are easy to crack offline, especially once the NTLM hash leaks.</s:String>
+    <s:String x:Key="L.AdFinding.MinPasswordLengthTooShort.Recommendation">Raise the minimum length to 12–14 characters or more; prefer long passphrases over frequent rotation.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadPasswordComplexity.Title">Could not read the password complexity setting</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadPasswordComplexity.Detail">The pwdProperties attribute was not returned.</s:String>
+    <s:String x:Key="L.AdFinding.PasswordComplexityDisabled.Title">Password complexity requirements are not enabled</s:String>
+    <s:String x:Key="L.AdFinding.PasswordComplexityDisabled.Detail">With complexity off, letters-only or digits-only passwords are allowed.</s:String>
+    <s:String x:Key="L.AdFinding.PasswordComplexityDisabled.Recommendation">Enable complexity requirements, or use a longer minimum length together with a weak-password blocklist.</s:String>
+    <s:String x:Key="L.AdFinding.ReversibleEncryptionEnabled.Title">The domain policy stores passwords with reversible encryption</s:String>
+    <s:String x:Key="L.AdFinding.ReversibleEncryptionEnabled.Detail">pwdProperties contains DOMAIN_PASSWORD_STORE_CLEARTEXT (0x10), so new passwords are stored reversibly, which is as good as plain text.</s:String>
+    <s:String x:Key="L.AdFinding.ReversibleEncryptionEnabled.Recommendation">Turn off "Store password using reversible encryption" in the default domain policy immediately, and make the affected accounts reset their passwords.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadPasswordHistory.Title">Could not read the password history length</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadPasswordHistory.Detail">The pwdHistoryLength attribute was not returned.</s:String>
+    <s:String x:Key="L.AdFinding.PasswordHistoryTooShort.Title">Password history records only {0} entries</s:String>
+    <s:String x:Key="L.AdFinding.PasswordHistoryTooShort.Detail">With too little history, users tend to cycle among a handful of passwords.</s:String>
+    <s:String x:Key="L.AdFinding.PasswordHistoryTooShort.Recommendation">At least 24 entries is recommended.</s:String>
+    <s:String x:Key="L.AdFinding.MinPasswordAgeZero.Title">The minimum password age is 0 days</s:String>
+    <s:String x:Key="L.AdFinding.MinPasswordAgeZero.Detail">minPwdAge=0 lets a user change the password repeatedly, instantly bypassing the history limit and going back to the old one.</s:String>
+    <s:String x:Key="L.AdFinding.MinPasswordAgeZero.Recommendation">Set the minimum password age to at least 1 day (CIS 1.1.3).</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadMaxPasswordAge.Title">Could not read the maximum password age</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadMaxPasswordAge.Detail">The maxPwdAge attribute was not returned, so it is impossible to tell whether passwords never expire.</s:String>
+    <s:String x:Key="L.AdFinding.DomainPasswordNeverExpires.Title">The domain policy is configured so passwords never expire</s:String>
+    <s:String x:Key="L.AdFinding.DomainPasswordNeverExpires.Detail">maxPwdAge=0 means domain passwords have no maximum age, so a leaked password stays valid indefinitely.</s:String>
+    <s:String x:Key="L.AdFinding.DomainPasswordNeverExpires.Recommendation">Set a sensible maximum age, or switch to offline breach detection combined with long passwords.</s:String>
+    <s:String x:Key="L.AdFinding.MaxPasswordAgeTooShort.Title">The maximum password age is only {0} days</s:String>
+    <s:String x:Key="L.AdFinding.MaxPasswordAgeTooShort.Detail">A very short rotation period makes passwords predictable (for example 2026Spring1 → 2026Summer1).</s:String>
+    <s:String x:Key="L.AdFinding.MaxPasswordAgeTooShort.Recommendation">Unless compliance requires it, drop periodic rotation and rely on length and breach detection instead.</s:String>
+    <!-- Lockout policy -->
+    <s:String x:Key="L.AdFinding.CannotReadLockoutThreshold.Title">Could not read the account lockout threshold</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadLockoutThreshold.Detail">The lockoutThreshold attribute was not returned.</s:String>
+    <s:String x:Key="L.AdFinding.LockoutThresholdNotSet.Title">No account lockout threshold is set</s:String>
+    <s:String x:Key="L.AdFinding.LockoutThresholdNotSet.Detail">With no lockout policy, passwords can be tried indefinitely and online spraying is never blocked.</s:String>
+    <s:String x:Key="L.AdFinding.LockoutThresholdNotSet.Recommendation">Set a sensible lockout threshold (for example 5–10 attempts) and observation window, and adjust the help-desk process accordingly.</s:String>
+    <s:String x:Key="L.AdFinding.LockoutThresholdTooHigh.Title">The account lockout threshold is high ({0} attempts)</s:String>
+    <s:String x:Key="L.AdFinding.LockoutThresholdTooHigh.Detail">A high threshold leaves a lot of room for online guessing.</s:String>
+    <s:String x:Key="L.AdFinding.LockoutThresholdTooHigh.Recommendation">Tighten it to 10 attempts or fewer, within what the business can tolerate.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadLockoutObservationWindow.Title">Could not read the lockout observation window</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadLockoutObservationWindow.Detail">The lockOutObservationWindow attribute was not returned or is 0, so the real protection the threshold gives cannot be judged.</s:String>
+    <s:String x:Key="L.AdFinding.LockoutObservationWindowTooLong.Title">The lockout observation window is {0} minutes long</s:String>
+    <s:String x:Key="L.AdFinding.LockoutObservationWindowTooLong.Detail">With a window longer than a day, an attacker can spray slowly and comfortably, making the lockout threshold meaningless.</s:String>
+    <s:String x:Key="L.AdFinding.LockoutObservationWindowTooLong.Recommendation">Tighten the observation window to 15–60 minutes and evaluate it together with the threshold.</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadLockoutDuration.Title">Could not read the lockout duration</s:String>
+    <s:String x:Key="L.AdFinding.CannotReadLockoutDuration.Detail">The lockoutDuration attribute was not returned, so it is impossible to tell whether the account unlocks automatically.</s:String>
+    <s:String x:Key="L.AdFinding.LockoutUntilAdminUnlock.Title">The lockout duration is "until an administrator unlocks it"</s:String>
+    <s:String x:Key="L.AdFinding.LockoutUntilAdminUnlock.Detail">lockoutDuration=0 means the lockout is never lifted automatically. This is strong, but it increases the help-desk workload.</s:String>
+    <s:String x:Key="L.AdFinding.LockoutUntilAdminUnlock.Recommendation">Confirm there is a clear unlock process and an owner.</s:String>
+    <s:String x:Key="L.AdFinding.LockoutDurationValue.Title">The account lockout duration is {0} minutes</s:String>
+    <s:String x:Key="L.AdFinding.LockoutDurationValue.Detail">A long lockout amplifies the business impact of a mistaken lockout.</s:String>
+    <s:String x:Key="L.AdFinding.LockoutDurationValue.Recommendation">Usually paired with a low threshold; confirm the help desk has an unlock process.</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->
