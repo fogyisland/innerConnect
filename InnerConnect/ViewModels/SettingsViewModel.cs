@@ -151,15 +151,19 @@ public sealed class SettingsViewModel : ObservableObject
             if (AppServices.McpServer.IsRunning)
             {
                 int count = new Services.McpToolDispatcher().ListTools(AppServices.Settings.Current.McpAllowRemoteControl).Count;
-                return $"运行中：{AppServices.McpServer.EndpointUrl}（已暴露 {count} 个 MCP 工具）";
+                return Core.LocalizationService.Format(
+                    "L.Settings.McpStatus.Running", AppServices.McpServer.EndpointUrl, count);
             }
 
             if (!string.IsNullOrEmpty(AppServices.McpServer.LastError))
             {
-                return $"启动失败：{AppServices.McpServer.LastError}";
+                return Core.LocalizationService.Format(
+                    "L.Settings.McpStatus.Failed", AppServices.McpServer.LastError);
             }
 
-            return McpEnabled ? "已勾选启用，点击下方「保存设置」后立即启动监听。" : "未启用";
+            return McpEnabled
+                ? Core.LocalizationService.Get("L.Settings.McpStatus.EnabledPending")
+                : Core.LocalizationService.Get("L.Settings.McpStatus.Disabled");
         }
     }
 
@@ -178,7 +182,7 @@ public sealed class SettingsViewModel : ObservableObject
     private void GenerateMcpKey()
     {
         McpAuthKey = Services.McpServerService.GenerateRandomAuthKey();
-        McpCopyHint = "已生成随机密钥，请点「保存设置」使其生效。";
+        McpCopyHint = Core.LocalizationService.Get("L.Settings.McpHint.KeyGenerated");
     }
 
     private void CopyMcpConfig()
@@ -186,11 +190,12 @@ public sealed class SettingsViewModel : ObservableObject
         try
         {
             System.Windows.Clipboard.SetText(McpConfigExample);
-            McpCopyHint = "已复制 MCP 客户端配置 JSON 到剪贴板。";
+            McpCopyHint = Core.LocalizationService.Get("L.Settings.McpHint.ConfigCopied");
         }
         catch (Exception exception)
         {
-            McpCopyHint = "复制失败：" + exception.Message;
+            McpCopyHint = Core.LocalizationService.Format(
+                "L.Settings.McpHint.CopyFailed", exception.Message);
         }
     }
 
@@ -213,8 +218,8 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public string LockStatusText => LockEnabled
-        ? "已启用：下次启动需输入密码"
-        : "未启用：任何人都能直接打开本程序";
+        ? Core.LocalizationService.Get("L.Settings.LockStatus.Enabled")
+        : Core.LocalizationService.Get("L.Settings.LockStatus.Disabled");
 
     public RelayCommand SetLockCommand { get; }
 
@@ -238,12 +243,18 @@ public sealed class SettingsViewModel : ObservableObject
         {
             LockEnabled = true;
             MessageBox.Show(
-                alreadyEnabled ? "启动密码已修改。请牢记，忘记后无法通过程序找回。" : "启动密码已设置。请牢记，忘记后无法通过程序找回。",
-                "设置成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                Core.LocalizationService.Get(alreadyEnabled
+                    ? "L.Settings.Lock.Changed"
+                    : "L.Settings.Lock.Set"),
+                Core.LocalizationService.Get("L.Settings.Lock.SuccessTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
         {
-            MessageBox.Show(error, "设置失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(
+                error,
+                Core.LocalizationService.Get("L.Settings.Lock.FailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -251,7 +262,10 @@ public sealed class SettingsViewModel : ObservableObject
     {
         if (!AppServices.AppLock.IsEnabled)
         {
-            MessageBox.Show("当前未启用程序锁。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.Settings.Lock.NotEnabled"),
+                Core.LocalizationService.Get("L.Settings.Lock.NotEnabledTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -264,11 +278,17 @@ public sealed class SettingsViewModel : ObservableObject
         if (AppServices.AppLock.Disable(dialog.Password, out string error))
         {
             LockEnabled = false;
-            MessageBox.Show("程序锁已关闭。", "已关闭", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.Settings.Lock.Disabled"),
+                Core.LocalizationService.Get("L.Settings.Lock.DisabledTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
         {
-            MessageBox.Show(error, "关闭失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(
+                error,
+                Core.LocalizationService.Get("L.Settings.Lock.DisableFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -363,7 +383,13 @@ public sealed class SettingsViewModel : ObservableObject
 
     private void AddTool()
     {
-        CustomTool tool = new() { Name = $"自定义工具{_tools.Count + 1}", Command = string.Empty, Arguments = "{host}:{port}" };
+        CustomTool tool = new()
+        {
+            Name = Core.LocalizationService.Format(
+                "L.Settings.CustomTools.DefaultName", _tools.Count + 1),
+            Command = string.Empty,
+            Arguments = "{host}:{port}"
+        };
         _tools.Add(tool);
         SelectedTool = tool;
     }
@@ -385,7 +411,10 @@ public sealed class SettingsViewModel : ObservableObject
         List<string> names = _tools.Select(item => item.Name.Trim()).Where(name => name.Length > 0).ToList();
         if (names.Count != names.Distinct(StringComparer.OrdinalIgnoreCase).Count())
         {
-            MessageBox.Show("自定义工具名称不能重复。", "设置无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.Settings.Save.DuplicateToolName"),
+                Core.LocalizationService.Get("L.Settings.Save.InvalidTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -393,7 +422,10 @@ public sealed class SettingsViewModel : ObservableObject
         {
             if (string.IsNullOrWhiteSpace(tool.Name) || string.IsNullOrWhiteSpace(tool.Command))
             {
-                MessageBox.Show("每个自定义工具都必须填写名称与命令/地址。", "设置无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(
+                    Core.LocalizationService.Get("L.Settings.Save.MissingToolFields"),
+                    Core.LocalizationService.Get("L.Settings.Save.InvalidTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
         }
@@ -404,10 +436,9 @@ public sealed class SettingsViewModel : ObservableObject
             && string.IsNullOrWhiteSpace(Editing.RdpGatewayHostname))
         {
             MessageBox.Show(
-                "已选择使用远程桌面网关，但网关地址为空。\r\n\r\n"
-                + "请填写网关地址（如 gateway.corp.local:443），"
-                + "或把使用方式改回「无（直连）」。",
-                "设置无效", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Get("L.Settings.Save.GatewayHostnameEmpty"),
+                Core.LocalizationService.Get("L.Settings.Save.InvalidTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -422,8 +453,9 @@ public sealed class SettingsViewModel : ObservableObject
             if (!mcpOk)
             {
                 MessageBox.Show(
-                    $"设置已保存，但 MCP HTTP 服务启动失败：\r\n{mcpError}\r\n\r\n请更换未占用的端口后重试。",
-                    "MCP 启动失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Core.LocalizationService.Format("L.Settings.Save.McpStartFailed", mcpError),
+                    Core.LocalizationService.Get("L.Settings.Save.McpStartFailedTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -431,7 +463,10 @@ public sealed class SettingsViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "保存设置失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(
+                exception.Message,
+                Core.LocalizationService.Get("L.Settings.Save.FailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

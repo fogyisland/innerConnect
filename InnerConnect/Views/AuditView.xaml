@@ -17,8 +17,8 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                    <TextBlock Text="审计中心" Style="{StaticResource SectionTitle}"/>
-                    <TextBlock Text="命令只记录文本，连接只记录元数据，不保存口令与会话内容"
+                    <TextBlock Text="{DynamicResource L.Audit.Title}" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="{DynamicResource L.Audit.Subtitle}"
                                Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,1,0,0"/>
                 </StackPanel>
                 <Grid Grid.Row="1">
@@ -31,19 +31,19 @@
                         <ColumnDefinition Width="150"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="关键字" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="{DynamicResource L.Audit.Keyword}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="TbKeyword" Grid.Column="1" Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,12,0"/>
-                    <TextBlock Grid.Column="2" Text="起始" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Grid.Column="2" Text="{DynamicResource L.Audit.From}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <DatePicker x:Name="DpFrom" Grid.Column="3" SelectedDate="{Binding From}" Margin="0,0,12,0"/>
-                    <TextBlock Grid.Column="4" Text="结束" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Grid.Column="4" Text="{DynamicResource L.Audit.To}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <DatePicker x:Name="DpTo" Grid.Column="5" SelectedDate="{Binding To}" Margin="0,0,12,0"/>
-                    <Button Grid.Column="6" Content="查询" Command="{Binding SearchCommand}" Style="{StaticResource PrimaryButton}"/>
+                    <Button Grid.Column="6" Content="{DynamicResource L.Audit.Search}" Command="{Binding SearchCommand}" Style="{StaticResource PrimaryButton}"/>
                 </Grid>
             </Grid>
         </Border>
 
         <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0">
-            <TabItem Header="SSH 命令审计">
+            <TabItem Header="{DynamicResource L.Audit.TabCommands}">
                 <Grid Margin="0,10,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
@@ -53,39 +53,39 @@
                         <DataGrid ItemsSource="{Binding Logs}"
                   Visibility="{Binding Logs.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="序号" Binding="{Binding Id}" Width="70"/>
-                            <DataGridTextColumn Header="主机" Binding="{Binding Host}" Width="150"/>
-                            <DataGridTextColumn Header="用户名" Binding="{Binding UserName}" Width="120"/>
-                            <DataGridTextColumn Header="命令" Binding="{Binding Command}" Width="90">
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColId}" Binding="{Binding Id}" Width="70"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColHost}" Binding="{Binding Host}" Width="150"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColUserName}" Binding="{Binding UserName}" Width="120"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColCommand}" Binding="{Binding Command}" Width="90">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="执行时间" Binding="{Binding ExecutedAt}" Width="180"/>
-                            <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="*"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColExecutedAt}" Binding="{Binding ExecutedAt}" Width="180"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColStatus}" Binding="{Binding Status}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                         <StackPanel Style="{StaticResource EmptyState}"
                                     Visibility="{Binding Logs.Count, Converter={StaticResource CountToVisibility}}">
                             <TextBlock Style="{StaticResource EmptyStateIcon}"/>
-                            <TextBlock Text="暂无命令审计记录" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="执行过的 SSH 命令会记录在这里" Style="{StaticResource HintText}"
+                            <TextBlock Text="{DynamicResource L.Audit.EmptyCommands}" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource L.Audit.EmptyCommandsHint}" Style="{StaticResource HintText}"
                                        HorizontalAlignment="Center" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button x:Name="BtnSearchCommands" Content="刷新" Command="{Binding SearchCommand}"/>
-                        <Button Content="导出 CSV" Command="{Binding ExportCommand}"/>
-                        <Button Content="清理 30 天前" Command="{Binding DeleteOldCommand}" Style="{StaticResource DangerButton}"/>
+                        <Button x:Name="BtnSearchCommands" Content="{DynamicResource L.Audit.Refresh}" Command="{Binding SearchCommand}"/>
+                        <Button Content="{DynamicResource L.Audit.ExportCsv}" Command="{Binding ExportCommand}"/>
+                        <Button Content="{DynamicResource L.Audit.ClearOld}" Command="{Binding DeleteOldCommand}" Style="{StaticResource DangerButton}"/>
                         <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
                                    Foreground="{StaticResource BrushTextSecondary}" FontSize="12" Margin="10,0,0,0"/>
                     </StackPanel>
                 </Grid>
             </TabItem>
 
-            <TabItem Header="远程连接审计">
+            <TabItem Header="{DynamicResource L.Audit.TabConnections}">
                 <Grid Margin="0,10,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
@@ -95,29 +95,29 @@
                         <DataGrid ItemsSource="{Binding Connections}"
                   Visibility="{Binding Connections.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="序号" Binding="{Binding Id}" Width="70"/>
-                            <DataGridTextColumn Header="连接时间" Binding="{Binding ConnectedAtText}" Width="170"/>
-                            <DataGridTextColumn Header="协议" Binding="{Binding ProtocolText}" Width="85"/>
-                            <DataGridTextColumn Header="目标服务器" Binding="{Binding TargetText}" Width="175"/>
-                            <DataGridTextColumn Header="操作者" Binding="{Binding Operator}" Width="160"/>
-                            <DataGridTextColumn Header="目标账号" Binding="{Binding UserName}" Width="130"/>
-                            <DataGridTextColumn Header="方式" Binding="{Binding Mode}" Width="110"/>
-                            <DataGridTextColumn Header="结果" Binding="{Binding Result}" Width="100"/>
-                            <DataGridTextColumn Header="备注" Binding="{Binding Note}" Width="*"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColId}" Binding="{Binding Id}" Width="70"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColConnectedAt}" Binding="{Binding ConnectedAtText}" Width="170"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColProtocol}" Binding="{Binding ProtocolText}" Width="85"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColTarget}" Binding="{Binding TargetText}" Width="175"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColOperator}" Binding="{Binding Operator}" Width="160"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColTargetAccount}" Binding="{Binding UserName}" Width="130"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColMode}" Binding="{Binding Mode}" Width="110"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColResult}" Binding="{Binding Result}" Width="100"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColNote}" Binding="{Binding Note}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                         <StackPanel Style="{StaticResource EmptyState}"
                                     Visibility="{Binding Connections.Count, Converter={StaticResource CountToVisibility}}">
                             <TextBlock Style="{StaticResource EmptyStateIcon}"/>
-                            <TextBlock Text="暂无连接审计记录" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="远程连接会记录元数据，不含口令" Style="{StaticResource HintText}"
+                            <TextBlock Text="{DynamicResource L.Audit.EmptyConnections}" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource L.Audit.EmptyConnectionsHint}" Style="{StaticResource HintText}"
                                        HorizontalAlignment="Center" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button x:Name="BtnSearchConnections" Content="刷新" Command="{Binding SearchConnectionsCommand}"/>
-                        <Button Content="导出 CSV" Command="{Binding ExportConnectionsCommand}"/>
-                        <Button Content="清理 30 天前" Command="{Binding DeleteOldConnectionsCommand}" Style="{StaticResource DangerButton}"/>
+                        <Button x:Name="BtnSearchConnections" Content="{DynamicResource L.Audit.Refresh}" Command="{Binding SearchConnectionsCommand}"/>
+                        <Button Content="{DynamicResource L.Audit.ExportCsv}" Command="{Binding ExportConnectionsCommand}"/>
+                        <Button Content="{DynamicResource L.Audit.ClearOld}" Command="{Binding DeleteOldConnectionsCommand}" Style="{StaticResource DangerButton}"/>
                         <TextBlock Text="{Binding ConnectionStatus}" VerticalAlignment="Center"
                                    Foreground="{StaticResource BrushTextSecondary}" FontSize="12" Margin="10,0,0,0"/>
                     </StackPanel>

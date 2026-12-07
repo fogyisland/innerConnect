@@ -70,10 +70,10 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
     // 体检发现
     private IReadOnlyList<AdFinding> _findings = Array.Empty<AdFinding>();
     private string _severityFilter = AllSeverities;
-        // 初始文案在构造时取一次。资源字典此时通常还没装上（语言在
+    // 初始文案在构造时取一次。资源字典此时通常还没装上（语言在
     // App 启动时才应用），所以这里给中文兜底；语言切换后会由
     // OnLanguageChanged 重算。
-    private string _summaryText = "尚未审计";
+    private string _summaryText = Core.LocalizationService.Get("L.AdAudit.Status.NotAudited");
     private string _statusMessage = Core.LocalizationService.Get("L.AdAudit.Status.Ready");
 
     // 运行状态
@@ -112,6 +112,20 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
         (SeverityKeyUnknown, "L.Common.Severity.Unknown")
     };
 
+    /// <summary>
+    /// 级别筛选下拉的选项。
+    ///
+    /// 做成带通知的属性而不是只读字段：语言切换后这些显示文本会变，
+    /// 不重发通知的话下拉框会一直停在旧语言。
+    /// </summary>
+    private IReadOnlyList<string> _severityFilters = Array.Empty<string>();
+
+    public IReadOnlyList<string> SeverityFilters
+    {
+        get => _severityFilters;
+        private set => Set(ref _severityFilters, value);
+    }
+
     public SecurityAuditViewModel()
     {
         RunCommand = new RelayCommand(_ => _ = RunAsync(), _ => !IsRunning);
@@ -125,15 +139,58 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
         ExportOfflineCommand = new RelayCommand(_ => ExportOfflineAudit(), _ => _offlineEntries.Count > 0);
         AnalyzePolicyGapCommand = new RelayCommand(_ => AnalyzePolicyGap());
 
-        // 「未知」必须能单独筛出来：读不到策略的发现项严重级别仍是 Info，
-        // 混在「提示」里会被当成无关紧要的说明，而它其实是「这次没查出来」。
-        SeverityFilters = new[] { AllSeverities }
+        SeverityFilters = BuildSeverityFilters();
+
+        // 初始状态文案与筛选下拉都要跟着语言走。
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
+    }
+
+    /// <summary>
+    /// 「未知」必须能单独筛出来：读不到策略的发现项严重级别仍是 Info，
+    /// 混在「提示」里会被当成无关紧要的说明，而它其实是「这次没查出来」。
+    /// </summary>
+    private static IReadOnlyList<string> BuildSeverityFilters() =>
+        new[] { AllSeverities }
             .Concat(SeverityOptions.Select(option =>
                 Core.LocalizationService.Get(option.Display)))
             .ToArray();
+
+    /// <summary>
+    /// 语言切换后重算「还没跑过任何审计」时的占位文案与筛选下拉。
+    ///
+    /// 只覆盖**初始**文案：已经跑出结果的状态文本是历史结论的一部分，
+    /// 重算它们会覆盖掉用户刚看到的内容。
+    /// </summary>
+    private void OnLanguageChanged()
+    {
+        SeverityFilters = BuildSeverityFilters();
+
+        if (!HasRunAudit)
+        {
+            _summaryText = Core.LocalizationService.Get("L.AdAudit.Status.NotAudited");
+            _statusMessage = Core.LocalizationService.Get("L.AdAudit.Status.Ready");
+            OnPropertyChanged(nameof(SummaryText));
+            OnPropertyChanged(nameof(StatusMessage));
+        }
+
+        if (_policies.Count == 0)
+        {
+            _policySummary = Core.LocalizationService.Get("L.AdAudit.Policy.NotRead");
+            _accountStatus = Core.LocalizationService.Get("L.AdAudit.Account.WillRead");
+            _policyGapStatus = Core.LocalizationService.Get("L.AdAudit.PolicyGap.WillCompare");
+            _offlineStatus = Core.LocalizationService.Get("L.AdAudit.Offline.NotImported");
+            _verifyStatus = Core.LocalizationService.Get("L.AdAudit.Verify.Hint");
+
+            OnPropertyChanged(nameof(PolicySummary));
+            OnPropertyChanged(nameof(AccountStatus));
+            OnPropertyChanged(nameof(PolicyGapStatus));
+            OnPropertyChanged(nameof(OfflineStatus));
+            OnPropertyChanged(nameof(VerifyStatus));
+        }
     }
 
-    public IReadOnlyList<string> SeverityFilters { get; }
+    /// <summary>是否已经跑过至少一次审计（用来判断占位文案能不能重算）。</summary>
+    private bool HasRunAudit => _findings.Count > 0 || _policies.Count > 0 || _accounts.Count > 0;
 
     public string Server
     {

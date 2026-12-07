@@ -22,8 +22,8 @@ public sealed class AuditViewModel : ObservableObject
     private string _keyword = string.Empty;
     private DateTime? _from;
     private DateTime? _to;
-    private string _statusMessage = "命令审计已就绪。";
-    private string _connectionStatus = "连接审计已就绪。";
+    private string _statusMessage = Core.LocalizationService.Get("L.Audit.Status.CommandsReady");
+    private string _connectionStatus = Core.LocalizationService.Get("L.Audit.Status.ConnectionsReady");
 
     public AuditViewModel()
     {
@@ -118,7 +118,7 @@ public sealed class AuditViewModel : ObservableObject
             _logs.Add(log);
         }
 
-        StatusMessage = $"共 {_logs.Count} 条命令记录。";
+        StatusMessage = Core.LocalizationService.Format("L.Audit.Status.CommandCount", _logs.Count);
     }
 
     private void SearchConnections()
@@ -130,14 +130,16 @@ public sealed class AuditViewModel : ObservableObject
             _connections.Add(log);
         }
 
-        ConnectionStatus = $"共 {_connections.Count} 条连接记录。";
+        ConnectionStatus = Core.LocalizationService.Format(
+            "L.Audit.Status.ConnectionCount", _connections.Count);
     }
 
     private void DeleteOld()
     {
         MessageBoxResult confirm = MessageBox.Show(
-            "确定删除 30 天前的命令记录吗？此操作不可撤销。",
-            "确认清理", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Core.LocalizationService.Get("L.Audit.ConfirmClearCommands"),
+            Core.LocalizationService.Get("L.Audit.ConfirmClearTitle"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes)
         {
             return;
@@ -146,20 +148,24 @@ public sealed class AuditViewModel : ObservableObject
         try
         {
             int deleted = AppServices.Database.DeleteCommandLogsBefore(DateTime.Now.AddDays(-30));
-            StatusMessage = $"已清理 {deleted} 条旧记录。";
+            StatusMessage = Core.LocalizationService.Format("L.Audit.Status.Cleared", deleted);
             Search();
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "清理失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(
+                exception.Message,
+                Core.LocalizationService.Get("L.Audit.ClearFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private void DeleteOldConnections()
     {
         MessageBoxResult confirm = MessageBox.Show(
-            "确定删除 30 天前的连接记录吗？此操作不可撤销。",
-            "确认清理", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Core.LocalizationService.Get("L.Audit.ConfirmClearConnections"),
+            Core.LocalizationService.Get("L.Audit.ConfirmClearTitle"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes)
         {
             return;
@@ -168,12 +174,15 @@ public sealed class AuditViewModel : ObservableObject
         try
         {
             int deleted = AppServices.Database.DeleteConnectionLogsBefore(DateTime.Now.AddDays(-30));
-            ConnectionStatus = $"已清理 {deleted} 条旧记录。";
+            ConnectionStatus = Core.LocalizationService.Format("L.Audit.Status.Cleared", deleted);
             SearchConnections();
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "清理失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(
+                exception.Message,
+                Core.LocalizationService.Get("L.Audit.ClearFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -181,15 +190,17 @@ public sealed class AuditViewModel : ObservableObject
     {
         if (_logs.Count == 0)
         {
-            StatusMessage = "没有可导出的结果。";
+            StatusMessage = Core.LocalizationService.Get("L.Audit.Status.NothingToExport");
             return;
         }
 
         SaveFileDialog dialog = new()
         {
-            Title = "导出命令审计",
-            Filter = "CSV 文件 (*.csv)|*.csv",
-            FileName = $"命令审计_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+            Title = Core.LocalizationService.Get("L.Audit.Dialog.ExportCommands"),
+            Filter = Core.LocalizationService.Get("L.Audit.Dialog.CsvFilter"),
+            FileName = Core.LocalizationService.Format(
+                "L.Audit.Dialog.CommandsFileName",
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture))
         };
         if (dialog.ShowDialog() != true)
         {
@@ -199,7 +210,7 @@ public sealed class AuditViewModel : ObservableObject
         try
         {
             StringBuilder content = new();
-            content.AppendLine("序号,主机,用户名,命令,执行时间,状态");
+            content.AppendLine(Core.LocalizationService.Get("L.Audit.Csv.CommandHeader"));
             foreach (CommandLog log in _logs)
             {
                 content.AppendLine(string.Join(",",
@@ -213,11 +224,13 @@ public sealed class AuditViewModel : ObservableObject
 
             // 显式写 BOM：Excel 打开无 BOM 的 UTF-8 CSV 会按本地代码页解释，中文全部乱码。
             File.WriteAllText(dialog.FileName, content.ToString(), new UTF8Encoding(true));
-            StatusMessage = $"已导出 {_logs.Count} 条记录到：{dialog.FileName}";
+            StatusMessage = Core.LocalizationService.Format(
+                "L.Audit.Status.Exported", _logs.Count, dialog.FileName);
         }
         catch (Exception exception)
         {
-            StatusMessage = "导出失败：" + exception.Message;
+            StatusMessage = Core.LocalizationService.Format(
+                "L.Audit.Status.ExportFailed", exception.Message);
         }
     }
 
@@ -225,15 +238,17 @@ public sealed class AuditViewModel : ObservableObject
     {
         if (_connections.Count == 0)
         {
-            ConnectionStatus = "没有可导出的结果。";
+            ConnectionStatus = Core.LocalizationService.Get("L.Audit.Status.NothingToExport");
             return;
         }
 
         SaveFileDialog dialog = new()
         {
-            Title = "导出连接审计",
-            Filter = "CSV 文件 (*.csv)|*.csv",
-            FileName = $"连接审计_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+            Title = Core.LocalizationService.Get("L.Audit.Dialog.ExportConnections"),
+            Filter = Core.LocalizationService.Get("L.Audit.Dialog.CsvFilter"),
+            FileName = Core.LocalizationService.Format(
+                "L.Audit.Dialog.ConnectionsFileName",
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture))
         };
         if (dialog.ShowDialog() != true)
         {
@@ -243,7 +258,7 @@ public sealed class AuditViewModel : ObservableObject
         try
         {
             StringBuilder content = new();
-            content.AppendLine("序号,连接时间,协议,目标,端口,操作者,目标账号,方式,结果,备注");
+            content.AppendLine(Core.LocalizationService.Get("L.Audit.Csv.ConnectionHeader"));
             foreach (ConnectionLog log in _connections)
             {
                 content.AppendLine(string.Join(",",
@@ -261,11 +276,13 @@ public sealed class AuditViewModel : ObservableObject
 
             // 同样写 BOM，保证 Excel 直接双击打开不乱码。
             File.WriteAllText(dialog.FileName, content.ToString(), new UTF8Encoding(true));
-            ConnectionStatus = $"已导出 {_connections.Count} 条记录到：{dialog.FileName}";
+            ConnectionStatus = Core.LocalizationService.Format(
+                "L.Audit.Status.Exported", _connections.Count, dialog.FileName);
         }
         catch (Exception exception)
         {
-            ConnectionStatus = "导出失败：" + exception.Message;
+            ConnectionStatus = Core.LocalizationService.Format(
+                "L.Audit.Status.ExportFailed", exception.Message);
         }
     }
 

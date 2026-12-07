@@ -17,21 +17,21 @@
                         <TextBlock Text="{DynamicResource L.Settings.Section.Language}"
                                    Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="界面语言 / Interface language" Style="{StaticResource HintText}"
+                            <TextBlock Text="{DynamicResource L.Settings.Language.Label}" Style="{StaticResource HintText}"
                                        VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <ComboBox ItemsSource="{Binding Languages}"
                                       SelectedItem="{Binding SelectedLanguage, Mode=TwoWay}"
                                       DisplayMemberPath="DisplayName" Width="180"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource HintText}" Margin="0,6,0,0" TextWrapping="Wrap"
-                                   Text="切换后立即生效并记住选择。界面文字与菜单会随语言变化；报告正文与帮助文档的语言随后续版本完善。"/>
+                                   Text="{DynamicResource L.Settings.Language.Hint}"/>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="内置工具" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
-                        <TextBlock Text="填写可执行文件绝对路径或命令名，也支持 URL。"
+                        <TextBlock Text="{DynamicResource L.Settings.Section.BuiltInTools}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{DynamicResource L.Settings.BuiltInTools.Hint}"
                                    Style="{StaticResource HintText}" Margin="0,0,0,12"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -44,13 +44,13 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <TextBlock Text="mstsc（远程桌面）" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                            <TextBlock Text="{DynamicResource L.Settings.Tool.Mstsc}" VerticalAlignment="Center" Margin="0,0,0,8"/>
                             <TextBox Grid.Column="1" Text="{Binding Editing.MsMscPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
                             <TextBlock Grid.Row="1" Text="telnet" VerticalAlignment="Center" Margin="0,0,0,8"/>
                             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Editing.TelnetPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
                             <TextBlock Grid.Row="2" Text="ssh" VerticalAlignment="Center" Margin="0,0,0,8"/>
                             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Editing.SshPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
-                            <TextBlock Grid.Row="3" Text="cmd（承载窗口）" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="3" Text="{DynamicResource L.Settings.Tool.Cmd}" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Editing.CmdPath, UpdateSourceTrigger=PropertyChanged}"/>
                         </Grid>
                     </StackPanel>
@@ -58,7 +58,7 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="默认端口与扫描参数" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                        <TextBlock Text="{DynamicResource L.Settings.Section.PortsAndScan}" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="150"/>
@@ -73,26 +73,26 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <TextBlock Text="RDP 默认端口" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource L.Settings.RdpPort}" VerticalAlignment="Center"/>
                             <TextBox x:Name="TbRdpPort" Grid.Column="1" Text="{Binding Editing.RdpPort, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,20,8"/>
-                            <TextBlock Grid.Column="2" Text="SSH 默认端口" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{DynamicResource L.Settings.SshPort}" VerticalAlignment="Center"/>
                             <TextBox Grid.Column="3" Text="{Binding Editing.SshPort, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
-                            <TextBlock Grid.Row="1" Text="Telnet 默认端口" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Text="{DynamicResource L.Settings.TelnetPort}" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Editing.TelnetPort, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,20,8"/>
-                            <TextBlock Grid.Row="1" Grid.Column="2" Text="每页条数" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="{DynamicResource L.Settings.PageSize}" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Editing.PageSize, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
-                            <TextBlock Grid.Row="2" Text="Ping 超时(ms)" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="2" Text="{DynamicResource L.Settings.PingTimeout}" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Editing.PingTimeoutMs, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,20,8"/>
-                            <TextBlock Grid.Row="2" Grid.Column="2" Text="端口超时(ms)" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="{DynamicResource L.Settings.PortTimeout}" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding Editing.PortTimeoutMs, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
-                            <TextBlock Grid.Row="3" Text="最大并发数" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="3" Text="{DynamicResource L.Settings.MaxConcurrency}" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Editing.MaxConcurrency, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,20,0"/>
-                            <TextBlock Grid.Row="3" Grid.Column="2" Text="DNS 超时(ms)" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="3" Grid.Column="2" Text="{DynamicResource L.Settings.DnsTimeout}" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding Editing.DnsTimeoutMs, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Grid.Row="4" Text="自动锁定(分钟)" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                            <TextBlock Grid.Row="4" Text="{DynamicResource L.Settings.AutoLockMinutes}" VerticalAlignment="Center" Margin="0,8,0,0"/>
                             <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,8,0,0">
                                 <TextBox Text="{Binding Editing.AutoLockMinutes, UpdateSourceTrigger=PropertyChanged}" Width="120"/>
-                                <TextBlock Text="启用程序锁后生效；0 表示不自动锁定。"
+                                <TextBlock Text="{DynamicResource L.Settings.AutoLockHint}"
                                            Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                             </StackPanel>
                         </Grid>
@@ -101,9 +101,9 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="远程桌面网关（可选）" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{DynamicResource L.Settings.Section.Gateway}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
                         <TextBlock Style="{StaticResource HintText}" Margin="0,0,0,12" TextWrapping="Wrap"
-                                   Text="目标机在内网、而你在外网时，可通过远程桌面网关连接。默认「无」表示直连，行为与之前一致。网关密码不会被保存，每次连接时输入。"/>
+                                   Text="{DynamicResource L.Settings.Gateway.Hint}"/>
 
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -118,13 +118,13 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <TextBlock Text="使用方式" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                            <TextBlock Text="{DynamicResource L.Settings.Gateway.Mode}" VerticalAlignment="Center" Margin="0,0,0,8"/>
                             <ComboBox x:Name="CmbGatewayMode" Grid.Column="1" Height="30" Margin="0,0,0,8"
                                       ItemsSource="{Binding GatewayModes}"
                                       SelectedItem="{Binding SelectedGatewayMode}"
-                                      ToolTip="选择「无」表示始终直连，不会使用下方任何网关设置"/>
+                                      ToolTip="{DynamicResource L.Settings.Gateway.ModeTooltip}"/>
 
-                            <TextBlock Grid.Row="1" Text="网关地址" VerticalAlignment="Center" Margin="0,0,0,8">
+                            <TextBlock Grid.Row="1" Text="{DynamicResource L.Settings.Gateway.Hostname}" VerticalAlignment="Center" Margin="0,0,0,8">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="IsEnabled" Value="False"/>
@@ -139,72 +139,72 @@
                             <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,0,8"
                                      Text="{Binding Editing.RdpGatewayHostname, UpdateSourceTrigger=PropertyChanged}"
                                      IsEnabled="{Binding IsGatewayEnabled}"
-                                     ToolTip="形如 gateway.corp.local 或 gateway.corp.local:443"/>
+                                     ToolTip="{DynamicResource L.Settings.Gateway.HostnameTooltip}"/>
 
                             <CheckBox Grid.Row="2" Grid.Column="1"
-                                      Content="网关与目标机使用同一套凭据"
+                                      Content="{DynamicResource L.Settings.Gateway.SameCredential}"
                                       IsChecked="{Binding GatewayUseSameCredential}"
                                       IsEnabled="{Binding IsGatewayEnabled}"
                                       Margin="0,0,0,8"/>
 
-                            <TextBlock Grid.Row="3" Text="网关账号" VerticalAlignment="Center" Margin="0,0,0,8"
+                            <TextBlock Grid.Row="3" Text="{DynamicResource L.Settings.Gateway.UserName}" VerticalAlignment="Center" Margin="0,0,0,8"
                                        IsEnabled="{Binding IsGatewayCredentialIndependent}"/>
                             <TextBox Grid.Row="3" Grid.Column="1" Margin="0,0,0,8"
                                      Text="{Binding Editing.RdpGatewayUserName, UpdateSourceTrigger=PropertyChanged}"
                                      IsEnabled="{Binding IsGatewayCredentialIndependent}"/>
 
-                            <TextBlock Grid.Row="4" Text="网关域" VerticalAlignment="Center"
+                            <TextBlock Grid.Row="4" Text="{DynamicResource L.Settings.Gateway.Domain}" VerticalAlignment="Center"
                                        IsEnabled="{Binding IsGatewayCredentialIndependent}"/>
                             <TextBox Grid.Row="4" Grid.Column="1"
                                      Text="{Binding Editing.RdpGatewayDomain, UpdateSourceTrigger=PropertyChanged}"
                                      IsEnabled="{Binding IsGatewayCredentialIndependent}"
-                                     ToolTip="域账号填写域名；本地账号留空"/>
+                                     ToolTip="{DynamicResource L.Settings.Gateway.DomainTooltip}"/>
                         </Grid>
 
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                            <Button Content="导入证书…" Click="BtnImportGatewayCertificate_Click"
+                            <Button Content="{DynamicResource L.Settings.Gateway.ImportCertificate}" Click="BtnImportGatewayCertificate_Click"
                                     MinWidth="106"
-                                    ToolTip="网关使用自签或内部证书时，需要先让系统信任它"/>
+                                    ToolTip="{DynamicResource L.Settings.Gateway.ImportCertificateTooltip}"/>
                             <TextBlock Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="12,0,0,0"
                                        TextWrapping="Wrap"
-                                       Text="证书会导入到「当前用户 → 受信任的根证书颁发机构」，只影响当前 Windows 用户。"/>
+                                       Text="{DynamicResource L.Settings.Gateway.CertificateHint}"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="程序锁" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{DynamicResource L.Settings.Section.AppLock}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
                         <TextBlock Style="{StaticResource HintText}" Margin="0,0,0,10" TextWrapping="Wrap"
-                                   Text="启用后，启动程序需要输入密码；按 Ctrl+L 或点「工具 → 锁定程序」也会立刻锁住界面。注意：这是界面门禁，不加密数据库文件；凭据仍由 Windows DPAPI 保护。"/>
+                                   Text="{DynamicResource L.Settings.AppLock.Hint}"/>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding LockStatusText}" VerticalAlignment="Center"
                                        Foreground="{StaticResource BrushTextSecondary}" FontSize="12"
                                        Margin="0,0,14,0"/>
-                            <Button Content="设置/修改密码" Command="{Binding SetLockCommand}"
+                            <Button Content="{DynamicResource L.Settings.AppLock.SetOrChange}" Command="{Binding SetLockCommand}"
                                     Style="{StaticResource PrimaryButton}"/>
-                            <Button Content="关闭程序锁" Command="{Binding DisableLockCommand}"
+                            <Button Content="{DynamicResource L.Settings.AppLock.Disable}" Command="{Binding DisableLockCommand}"
                                     Style="{StaticResource DangerButton}" Margin="0"
-                                    ToolTip="未启用程序锁时该项不可用"/>
+                                    ToolTip="{DynamicResource L.Settings.AppLock.DisableTooltip}"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource HintText}" Margin="0,8,0,0" TextWrapping="Wrap"
                                    Visibility="{Binding LockEnabled, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"
-                                   Text="还没有设启动密码，所以「锁定程序」现在点了不会有反应。先点上面的「设置/修改密码」。"/>
+                                   Text="{DynamicResource L.Settings.AppLock.NotSetHint}"/>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="MCP 服务接口（HTTP · AI 工具接入）" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{DynamicResource L.Settings.Section.Mcp}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
                         <TextBlock Style="{StaticResource HintText}" Margin="0,0,0,10" TextWrapping="Wrap"
-                                   Text="启用后通过本机 HTTP 提供标准 MCP（Streamable HTTP / JSON-RPC 2.0）接口，外部 AI 客户端可查询主机/凭据元数据、扫描端口、执行安全体检与 AD 审计、生成正式报告，并可按指定协议/端口/账号对接打开 RDP/SSH/Telnet 会话或执行受控 SSH 命令。"/>
+                                   Text="{DynamicResource L.Settings.Mcp.Hint}"/>
 
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <CheckBox x:Name="CbMcpEnabled" Content="启用 HTTP MCP 接口"
+                            <CheckBox x:Name="CbMcpEnabled" Content="{DynamicResource L.Settings.Mcp.Enable}"
                                       IsChecked="{Binding McpEnabled}" Margin="0,0,18,0" VerticalAlignment="Center"/>
-                            <CheckBox Content="允许 AI 发起远程连接（RDP/SSH/Telnet）与 SSH 命令"
+                            <CheckBox Content="{DynamicResource L.Settings.Mcp.AllowRemoteControl}"
                                       IsChecked="{Binding McpAllowRemoteControl}" VerticalAlignment="Center"
-                                      ToolTip="关闭后仅暴露只读查询、扫描、审计与报告工具"/>
+                                      ToolTip="{DynamicResource L.Settings.Mcp.AllowRemoteControlTooltip}"/>
                         </StackPanel>
 
                         <TextBlock Text="{Binding McpStatusText}" FontSize="12" FontWeight="SemiBold"
@@ -223,24 +223,24 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <TextBlock Text="监听地址" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                            <TextBlock Text="{DynamicResource L.Settings.Mcp.ListenAddress}" VerticalAlignment="Center" Margin="0,0,0,8"/>
                             <TextBox Grid.Column="1" Text="{Binding McpHost, UpdateSourceTrigger=PropertyChanged}"
-                                     Margin="0,0,16,8" ToolTip="安全默认 127.0.0.1（仅限本机访问）"/>
+                                     Margin="0,0,16,8" ToolTip="{DynamicResource L.Settings.Mcp.ListenAddressTooltip}"/>
 
-                            <TextBlock Grid.Column="2" Text="HTTP 端口" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                            <TextBlock Grid.Column="2" Text="{DynamicResource L.Settings.Mcp.HttpPort}" VerticalAlignment="Center" Margin="0,0,0,8"/>
                             <TextBox x:Name="TbMcpPort" Grid.Column="3" Text="{Binding McpPort, UpdateSourceTrigger=PropertyChanged}"
-                                     Margin="0,0,12,8" ToolTip="1024~65535，默认 18920"/>
-                            <TextBlock Grid.Column="4" Text="仅推荐监听 127.0.0.1" Style="{StaticResource HintText}"
+                                     Margin="0,0,12,8" ToolTip="{DynamicResource L.Settings.Mcp.HttpPortTooltip}"/>
+                            <TextBlock Grid.Column="4" Text="{DynamicResource L.Settings.Mcp.LoopbackOnly}" Style="{StaticResource HintText}"
                                        VerticalAlignment="Center" Margin="0,0,0,8"/>
 
-                            <TextBlock Grid.Row="1" Text="访问密钥（可选）" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Text="{DynamicResource L.Settings.Mcp.AuthKey}" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
                                      Text="{Binding McpAuthKey, UpdateSourceTrigger=PropertyChanged}"
                                      Margin="0,0,10,0"
-                                     ToolTip="留空表示本机免鉴权；填写后需携带 Authorization: Bearer 密钥（使用 Windows DPAPI 加密存库）"/>
+                                     ToolTip="{DynamicResource L.Settings.Mcp.AuthKeyTooltip}"/>
                             <StackPanel Grid.Row="1" Grid.Column="4" Orientation="Horizontal">
-                                <Button Content="生成密钥" Command="{Binding GenerateMcpKeyCommand}"/>
-                                <Button Content="清空" Command="{Binding ClearMcpKeyCommand}" Margin="0"/>
+                                <Button Content="{DynamicResource L.Settings.Mcp.GenerateKey}" Command="{Binding GenerateMcpKeyCommand}"/>
+                                <Button Content="{DynamicResource L.Settings.Mcp.ClearKey}" Command="{Binding ClearMcpKeyCommand}" Margin="0"/>
                             </StackPanel>
                         </Grid>
 
@@ -250,9 +250,9 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="AI 客户端接入配置用例（Streamable HTTP JSON）" FontSize="12" FontWeight="SemiBold"
+                            <TextBlock Text="{DynamicResource L.Settings.Mcp.ConfigExample}" FontSize="12" FontWeight="SemiBold"
                                        VerticalAlignment="Center"/>
-                            <Button Grid.Column="1" Content="复制配置 JSON" Command="{Binding CopyMcpConfigCommand}"
+                            <Button Grid.Column="1" Content="{DynamicResource L.Settings.Mcp.CopyConfig}" Command="{Binding CopyMcpConfigCommand}"
                                     Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0"/>
                         </Grid>
                         <!--
@@ -270,7 +270,7 @@
                                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                                  MinHeight="215" Padding="8,6" Margin="0,0,0,10"/>
 
-                        <TextBlock Text="典型调用用例与协议对接示例" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                        <TextBlock Text="{DynamicResource L.Settings.Mcp.UsageExample}" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,4"/>
                         <TextBox IsReadOnly="True" Text="{Binding McpUsageExample, Mode=OneWay}"
                                  FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5"
                                  Background="{StaticResource BrushSubtle}"
@@ -286,23 +286,23 @@
 
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="自定义工具" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
-                        <TextBlock Text="命令或地址支持 {host} 与 {port} 占位符，例如跳转机 URL。"
+                        <TextBlock Text="{DynamicResource L.Settings.Section.CustomTools}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{DynamicResource L.Settings.CustomTools.Hint}"
                                    Style="{StaticResource HintText}" Margin="0,0,0,12"/>
                         <Border Style="{StaticResource DenseCard}" Margin="0,0,0,10">
                             <DataGrid ItemsSource="{Binding Tools}" SelectedItem="{Binding SelectedTool}"
                                       MaxHeight="210" IsReadOnly="False" CanUserAddRows="False">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="130"/>
-                                    <DataGridTextColumn Header="命令 / 地址" Binding="{Binding Command}" Width="60"/>
-                                    <DataGridTextColumn Header="参数模板" Binding="{Binding Arguments}" Width="180"/>
-                                    <DataGridCheckBoxColumn Header="启用" Binding="{Binding IsEnabled}" Width="*"/>
+                                    <DataGridTextColumn Header="{DynamicResource L.Settings.CustomTools.ColName}" Binding="{Binding Name}" Width="130"/>
+                                    <DataGridTextColumn Header="{DynamicResource L.Settings.CustomTools.ColCommand}" Binding="{Binding Command}" Width="60"/>
+                                    <DataGridTextColumn Header="{DynamicResource L.Settings.CustomTools.ColArguments}" Binding="{Binding Arguments}" Width="180"/>
+                                    <DataGridCheckBoxColumn Header="{DynamicResource L.Settings.CustomTools.ColEnabled}" Binding="{Binding IsEnabled}" Width="*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="新增工具" Command="{Binding AddToolCommand}"/>
-                            <Button Content="删除工具" Command="{Binding RemoveToolCommand}" Style="{StaticResource DangerButton}"/>
+                            <Button Content="{DynamicResource L.Settings.CustomTools.Add}" Command="{Binding AddToolCommand}"/>
+                            <Button Content="{DynamicResource L.Settings.CustomTools.Remove}" Command="{Binding RemoveToolCommand}" Style="{StaticResource DangerButton}"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -310,8 +310,8 @@
         </ScrollViewer>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-            <Button x:Name="BtnSaveSettings" Content="保存设置" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" MinWidth="110"/>
-            <Button Content="取消" Command="{Binding CancelCommand}" MinWidth="90" Margin="0"/>
+            <Button x:Name="BtnSaveSettings" Content="{DynamicResource L.Settings.Save}" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" MinWidth="110"/>
+            <Button Content="{DynamicResource L.Settings.Cancel}" Command="{Binding CancelCommand}" MinWidth="90" Margin="0"/>
         </StackPanel>
     </Grid>
 </UserControl>

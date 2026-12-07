@@ -115,8 +115,8 @@ public sealed class MenuViewModel : ObservableObject
     {
         OpenFileDialog dialog = new()
         {
-            Title = "导入服务器清单",
-            Filter = "服务器清单 (*.json;*.csv)|*.json;*.csv|JSON 文件 (*.json)|*.json|CSV 文件 (*.csv)|*.csv",
+            Title = Core.LocalizationService.Get("L.Menu.Dialog.ImportTitle"),
+            Filter = Core.LocalizationService.Get("L.Menu.Dialog.ImportFilter"),
             CheckFileExists = true
         };
         if (dialog.ShowDialog() != true)
@@ -128,11 +128,17 @@ public sealed class MenuViewModel : ObservableObject
         {
             int count = AppServices.HostTransfer.Import(dialog.FileName);
             AppEvents.RaiseHostsChanged();
-            MessageBox.Show($"已导入 {count} 台服务器。", "导入完成", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(
+                Core.LocalizationService.Format("L.Menu.ImportDone", count),
+                Core.LocalizationService.Get("L.Menu.ImportDoneTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "导入失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(
+                exception.Message,
+                Core.LocalizationService.Get("L.Menu.ImportFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -140,9 +146,11 @@ public sealed class MenuViewModel : ObservableObject
     {
         SaveFileDialog dialog = new()
         {
-            Title = "导出服务器清单（JSON）",
-            Filter = "JSON 文件 (*.json)|*.json",
-            FileName = $"服务器清单_{DateTime.Now:yyyyMMdd_HHmmss}.json"
+            Title = Core.LocalizationService.Get("L.Menu.Dialog.ExportJsonTitle"),
+            Filter = Core.LocalizationService.Get("L.Menu.Dialog.JsonFilter"),
+            FileName = Core.LocalizationService.Format(
+                "L.Menu.Dialog.ServerListJsonName",
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", System.Globalization.CultureInfo.InvariantCulture))
         };
         if (dialog.ShowDialog() != true)
         {
@@ -152,12 +160,17 @@ public sealed class MenuViewModel : ObservableObject
         try
         {
             int count = AppServices.HostTransfer.ExportJson(dialog.FileName);
-            MessageBox.Show($"已导出 {count} 台服务器到：\r\n{dialog.FileName}", "导出完成",
+            MessageBox.Show(
+                Core.LocalizationService.Format("L.Menu.ExportDone", count, dialog.FileName),
+                Core.LocalizationService.Get("L.Menu.ExportDoneTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "导出失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(
+                exception.Message,
+                Core.LocalizationService.Get("L.Menu.ExportFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -165,9 +178,11 @@ public sealed class MenuViewModel : ObservableObject
     {
         SaveFileDialog dialog = new()
         {
-            Title = "导出服务器清单（CSV）",
-            Filter = "CSV 文件 (*.csv)|*.csv",
-            FileName = $"服务器清单_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+            Title = Core.LocalizationService.Get("L.Menu.Dialog.ExportCsvTitle"),
+            Filter = Core.LocalizationService.Get("L.Menu.Dialog.CsvFilter"),
+            FileName = Core.LocalizationService.Format(
+                "L.Menu.Dialog.ServerListCsvName",
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", System.Globalization.CultureInfo.InvariantCulture))
         };
         if (dialog.ShowDialog() != true)
         {
@@ -177,12 +192,17 @@ public sealed class MenuViewModel : ObservableObject
         try
         {
             int count = AppServices.HostTransfer.ExportCsv(dialog.FileName);
-            MessageBox.Show($"已导出 {count} 台服务器到：\r\n{dialog.FileName}", "导出完成",
+            MessageBox.Show(
+                Core.LocalizationService.Format("L.Menu.ExportDone", count, dialog.FileName),
+                Core.LocalizationService.Get("L.Menu.ExportDoneTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "导出失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(
+                exception.Message,
+                Core.LocalizationService.Get("L.Menu.ExportFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -193,7 +213,10 @@ public sealed class MenuViewModel : ObservableObject
             string? folder = Path.GetDirectoryName(AppServices.Database.DatabasePath);
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
             {
-                MessageBox.Show("数据库目录不存在。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(
+                    Core.LocalizationService.Get("L.Menu.DbFolderMissing"),
+                    Core.LocalizationService.Get("L.Menu.NoticeTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -201,14 +224,20 @@ public sealed class MenuViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            MessageBox.Show(exception.Message, "无法打开目录", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(
+                exception.Message,
+                Core.LocalizationService.Get("L.Menu.CannotOpenFolderTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private static void RefreshAll()
     {
         AppEvents.RaiseHostsChanged();
-        MessageBox.Show("已刷新主机与分组数据。", "刷新", MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show(
+            Core.LocalizationService.Get("L.Menu.Refreshed"),
+            Core.LocalizationService.Get("L.Menu.RefreshTitle"),
+            MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private static void OpenSettings()
@@ -228,8 +257,9 @@ public sealed class MenuViewModel : ObservableObject
         catch (Exception exception)
         {
             MessageBox.Show(
-                $"无法打开捐赠窗口：{exception.Message}",
-                "打开失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format("L.Menu.DonationOpenFailed", exception.Message),
+                Core.LocalizationService.Get("L.Menu.OpenFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -268,7 +298,9 @@ public sealed class MenuViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            MessageBox.Show($"无法打开关于窗口：{exception.Message}", "关于 InnerConnect",
+            MessageBox.Show(
+                Core.LocalizationService.Format("L.Menu.AboutOpenFailed", exception.Message),
+                Core.LocalizationService.Get("L.Menu.AboutTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

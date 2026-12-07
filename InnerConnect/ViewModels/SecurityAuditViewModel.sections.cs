@@ -22,25 +22,25 @@ public sealed partial class SecurityAuditViewModel
     // 域密码策略与账号合规
     private readonly ObservableCollection<AdPasswordPolicy> _policies = new();
     private readonly ObservableCollection<AdAccountCompliance> _accounts = new();
-    private string _policySummary = "尚未读取域密码策略";
+    private string _policySummary = Core.LocalizationService.Get("L.AdAudit.Policy.NotRead");
     private string _policyNote = string.Empty;
-    private string _accountStatus = "点击「开始审计」后会自动读取策略与账号。";
+    private string _accountStatus = Core.LocalizationService.Get("L.AdAudit.Account.WillRead");
     private int _maxAccounts = 300;
 
     // 基线差距
     private readonly ObservableCollection<PolicyGapResult> _policyGaps = new();
-    private string _policyGapStatus = "完成一次审计后会自动对照基线。";
+    private string _policyGapStatus = Core.LocalizationService.Get("L.AdAudit.PolicyGap.WillCompare");
     private string _policyGapSummary = string.Empty;
 
     // 离线审计结果
     private readonly ObservableCollection<OfflineAuditEntry> _offlineEntries = new();
-    private string _offlineStatus = "尚未导入离线审计结果。";
+    private string _offlineStatus = Core.LocalizationService.Get("L.AdAudit.Offline.NotImported");
     private string _offlineSummary = string.Empty;
 
     // 许可式验证
     private string _verifyAccount = string.Empty;
     private string _verifyPassword = string.Empty;
-    private string _verifyStatus = "填写账号与候选口令后执行验证。";
+    private string _verifyStatus = Core.LocalizationService.Get("L.AdAudit.Verify.Hint");
     private PasswordVerifyResult? _verifyResult;
 
     /// <summary>请求视图清空验证口令框。</summary>

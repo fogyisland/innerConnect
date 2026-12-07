@@ -58,17 +58,17 @@ public sealed class ReportViewModel : ObservableObject
     private string _organizationName = string.Empty;
     private string _reportId = string.Empty;
     private string _assessorName = Environment.UserName;
-    private string _classification = "内部秘密 · 仅限授权人员查阅";
+    private string _classification = Core.LocalizationService.Get("L.Report.Classification.Default");
     private string _scopeDescription = string.Empty;
-    private string _generateStatus = "勾选要合并的检查结果快照（支持跨网段/跨批次合并），填写封面信息后生成正式 PDF 报告。";
+    private string _generateStatus = Core.LocalizationService.Get("L.Report.Status.GenerateReady");
 
     // 历史记录
     private readonly ObservableCollection<string> _types = new();
     private ObservableCollection<ScanHistoryEntry> _entries = new();
     private ScanHistoryEntry? _selectedEntry;
     private string _selectedType = string.Empty;
-    private string _historyStatus = "每次扫描完成与手动生成的报告都会归档在这里。";
-    private string _summaryText = "暂无记录";
+    private string _historyStatus = Core.LocalizationService.Get("L.Report.Status.HistoryReady");
+    private string _summaryText = Core.LocalizationService.Get("L.Report.Status.NoRecords");
 
     private int _selectedSectionIndex;
 

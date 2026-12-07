@@ -116,9 +116,12 @@ public sealed partial class GroupsViewModel : ObservableObject
         if (!CanHoldHosts(group))
         {
             MessageBox.Show(
-                $"「{group.Name}」是父分组，它下面还有 {_groups.Count(item => item.ParentId == group.Id)} 个子分组，不能直接挂主机。\r\n\r\n"
-                + "请选择它的子分组（叶子分组），或先删除它的子分组。",
-                "无法挂到父分组", MessageBoxButton.OK, MessageBoxImage.Information);
+                Core.LocalizationService.Format(
+                    "L.Groups.ParentGroupCannotHoldHosts",
+                    group.Name,
+                    _groups.Count(item => item.ParentId == group.Id)),
+                Core.LocalizationService.Get("L.Groups.ParentGroupCannotHoldHostsTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -303,14 +306,14 @@ public sealed partial class GroupsViewModel : ObservableObject
 
         string levelHint = SelectedGroup.Depth switch
         {
-            0 => "二级分组（如业务线）",
-            1 => "三级分组（如系统类型）",
-            _ => "下级分组"
+            0 => Core.LocalizationService.Get("L.Groups.LevelHint.Second"),
+            1 => Core.LocalizationService.Get("L.Groups.LevelHint.Third"),
+            _ => Core.LocalizationService.Get("L.Groups.LevelHint.Lower")
         };
 
         InputDialogWindow dialog = new(
-            $"在「{SelectedGroup.Name}」下新增子分组",
-            $"请输入{levelHint}名称：",
+            Core.LocalizationService.Format("L.Groups.AddChildTitle", SelectedGroup.Name),
+            Core.LocalizationService.Format("L.Groups.AddChildPrompt", levelHint),
             string.Empty)
         {
             Owner = Application.Current.MainWindow
@@ -348,7 +351,10 @@ public sealed partial class GroupsViewModel : ObservableObject
 
     private void AddGroup()
     {
-        InputDialogWindow dialog = new("新增一级分组", "请输入分组名称（如公司名）：", string.Empty)
+        InputDialogWindow dialog = new(
+            Core.LocalizationService.Get("L.Groups.AddRootTitle"),
+            Core.LocalizationService.Get("L.Groups.AddRootPrompt"),
+            string.Empty)
         {
             Owner = Application.Current.MainWindow
         };
@@ -383,7 +389,13 @@ public sealed partial class GroupsViewModel : ObservableObject
             return;
         }
 
-        InputDialogWindow dialog = new("重命名分组", "请输入新的分组名称：", SelectedGroup.Name) { Owner = Application.Current.MainWindow };
+        InputDialogWindow dialog = new(
+            Core.LocalizationService.Get("L.Groups.RenameTitle"),
+            Core.LocalizationService.Get("L.Groups.RenamePrompt"),
+            SelectedGroup.Name)
+        {
+            Owner = Application.Current.MainWindow
+        };
         if (dialog.ShowDialog() != true)
         {
             return;
@@ -417,8 +429,9 @@ public sealed partial class GroupsViewModel : ObservableObject
         }
 
         MessageBoxResult confirm = MessageBox.Show(
-            $"确定删除分组“{SelectedGroup.Name}”吗？该分组下的主机将变为未分组，主机本身不会被删除。",
-            "确认删除", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Core.LocalizationService.Format("L.Groups.DeleteConfirm", SelectedGroup.Name),
+            Core.LocalizationService.Get("L.Groups.DeleteConfirm.Title"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes)
         {
             return;

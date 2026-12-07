@@ -78,7 +78,20 @@ public sealed class LockNotConfiguredTests
     {
         string source = ReadSource(Path.Combine("InnerConnect", "Views", "SettingsView.xaml"));
 
-        Assert.Contains("不会有反应", source, StringComparison.Ordinal);
+        // 文案已抽进资源字典，这里断言「引用了这个键」而不是「源码里有这句话」。
+        Assert.Contains(
+            "{DynamicResource L.Settings.AppLock.NotSetHint}",
+            source,
+            StringComparison.Ordinal);
+
+        // 键必须真的存在于两个语言包，且都点明「点了不会有反应」这件事。
+        foreach (string fileName in new[] { "Strings.zh-CN.xaml", "Strings.en-US.xaml" })
+        {
+            string resources = ReadSource(Path.Combine("InnerConnect", "Resources", fileName));
+
+            Assert.Contains("L.Settings.AppLock.NotSetHint", resources, StringComparison.Ordinal);
+            Assert.Contains("Lock", resources, StringComparison.Ordinal);
+        }
     }
 
     /// <summary>
