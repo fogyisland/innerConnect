@@ -115,7 +115,7 @@ public sealed class McpServerService : IDisposable
         host = NormalizeBindHost(host);
         if (port is < 1024 or > 65535)
         {
-            error = "MCP 端口必须在 1024~65535 之间。";
+            error = Core.LocalizationService.Get("L.Mcp.PortRange");
             LastError = error;
             return false;
         }
@@ -135,7 +135,8 @@ public sealed class McpServerService : IDisposable
             catch (Exception exception)
             {
                 listener.Close();
-                error = $"无法在 {prefix} 启动 MCP HTTP 服务：{exception.Message}";
+                error = Core.LocalizationService.Format(
+                    "L.Mcp.StartFailed", prefix, exception.Message);
                 LastError = error;
                 return false;
             }
@@ -285,11 +286,11 @@ public sealed class McpServerService : IDisposable
         string bindHost = NormalizeBindHost(host);
         int validPort = port is >= 1024 and <= 65535 ? port : 18920;
         return
-            $"# 健康检查\nGET http://{bindHost}:{validPort}/health\n\n"
-            + "# 给 AI 的典型对话示例：\n"
-            + "1. 「连接 财务服务器，用户名 administrator，密码 xxx」（自动从主机库识别 IP、协议与端口并打开内嵌远程连接）\n"
-            + "2. 「用凭据「生产Linux」连接 web-prod-01 并查看磁盘占用 df -h」（本机 DPAPI 解密，密码不外泄给 AI）\n"
-            + "3. 「扫描 10.0.0.15 的 22,80,443,445,3389 端口，执行只读安全检测并生成正式 PDF 报告」";
+            Core.LocalizationService.Format("L.Mcp.Usage.HealthCheck", bindHost, validPort)
+            + Core.LocalizationService.Get("L.Mcp.Usage.Title")
+            + Core.LocalizationService.Get("L.Mcp.Usage.Example1")
+            + Core.LocalizationService.Get("L.Mcp.Usage.Example2")
+            + Core.LocalizationService.Get("L.Mcp.Usage.Example3");
     }
 
     // ---------- HTTP 请求循环 ----------
@@ -498,9 +499,7 @@ public sealed class McpServerService : IDisposable
                         ["name"] = ServerName,
                         ["version"] = ServerVersion
                     },
-                    ["instructions"] =
-                        "InnerConnect 内网资产与安全工具 MCP 接口：可查询主机/分组/凭据元数据（不含密码明文），"
-                        + "发起 RDP/SSH/Telnet 远程协议对接、执行受控 SSH 命令、扫描端口、执行安全体检与 AD 域审计并生成正式 PDF 报告。"
+                    ["instructions"] = Core.LocalizationService.Get("L.Mcp.Instructions")
                 };
                 return BuildJsonRpcResult(idNode, result);
             }

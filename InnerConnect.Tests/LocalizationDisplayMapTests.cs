@@ -177,6 +177,61 @@ public sealed class LocalizationDisplayMapTests
         Assert.DoesNotContain("public const string Tagline", source, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// 命令审计状态：写入方保持中文原值，显示走映射。
+    ///
+    /// 状态会落库，翻译写入方会让历史审计记录变成中英混合。
+    /// 退出码那一条是「前缀 + 数字」，数字不能进映射表，只能按前缀识别。
+    /// </summary>
+    [Fact]
+    public void 命令审计状态原值稳定显示走映射()
+    {
+        Assert.Contains("已执行", LocalizationCommandStatuses.KnownValues);
+        Assert.Contains("MCP 已执行", LocalizationCommandStatuses.KnownValues);
+        Assert.Contains("MCP 执行失败", LocalizationCommandStatuses.KnownValues);
+
+        // 退出码按前缀识别后格式化。
+        Assert.Equal(
+            Core.LocalizationService.Format("L.CommandLog.McpExitCode", 3),
+            LocalizationCommandStatuses.DisplayText("MCP 退出码 3"));
+
+        // 未登记的原样返回。
+        Assert.Equal("别的状态", LocalizationCommandStatuses.DisplayText("别的状态"));
+
+        // 界面与导出都必须走显示文本，不能直接绑落库原值。
+        string view = ReadSource(Path.Combine("InnerConnect", "Views", "AuditView.xaml"));
+        string viewModel = ReadSource(
+            Path.Combine("InnerConnect", "ViewModels", "AuditViewModel.cs"));
+
+        Assert.Contains("Binding=\"{Binding StatusText}\"", view, StringComparison.Ordinal);
+        Assert.Contains("Escape(log.StatusText)", viewModel, StringComparison.Ordinal);
+
+        // 模型默认值必须是稳定的落库原值，不能是随语言变化的文案。
+        string model = ReadSource(Path.Combine("InnerConnect", "Models", "CommandLog.cs"));
+        Assert.Contains("Status { get; set; } = \"已执行\"", model, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// MCP 使用示例的换行必须原样保留。
+    ///
+    /// XAML 会裁掉元素文本的首尾空白，示例末尾的换行一旦被吃掉，
+    /// 粘进 AI 对话框的提示词就会连成一行——不报错，只是示例变得难读。
+    /// </summary>
+    [Fact]
+    public void MCP使用示例保留换行()
+    {
+        string expected =
+            "# 健康检查\nGET http://127.0.0.1:18920/health\n\n"
+            + "# 给 AI 的典型对话示例：\n"
+            + "1. 「连接 财务服务器，用户名 administrator，密码 xxx」（自动从主机库识别 IP、协议与端口并打开内嵌远程连接）\n"
+            + "2. 「用凭据「生产Linux」连接 web-prod-01 并查看磁盘占用 df -h」（本机 DPAPI 解密，密码不外泄给 AI）\n"
+            + "3. 「扫描 10.0.0.15 的 22,80,443,445,3389 端口，执行只读安全检测并生成正式 PDF 报告」";
+
+        Assert.Equal(
+            expected,
+            McpServerService.BuildUsagePromptExample("127.0.0.1", 18920));
+    }
+
     private static string ReadSource(string relativePath)
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

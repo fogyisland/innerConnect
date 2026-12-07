@@ -2904,6 +2904,19 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Security.ScopeName.Exposure">暴露面检测</s:String>
     <s:String x:Key="L.Security.ScopeName.Certificates">证书与协议</s:String>
     <s:String x:Key="L.Security.ScopeName.Baseline">主机基线</s:String>
+    <!-- 命令审计状态（落库原值 → 显示） -->
+    <s:String x:Key="L.CommandLog.McpExecuted">MCP 已执行</s:String>
+    <s:String x:Key="L.CommandLog.McpFailed">MCP 执行失败</s:String>
+    <s:String x:Key="L.CommandLog.McpExitCode">MCP 退出码 {0}</s:String>
+    <!-- MCP 服务 -->
+    <s:String x:Key="L.Mcp.PortRange">MCP 端口必须在 1024~65535 之间。</s:String>
+    <s:String x:Key="L.Mcp.StartFailed">无法在 {0} 启动 MCP HTTP 服务：{1}</s:String>
+    <s:String x:Key="L.Mcp.Instructions">InnerConnect 内网资产与安全工具 MCP 接口：可查询主机/分组/凭据元数据（不含密码明文），发起 RDP/SSH/Telnet 远程协议对接、执行受控 SSH 命令、扫描端口、执行安全体检与 AD 域审计并生成正式 PDF 报告。</s:String>
+    <s:String x:Key="L.Mcp.Usage.HealthCheck" xml:space="preserve"># 健康检查&#x0a;GET http://{0}:{1}/health&#x0a;&#x0a;</s:String>
+    <s:String x:Key="L.Mcp.Usage.Title" xml:space="preserve"># 给 AI 的典型对话示例：&#x0a;</s:String>
+    <s:String x:Key="L.Mcp.Usage.Example1" xml:space="preserve">1. 「连接 财务服务器，用户名 administrator，密码 xxx」（自动从主机库识别 IP、协议与端口并打开内嵌远程连接）&#x0a;</s:String>
+    <s:String x:Key="L.Mcp.Usage.Example2" xml:space="preserve">2. 「用凭据「生产Linux」连接 web-prod-01 并查看磁盘占用 df -h」（本机 DPAPI 解密，密码不外泄给 AI）&#x0a;</s:String>
+    <s:String x:Key="L.Mcp.Usage.Example3">3. 「扫描 10.0.0.15 的 22,80,443,445,3389 端口，执行只读安全检测并生成正式 PDF 报告」</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

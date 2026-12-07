@@ -219,7 +219,7 @@ public sealed class AuditViewModel : ObservableObject
                     Escape(log.UserName),
                     Escape(log.Command),
                     Escape(log.ExecutedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
-                    Escape(log.Status)));
+                    Escape(log.StatusText)));
             }
 
             // 显式写 BOM：Excel 打开无 BOM 的 UTF-8 CSV 会按本地代码页解释，中文全部乱码。

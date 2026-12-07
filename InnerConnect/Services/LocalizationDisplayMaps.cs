@@ -99,3 +99,58 @@ public static class LocalizationSystemTypes
     public static IReadOnlyList<string> KnownValues { get; } =
         Map.Select(item => item.Value).ToList();
 }
+
+/// <summary>
+/// 命令审计「状态」的显示映射。
+///
+/// ## 为什么需要它
+///
+/// <c>CommandLogs.Status</c> 会落库：内嵌 SSH 写「已执行」，
+/// MCP 写「MCP 已执行」「MCP 执行失败」「MCP 退出码 N」。
+/// 翻译写入方会让历史记录变成中英混合——审计记录要能跨语言环境长期保存，
+/// 值必须稳定。
+///
+/// 所以写入方保持中文原值，「审计中心」的状态列与 CSV 导出走这里的映射。
+/// </summary>
+public static class LocalizationCommandStatuses
+{
+    private static readonly (string Value, string ResourceKey)[] Map =
+    {
+        ("已执行", "L.CommandLog.Executed"),
+        ("MCP 已执行", "L.CommandLog.McpExecuted"),
+        ("MCP 执行失败", "L.CommandLog.McpFailed")
+    };
+
+    /// <summary>退出码状态的前缀，后面跟一个整数。</summary>
+    private const string McpExitCodePrefix = "MCP 退出码 ";
+
+    /// <summary>取状态的显示文本。未登记的原样返回——不猜、不丢。</summary>
+    public static string DisplayText(string? status)
+    {
+        if (string.IsNullOrWhiteSpace(status))
+        {
+            return string.Empty;
+        }
+
+        foreach ((string value, string resourceKey) in Map)
+        {
+            if (string.Equals(value, status, StringComparison.Ordinal))
+            {
+                return Core.LocalizationService.Get(resourceKey, value);
+            }
+        }
+
+        // 退出码是「前缀 + 数字」，数字部分不能进映射表，只能按前缀识别后格式化。
+        if (status.StartsWith(McpExitCodePrefix, StringComparison.Ordinal)
+            && int.TryParse(status[McpExitCodePrefix.Length..], out int exitCode))
+        {
+            return Core.LocalizationService.Format("L.CommandLog.McpExitCode", exitCode);
+        }
+
+        return status;
+    }
+
+    /// <summary>全部已登记的状态原值。用于校验映射是否覆盖完整。</summary>
+    public static IReadOnlyList<string> KnownValues { get; } =
+        Map.Select(item => item.Value).ToList();
+}

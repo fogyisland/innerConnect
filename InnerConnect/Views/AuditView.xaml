@@ -64,7 +64,8 @@
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
                             <DataGridTextColumn Header="{DynamicResource L.Audit.ColExecutedAt}" Binding="{Binding ExecutedAt}" Width="180"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColStatus}" Binding="{Binding Status}" Width="*"/>
+                            <!-- 状态是落库原值，显示走映射。 -->
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColStatus}" Binding="{Binding StatusText}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                         <StackPanel Style="{StaticResource EmptyState}"

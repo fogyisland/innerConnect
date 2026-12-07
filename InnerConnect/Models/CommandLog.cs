@@ -17,5 +17,14 @@ public sealed class CommandLog
 
     public DateTime ExecutedAt { get; set; }
 
-    public string Status { get; set; } = Core.LocalizationService.Get("L.CommandLog.Executed");
+    /// <summary>
+    /// 状态原值，会落库。
+    ///
+    /// 写入方一律写稳定的中文值（内嵌 SSH 写「已执行」，MCP 写「MCP 已执行」等），
+    /// 审计记录才能跨语言环境长期保持一致；显示走 <see cref="StatusText"/>。
+    /// </summary>
+    public string Status { get; set; } = "已执行";
+
+    /// <summary>状态的显示文本（随语言变化）。</summary>
+    public string StatusText => Services.LocalizationCommandStatuses.DisplayText(Status);
 }

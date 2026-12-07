@@ -2905,6 +2905,19 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Security.ScopeName.Exposure">Exposure checks</s:String>
     <s:String x:Key="L.Security.ScopeName.Certificates">Certificates and protocols</s:String>
     <s:String x:Key="L.Security.ScopeName.Baseline">Host baseline</s:String>
+    <!-- Command audit status (stored value -> display) -->
+    <s:String x:Key="L.CommandLog.McpExecuted">Executed via MCP</s:String>
+    <s:String x:Key="L.CommandLog.McpFailed">MCP execution failed</s:String>
+    <s:String x:Key="L.CommandLog.McpExitCode">MCP exit code {0}</s:String>
+    <!-- MCP service -->
+    <s:String x:Key="L.Mcp.PortRange">The MCP port must be between 1024 and 65535.</s:String>
+    <s:String x:Key="L.Mcp.StartFailed">Could not start the MCP HTTP service at {0}: {1}</s:String>
+    <s:String x:Key="L.Mcp.Instructions">InnerConnect intranet asset and security tool MCP interface: query host, group and credential metadata (never password plaintext), start RDP/SSH/Telnet remote sessions, run controlled SSH commands, scan ports, run security checks and AD domain audits, and generate the formal PDF report.</s:String>
+    <s:String x:Key="L.Mcp.Usage.HealthCheck" xml:space="preserve"># Health check&#x0a;GET http://{0}:{1}/health&#x0a;&#x0a;</s:String>
+    <s:String x:Key="L.Mcp.Usage.Title" xml:space="preserve"># Typical conversations with an AI:&#x0a;</s:String>
+    <s:String x:Key="L.Mcp.Usage.Example1" xml:space="preserve">1. "Connect to the finance server as administrator with password xxx" (the IP, protocol and port are resolved from the host database and an embedded remote session opens)&#x0a;</s:String>
+    <s:String x:Key="L.Mcp.Usage.Example2" xml:space="preserve">2. "Connect to web-prod-01 with the credential Production Linux and run df -h" (decrypted locally with DPAPI, so the password is never sent to the AI)&#x0a;</s:String>
+    <s:String x:Key="L.Mcp.Usage.Example3">3. "Scan ports 22,80,443,445,3389 on 10.0.0.15, run the read-only security checks and generate the formal PDF report"</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->
