@@ -2850,6 +2850,41 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.VulnEntry.SyncOnNextStart">Syncs immediately on the next start</s:String>
     <s:String x:Key="L.VulnEntry.DueOnNextStart">Due; syncs on the next start</s:String>
     <s:String x:Key="L.VulnEntry.ScheduledAt">Scheduled for {0:yyyy-MM-dd}</s:String>
+    <!-- Password verification (permission-based) -->
+    <s:String x:Key="L.PasswordVerify.NeedAccount">Enter the account to verify.</s:String>
+    <s:String x:Key="L.PasswordVerify.NeedPassword">Enter the candidate password.</s:String>
+    <s:String x:Key="L.PasswordVerify.AlreadyTried">This session has already tried verifying account "{0}", so the repeat attempt was refused.</s:String>
+    <s:String x:Key="L.PasswordVerify.AlreadyTriedAdvice">To verify again, restart the program and make sure the account is not locked out.</s:String>
+    <s:String x:Key="L.PasswordVerify.AccountNotFound">Account not found: {0}</s:String>
+    <s:String x:Key="L.PasswordVerify.Ambiguous">The account name matched {0} records, so the attempt was refused to avoid verifying the wrong object.</s:String>
+    <s:String x:Key="L.PasswordVerify.AmbiguousAdvice">Use the full userPrincipalName or a more precise account name.</s:String>
+    <s:String x:Key="L.PasswordVerify.PsoUnreadable">This account uses a fine-grained password policy (PSO), but the query account cannot read that PSO, so the lockout risk cannot be assessed and the verification was refused.</s:String>
+    <s:String x:Key="L.PasswordVerify.PsoUnreadableAdvice">Use an account with read permission on the Password Settings Container, or confirm that PSO's lockout threshold by hand before verifying.</s:String>
+    <s:String x:Key="L.PasswordVerify.Disabled">The account is disabled, so verifying it is meaningless; skipped.</s:String>
+    <s:String x:Key="L.PasswordVerify.Locked">The account is currently locked out, so the verification was refused.</s:String>
+    <s:String x:Key="L.PasswordVerify.LockedAdvice">Have an administrator unlock it first, then verify.</s:String>
+    <s:String x:Key="L.PasswordVerify.ThresholdUnreadable">The lockout threshold of the account's effective policy could not be read, so it cannot be judged whether this would trigger a lockout; the verification was refused.</s:String>
+    <s:String x:Key="L.PasswordVerify.ThresholdUnreadableAdvice">Check that the query account has permission to read the password policy attributes.</s:String>
+    <s:String x:Key="L.PasswordVerify.TooCloseToLockout">Only {0} attempts remain before the lockout threshold, so the verification was refused.</s:String>
+    <s:String x:Key="L.PasswordVerify.TooCloseToLockoutAdvice">Have an administrator reset the failure count first, or wait for the observation window to expire. Note that this count comes from the current DC; other DCs' counts do not replicate, so the real risk may be higher.</s:String>
+    <s:String x:Key="L.PasswordVerify.Success">Verification succeeded: the current password is valid.</s:String>
+    <s:String x:Key="L.PasswordVerify.SuccessStrong">The password strength is adequate.</s:String>
+    <s:String x:Key="L.PasswordVerify.SuccessWeak">Note: the password is valid but its strength is "{0}", so a stronger one is recommended. Reasons: {1}</s:String>
+    <s:String x:Key="L.PasswordVerify.Failed">Verification failed: the current password is wrong (LDAP 49). It stopped and will not retry.</s:String>
+    <s:String x:Key="L.PasswordVerify.FailedAdvice">To keep investigating, check the account state and restart the program before verifying again, to avoid consecutive failures triggering a lockout.</s:String>
+    <s:String x:Key="L.PasswordVerify.BindException">LDAP bind exception: {0}</s:String>
+    <s:String x:Key="L.PasswordVerify.Query.NeedAccount">Enter a query account, or tick "Use the current Windows account".</s:String>
+    <s:String x:Key="L.PasswordVerify.Query.NeedPassword">Enter the query account password. It is used only for this bind.</s:String>
+    <s:String x:Key="L.PasswordVerify.Query.BindFailed">Binding the query account failed (LDAP 49). Check the account or password. To avoid a lockout, the program does not retry. (If the target domain differs from this machine, enter the target domain in "Domain", or write the account as domain\account or account@domain.)</s:String>
+    <s:String x:Key="L.PasswordVerify.Query.NoRootDse">Could not read the root DSE. Confirm the target is a domain controller.</s:String>
+    <s:String x:Key="L.PasswordVerify.Query.NoNamingContext">The target did not return defaultNamingContext.</s:String>
+    <s:String x:Key="L.PasswordVerify.DefaultPolicy">Default domain policy</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.PasswordNotRequired">Password not required (PASSWD_NOTREQD)</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.NeverExpires">Password never expires</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.MustChange">Password must be changed at next logon (or was never set)</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.Expired">Password expired ({0} days)</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.NoPreauth">Kerberos pre-authentication not required</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.LockedOut">Currently locked out</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

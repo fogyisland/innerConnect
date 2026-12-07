@@ -2849,6 +2849,41 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.VulnEntry.SyncOnNextStart">下次启动时立即同步</s:String>
     <s:String x:Key="L.VulnEntry.DueOnNextStart">已到期，下次启动时同步</s:String>
     <s:String x:Key="L.VulnEntry.ScheduledAt">预计 {0:yyyy-MM-dd} 同步</s:String>
+    <!-- 口令验证（许可式） -->
+    <s:String x:Key="L.PasswordVerify.NeedAccount">请填写要验证的账号。</s:String>
+    <s:String x:Key="L.PasswordVerify.NeedPassword">请填写候选口令。</s:String>
+    <s:String x:Key="L.PasswordVerify.AlreadyTried">本次会话已对账号“{0}”尝试过验证，已拒绝重复尝试。</s:String>
+    <s:String x:Key="L.PasswordVerify.AlreadyTriedAdvice">如需再次验证，请重启程序并确认账号未被锁定。</s:String>
+    <s:String x:Key="L.PasswordVerify.AccountNotFound">未找到账号：{0}</s:String>
+    <s:String x:Key="L.PasswordVerify.Ambiguous">账号名匹配到 {0} 条记录，为避免验证错对象已拒绝执行。</s:String>
+    <s:String x:Key="L.PasswordVerify.AmbiguousAdvice">请使用完整的 userPrincipalName 或更精确的账号名。</s:String>
+    <s:String x:Key="L.PasswordVerify.PsoUnreadable">该账号应用了细粒度密码策略（PSO），但当前查询账号无权读取该 PSO，无法评估锁定风险，已拒绝执行验证。</s:String>
+    <s:String x:Key="L.PasswordVerify.PsoUnreadableAdvice">请使用具备读取 Password Settings Container 权限的账号，或人工确认该 PSO 的锁定阈值后再验证。</s:String>
+    <s:String x:Key="L.PasswordVerify.Disabled">账号已禁用，验证无意义，已跳过。</s:String>
+    <s:String x:Key="L.PasswordVerify.Locked">账号当前处于锁定状态，已拒绝执行验证。</s:String>
+    <s:String x:Key="L.PasswordVerify.LockedAdvice">请先由管理员解锁后再验证。</s:String>
+    <s:String x:Key="L.PasswordVerify.ThresholdUnreadable">无法读取账号生效策略的锁定阈值，无法判断是否会触发锁定，已拒绝执行验证。</s:String>
+    <s:String x:Key="L.PasswordVerify.ThresholdUnreadableAdvice">请确认查询账号具备读取密码策略属性的权限。</s:String>
+    <s:String x:Key="L.PasswordVerify.TooCloseToLockout">距锁定阈值仅剩 {0} 次，已拒绝执行验证。</s:String>
+    <s:String x:Key="L.PasswordVerify.TooCloseToLockoutAdvice">请先由管理员重置失败计数或等待观察窗口过期。注意本计数值来自当前 DC，其他 DC 的计数不随复制同步，实际风险可能更高。</s:String>
+    <s:String x:Key="L.PasswordVerify.Success">验证成功：当前口令有效。</s:String>
+    <s:String x:Key="L.PasswordVerify.SuccessStrong">口令强度达标。</s:String>
+    <s:String x:Key="L.PasswordVerify.SuccessWeak">注意：口令有效但强度为「{0}」，建议改强。原因：{1}</s:String>
+    <s:String x:Key="L.PasswordVerify.Failed">验证失败：当前口令不正确（LDAP 49）。已停止，不会重试。</s:String>
+    <s:String x:Key="L.PasswordVerify.FailedAdvice">如需继续排查，请确认账号状态后重启程序再验证，避免连续失败触发锁定。</s:String>
+    <s:String x:Key="L.PasswordVerify.BindException">LDAP 绑定异常：{0}</s:String>
+    <s:String x:Key="L.PasswordVerify.Query.NeedAccount">请填写查询账号，或勾选“使用当前 Windows 账号”。</s:String>
+    <s:String x:Key="L.PasswordVerify.Query.NeedPassword">请填写查询账号密码。密码只用于本次绑定。</s:String>
+    <s:String x:Key="L.PasswordVerify.Query.BindFailed">查询账号绑定失败（LDAP 49），请检查账号或密码。为避免锁定，程序不会重试。（若目标域与本机不同，请在「域」里填写目标域名，或把账号写成 域\账号 / 账号@域名 的形式）</s:String>
+    <s:String x:Key="L.PasswordVerify.Query.NoRootDse">无法读取根 DSE，确认目标是否为域控。</s:String>
+    <s:String x:Key="L.PasswordVerify.Query.NoNamingContext">目标未返回 defaultNamingContext。</s:String>
+    <s:String x:Key="L.PasswordVerify.DefaultPolicy">默认域策略</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.PasswordNotRequired">密码非必需（PASSWD_NOTREQD）</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.NeverExpires">密码永不过期</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.MustChange">下次登录须更改密码（或从未设置）</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.Expired">密码已过期（{0} 天）</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.NoPreauth">未要求 Kerberos 预认证</s:String>
+    <s:String x:Key="L.PasswordVerify.Risk.LockedOut">当前锁定中</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

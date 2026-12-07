@@ -41,14 +41,14 @@ public static class RdpGatewayConfigurator
     {
         if (client is null)
         {
-            return "RDP 控件未初始化，网关配置未应用。";
+            return Core.LocalizationService.Get("L.RdpGateway.NotInitialised");
         }
 
         object? transport = GetTransportSettings(client);
         if (transport is not IMsRdpClientTransportSettings basic)
         {
             return gateway.IsEnabled
-                ? "当前 RDP 控件不支持网关配置，连接将走直连。"
+                ? Core.LocalizationService.Get("L.RdpGateway.NotSupported")
                 : string.Empty;
         }
 
@@ -60,19 +60,19 @@ public static class RdpGatewayConfigurator
             {
                 basic.GatewayUsageMethod = Models.RdpGatewayConstants.UsageMethodDirect;
                 basic.GatewayHostname = string.Empty;
-                return "未使用网关（直连）。";
+                return Core.LocalizationService.Get("L.RdpGateway.Direct");
             }
             catch (Exception exception)
             {
                 RdpDiagnostics.Log("关闭网关失败：" + exception.Message);
-                return "关闭网关失败，可能仍在沿用上次的网关设置。";
+                return Core.LocalizationService.Get("L.RdpGateway.DisableFailed");
             }
         }
 
         string hostname = gateway.NormalizedHostname;
         if (hostname.Length == 0)
         {
-            return "已启用网关但未填写网关地址，连接将走直连。";
+            return Core.LocalizationService.Get("L.RdpGateway.EnabledButNoHost");
         }
 
         try
@@ -92,7 +92,7 @@ public static class RdpGatewayConfigurator
 
             if (supported == 0)
             {
-                return "当前系统或组件不支持远程桌面网关，连接将走直连。";
+                return Core.LocalizationService.Get("L.RdpGateway.SystemNotSupported");
             }
 
             basic.GatewayUsageMethod = useDetectMode
@@ -108,7 +108,8 @@ public static class RdpGatewayConfigurator
             {
                 RdpDiagnostics.Log(
                     "网关凭据接口不可用（仅到 TransportSettings2），网关将使用当前登录凭据。");
-                return $"已使用网关 {hostname}，凭据使用当前 Windows 登录账号。";
+                return Core.LocalizationService.Format(
+                    "L.RdpGateway.UsingCurrentLogin", hostname);
             }
 
             withCreds.GatewayCredsSource = Models.RdpGatewayConstants.CredsSourceExplicit;
@@ -133,17 +134,19 @@ public static class RdpGatewayConfigurator
             withCreds.GatewayPassword = password ?? string.Empty;
 
             string credentialNote = gateway.UseSameCredentialAsHost
-                ? "凭据与目标机相同"
-                : $"凭据账号 {userName}";
+                ? Core.LocalizationService.Get("L.RdpGateway.CredentialSameAsHost")
+                : Core.LocalizationService.Format("L.RdpGateway.CredentialAccount", userName);
 
             RdpDiagnostics.Log($"已应用网关：{hostname}，{credentialNote}");
-            return $"已使用网关 {hostname}（{credentialNote}）。";
+            return Core.LocalizationService.Format(
+                "L.RdpGateway.Applied", hostname, credentialNote);
         }
         catch (Exception exception)
         {
             // 网关配置失败不能静默：用户以为走了网关、实际直连是最危险的情况。
             RdpDiagnostics.Log($"应用网关配置失败：{exception.GetType().Name} {exception.Message}");
-            return "网关配置失败，连接可能走直连：" + exception.Message;
+            return Core.LocalizationService.Format(
+                "L.RdpGateway.ApplyFailed", exception.Message);
         }
     }
 

@@ -109,7 +109,8 @@ public sealed class RemotePowerService
     {
         if (string.IsNullOrWhiteSpace(host))
         {
-            return Fail(RemotePowerResult.Failed, "目标主机为空。");
+            return Fail(RemotePowerResult.Failed,
+                Core.LocalizationService.Get("L.RemotePower.EmptyTarget"));
         }
 
         // 休眠与睡眠不能用 WMI 的关机方法实现：它们需要调用目标的电源 API，
@@ -142,7 +143,7 @@ public sealed class RemotePowerService
             if (os is null)
             {
                 return Fail(RemotePowerResult.Unreachable,
-                    "无法读取目标的系统信息，可能是远程管理服务未开启或权限不足。");
+                    Core.LocalizationService.Get("L.RemotePower.CannotReadSystemInfo"));
             }
 
             // 先试带超时的 Tracker：用户能提前取消，且能拿到明确返回值。
@@ -164,7 +165,7 @@ public sealed class RemotePowerService
         catch (UnauthorizedAccessException)
         {
             return Fail(RemotePowerResult.AccessDenied,
-                "凭据被拒绝。请确认账号密码正确，且该账号在目标机上有管理员权限。");
+                Core.LocalizationService.Get("L.RemotePower.CredentialRejected"));
         }
         catch (ManagementException exception)
         {
@@ -173,7 +174,8 @@ public sealed class RemotePowerService
         catch (System.Runtime.InteropServices.COMException exception)
         {
             return Fail(RemotePowerResult.Unreachable,
-                "连接目标失败：" + exception.Message);
+                Core.LocalizationService.Format(
+                    "L.RemotePower.ConnectFailed", exception.Message));
         }
         catch (Exception exception)
         {
@@ -216,17 +218,21 @@ public sealed class RemotePowerService
                 0 => new RemotePowerOutcome
                 {
                     Result = RemotePowerResult.Accepted,
-                    Message = "休眠命令已下发。若目标未启用休眠，命令会失败且不会有提示。"
+                    Message = Core.LocalizationService.Get("L.RemotePower.HibernateSent")
                 },
                 // 9 = 路径未找到，通常说明目标上根本没有 shutdown.exe（极少见）
-                9 => Fail(RemotePowerResult.NotSupported, "目标上找不到系统关机命令。"),
-                _ => Fail(RemotePowerResult.Failed, $"目标拒绝了命令（返回码 {returnValue}）。")
+                9 => Fail(RemotePowerResult.NotSupported,
+                    Core.LocalizationService.Get("L.RemotePower.NoShutdownCommand")),
+                _ => Fail(RemotePowerResult.Failed,
+                    Core.LocalizationService.Format(
+                        "L.RemotePower.CommandRejected", returnValue))
             };
         }
         catch (UnauthorizedAccessException)
         {
             return Fail(RemotePowerResult.AccessDenied,
-                "凭据被拒绝。休眠同样需要目标机的管理员权限。");
+                Core.LocalizationService.Get(
+                    "L.RemotePower.HibernateCredentialRejected"));
         }
         catch (ManagementException exception)
         {
@@ -320,7 +326,8 @@ public sealed class RemotePowerService
                 os.InvokeMethod("Win32Shutdown", inParams, null);
             if (outParams is null)
             {
-                return Fail(RemotePowerResult.Failed, "目标没有返回结果。");
+                return Fail(RemotePowerResult.Failed,
+                    Core.LocalizationService.Get("L.RemotePower.NoResult"));
             }
 
             return InterpretReturnValue(outParams);
@@ -341,15 +348,19 @@ public sealed class RemotePowerService
             0 => new RemotePowerOutcome
             {
                 Result = RemotePowerResult.Accepted,
-                Message = "操作已被目标接受，关机/重启需要几秒到几十秒，稍后点「刷新」确认状态。"
+                Message = Core.LocalizationService.Get("L.RemotePower.Accepted")
             },
             // 5 = 拒绝访问
-            5 => Fail(RemotePowerResult.AccessDenied, "目标拒绝执行：账号权限不足。"),
+            5 => Fail(RemotePowerResult.AccessDenied,
+                Core.LocalizationService.Get("L.RemotePower.AccessDenied")),
             // 21 = 参数无效
-            21 => Fail(RemotePowerResult.NotSupported, "目标不支持该操作（参数无效）。"),
+            21 => Fail(RemotePowerResult.NotSupported,
+                Core.LocalizationService.Get("L.RemotePower.NotSupported")),
             // 91 = 目标离线
-            91 => Fail(RemotePowerResult.Unreachable, "目标已离线或拒绝连接。"),
-            _ => Fail(RemotePowerResult.Failed, $"目标返回错误码 {code}。")
+            91 => Fail(RemotePowerResult.Unreachable,
+                Core.LocalizationService.Get("L.RemotePower.Unreachable")),
+            _ => Fail(RemotePowerResult.Failed,
+                Core.LocalizationService.Format("L.RemotePower.ErrorCode", code))
         };
     }
 
@@ -369,21 +380,22 @@ public sealed class RemotePowerService
         return status switch
         {
             ManagementStatus.AccessDenied => Fail(RemotePowerResult.AccessDenied,
-                "凭据被拒绝。请确认账号密码正确，且该账号在目标机上有管理员权限。"),
+                Core.LocalizationService.Get("L.RemotePower.CredentialRejected")),
 
             ManagementStatus.InvalidNamespace or ManagementStatus.ProviderLoadFailure
                 => Fail(RemotePowerResult.Unreachable,
-                    "目标的远程管理服务不可用（可能被防火墙拦截，或服务未启动）。"),
+                    Core.LocalizationService.Get("L.RemotePower.ServiceUnavailable")),
 
             ManagementStatus.NotFound => Fail(RemotePowerResult.Unreachable,
-                "找不到目标主机，请确认地址正确且设备在线。"),
+                Core.LocalizationService.Get("L.RemotePower.HostNotFound")),
 
             ManagementStatus.CallCanceled or ManagementStatus.Timedout
                 => Fail(RemotePowerResult.Unreachable,
-                    "连接目标超时。目标可能已离线，或被防火墙拦截。"),
+                    Core.LocalizationService.Get("L.RemotePower.Timeout")),
 
             _ => Fail(RemotePowerResult.Failed,
-                $"远程调用失败（{status}）：{rawMessage}")
+                Core.LocalizationService.Format(
+                    "L.RemotePower.CallFailed", status, rawMessage))
         };
     }
 

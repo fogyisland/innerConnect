@@ -199,13 +199,13 @@ public sealed class SshJumpService
 
         if (jump is null || !jump.IsEnabled)
         {
-            error = "跳板未启用。";
+            error = Core.LocalizationService.Get("L.SshJump.NotEnabled");
             return null;
         }
 
         if (!jump.IsValid)
         {
-            error = "跳板地址与账号不能为空。";
+            error = Core.LocalizationService.Get("L.SshJump.NeedHostAndUser");
             return null;
         }
 
@@ -232,7 +232,8 @@ public sealed class SshJumpService
 
             if (!jumpClient.IsConnected)
             {
-                error = $"无法连接到跳板机 {jump.Host}:{jump.Port}。";
+                error = Core.LocalizationService.Format(
+                    "L.SshJump.CannotConnectJump", jump.Host, jump.Port);
                 return null;
             }
 
@@ -262,7 +263,8 @@ public sealed class SshJumpService
             if (!targetClient.IsConnected)
             {
                 targetClient.Dispose();
-                error = $"经跳板连接到 {targetHost}:{targetPort} 失败。";
+                error = Core.LocalizationService.Format(
+                    "L.SshJump.ConnectTargetFailed", targetHost, targetPort);
                 return null;
             }
 
@@ -311,8 +313,7 @@ public sealed class SshJumpService
 
         if (exception is Renci.SshNet.Common.SshAuthenticationException)
         {
-            return $"跳板机 {jumpHost} 认证失败。\r\n\r\n"
-                + "请检查跳板的账号密码，或确认该账号允许登录。";
+            return Core.LocalizationService.Format("L.SshJump.JumpAuthFailed", jumpHost);
         }
 
         if (exception is System.Net.Sockets.SocketException socket)
@@ -320,37 +321,40 @@ public sealed class SshJumpService
             return socket.SocketErrorCode switch
             {
                 System.Net.Sockets.SocketError.ConnectionRefused
-                    => $"跳板机 {jumpHost} 拒绝连接，请确认 SSH 服务已启动、端口正确。",
+                    => Core.LocalizationService.Format("L.SshJump.JumpRefused", jumpHost),
                 System.Net.Sockets.SocketError.TimedOut
-                    => $"连接跳板机 {jumpHost} 超时，可能被防火墙拦截。",
+                    => Core.LocalizationService.Format("L.SshJump.JumpTimeout", jumpHost),
                 System.Net.Sockets.SocketError.HostNotFound
-                    => $"找不到跳板机 {jumpHost}，请检查地址。",
-                _ => $"连接跳板机 {jumpHost} 失败：{socket.Message}"
+                    => Core.LocalizationService.Format("L.SshJump.JumpNotFound", jumpHost),
+                _ => Core.LocalizationService.Format(
+                    "L.SshJump.JumpFailed", jumpHost, socket.Message)
             };
         }
 
         if (message.Contains("Permission denied", StringComparison.OrdinalIgnoreCase))
         {
-            return $"被拒绝：跳板机 {jumpHost} 或目标机 {targetHost} 的账号密码可能不正确。";
+            return Core.LocalizationService.Format(
+                "L.SshJump.CredentialRejected", jumpHost, targetHost);
         }
 
         if (message.Contains("No such host", StringComparison.OrdinalIgnoreCase))
         {
-            return $"无法解析主机名。请确认 {jumpHost} 与 {targetHost} 都能被正确解析。\r\n\r\n"
-                + "注意：目标机地址是从**跳板机视角**解析的，可能与你本机能解析的名称不同。";
+            return Core.LocalizationService.Format(
+                "L.SshJump.CannotResolve", jumpHost, targetHost);
         }
 
         if (exception is Renci.SshNet.Common.SshConnectionException)
         {
-            return $"与跳板机 {jumpHost} 的连接中断：{message}";
+            return Core.LocalizationService.Format(
+                "L.SshJump.ConnectionDropped", jumpHost, message);
         }
 
         if (exception is TimeoutException || exception is OperationCanceledException)
         {
-            return $"连接超时。跳板机 {jumpHost} 或目标机 {targetHost} 可能不可达。";
+            return Core.LocalizationService.Format("L.SshJump.Timeout", jumpHost, targetHost);
         }
 
-        return $"经跳板连接失败：{message}";
+        return Core.LocalizationService.Format("L.SshJump.GenericFailed", message);
     }
 
     /// <summary>
@@ -374,8 +378,7 @@ public sealed class SshJumpService
         if (trimmed.Equals("localhost", StringComparison.OrdinalIgnoreCase)
             || trimmed.StartsWith("127.", StringComparison.Ordinal))
         {
-            hint = "目标地址是本机回环地址。经跳板连接时，这个地址会被解释为**跳板机自己**，"
-                + "而不是你的电脑。请填写从跳板机可达的目标 IP。";
+            hint = Core.LocalizationService.Get("L.SshJump.LoopbackHint");
             return true;
         }
 

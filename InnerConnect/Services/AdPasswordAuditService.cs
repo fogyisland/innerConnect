@@ -198,12 +198,20 @@ public sealed class AdPasswordAuditService
     {
         if (string.IsNullOrWhiteSpace(account))
         {
-            return new PasswordVerifyResult { Blocked = true, Message = "请填写要验证的账号。" };
+            return new PasswordVerifyResult
+            {
+                Blocked = true,
+                Message = Core.LocalizationService.Get("L.PasswordVerify.NeedAccount")
+            };
         }
 
         if (string.IsNullOrEmpty(candidatePassword))
         {
-            return new PasswordVerifyResult { Blocked = true, Message = "请填写候选口令。" };
+            return new PasswordVerifyResult
+            {
+                Blocked = true,
+                Message = Core.LocalizationService.Get("L.PasswordVerify.NeedPassword")
+            };
         }
 
         string normalizedAccount = account.Trim();
@@ -212,8 +220,9 @@ public sealed class AdPasswordAuditService
             return new PasswordVerifyResult
             {
                 Blocked = true,
-                Message = $"本次会话已对账号“{normalizedAccount}”尝试过验证，已拒绝重复尝试。",
-                Advice = "如需再次验证，请重启程序并确认账号未被锁定。"
+                Message = Core.LocalizationService.Format(
+                    "L.PasswordVerify.AlreadyTried", normalizedAccount),
+                Advice = Core.LocalizationService.Get("L.PasswordVerify.AlreadyTriedAdvice")
             };
         }
 
@@ -227,7 +236,12 @@ public sealed class AdPasswordAuditService
 
         if (matchCount == 0 || state is null)
         {
-            return new PasswordVerifyResult { Blocked = true, Message = $"未找到账号：{normalizedAccount}" };
+            return new PasswordVerifyResult
+            {
+                Blocked = true,
+                Message = Core.LocalizationService.Format(
+                    "L.PasswordVerify.AccountNotFound", normalizedAccount)
+            };
         }
 
         if (matchCount > 1)
@@ -235,8 +249,8 @@ public sealed class AdPasswordAuditService
             return new PasswordVerifyResult
             {
                 Blocked = true,
-                Message = $"账号名匹配到 {matchCount} 条记录，为避免验证错对象已拒绝执行。",
-                Advice = "请使用完整的 userPrincipalName 或更精确的账号名。"
+                Message = Core.LocalizationService.Format("L.PasswordVerify.Ambiguous", matchCount),
+                Advice = Core.LocalizationService.Get("L.PasswordVerify.AmbiguousAdvice")
             };
         }
 
@@ -248,8 +262,9 @@ public sealed class AdPasswordAuditService
             return new PasswordVerifyResult
             {
                 Blocked = true,
-                Message = $"本次会话已对账号“{state.SamAccountName}”尝试过验证，已拒绝重复尝试。",
-                Advice = "如需再次验证，请重启程序并确认账号未被锁定。"
+                Message = Core.LocalizationService.Format(
+                    "L.PasswordVerify.AlreadyTried", state.SamAccountName),
+                Advice = Core.LocalizationService.Get("L.PasswordVerify.AlreadyTriedAdvice")
             };
         }
 
@@ -264,8 +279,8 @@ public sealed class AdPasswordAuditService
                 return new PasswordVerifyResult
                 {
                     Blocked = true,
-                    Message = "该账号应用了细粒度密码策略（PSO），但当前查询账号无权读取该 PSO，无法评估锁定风险，已拒绝执行验证。",
-                    Advice = "请使用具备读取 Password Settings Container 权限的账号，或人工确认该 PSO 的锁定阈值后再验证。",
+                    Message = Core.LocalizationService.Get("L.PasswordVerify.PsoUnreadable"),
+                    Advice = Core.LocalizationService.Get("L.PasswordVerify.PsoUnreadableAdvice"),
                     BadPasswordBefore = state.BadPasswordCount
                 };
             }
@@ -276,7 +291,11 @@ public sealed class AdPasswordAuditService
 
         if (!state.Enabled)
         {
-            return new PasswordVerifyResult { Blocked = true, Message = "账号已禁用，验证无意义，已跳过。" };
+            return new PasswordVerifyResult
+            {
+                Blocked = true,
+                Message = Core.LocalizationService.Get("L.PasswordVerify.Disabled")
+            };
         }
 
         if (state.LockedOut)
@@ -284,8 +303,8 @@ public sealed class AdPasswordAuditService
             return new PasswordVerifyResult
             {
                 Blocked = true,
-                Message = "账号当前处于锁定状态，已拒绝执行验证。",
-                Advice = "请先由管理员解锁后再验证。",
+                Message = Core.LocalizationService.Get("L.PasswordVerify.Locked"),
+                Advice = Core.LocalizationService.Get("L.PasswordVerify.LockedAdvice"),
                 BadPasswordBefore = state.BadPasswordCount,
                 LockoutThreshold = effectivePolicy.LockoutThreshold
             };
@@ -296,8 +315,9 @@ public sealed class AdPasswordAuditService
             return new PasswordVerifyResult
             {
                 Blocked = true,
-                Message = "无法读取账号生效策略的锁定阈值，无法判断是否会触发锁定，已拒绝执行验证。",
-                Advice = "请确认查询账号具备读取密码策略属性的权限。",
+                Message = Core.LocalizationService.Get("L.PasswordVerify.ThresholdUnreadable"),
+                Advice = Core.LocalizationService.Get(
+                    "L.PasswordVerify.ThresholdUnreadableAdvice"),
                 BadPasswordBefore = state.BadPasswordCount
             };
         }
@@ -310,9 +330,10 @@ public sealed class AdPasswordAuditService
                 return new PasswordVerifyResult
                 {
                     Blocked = true,
-                    Message = $"距锁定阈值仅剩 {Math.Max(remaining, 0)} 次，已拒绝执行验证。",
-                    Advice = "请先由管理员重置失败计数或等待观察窗口过期。注意本计数值来自当前 DC，"
-                        + "其他 DC 的计数不随复制同步，实际风险可能更高。",
+                    Message = Core.LocalizationService.Format(
+                        "L.PasswordVerify.TooCloseToLockout", Math.Max(remaining, 0)),
+                    Advice = Core.LocalizationService.Get(
+                        "L.PasswordVerify.TooCloseToLockoutAdvice"),
                     BadPasswordBefore = state.BadPasswordCount,
                     LockoutThreshold = effectivePolicy.LockoutThreshold
                 };
@@ -353,10 +374,12 @@ public sealed class AdPasswordAuditService
             {
                 Succeeded = true,
                 Attempted = true,
-                Message = "验证成功：当前口令有效。",
+                Message = Core.LocalizationService.Get("L.PasswordVerify.Success"),
                 Advice = strength == PasswordStrength.Strong
-                    ? "口令强度达标。"
-                    : $"注意：口令有效但强度为「{strengthText}」，建议改强。原因：{string.Join("；", reasons)}",
+                    ? Core.LocalizationService.Get("L.PasswordVerify.SuccessStrong")
+                    : Core.LocalizationService.Format(
+                        "L.PasswordVerify.SuccessWeak",
+                        strengthText, string.Join("；", reasons)),
                 BadPasswordBefore = state.BadPasswordCount,
                 LockoutThreshold = effectivePolicy.LockoutThreshold,
                 StrengthText = strengthText
@@ -368,8 +391,8 @@ public sealed class AdPasswordAuditService
             {
                 Succeeded = false,
                 Attempted = true,
-                Message = "验证失败：当前口令不正确（LDAP 49）。已停止，不会重试。",
-                Advice = "如需继续排查，请确认账号状态后重启程序再验证，避免连续失败触发锁定。",
+                Message = Core.LocalizationService.Get("L.PasswordVerify.Failed"),
+                Advice = Core.LocalizationService.Get("L.PasswordVerify.FailedAdvice"),
                 BadPasswordBefore = state.BadPasswordCount,
                 LockoutThreshold = effectivePolicy.LockoutThreshold,
                 StrengthText = strengthText
@@ -380,7 +403,8 @@ public sealed class AdPasswordAuditService
             return new PasswordVerifyResult
             {
                 Attempted = true,
-                Message = "LDAP 绑定异常：" + exception.Message,
+                Message = Core.LocalizationService.Format(
+                    "L.PasswordVerify.BindException", exception.Message),
                 BadPasswordBefore = state.BadPasswordCount,
                 LockoutThreshold = effectivePolicy.LockoutThreshold
             };
@@ -389,11 +413,11 @@ public sealed class AdPasswordAuditService
 
     private static string StrengthTextOf(PasswordStrength strength) => strength switch
     {
-        PasswordStrength.Critical => "极弱",
-        PasswordStrength.Weak => "弱",
-        PasswordStrength.Medium => "中",
-        PasswordStrength.Strong => "强",
-        _ => "未知"
+        PasswordStrength.Critical => Core.LocalizationService.Get("L.Common.Strength.Critical"),
+        PasswordStrength.Weak => Core.LocalizationService.Get("L.Common.Strength.Weak"),
+        PasswordStrength.Medium => Core.LocalizationService.Get("L.Common.Strength.Medium"),
+        PasswordStrength.Strong => Core.LocalizationService.Get("L.Common.Strength.Strong"),
+        _ => Core.LocalizationService.Get("L.Common.Strength.NotCracked")
     };
 
     private LdapConnection CreateConnection()
@@ -420,12 +444,14 @@ public sealed class AdPasswordAuditService
 
         if (string.IsNullOrWhiteSpace(_options.UserName))
         {
-            throw new InvalidOperationException("请填写查询账号，或勾选“使用当前 Windows 账号”。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.PasswordVerify.Query.NeedAccount"));
         }
 
         if (string.IsNullOrEmpty(_options.Password))
         {
-            throw new InvalidOperationException("请填写查询账号密码。密码只用于本次绑定。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.PasswordVerify.Query.NeedPassword"));
         }
 
         // 显式账号用 Basic 绑定：凭据以 base64 明文过网，必须靠 TLS 保护。
@@ -460,9 +486,7 @@ public sealed class AdPasswordAuditService
         catch (LdapException exception) when (exception.ErrorCode == LdapInvalidCredentials)
         {
             throw new InvalidOperationException(
-                "查询账号绑定失败（LDAP 49），请检查账号或密码。为避免锁定，程序不会重试。"
-                + "（若目标域与本机不同，请在「域」里填写目标域名，"
-                + "或把账号写成 域\\账号 / 账号@域名 的形式）");
+                Core.LocalizationService.Get("L.PasswordVerify.Query.BindFailed"));
         }
 
         return connection;
@@ -541,13 +565,15 @@ public sealed class AdPasswordAuditService
         SearchResponse response = (SearchResponse)connection.SendRequest(request);
         if (response.Entries.Count == 0)
         {
-            throw new InvalidOperationException("无法读取根 DSE，确认目标是否为域控。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.PasswordVerify.Query.NoRootDse"));
         }
 
         string baseDn = GetString(response.Entries[0], "defaultNamingContext");
         if (string.IsNullOrEmpty(baseDn))
         {
-            throw new InvalidOperationException("目标未返回 defaultNamingContext。");
+            throw new InvalidOperationException(
+                Core.LocalizationService.Get("L.PasswordVerify.Query.NoNamingContext"));
         }
 
         return baseDn;
@@ -579,7 +605,7 @@ public sealed class AdPasswordAuditService
         long? lockoutDuration = GetLong(entry, "lockoutDuration");
         return new AdPasswordPolicy
         {
-            Name = "默认域策略",
+            Name = Core.LocalizationService.Get("L.PasswordVerify.DefaultPolicy"),
             DistinguishedName = baseDn,
             MinLength = minLength ?? 0,
             MinLengthReadable = minLength.HasValue,
@@ -699,7 +725,7 @@ public sealed class AdPasswordAuditService
 
         if (string.IsNullOrEmpty(result.EffectivePolicy))
         {
-            result.EffectivePolicy = "默认域策略";
+            result.EffectivePolicy = Core.LocalizationService.Get("L.PasswordVerify.DefaultPolicy");
         }
         else
         {
@@ -767,32 +793,34 @@ public sealed class AdPasswordAuditService
 
         if (result.PasswordNotRequired)
         {
-            result.Risks.Add("密码非必需（PASSWD_NOTREQD）");
+            result.Risks.Add(Core.LocalizationService.Get(
+                "L.PasswordVerify.Risk.PasswordNotRequired"));
         }
 
         // 智能卡账号密码由系统生成，设计上不过期，不报"永不过期"。
         if (result.PasswordNeverExpires && !result.SmartCardRequired)
         {
-            result.Risks.Add("密码永不过期");
+            result.Risks.Add(Core.LocalizationService.Get("L.PasswordVerify.Risk.NeverExpires"));
         }
 
         if (result.MustChangePassword)
         {
-            result.Risks.Add("下次登录须更改密码（或从未设置）");
+            result.Risks.Add(Core.LocalizationService.Get("L.PasswordVerify.Risk.MustChange"));
         }
         else if (result.PasswordExpired && !result.SmartCardRequired)
         {
-            result.Risks.Add($"密码已过期（{result.PasswordAgeDays} 天）");
+            result.Risks.Add(Core.LocalizationService.Format(
+                "L.PasswordVerify.Risk.Expired", result.PasswordAgeDays));
         }
 
         if (!result.RequiresPreauth)
         {
-            result.Risks.Add("未要求 Kerberos 预认证");
+            result.Risks.Add(Core.LocalizationService.Get("L.PasswordVerify.Risk.NoPreauth"));
         }
 
         if (result.LockedOut)
         {
-            result.Risks.Add("当前锁定中");
+            result.Risks.Add(Core.LocalizationService.Get("L.PasswordVerify.Risk.LockedOut"));
         }
 
         return result;
