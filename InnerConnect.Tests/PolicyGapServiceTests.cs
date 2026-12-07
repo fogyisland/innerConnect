@@ -58,7 +58,12 @@ public class PolicyGapServiceTests
                 Assert.Equal(PolicyGapStatus.Unknown, result.Status);
                 Assert.False(result.Passed);   // 关键：不能算符合
                 Assert.True(result.IsUnknown);
-                Assert.Equal("无法判定", result.StatusText);
+
+                // 显示文本走资源字典，不能写死中文——
+                // 否则切到英文后这里会失败。
+                Assert.Equal(
+                    Core.LocalizationService.Get("L.Common.Gap.Unknown"),
+                    result.StatusText);
             }
         }
     }

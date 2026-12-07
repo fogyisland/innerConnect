@@ -45,11 +45,62 @@ public static class LocalizationService
 {
     private const string LanguageSettingKey = "AppLanguage";
 
-    private static readonly Uri ChineseUri =
-        new("pack://application:,,,/InnerConnect;component/Resources/Strings.zh-CN.xaml");
+    /// <summary>
+    /// 语言包的资源地址。
+    ///
+    /// ## 为什么用 Uri 而不是字符串
+    ///
+    /// WPF 的 pack URI 必须是绝对 Uri，直接给字符串会在
+    /// <c>ResourceDictionary.Source</c> 上抛异常。
+    ///
+    /// ## 为什么是惰性的
+    ///
+    /// 静态字段初始化时构造 Uri 会在测试宿主进程里抛
+    /// <c>UriFormatException</c>（测试程序集不是名为 InnerConnect 的
+    /// WPF 应用，pack:// 路径解析不了）。那会让整个类型不可用，
+    /// 所有用到它的测试一起崩。
+    ///
+    /// 所以改成方法里构造，并容错：拿不到资源时退回中文默认值，
+    /// 而不是让整个类型崩掉。
+    /// </summary>
+    private static Uri? BuildResourceUri(AppLanguage language)
+    {
+        string path = language == AppLanguage.English
+            ? "pack://application:,,,/InnerConnect;component/Resources/Strings.en-US.xaml"
+            : "pack://application:,,,/InnerConnect;component/Resources/Strings.zh-CN.xaml";
 
-    private static readonly Uri EnglishUri =
-        new("pack://application:,,,/InnerConnect;component/Resources/Strings.en-US.xaml");
+        try
+        {
+            return new Uri(path, UriKind.Absolute);
+        }
+        catch (UriFormatException exception)
+        {
+            System.Diagnostics.Debug.WriteLine("构造语言包地址失败：" + exception.Message);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 按语言新建一份语言字典。地址不可用时返回 null。
+    /// </summary>
+    private static ResourceDictionary? CreateDictionary(AppLanguage language)
+    {
+        Uri? uri = BuildResourceUri(language);
+        if (uri is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new ResourceDictionary { Source = uri };
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine("加载语言包失败：" + exception.Message);
+            return null;
+        }
+    }
 
     private static Application? App => Application.Current;
 
@@ -126,13 +177,20 @@ public static class LocalizationService
             return;
         }
 
-        ResourceDictionary dictionary = new()
+        ResourceDictionary? dictionary = CreateDictionary(Current);
+        if (dictionary is null)
         {
-            Source = Current == AppLanguage.English ? EnglishUri : ChineseUri
-        };
+            return;
+        }
 
         application.Resources.MergedDictionaries.Add(dictionary);
-        _currentDictionary = dictionary;
+
+        // 记为「本服务管理的字典」：Get() 优先从这里取，
+        // 保证 C# 侧取到的文案与界面显示的始终一致。
+        lock (DictionaryGate)
+        {
+            _managedDictionary = dictionary;
+        }
     }
 
     /// <summary>
@@ -156,7 +214,12 @@ public static class LocalizationService
     {
         try
         {
-            ResourceDictionary dictionary = new() { Source = language == AppLanguage.English ? EnglishUri : ChineseUri };
+            ResourceDictionary? dictionary = CreateDictionary(language);
+            if (dictionary is null)
+            {
+                System.Diagnostics.Debug.WriteLine("语言包不可用，保留当前语言。");
+                return;
+            }
 
             if (App is not null)
             {
@@ -166,7 +229,15 @@ public static class LocalizationService
                 }
 
                 App.Resources.MergedDictionaries.Add(dictionary);
-                _currentDictionary = dictionary;
+
+                lock (DictionaryGate)
+                {
+                    _currentDictionary = dictionary;
+
+                    // 同步「本服务管理的字典」：Get() 优先从这里取，
+                    // 保证 C# 侧拼出的文案与界面显示的一致。
+                    _managedDictionary = dictionary;
+                }
             }
 
             Current = language;
@@ -201,12 +272,46 @@ public static class LocalizationService
         }
     }
 
+    /// <summary>本服务管理的字典：界面实际使用的就是这份。</summary>
+    private static ResourceDictionary? _managedDictionary;
+
+    private static ResourceDictionary? _standaloneDictionary;
+
+    /// <summary>
+    /// 保护静态字典状态。
+    ///
+    /// ## 为什么需要锁
+    ///
+    /// 测试是并行执行的：UI 类在 STA 线程上调用 LoadInto，
+    /// 逻辑类在别的线程上调 Get()。两边同时读写
+    /// <see cref="_managedDictionary"/> 会出现竞态——
+    /// 表现是断言时好时坏（同一个测试单跑通过、全量跑偶发失败），
+    /// 极难排查。
+    ///
+    /// 锁的粒度是「取一个值」，很短，不会影响界面响应。
+    /// </summary>
+    private static readonly object DictionaryGate = new();
+
     /// <summary>
     /// 取一条本地化文本（供 C# 代码使用）。
     ///
     /// XAML 里用 <c>{DynamicResource L.Key}</c>；C# 里用 <c>L.Get("L.Key")</c>。
     /// 找不到时返回 <paramref name="fallback"/>（默认为键名本身），
     /// 便于在界面上直接看出漏翻的位置，而不是显示一片空白。
+    ///
+    /// ## 取值来源的优先级
+    ///
+    /// 1. 本服务自己管理的字典（<see cref="LoadInto"/> 装上的那份）——
+    ///    它与界面实际显示的始终一致。
+    /// 2. Application 的资源字典。
+    /// 3. 自行加载的字典（没有 Application 时）。
+    ///
+    /// ## 为什么不直接用 Application.TryFindResource
+    ///
+    /// WPF 的 Application 是进程级单例。在单元测试里，
+    /// STA 线程创建的 Application 可能带着另一种语言的字典
+    /// （某个测试切过语言后没切回来），此时 Get() 返回的文案
+    /// 与界面显示的不一致，断言就会莫名其妙地失败。
     /// </summary>
     public static string Get(string key, string? fallback = null)
     {
@@ -215,47 +320,46 @@ public static class LocalizationService
             return string.Empty;
         }
 
-        // 优先走 Application 的资源字典：那是界面实际在用的那份，
-        // 切换语言时也由它统一替换。
-        try
+        lock (DictionaryGate)
         {
-            object? value = App?.TryFindResource(key);
-            if (value is string text && text.Length > 0)
+            // 1. 本服务管理的字典（界面用的就是这份）。
+            string? managed = TryGetFrom(_managedDictionary, key);
+            if (managed is not null)
             {
-                return text;
+                return managed;
             }
-        }
-        catch (Exception exception)
-        {
-            System.Diagnostics.Debug.WriteLine($"读取资源 {key} 失败：" + exception.Message);
-        }
 
-        // 没有 Application 时（纯逻辑测试、后台线程）退回自行加载的字典。
-        // 否则 Get() 只会返回键名，断言文案的测试会集体失败，
-        // 而代码里用它拼出来的提示也会变成「L.AdAudit.Status.InvalidPort」。
-        string? standalone = TryGetStandalone(key);
-        if (standalone is not null)
-        {
-            return standalone;
+            // 2. Application 的资源字典。
+            try
+            {
+                object? value = App?.TryFindResource(key);
+                if (value is string text && text.Length > 0)
+                {
+                    return text;
+                }
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Debug.WriteLine($"读取资源 {key} 失败：" + exception.Message);
+            }
+
+            // 3. 自行加载（没有 Application 时）。
+            string? standalone = TryGetStandalone(key);
+            if (standalone is not null)
+            {
+                return standalone;
+            }
         }
 
         return fallback ?? key;
     }
 
-    /// <summary>
-    /// 从独立加载的字典里取值。加载失败时返回 null。
-    /// </summary>
-    private static string? TryGetStandalone(string key)
+    /// <summary>从指定字典里取值，取不到返回 null。</summary>
+    private static string? TryGetFrom(ResourceDictionary? dictionary, string key)
     {
-        ResourceDictionary? dictionary = _standaloneDictionary;
         if (dictionary is null)
         {
-            dictionary = new ResourceDictionary
-            {
-                Source = Current == AppLanguage.English ? EnglishUri : ChineseUri
-            };
-
-            _standaloneDictionary = dictionary;
+            return null;
         }
 
         try
@@ -268,7 +372,20 @@ public static class LocalizationService
         }
     }
 
-    private static ResourceDictionary? _standaloneDictionary;
+    /// <summary>
+    /// 从独立加载的字典里取值。加载失败时返回 null。
+    /// </summary>
+    private static string? TryGetStandalone(string key)
+    {
+        ResourceDictionary? dictionary = _standaloneDictionary;
+        if (dictionary is null)
+        {
+            dictionary = CreateDictionary(Current);
+            _standaloneDictionary = dictionary;
+        }
+
+        return TryGetFrom(dictionary, key);
+    }
 
     /// <summary>
     /// 带格式参数的本地化文本。

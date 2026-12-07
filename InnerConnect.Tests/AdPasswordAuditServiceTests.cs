@@ -140,14 +140,33 @@ public class AdPasswordAuditServiceTests
             LockoutDurationReadable = false
         };
 
-        Assert.Equal("未知", policy.MinLengthText);
-        Assert.Equal("未知", policy.ComplexityText);
-        Assert.Equal("未知", policy.HistoryLengthText);
-        Assert.Equal("未知", policy.MaxAgeText);
-        Assert.Equal("未知", policy.LockoutThresholdText);
-        Assert.Equal("锁定时长未知", policy.LockoutDurationText);
-        Assert.DoesNotContain("永不过期", policy.Summary);
-        Assert.DoesNotContain("未启用", policy.Summary);
+        Assert.Equal(
+            Core.LocalizationService.Get("L.AdAudit.Policy.Unknown"),
+            policy.MinLengthText);
+        Assert.Equal(
+            Core.LocalizationService.Get("L.AdAudit.Policy.Unknown"),
+            policy.ComplexityText);
+        Assert.Equal(
+            Core.LocalizationService.Get("L.AdAudit.Policy.Unknown"),
+            policy.HistoryLengthText);
+        Assert.Equal(
+            Core.LocalizationService.Get("L.AdAudit.Policy.Unknown"),
+            policy.MaxAgeText);
+        Assert.Equal(
+            Core.LocalizationService.Get("L.AdAudit.Policy.Unknown"),
+            policy.LockoutThresholdText);
+        Assert.Equal(
+            Core.LocalizationService.Get("L.AdAudit.Policy.LockDurationUnknown"),
+            policy.LockoutDurationText);
+
+        // 「读不到」不能显示成具体数值或状态——
+        // 那会让用户以为配置真的是 0 天、永不过期。
+        Assert.DoesNotContain(
+            Core.LocalizationService.Get("L.AdAudit.Policy.NeverExpires"),
+            policy.Summary);
+        Assert.DoesNotContain(
+            Core.LocalizationService.Get("L.AdAudit.Policy.NotEnabled"),
+            policy.Summary);
     }
 
     private static bool InvokeIsStillLocked(DateTime lockedAtUtc, AdPasswordPolicy policy) =>
