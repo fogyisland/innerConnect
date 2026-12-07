@@ -80,10 +80,12 @@ public partial class RemoteView : UserControl
         FilterCard.Visibility = focused ? Visibility.Collapsed : Visibility.Visible;
 
         FocusArrow.Text = focused ? "▼" : "▲";
-        FocusLabel.Text = focused ? "退出专注模式（显示上方栏）" : "专注模式（隐藏上方栏）";
-        TgFocusMode.ToolTip = focused
-            ? "恢复显示“快速连接”和“筛选与刷新”"
-            : "隐藏上方的“快速连接”和“筛选与刷新”，把纵向空间全部留给远程画面";
+        FocusLabel.Text = Core.LocalizationService.Get(focused
+            ? "L.Remote.FocusExit"
+            : "L.Remote.FocusEnter");
+        TgFocusMode.ToolTip = Core.LocalizationService.Get(focused
+            ? "L.Remote.FocusExitHint"
+            : "L.Remote.FocusEnterHint");
     }
 
     /// <summary>
@@ -264,7 +266,9 @@ public partial class RemoteView : UserControl
     {
         RdpListPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         RdpListArrow.Text = expanded ? "◀" : "▶";
-        TgRdpList.ToolTip = expanded ? "收起会话列表" : "展开会话列表";
+        TgRdpList.ToolTip = Core.LocalizationService.Get(expanded
+            ? "L.Remote.CollapseSessions"
+            : "L.Remote.ExpandSessions");
     }
 
     private static void SetPanel(FrameworkElement panel, TextBlock arrow, bool expanded)
@@ -312,7 +316,7 @@ public partial class RemoteView : UserControl
         }
 
         ExitDisplayOnlyMode();
-        BtnRdpFullScreen.Content = "全屏";
+        BtnRdpFullScreen.Content = Core.LocalizationService.Get("L.Remote.FullScreen");
     }
 
     // ===== 全屏悬浮操作条 =====

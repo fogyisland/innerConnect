@@ -126,7 +126,7 @@ public sealed partial class SshSessionView : UserControl
 
         _stream = null;
         _client = null;
-        StatusChanged?.Invoke("已断开");
+        StatusChanged?.Invoke(Core.LocalizationService.Get("L.Session.Disconnected"));
         ConnectionStateChanged?.Invoke(false);
     }
 
@@ -145,7 +145,8 @@ public sealed partial class SshSessionView : UserControl
         catch (Exception exception)
         {
             Debug.WriteLine("SSH 会话启动失败：" + exception.Message);
-            StatusChanged?.Invoke("连接失败：" + exception.Message);
+            StatusChanged?.Invoke(Core.LocalizationService.Format(
+                "L.Session.ConnectFailed", exception.Message));
             ConnectionStateChanged?.Invoke(false);
         }
     }
@@ -164,7 +165,8 @@ public sealed partial class SshSessionView : UserControl
             string assets = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "terminal");
             if (!Directory.Exists(assets))
             {
-                throw new DirectoryNotFoundException("终端资源目录不存在：" + assets);
+                throw new DirectoryNotFoundException(Core.LocalizationService.Format(
+                    "L.Session.TerminalAssetsMissing", assets));
             }
 
             await TerminalView.EnsureCoreWebView2Async();
@@ -199,19 +201,22 @@ public sealed partial class SshSessionView : UserControl
                 if (jumpSession is null)
                 {
                     throw new InvalidOperationException(
-                        string.IsNullOrWhiteSpace(jumpError) ? "经跳板连接失败。" : jumpError);
+                        string.IsNullOrWhiteSpace(jumpError)
+                            ? Core.LocalizationService.Get("L.Session.JumpFailed")
+                            : jumpError);
                 }
 
                 _jumpSession = jumpSession;
                 _client = jumpSession.TargetClient;
 
-                StatusChanged?.Invoke($"已连接（经跳板 {parameters.Jump.Host}）");
+                StatusChanged?.Invoke(Core.LocalizationService.Format(
+                    "L.Session.ConnectedViaJump", parameters.Jump.Host));
             }
             else
             {
                 _client = new SshClient(connectionInfo);
                 await Task.Run(() => _client.Connect());
-                StatusChanged?.Invoke("已连接");
+                StatusChanged?.Invoke(Core.LocalizationService.Get("L.Session.Connected"));
             }
 
             _stream = _client.CreateShellStream(
@@ -226,7 +231,8 @@ public sealed partial class SshSessionView : UserControl
         catch (Exception exception)
         {
             _started = false;
-            StatusChanged?.Invoke("连接失败：" + exception.Message);
+            StatusChanged?.Invoke(Core.LocalizationService.Format(
+                "L.Session.ConnectFailed", exception.Message));
             ConnectionStateChanged?.Invoke(false);
         }
     }
@@ -257,7 +263,8 @@ public sealed partial class SshSessionView : UserControl
         {
             await Dispatcher.InvokeAsync(() =>
             {
-                StatusChanged?.Invoke("连接中断：" + exception.Message);
+                StatusChanged?.Invoke(Core.LocalizationService.Format(
+                    "L.Session.Interrupted", exception.Message));
                 ConnectionStateChanged?.Invoke(false);
             });
         }

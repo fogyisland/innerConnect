@@ -28,20 +28,20 @@ internal static class CredentialPromptHelper
 
         if (entry.Id <= 0)
         {
-            error = "该凭据尚未保存，无法回写密码。";
+            error = Core.LocalizationService.Get("L.CredentialPrompt.NotSavedYet");
             return false;
         }
 
         if (userName.Length == 0)
         {
-            error = "用户名为空，无法保存。";
+            error = Core.LocalizationService.Get("L.CredentialPrompt.EmptyUserName");
             return false;
         }
 
         // 空密码没有保存价值：下次还是解不开，反而掩盖了问题。
         if (password.Length == 0)
         {
-            error = "密码为空，未保存。";
+            error = Core.LocalizationService.Get("L.CredentialPrompt.EmptyPassword");
             return false;
         }
 

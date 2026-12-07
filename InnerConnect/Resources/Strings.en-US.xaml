@@ -2088,6 +2088,65 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.VulnEntry.BadCvss">The CVSS score must be a number between 0 and 10.</s:String>
     <s:String x:Key="L.VulnEntry.NeedProduct">The product name cannot be empty. Matching is exact on the product name, so an entry without one will never match.</s:String>
     <s:String x:Key="L.VulnEntry.BadRange">The lower bound "{0}" is greater than the upper bound "{1}", so the range is always empty.</s:String>
+    <!-- RDP / SSH session status -->
+    <s:String x:Key="L.Session.NotConnected">Not connected</s:String>
+    <s:String x:Key="L.Session.Disconnected">Disconnected</s:String>
+    <s:String x:Key="L.Session.Connected">Connected</s:String>
+    <s:String x:Key="L.Session.Connecting">Establishing the connection...</s:String>
+    <s:String x:Key="L.Session.ConnectingWithGateway">Connecting... ({0})</s:String>
+    <s:String x:Key="L.Session.LoginComplete">Signed in</s:String>
+    <s:String x:Key="L.Session.ConnectFailed">Connection failed: {0}</s:String>
+    <s:String x:Key="L.Session.ConnectFailedShort">Connection failed: {0}</s:String>
+    <s:String x:Key="L.Session.InitTimeout">Connection failed: the RDP control did not initialise in time.</s:String>
+    <s:String x:Key="L.Session.FailedWithCode">Connection failed (error code {0}; check the address, the port and network reachability)</s:String>
+    <s:String x:Key="L.Session.DisconnectedWithReason">Disconnected ({0})</s:String>
+    <s:String x:Key="L.Session.Interrupted">Connection interrupted: {0}</s:String>
+    <s:String x:Key="L.Session.ConnectedViaJump">Connected (via jump host {0})</s:String>
+    <s:String x:Key="L.Session.JumpFailed">Connecting through the jump host failed.</s:String>
+    <s:String x:Key="L.Session.ActiveXNotInitialised">The RDP ActiveX control is not initialised.</s:String>
+    <s:String x:Key="L.Session.TerminalAssetsMissing">The terminal resources folder does not exist: {0}</s:String>
+    <!-- RDP network status -->
+    <s:String x:Key="L.Rdp.SpeedMbps">Speed {0:F1} Mbps</s:String>
+    <s:String x:Key="L.Rdp.SpeedKbps">Speed {0:F0} Kbps</s:String>
+    <s:String x:Key="L.Rdp.Latency">Latency {0} ms</s:String>
+    <s:String x:Key="L.Rdp.Quality">Quality {0}</s:String>
+    <s:String x:Key="L.Rdp.NetworkPending">Network status not collected yet</s:String>
+    <s:String x:Key="L.Rdp.ConnectedFor">Connected for {0}</s:String>
+    <s:String x:Key="L.Rdp.Quality.0">Very poor</s:String>
+    <s:String x:Key="L.Rdp.Quality.1">Poor</s:String>
+    <s:String x:Key="L.Rdp.Quality.2">Fair</s:String>
+    <s:String x:Key="L.Rdp.Quality.3">Good</s:String>
+    <s:String x:Key="L.Rdp.Quality.4">Excellent</s:String>
+    <s:String x:Key="L.Rdp.Quality.Unknown">Unknown ({0})</s:String>
+    <!-- RDP disconnect reasons -->
+    <s:String x:Key="L.Rdp.Reason.1">Disconnected locally</s:String>
+    <s:String x:Key="L.Rdp.Reason.2">The remote session was closed by the server</s:String>
+    <s:String x:Key="L.Rdp.Reason.3">The server session timed out or ran out of resources</s:String>
+    <s:String x:Key="L.Rdp.Reason.260">DNS or the host name could not be resolved</s:String>
+    <s:String x:Key="L.Rdp.Reason.264">Connection timed out; the target is unreachable</s:String>
+    <s:String x:Key="L.Rdp.Reason.516">Network interruption</s:String>
+    <s:String x:Key="L.Rdp.Reason.772">Security negotiation failed (certificate or encryption mismatch)</s:String>
+    <s:String x:Key="L.Rdp.Reason.1028">Network connection failed</s:String>
+    <s:String x:Key="L.Rdp.Reason.1030">The server refused the connection</s:String>
+    <s:String x:Key="L.Rdp.Reason.2308">Authentication failed (wrong account, password or domain)</s:String>
+    <s:String x:Key="L.Rdp.Reason.2310">The credentials were rejected</s:String>
+    <s:String x:Key="L.Rdp.Reason.2825">Remote Desktop Services is not enabled, or the port is wrong</s:String>
+    <s:String x:Key="L.Rdp.Reason.Unknown">Reason code {0}</s:String>
+    <!-- Remote connection page -->
+    <s:String x:Key="L.Remote.FocusExit">Leave focus mode (show the bar above)</s:String>
+    <s:String x:Key="L.Remote.FocusEnter">Focus mode (hide the bar above)</s:String>
+    <s:String x:Key="L.Remote.FocusExitHint">Show "Quick connect" and "Filter and refresh" again</s:String>
+    <s:String x:Key="L.Remote.FocusEnterHint">Hide "Quick connect" and "Filter and refresh" above, giving all the vertical space to the remote screen</s:String>
+    <s:String x:Key="L.Remote.CollapseSessions">Collapse the session list</s:String>
+    <s:String x:Key="L.Remote.ExpandSessions">Expand the session list</s:String>
+    <s:String x:Key="L.Remote.FullScreen">Full screen</s:String>
+    <!-- Remaining dialog notices -->
+    <s:String x:Key="L.SecurityAudit.GuideOpenFailed">Cannot open the guide window: {0}. The guide needs Microsoft WebView2 Runtime. Windows 11 and recent Windows 10 usually ship with it; if it is missing, download "WebView2 Runtime (Evergreen)" from Microsoft's website.</s:String>
+    <s:String x:Key="L.Settings.GatewayCertDialogTitle">Choose the gateway certificate</s:String>
+    <s:String x:Key="L.Settings.GatewayCertDialogFilter">Certificate files (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|All files (*.*)|*.*</s:String>
+    <s:String x:Key="L.CredentialPrompt.NotSavedYet">This credential has not been saved yet, so the password cannot be written back.</s:String>
+    <s:String x:Key="L.CredentialPrompt.EmptyUserName">The user name is empty, so nothing was saved.</s:String>
+    <s:String x:Key="L.CredentialPrompt.EmptyPassword">The password is empty, so nothing was saved.</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

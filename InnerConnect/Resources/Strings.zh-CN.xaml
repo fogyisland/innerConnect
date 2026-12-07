@@ -2087,6 +2087,65 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.VulnEntry.BadCvss">CVSS 评分必须是 0~10 之间的数值。</s:String>
     <s:String x:Key="L.VulnEntry.NeedProduct">产品名不能为空。比对时按产品名精确匹配，缺少产品名的条目永远不会被命中。</s:String>
     <s:String x:Key="L.VulnEntry.BadRange">版本下界「{0}」大于上界「{1}」，区间永远为空。</s:String>
+    <!-- RDP / SSH 会话状态 -->
+    <s:String x:Key="L.Session.NotConnected">未连接</s:String>
+    <s:String x:Key="L.Session.Disconnected">已断开</s:String>
+    <s:String x:Key="L.Session.Connected">已连接</s:String>
+    <s:String x:Key="L.Session.Connecting">正在建立连接...</s:String>
+    <s:String x:Key="L.Session.ConnectingWithGateway">正在连接...（{0}）</s:String>
+    <s:String x:Key="L.Session.LoginComplete">登录完成</s:String>
+    <s:String x:Key="L.Session.ConnectFailed">连接失败：{0}</s:String>
+    <s:String x:Key="L.Session.ConnectFailedShort">连接失败：{0}</s:String>
+    <s:String x:Key="L.Session.InitTimeout">连接失败：RDP 控件初始化超时。</s:String>
+    <s:String x:Key="L.Session.FailedWithCode">连接失败（错误码 {0}，请检查地址、端口与网络可达性）</s:String>
+    <s:String x:Key="L.Session.DisconnectedWithReason">已断开（{0}）</s:String>
+    <s:String x:Key="L.Session.Interrupted">连接中断：{0}</s:String>
+    <s:String x:Key="L.Session.ConnectedViaJump">已连接（经跳板 {0}）</s:String>
+    <s:String x:Key="L.Session.JumpFailed">经跳板连接失败。</s:String>
+    <s:String x:Key="L.Session.ActiveXNotInitialised">RDP ActiveX 控件未初始化。</s:String>
+    <s:String x:Key="L.Session.TerminalAssetsMissing">终端资源目录不存在：{0}</s:String>
+    <!-- RDP 网络状态 -->
+    <s:String x:Key="L.Rdp.SpeedMbps">速率 {0:F1} Mbps</s:String>
+    <s:String x:Key="L.Rdp.SpeedKbps">速率 {0:F0} Kbps</s:String>
+    <s:String x:Key="L.Rdp.Latency">延迟 {0} ms</s:String>
+    <s:String x:Key="L.Rdp.Quality">质量 {0}</s:String>
+    <s:String x:Key="L.Rdp.NetworkPending">网络状态待采集</s:String>
+    <s:String x:Key="L.Rdp.ConnectedFor">已连 {0}</s:String>
+    <s:String x:Key="L.Rdp.Quality.0">极差</s:String>
+    <s:String x:Key="L.Rdp.Quality.1">较差</s:String>
+    <s:String x:Key="L.Rdp.Quality.2">一般</s:String>
+    <s:String x:Key="L.Rdp.Quality.3">良好</s:String>
+    <s:String x:Key="L.Rdp.Quality.4">优秀</s:String>
+    <s:String x:Key="L.Rdp.Quality.Unknown">未知({0})</s:String>
+    <!-- RDP 断开原因 -->
+    <s:String x:Key="L.Rdp.Reason.1">本地断开</s:String>
+    <s:String x:Key="L.Rdp.Reason.2">远程会话被服务器主动断开</s:String>
+    <s:String x:Key="L.Rdp.Reason.3">服务器会话超时或资源不足</s:String>
+    <s:String x:Key="L.Rdp.Reason.260">DNS 或主机名无法解析</s:String>
+    <s:String x:Key="L.Rdp.Reason.264">连接超时，目标不可达</s:String>
+    <s:String x:Key="L.Rdp.Reason.516">网络中断</s:String>
+    <s:String x:Key="L.Rdp.Reason.772">安全协商失败（证书或加密不匹配）</s:String>
+    <s:String x:Key="L.Rdp.Reason.1028">网络连接失败</s:String>
+    <s:String x:Key="L.Rdp.Reason.1030">服务器拒绝连接</s:String>
+    <s:String x:Key="L.Rdp.Reason.2308">认证失败（账号、密码或域不正确）</s:String>
+    <s:String x:Key="L.Rdp.Reason.2310">凭据被拒绝</s:String>
+    <s:String x:Key="L.Rdp.Reason.2825">远程桌面服务未启用或端口不正确</s:String>
+    <s:String x:Key="L.Rdp.Reason.Unknown">原因码 {0}</s:String>
+    <!-- 远程连接页 -->
+    <s:String x:Key="L.Remote.FocusExit">退出专注模式（显示上方栏）</s:String>
+    <s:String x:Key="L.Remote.FocusEnter">专注模式（隐藏上方栏）</s:String>
+    <s:String x:Key="L.Remote.FocusExitHint">恢复显示“快速连接”和“筛选与刷新”</s:String>
+    <s:String x:Key="L.Remote.FocusEnterHint">隐藏上方的“快速连接”和“筛选与刷新”，把纵向空间全部留给远程画面</s:String>
+    <s:String x:Key="L.Remote.CollapseSessions">收起会话列表</s:String>
+    <s:String x:Key="L.Remote.ExpandSessions">展开会话列表</s:String>
+    <s:String x:Key="L.Remote.FullScreen">全屏</s:String>
+    <!-- 剩余对话框提示 -->
+    <s:String x:Key="L.SecurityAudit.GuideOpenFailed">无法打开说明窗口：{0}。说明文档需要 Microsoft WebView2 Runtime。Windows 11 与较新的 Windows 10 通常已内置；若缺失，请到微软官网下载「WebView2 Runtime（Evergreen）」。</s:String>
+    <s:String x:Key="L.Settings.GatewayCertDialogTitle">选择网关证书</s:String>
+    <s:String x:Key="L.Settings.GatewayCertDialogFilter">证书文件 (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|所有文件 (*.*)|*.*</s:String>
+    <s:String x:Key="L.CredentialPrompt.NotSavedYet">该凭据尚未保存，无法回写密码。</s:String>
+    <s:String x:Key="L.CredentialPrompt.EmptyUserName">用户名为空，无法保存。</s:String>
+    <s:String x:Key="L.CredentialPrompt.EmptyPassword">密码为空，未保存。</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

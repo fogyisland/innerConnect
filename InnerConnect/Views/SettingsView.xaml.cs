@@ -45,8 +45,8 @@ public partial class SettingsView : UserControl
     {
         Microsoft.Win32.OpenFileDialog dialog = new()
         {
-            Title = "选择网关证书",
-            Filter = "证书文件 (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|所有文件 (*.*)|*.*",
+            Title = Core.LocalizationService.Get("L.Settings.GatewayCertDialogTitle"),
+            Filter = Core.LocalizationService.Get("L.Settings.GatewayCertDialogFilter"),
             CheckFileExists = true
         };
 
@@ -71,12 +71,14 @@ public partial class SettingsView : UserControl
         // 失败必须弹窗——用户以为导入成功了却连不上，是最难排查的情况。
         if (outcome.Succeeded)
         {
-            MessageBox.Show(Window.GetWindow(this)!, outcome.Message, "证书已导入",
+            MessageBox.Show(Window.GetWindow(this)!, outcome.Message,
+                Core.LocalizationService.Get("L.RdpCredential.CertImportedTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        MessageBox.Show(Window.GetWindow(this)!, outcome.Message, "导入失败",
+        MessageBox.Show(Window.GetWindow(this)!, outcome.Message,
+            Core.LocalizationService.Get("L.RdpCredential.CertImportFailedTitle"),
             MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 }

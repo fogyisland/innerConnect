@@ -83,7 +83,7 @@ public partial class RdpSessionView : UserControl
                 client.Disconnect();
             }
 
-            StatusChanged?.Invoke("已断开");
+            StatusChanged?.Invoke(Core.LocalizationService.Get("L.Session.Disconnected"));
             ConnectionStateChanged?.Invoke(false);
         }
         catch (Exception exception)
@@ -193,7 +193,7 @@ public partial class RdpSessionView : UserControl
 
         if (!_isConnected)
         {
-            return "未连接";
+            return Core.LocalizationService.Get("L.Session.NotConnected");
         }
 
         List<string> parts = new();
@@ -203,36 +203,38 @@ public partial class RdpSessionView : UserControl
             // 带宽单位从 bps 换算成 Mbps，更符合直觉。
             double mbps = _lastBandwidth / 1_000_000.0;
             parts.Add(mbps >= 1
-                ? $"速率 {mbps:F1} Mbps"
-                : $"速率 {_lastBandwidth / 1000.0:F0} Kbps");
+                ? Core.LocalizationService.Format("L.Rdp.SpeedMbps", mbps)
+                : Core.LocalizationService.Format("L.Rdp.SpeedKbps", _lastBandwidth / 1000.0));
 
-            parts.Add($"延迟 {_lastRtt} ms");
-            parts.Add($"质量 {DescribeQuality(_lastQualityLevel)}");
+            parts.Add(Core.LocalizationService.Format("L.Rdp.Latency", _lastRtt));
+            parts.Add(Core.LocalizationService.Format("L.Rdp.Quality", DescribeQuality(_lastQualityLevel)));
         }
         else
         {
             // 尚未收到网络事件时如实说明，不显示假数据。
-            parts.Add("网络状态待采集");
+            parts.Add(Core.LocalizationService.Get("L.Rdp.NetworkPending"));
         }
 
         if (_connectedAt != DateTime.MinValue)
         {
             TimeSpan elapsed = DateTime.Now - _connectedAt;
-            parts.Add($"已连 {(int)elapsed.TotalHours:D2}:{elapsed.Minutes:D2}:{elapsed.Seconds:D2}");
+            parts.Add(Core.LocalizationService.Format(
+                "L.Rdp.ConnectedFor",
+                $"{(int)elapsed.TotalHours:D2}:{elapsed.Minutes:D2}:{elapsed.Seconds:D2}"));
         }
 
         return string.Join("  ·  ", parts);
     }
 
-    /// <summary>把 RDP 的质量等级翻成中文。等级来自 OnNetworkStatusChanged。</summary>
+    /// <summary>把 RDP 的质量等级翻成显示文本。等级来自 OnNetworkStatusChanged。</summary>
     private static string DescribeQuality(uint level) => level switch
     {
-        0 => "极差",
-        1 => "较差",
-        2 => "一般",
-        3 => "良好",
-        4 => "优秀",
-        _ => $"未知({level})"
+        0 => Core.LocalizationService.Get("L.Rdp.Quality.0"),
+        1 => Core.LocalizationService.Get("L.Rdp.Quality.1"),
+        2 => Core.LocalizationService.Get("L.Rdp.Quality.2"),
+        3 => Core.LocalizationService.Get("L.Rdp.Quality.3"),
+        4 => Core.LocalizationService.Get("L.Rdp.Quality.4"),
+        _ => Core.LocalizationService.Format("L.Rdp.Quality.Unknown", level)
     };
 
     /// <summary>
@@ -407,7 +409,7 @@ public partial class RdpSessionView : UserControl
             }
             else
             {
-                StatusChanged?.Invoke("连接失败：RDP 控件初始化超时。");
+                StatusChanged?.Invoke(Core.LocalizationService.Get("L.Session.InitTimeout"));
                 ConnectionStateChanged?.Invoke(false);
             }
 
@@ -438,7 +440,8 @@ public partial class RdpSessionView : UserControl
 
             if (_activeX.GetOcx() is not IMsRdpClient client)
             {
-                throw new InvalidOperationException("RDP ActiveX 控件未初始化。");
+                throw new InvalidOperationException(
+                    Core.LocalizationService.Get("L.Session.ActiveXNotInitialised"));
             }
 
             // 必须在设置 ClearTextPassword 前开启 NLA，否则服务器拒绝凭据并直接断开。
@@ -479,13 +482,14 @@ public partial class RdpSessionView : UserControl
             // 网关卡在连接前就把实际生效情况告诉用户：
             // 配了网关却走了直连是最危险的情况，不能等到连接成功才提示。
             StatusChanged?.Invoke(gatewayNote.Length > 0
-                ? $"正在连接...（{gatewayNote}）"
-                : "正在连接...");
+                ? Core.LocalizationService.Format("L.Session.ConnectingWithGateway", gatewayNote)
+                : Core.LocalizationService.Get("L.Session.Connecting"));
             ConnectionStateChanged?.Invoke(true);
         }
         catch (Exception exception)
         {
-            StatusChanged?.Invoke("连接失败：" + exception.Message);
+            StatusChanged?.Invoke(Core.LocalizationService.Format(
+                "L.Session.ConnectFailed", exception.Message));
             ConnectionStateChanged?.Invoke(false);
         }
     }
@@ -513,12 +517,12 @@ public partial class RdpSessionView : UserControl
 
         events.OnConnecting += () =>
         {
-            StatusChanged?.Invoke("正在建立连接...");
+            StatusChanged?.Invoke(Core.LocalizationService.Get("L.Session.Connecting"));
             ConnectionStateChanged?.Invoke(true);
         };
         events.OnConnected += () =>
         {
-            StatusChanged?.Invoke("已连接");
+            StatusChanged?.Invoke(Core.LocalizationService.Get("L.Session.Connected"));
             ConnectionStateChanged?.Invoke(true);
             _sessionReady = true;
             _connectedAt = DateTime.Now;
@@ -528,7 +532,7 @@ public partial class RdpSessionView : UserControl
         };
         events.OnLoginComplete += () =>
         {
-            StatusChanged?.Invoke("登录完成");
+            StatusChanged?.Invoke(Core.LocalizationService.Get("L.Session.LoginComplete"));
             ConnectionStateChanged?.Invoke(true);
 
             // 远端桌面在连接时就按屏幕满分辨率建立，
@@ -539,13 +543,14 @@ public partial class RdpSessionView : UserControl
         };
         events.OnDisconnected += reason =>
         {
-            StatusChanged?.Invoke($"已断开（{DescribeDisconnectReason(reason)}）");
+            StatusChanged?.Invoke(Core.LocalizationService.Format(
+                "L.Session.DisconnectedWithReason", DescribeDisconnectReason(reason)));
             ConnectionStateChanged?.Invoke(false);
             _sessionReady = false;
         };
         events.OnFatalError += code =>
         {
-            StatusChanged?.Invoke($"连接失败（错误码 {code}，请检查地址、端口与网络可达性）");
+            StatusChanged?.Invoke(Core.LocalizationService.Format("L.Session.FailedWithCode", code));
             ConnectionStateChanged?.Invoke(false);
             _sessionReady = false;
         };
@@ -649,19 +654,19 @@ public partial class RdpSessionView : UserControl
 
     private static string DescribeDisconnectReason(int reason) => reason switch
     {
-        1 => "本地断开",
-        2 => "远程会话被服务器主动断开",
-        3 => "服务器会话超时或资源不足",
-        260 => "DNS 或主机名无法解析",
-        264 => "连接超时，目标不可达",
-        516 => "网络中断",
-        772 => "安全协商失败（证书或加密不匹配）",
-        1028 => "网络连接失败",
-        1030 => "服务器拒绝连接",
-        2308 => "认证失败（账号、密码或域不正确）",
-        2310 => "凭据被拒绝",
-        2825 => "远程桌面服务未启用或端口不正确",
-        _ => $"原因码 {reason}"
+        1 => Core.LocalizationService.Get("L.Rdp.Reason.1"),
+        2 => Core.LocalizationService.Get("L.Rdp.Reason.2"),
+        3 => Core.LocalizationService.Get("L.Rdp.Reason.3"),
+        260 => Core.LocalizationService.Get("L.Rdp.Reason.260"),
+        264 => Core.LocalizationService.Get("L.Rdp.Reason.264"),
+        516 => Core.LocalizationService.Get("L.Rdp.Reason.516"),
+        772 => Core.LocalizationService.Get("L.Rdp.Reason.772"),
+        1028 => Core.LocalizationService.Get("L.Rdp.Reason.1028"),
+        1030 => Core.LocalizationService.Get("L.Rdp.Reason.1030"),
+        2308 => Core.LocalizationService.Get("L.Rdp.Reason.2308"),
+        2310 => Core.LocalizationService.Get("L.Rdp.Reason.2310"),
+        2825 => Core.LocalizationService.Get("L.Rdp.Reason.2825"),
+        _ => Core.LocalizationService.Format("L.Rdp.Reason.Unknown", reason)
     };
 
     private sealed record ConnectionParameters(
