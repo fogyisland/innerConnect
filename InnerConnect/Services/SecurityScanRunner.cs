@@ -28,7 +28,7 @@ public sealed class SecurityScanRunner
         if (options.CheckExposure)
         {
             await RunModuleAsync(
-                "暴露面检测",
+                Core.LocalizationService.Get("L.ScanPhase.Exposure"),
                 ct => new ExposureScanner(options).ScanAsync(targets, progress, ct),
                 targets, all, cancellationToken).ConfigureAwait(false);
         }
@@ -36,7 +36,7 @@ public sealed class SecurityScanRunner
         if (options.CheckCertificates)
         {
             await RunModuleAsync(
-                "证书与协议",
+                Core.LocalizationService.Get("L.ScanPhase.Certificates"),
                 ct => new CertificateScanner(options).ScanAsync(targets, progress, ct),
                 targets, all, cancellationToken).ConfigureAwait(false);
         }
@@ -44,7 +44,7 @@ public sealed class SecurityScanRunner
         if (options.CheckBaseline)
         {
             await RunModuleAsync(
-                "主机基线",
+                Core.LocalizationService.Get("L.ScanPhase.Baseline"),
                 ct => new BaselineScanner(options).ScanAsync(targets, progress, ct),
                 targets, all, cancellationToken).ConfigureAwait(false);
         }
@@ -52,7 +52,7 @@ public sealed class SecurityScanRunner
         if (options.CheckLogonAudit)
         {
             await RunModuleAsync(
-                "登录审计",
+                Core.LocalizationService.Get("L.ScanPhase.LogonAudit"),
                 ct => new LogonAuditScanner(options).ScanAsync(targets, progress, ct),
                 targets, all, cancellationToken).ConfigureAwait(false);
         }
@@ -60,7 +60,7 @@ public sealed class SecurityScanRunner
         if (options.CheckFingerprint)
         {
             await RunModuleAsync(
-                "资产指纹",
+                Core.LocalizationService.Get("L.ScanPhase.Fingerprint"),
                 ct => new FingerprintScanner(options).ScanAsync(targets, progress, ct),
                 targets, all, cancellationToken).ConfigureAwait(false);
         }

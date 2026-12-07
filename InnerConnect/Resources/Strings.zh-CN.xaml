@@ -2844,6 +2844,11 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.VulnEntry.NeverSynced">尚未同步</s:String>
     <s:String x:Key="L.VulnEntry.FilterHintOn">只保留含 {0} 的条目，且丢弃无产品名的条目；换关键字需重新同步。</s:String>
     <s:String x:Key="L.VulnEntry.FilterHintOff">不过滤：同步全量数据。填写厂商或产品名可大幅缩小库体积（如 microsoft 只占约两成）。</s:String>
+    <s:String x:Key="L.VulnEntry.LastUpdateNever">从未同步</s:String>
+    <s:String x:Key="L.VulnEntry.AutoUpdateOff">自动更新已关闭</s:String>
+    <s:String x:Key="L.VulnEntry.SyncOnNextStart">下次启动时立即同步</s:String>
+    <s:String x:Key="L.VulnEntry.DueOnNextStart">已到期，下次启动时同步</s:String>
+    <s:String x:Key="L.VulnEntry.ScheduledAt">预计 {0:yyyy-MM-dd} 同步</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

@@ -35,10 +35,12 @@ public sealed class RemoteConnectionService
                 break;
             default:
                 CustomTool tool = _settings.Tools.FirstOrDefault(item => item.Name == kind)
-                    ?? throw new InvalidOperationException($"自定义工具“{kind}”不存在，请到“设置”中检查。");
+                    ?? throw new InvalidOperationException(Core.LocalizationService.Format(
+                        "L.RemoteConn.ToolNotFound", kind));
                 if (!tool.IsEnabled)
                 {
-                    throw new InvalidOperationException($"自定义工具“{kind}”已被禁用。");
+                    throw new InvalidOperationException(Core.LocalizationService.Format(
+                        "L.RemoteConn.ToolDisabled", kind));
                 }
 
                 LaunchCustom(tool, host.IpAddress, ResolvePort(host, kind));
@@ -61,10 +63,12 @@ public sealed class RemoteConnectionService
                 break;
             default:
                 CustomTool tool = _settings.Tools.FirstOrDefault(item => item.Name == kind)
-                    ?? throw new InvalidOperationException($"自定义工具“{kind}”不存在，请到“设置”中检查。");
+                    ?? throw new InvalidOperationException(Core.LocalizationService.Format(
+                        "L.RemoteConn.ToolNotFound", kind));
                 if (!tool.IsEnabled)
                 {
-                    throw new InvalidOperationException($"自定义工具“{kind}”已被禁用。");
+                    throw new InvalidOperationException(Core.LocalizationService.Format(
+                        "L.RemoteConn.ToolDisabled", kind));
                 }
 
                 LaunchCustom(tool, address, port);
@@ -92,7 +96,7 @@ public sealed class RemoteConnectionService
         if (string.IsNullOrWhiteSpace(configured) || (Path.IsPathRooted(configured) && !File.Exists(configured)))
         {
             throw new InvalidOperationException(
-                "未找到 telnet.exe。请在“设置”中指定正确路径，或以管理员身份执行：\r\ndism /online /Enable-Feature /FeatureName:TelnetClient");
+                Core.LocalizationService.Get("L.RemoteConn.TelnetNotFound"));
         }
 
         string telnet = ResolveTool(configured, "telnet");
@@ -112,7 +116,8 @@ public sealed class RemoteConnectionService
 
         if (string.IsNullOrWhiteSpace(command))
         {
-            throw new InvalidOperationException($"自定义工具“{tool.Name}”未配置命令或地址。");
+            throw new InvalidOperationException(Core.LocalizationService.Format(
+                "L.RemoteConn.ToolNotConfigured", tool.Name));
         }
 
         StartProcess(command, arguments);
@@ -152,7 +157,8 @@ public sealed class RemoteConnectionService
         }
         catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            throw new InvalidOperationException($"无法启动工具“{fileName}”：{exception.Message}", exception);
+            throw new InvalidOperationException(Core.LocalizationService.Format(
+                "L.RemoteConn.CannotStart", fileName, exception.Message), exception);
         }
     }
 
@@ -173,7 +179,8 @@ public sealed class RemoteConnectionService
 
         if (Path.IsPathRooted(configuredPath) && !File.Exists(configuredPath))
         {
-            throw new InvalidOperationException($"工具文件不存在：{configuredPath}，请在“设置”中修正路径。");
+            throw new InvalidOperationException(Core.LocalizationService.Format(
+                "L.RemoteConn.ToolFileMissing", configuredPath));
         }
 
         return configuredPath;

@@ -116,9 +116,8 @@ public sealed class SettingsService
         string? sensitiveKey = FindSensitiveKey(generalJson) ?? FindSensitiveKey(toolsJson);
         if (sensitiveKey is not null)
         {
-            throw new InvalidOperationException(
-                $"设置中包含疑似凭据字段“{sensitiveKey}”，已拒绝保存。" +
-                "密码类信息请使用「分组管理 → 凭据管理」，那里会用 Windows DPAPI 加密存储。");
+            throw new InvalidOperationException(Core.LocalizationService.Format(
+                "L.Settings.Validate.SensitiveField", sensitiveKey));
         }
 
         _database.SetSetting(GeneralKey, generalJson);
@@ -247,42 +246,49 @@ public sealed class SettingsService
     {
         if (settings.PingTimeoutMs is < 50 or > 10000)
         {
-            throw new ArgumentOutOfRangeException(nameof(settings.PingTimeoutMs), "Ping 超时需在 50~10000 毫秒之间。");
+            throw new ArgumentOutOfRangeException(nameof(settings.PingTimeoutMs),
+                Core.LocalizationService.Get("L.Settings.Validate.PingTimeout"));
         }
 
         if (settings.PortTimeoutMs is < 50 or > 10000)
         {
-            throw new ArgumentOutOfRangeException(nameof(settings.PortTimeoutMs), "端口超时需在 50~10000 毫秒之间。");
+            throw new ArgumentOutOfRangeException(nameof(settings.PortTimeoutMs),
+                Core.LocalizationService.Get("L.Settings.Validate.PortTimeout"));
         }
 
         if (settings.DnsTimeoutMs is < 100 or > 30000)
         {
-            throw new ArgumentOutOfRangeException(nameof(settings.DnsTimeoutMs), "DNS 超时需在 100~30000 毫秒之间。");
+            throw new ArgumentOutOfRangeException(nameof(settings.DnsTimeoutMs),
+                Core.LocalizationService.Get("L.Settings.Validate.DnsTimeout"));
         }
 
         if (settings.MaxConcurrency is < 1 or > 512)
         {
-            throw new ArgumentOutOfRangeException(nameof(settings.MaxConcurrency), "并发数需在 1~512 之间。");
+            throw new ArgumentOutOfRangeException(nameof(settings.MaxConcurrency),
+                Core.LocalizationService.Get("L.Settings.Validate.MaxConcurrency"));
         }
 
         if (settings.PageSize is < 5 or > 500)
         {
-            throw new ArgumentOutOfRangeException(nameof(settings.PageSize), "每页条数需在 5~500 之间。");
+            throw new ArgumentOutOfRangeException(nameof(settings.PageSize),
+                Core.LocalizationService.Get("L.Settings.Validate.PageSize"));
         }
 
-        ValidatePort(settings.RdpPort, "RDP 默认端口");
-        ValidatePort(settings.SshPort, "SSH 默认端口");
-        ValidatePort(settings.TelnetPort, "Telnet 默认端口");
+        ValidatePort(settings.RdpPort, "RdpPort");
+        ValidatePort(settings.SshPort, "SshPort");
+        ValidatePort(settings.TelnetPort, "TelnetPort");
 
         if (settings.McpPort is < 1024 or > 65535)
         {
-            throw new ArgumentOutOfRangeException(nameof(settings.McpPort), "MCP 服务端口需在 1024~65535 之间。");
+            throw new ArgumentOutOfRangeException(nameof(settings.McpPort),
+                Core.LocalizationService.Get("L.Settings.Validate.McpPort"));
         }
 
         if (settings.AutoLockMinutes is < 0 or > 1440)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(settings.AutoLockMinutes), "自动锁定时间需在 0~1440 分钟之间（0 表示不自动锁定）。");
+                nameof(settings.AutoLockMinutes),
+                Core.LocalizationService.Get("L.Settings.Validate.AutoLockMinutes"));
         }
     }
 
@@ -290,7 +296,8 @@ public sealed class SettingsService
     {
         if (port is < 1 or > 65535)
         {
-            throw new ArgumentOutOfRangeException(name, $"{name}需在 1~65535 之间。");
+            throw new ArgumentOutOfRangeException(name,
+                Core.LocalizationService.Get("L.Settings.Validate.Port"));
         }
     }
 }

@@ -101,13 +101,14 @@ public sealed class CertificateImportService
     public CertificateImportOutcome ImportToTrustedRoot(string path, string? password)
     {
         return Import(path, password, StoreName.Root,
-            "当前用户 → 受信任的根证书颁发机构");
+            Core.LocalizationService.Get("L.CertImport.Store.TrustedRoot"));
     }
 
     /// <summary>把证书导入「当前用户 → 个人」（用于客户端证书）。</summary>
     public CertificateImportOutcome ImportToPersonal(string path, string? password)
     {
-        return Import(path, password, StoreName.My, "当前用户 → 个人");
+        return Import(path, password, StoreName.My,
+            Core.LocalizationService.Get("L.CertImport.Store.My"));
     }
 
     private static CertificateImportOutcome Import(
@@ -117,15 +118,15 @@ public sealed class CertificateImportService
         {
             if (!File.Exists(path))
             {
-                return Fail("找不到证书文件：" + path);
+                return Fail(Core.LocalizationService.Format("L.CertImport.FileNotFound", path));
             }
 
             X509Certificate2 certificate = LoadCertificate(path, password);
 
             if (certificate.NotAfter < DateTime.Now)
             {
-                return Fail(
-                    $"该证书已于 {certificate.NotAfter:yyyy-MM-dd} 过期，导入后仍不会受信任。");
+                return Fail(Core.LocalizationService.Format(
+                    "L.CertImport.Service.Expired", certificate.NotAfter));
             }
 
             // 显式指定 CurrentUser：绝不能因为「程序以管理员运行」就落到 LocalMachine。
@@ -147,27 +148,24 @@ public sealed class CertificateImportService
                 Subject = certificate.Subject,
                 Issuer = certificate.Issuer,
                 Message = exists
-                    ? $"证书已存在，无需重复导入（{storeDisplay}）。"
-                    : $"已导入到 {storeDisplay}。"
+                    ? Core.LocalizationService.Format("L.CertImport.AlreadyExists", storeDisplay)
+                    : Core.LocalizationService.Format("L.CertImport.Imported", storeDisplay)
             };
         }
         catch (System.Security.Cryptography.CryptographicException exception)
         {
-            return Fail(
-                "证书文件无法读取或密码错误。\r\n\r\n"
-                + "如果是 .pfx 文件，请确认密码正确；如果是 .cer / .crt，密码应留空。\r\n\r\n"
-                + "详细信息：" + exception.Message);
+            return Fail(Core.LocalizationService.Format(
+                "L.CertImport.Service.ReadFailed", exception.Message));
         }
         catch (UnauthorizedAccessException exception)
         {
-            return Fail(
-                "没有写入证书存储的权限。\r\n\r\n"
-                + "请确认当前用户有权限修改「当前用户」证书存储。\r\n\r\n"
-                + "详细信息：" + exception.Message);
+            return Fail(Core.LocalizationService.Format(
+                "L.CertImport.NoStorePermission", exception.Message));
         }
         catch (IOException exception)
         {
-            return Fail("读取证书失败：" + exception.Message);
+            return Fail(Core.LocalizationService.Format(
+                "L.CertImport.ReadFailedShort", exception.Message));
         }
     }
 

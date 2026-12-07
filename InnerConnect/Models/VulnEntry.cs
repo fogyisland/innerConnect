@@ -170,7 +170,7 @@ public sealed class VulnEntry : ObservableObject
 
             if (!hasStart && !hasEnd)
             {
-                return "全部版本";
+                return Core.LocalizationService.Get("L.VulnEntry.AllVersions");
             }
 
             string start = hasStart ? $"{(StartInclusive ? "≥" : ">")} {VersionStart}" : string.Empty;
@@ -178,7 +178,7 @@ public sealed class VulnEntry : ObservableObject
 
             if (hasStart && hasEnd)
             {
-                return $"{start} 且 {end}";
+                return Core.LocalizationService.Format("L.VulnEntry.RangeAnd", start, end);
             }
 
             return hasStart ? start : end;
@@ -270,7 +270,7 @@ public sealed class VulnUpdatePolicy : ObservableObject
     private string _feedBaseUrl = VulnFeedSources.NvdDefault;
     private string _vendorFilter = string.Empty;
     private DateTime? _lastUpdateAt;
-    private string _lastUpdateStatus = "尚未同步";
+    private string _lastUpdateStatus = Core.LocalizationService.Get("L.VulnEntry.NeverSynced");
     private int _lastImportedCount;
 
     /// <summary>是否启用自动更新。</summary>
@@ -328,8 +328,8 @@ public sealed class VulnUpdatePolicy : ObservableObject
     public bool HasVendorFilter => !string.IsNullOrWhiteSpace(VendorFilter);
 
     public string VendorFilterHint => HasVendorFilter
-        ? $"只保留含 {VendorFilter} 的条目，且丢弃无产品名的条目；换关键字需重新同步。"
-        : "不过滤：同步全量数据。填写厂商或产品名可大幅缩小库体积（如 microsoft 只占约两成）。";
+        ? Core.LocalizationService.Format("L.VulnEntry.FilterHintOn", VendorFilter)
+        : Core.LocalizationService.Get("L.VulnEntry.FilterHintOff");
 
     public DateTime? LastUpdateAt
     {
@@ -357,7 +357,8 @@ public sealed class VulnUpdatePolicy : ObservableObject
         set => Set(ref _lastImportedCount, value);
     }
 
-    public string LastUpdateText => LastUpdateAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "从未同步";
+    public string LastUpdateText => LastUpdateAt?.ToString("yyyy-MM-dd HH:mm:ss")
+        ?? Core.LocalizationService.Get("L.VulnEntry.LastUpdateNever");
 
     /// <summary>
     /// 是否已到更新时机。
@@ -389,16 +390,18 @@ public sealed class VulnUpdatePolicy : ObservableObject
         {
             if (!AutoUpdateEnabled)
             {
-                return "自动更新已关闭";
+                return Core.LocalizationService.Get("L.VulnEntry.AutoUpdateOff");
             }
 
             if (!LastUpdateAt.HasValue)
             {
-                return "下次启动时立即同步";
+                return Core.LocalizationService.Get("L.VulnEntry.SyncOnNextStart");
             }
 
             DateTime next = LastUpdateAt.Value.AddDays(Math.Max(1, IntervalDays));
-            return next <= DateTime.Now ? "已到期，下次启动时同步" : $"预计 {next:yyyy-MM-dd} 同步";
+            return next <= DateTime.Now
+                ? Core.LocalizationService.Get("L.VulnEntry.DueOnNextStart")
+                : Core.LocalizationService.Format("L.VulnEntry.ScheduledAt", next);
         }
     }
 }

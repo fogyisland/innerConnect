@@ -80,7 +80,7 @@ public sealed class VulnDatabaseService
             return new VulnSyncResult
             {
                 Succeeded = false,
-                Message = "数据源地址无效：只允许 https 协议的 NVD feed 地址。"
+                Message = Core.LocalizationService.Get("L.VulnDb.BadSource")
             };
         }
 
@@ -105,7 +105,7 @@ public sealed class VulnDatabaseService
                 CurrentYear = year,
                 CompletedYears = done,
                 TotalYears = total,
-                Message = $"正在下载 {year} 年数据…"
+                Message = Core.LocalizationService.Format("L.VulnDb.DownloadingYear", year)
             });
 
             string url = BuildFeedUrl(policy.FeedBaseUrl, year);
@@ -123,7 +123,7 @@ public sealed class VulnDatabaseService
                     CompletedYears = done,
                     TotalYears = total,
                     ParsedCount = all.Count,
-                    Message = $"{year} 年保留 {entries.Count} 条"
+                    Message = Core.LocalizationService.Format("L.VulnDb.YearKept", year, entries.Count)
                 });
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -138,7 +138,8 @@ public sealed class VulnDatabaseService
             {
                 // 单年失败不影响其余年份。常见原因：当年数据尚未发布（404）、
                 // 网络不通、文件损坏。逐条记录，界面上如实呈现。
-                failures.Add($"{year} 年：{exception.Message}");
+                failures.Add(Core.LocalizationService.Format(
+                    "L.VulnDb.YearFailed", year, exception.Message));
             }
 
             done++;
@@ -150,18 +151,22 @@ public sealed class VulnDatabaseService
             CompletedYears = total,
             TotalYears = total,
             ParsedCount = all.Count,
-            Message = $"正在写入本地库（{all.Count} 条）…"
+            Message = Core.LocalizationService.Format("L.VulnDb.Writing", all.Count)
         });
 
         int saved = all.Count == 0 ? 0 : Core.AppServices.Database.SaveVulnEntries(all);
 
         string filterNote = filters.Count > 0
-            ? $"（已按「{string.Join(", ", filters)}」筛选）"
+            ? Core.LocalizationService.Format(
+                "L.VulnDb.FilterNote", string.Join(", ", filters))
             : string.Empty;
 
         string message = failures.Count == 0
-            ? $"同步完成：入库 {saved} 条{filterNote}（{startYear}~{endYear} 年）。"
-            : $"同步完成：入库 {saved} 条{filterNote}；{failures.Count} 个年份失败 —— {string.Join("；", failures)}";
+            ? Core.LocalizationService.Format(
+                "L.VulnDb.SyncDone", saved, filterNote, startYear, endYear)
+            : Core.LocalizationService.Format(
+                "L.VulnDb.SyncDoneWithFailures",
+                saved, filterNote, failures.Count, string.Join("；", failures));
 
         return new VulnSyncResult
         {
@@ -272,8 +277,10 @@ public sealed class VulnDatabaseService
         long? contentLength = response.Content.Headers.ContentLength;
         if (contentLength.HasValue && contentLength.Value > MaxCompressedBytes)
         {
-            throw new InvalidDataException(
-                $"压缩包 {contentLength.Value / 1024 / 1024} MB 超过上限 {MaxCompressedBytes / 1024 / 1024} MB。");
+            throw new InvalidDataException(Core.LocalizationService.Format(
+                "L.VulnDb.CompressedTooLarge",
+                contentLength.Value / 1024 / 1024,
+                MaxCompressedBytes / 1024 / 1024));
         }
 
         await using Stream compressed = await response.Content
@@ -307,8 +314,8 @@ public sealed class VulnDatabaseService
 
             if (splitter.TotalBytesRead > MaxDecompressedBytes)
             {
-                throw new InvalidDataException(
-                    $"解压后数据超过上限 {MaxDecompressedBytes / 1024 / 1024} MB，已中断读取。");
+                throw new InvalidDataException(Core.LocalizationService.Format(
+                    "L.VulnDb.DecompressedTooLarge", MaxDecompressedBytes / 1024 / 1024));
             }
 
             if (!splitter.TryReadNext(out ReadOnlyMemory<byte> element))
@@ -738,8 +745,8 @@ public sealed class VulnDatabaseService
 
             if (_read > _limit)
             {
-                throw new InvalidDataException(
-                    $"数据超过大小上限 {_limit / 1024 / 1024} MB，已中断读取。");
+                throw new InvalidDataException(Core.LocalizationService.Format(
+                    "L.VulnDb.TooLarge", _limit / 1024 / 1024));
             }
 
             return read;

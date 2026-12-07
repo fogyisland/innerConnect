@@ -2845,6 +2845,11 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.VulnEntry.NeverSynced">Not synced yet</s:String>
     <s:String x:Key="L.VulnEntry.FilterHintOn">Keeps only entries containing {0}, and drops entries with no product name; changing the keyword needs another sync.</s:String>
     <s:String x:Key="L.VulnEntry.FilterHintOff">No filter: syncs everything. Entering a vendor or product name shrinks the database a lot (for example microsoft is only about a fifth).</s:String>
+    <s:String x:Key="L.VulnEntry.LastUpdateNever">Never synced</s:String>
+    <s:String x:Key="L.VulnEntry.AutoUpdateOff">Automatic updates are off</s:String>
+    <s:String x:Key="L.VulnEntry.SyncOnNextStart">Syncs immediately on the next start</s:String>
+    <s:String x:Key="L.VulnEntry.DueOnNextStart">Due; syncs on the next start</s:String>
+    <s:String x:Key="L.VulnEntry.ScheduledAt">Scheduled for {0:yyyy-MM-dd}</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->
