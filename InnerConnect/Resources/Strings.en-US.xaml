@@ -3028,6 +3028,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <!-- Data layer errors -->
     <s:String x:Key="L.Groups.Err.NotFound">The group does not exist; it may have been deleted.</s:String>
     <s:String x:Key="L.Db.Err.UnsupportedField">Unsupported field: {0}</s:String>
+    <s:String x:Key="L.Main.RepositoryTooltip">Click to open the project repository in your browser</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

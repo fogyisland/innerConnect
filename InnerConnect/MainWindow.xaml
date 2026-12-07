@@ -129,7 +129,7 @@
                         再让他自己去复制粘贴是多余的。
                     -->
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right"
-                                Cursor="Hand" ToolTip="点击在浏览器打开项目仓库"
+                                Cursor="Hand" ToolTip="{DynamicResource L.Main.RepositoryTooltip}"
                                 MouseLeftButtonUp="RepositoryHint_Click">
                         <TextBlock Text="https://github.com/fogyisland/innerConnect"
                                    FontSize="11.5" HorizontalAlignment="Right"

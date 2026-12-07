@@ -3027,6 +3027,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <!-- 数据层错误 -->
     <s:String x:Key="L.Groups.Err.NotFound">分组不存在，可能已被删除。</s:String>
     <s:String x:Key="L.Db.Err.UnsupportedField">不支持的字段：{0}</s:String>
+    <s:String x:Key="L.Main.RepositoryTooltip">点击在浏览器打开项目仓库</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->
