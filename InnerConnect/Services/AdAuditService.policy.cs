@@ -45,6 +45,7 @@ public sealed partial class AdAuditService
             if (response.Entries.Count == 0)
             {
                 result.Findings.Add(UnknownFinding(
+                    Models.AdFindingKeys.CannotReadDomainObject,
                     "密码策略", "无法读取域对象", "域根查询未返回结果。",
                     "确认查询账号具备读取域对象属性的权限。"));
                 return reading;
@@ -108,6 +109,7 @@ public sealed partial class AdAuditService
         catch (LdapException exception)
         {
             result.Findings.Add(UnknownFinding(
+                Models.AdFindingKeys.CannotReadDomainPasswordPolicy,
                 "密码策略", "无法读取域密码策略", exception.Message,
                 "确认查询账号具备读取域对象属性的权限。"));
         }
@@ -137,6 +139,7 @@ public sealed partial class AdAuditService
             {
                 result.Findings.Add(new AdFinding
                 {
+                    Key = Models.AdFindingKeys.FineGrainedPoliciesPresent,
                     Category = "密码策略",
                     Title = $"存在 {psoResponse.Entries.Count} 条细粒度密码策略（PSO）",
                     Severity = FindingSeverity.Info,
@@ -149,6 +152,7 @@ public sealed partial class AdAuditService
         {
             // P0：读取失败不能静默当作"没有 PSO"。
             result.Findings.Add(UnknownFinding(
+                Models.AdFindingKeys.CannotReadFineGrainedPolicies,
                 "密码策略", "无法读取细粒度密码策略（PSO）",
                 exception.Message + "。此时不能断言域内没有 PSO。",
                 "确认查询账号对 CN=Password Settings Container 具有读取权限。"));
@@ -159,13 +163,15 @@ public sealed partial class AdAuditService
     {
         if (!reading.MinLength.HasValue)
         {
-            findings.Add(UnknownFinding("密码策略", "无法读取最小密码长度", "属性 minPwdLength 未返回。",
+            findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadMinPasswordLength,
+                "密码策略", "无法读取最小密码长度", "属性 minPwdLength 未返回。",
                 "确认查询账号具备读取域对象属性的权限。"));
         }
         else if (reading.MinLength.Value < 8)
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.MinPasswordLengthTooShort,
                 Category = "密码策略",
                 Title = $"最小密码长度仅为 {reading.MinLength.Value} 位",
                 Severity = reading.MinLength.Value <= 6 ? FindingSeverity.High : FindingSeverity.Medium,
@@ -176,13 +182,15 @@ public sealed partial class AdAuditService
 
         if (!reading.ComplexityEnabled.HasValue)
         {
-            findings.Add(UnknownFinding("密码策略", "无法读取密码复杂性设置", "属性 pwdProperties 未返回。",
+            findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadPasswordComplexity,
+                "密码策略", "无法读取密码复杂性设置", "属性 pwdProperties 未返回。",
                 "确认查询账号具备读取域对象属性的权限。"));
         }
         else if (!reading.ComplexityEnabled.Value)
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.PasswordComplexityDisabled,
                 Category = "密码策略",
                 Title = "未启用密码复杂性要求",
                 Severity = FindingSeverity.Medium,
@@ -195,6 +203,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.ReversibleEncryptionEnabled,
                 Category = "密码策略",
                 Title = "域策略启用了可逆加密保存密码",
                 Severity = FindingSeverity.Critical,
@@ -205,13 +214,15 @@ public sealed partial class AdAuditService
 
         if (!reading.HistoryLength.HasValue)
         {
-            findings.Add(UnknownFinding("密码策略", "无法读取密码历史长度", "属性 pwdHistoryLength 未返回。",
+            findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadPasswordHistory,
+                "密码策略", "无法读取密码历史长度", "属性 pwdHistoryLength 未返回。",
                 "确认查询账号具备读取域对象属性的权限。"));
         }
         else if (reading.HistoryLength.Value < 10)
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.PasswordHistoryTooShort,
                 Category = "密码策略",
                 Title = $"密码历史仅记录 {reading.HistoryLength.Value} 次",
                 Severity = FindingSeverity.Low,
@@ -224,6 +235,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.MinPasswordAgeZero,
                 Category = "密码策略",
                 Title = "密码最短使用期为 0 天",
                 Severity = FindingSeverity.Low,
@@ -235,7 +247,8 @@ public sealed partial class AdAuditService
         // 读不到不能当成"没配置"。权限不足时静默通过会给出虚假的安全结论。
         if (!reading.MaxAgeReadable)
         {
-            findings.Add(UnknownFinding("密码策略", "无法读取密码最长使用期",
+            findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadMaxPasswordAge,
+                "密码策略", "无法读取密码最长使用期",
                 "属性 maxPwdAge 未返回，无法判断是否永不过期。",
                 "确认查询账号具备读取域对象属性的权限。"));
         }
@@ -244,6 +257,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.DomainPasswordNeverExpires,
                 Category = "密码策略",
                 Title = "域策略配置密码永不过期",
                 Severity = FindingSeverity.High,
@@ -255,6 +269,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.MaxPasswordAgeTooShort,
                 Category = "密码策略",
                 Title = $"密码最长使用期仅 {reading.MaxAgeDays.Value} 天",
                 Severity = FindingSeverity.Low,
@@ -265,13 +280,15 @@ public sealed partial class AdAuditService
 
         if (!reading.LockoutThreshold.HasValue)
         {
-            findings.Add(UnknownFinding("锁定策略", "无法读取账户锁定阈值", "属性 lockoutThreshold 未返回。",
+            findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadLockoutThreshold,
+                "锁定策略", "无法读取账户锁定阈值", "属性 lockoutThreshold 未返回。",
                 "确认查询账号具备读取域对象属性的权限。"));
         }
         else if (reading.LockoutThreshold.Value == 0)
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.LockoutThresholdNotSet,
                 Category = "锁定策略",
                 Title = "未设置账户锁定阈值",
                 Severity = FindingSeverity.High,
@@ -283,6 +300,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.LockoutThresholdTooHigh,
                 Category = "锁定策略",
                 Title = $"账户锁定阈值偏高（{reading.LockoutThreshold.Value} 次）",
                 Severity = FindingSeverity.Medium,
@@ -296,7 +314,8 @@ public sealed partial class AdAuditService
         {
             if (!reading.LockoutObservationMinutes.HasValue)
             {
-                findings.Add(UnknownFinding("锁定策略", "无法读取锁定观察窗口",
+                findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadLockoutObservationWindow,
+                    "锁定策略", "无法读取锁定观察窗口",
                     "属性 lockOutObservationWindow 未返回或为 0，无法判断锁定阈值的实际防护强度。",
                     "确认查询账号具备读取域对象属性的权限。"));
             }
@@ -304,6 +323,7 @@ public sealed partial class AdAuditService
             {
                 findings.Add(new AdFinding
                 {
+                    Key = Models.AdFindingKeys.LockoutObservationWindowTooLong,
                     Category = "锁定策略",
                     Title = $"锁定观察窗口长达 {reading.LockoutObservationMinutes.Value} 分钟",
                     Severity = FindingSeverity.Medium,
@@ -315,7 +335,8 @@ public sealed partial class AdAuditService
 
         if (!reading.LockoutDurationReadable)
         {
-            findings.Add(UnknownFinding("锁定策略", "无法读取锁定时长",
+            findings.Add(UnknownFinding(Models.AdFindingKeys.CannotReadLockoutDuration,
+                "锁定策略", "无法读取锁定时长",
                 "属性 lockoutDuration 未返回，无法判断是否会自动解锁。",
                 "确认查询账号具备读取域对象属性的权限。"));
         }
@@ -323,6 +344,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.LockoutUntilAdminUnlock,
                 Category = "锁定策略",
                 Title = "锁定时长为“直到管理员解锁”",
                 Severity = FindingSeverity.Info,
@@ -334,6 +356,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.LockoutDurationValue,
                 Category = "锁定策略",
                 Title = $"账户锁定时长为 {reading.LockoutMinutes.Value} 分钟",
                 Severity = FindingSeverity.Info,

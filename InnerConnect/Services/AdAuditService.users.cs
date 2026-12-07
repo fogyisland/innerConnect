@@ -75,6 +75,7 @@ public sealed partial class AdAuditService
         catch (LdapException exception)
         {
             result.Findings.Add(UnknownFinding(
+                Models.AdFindingKeys.CannotEnumerateDomainUsers,
                 "账号", "无法枚举域用户", exception.Message,
                 "确认查询账号具备读取用户对象的权限。"));
             return;
@@ -306,6 +307,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.BuiltInGuestEnabled,
                 Category = "账号",
                 Title = "内置 Guest 账号处于启用状态",
                 Severity = FindingSeverity.High,
@@ -319,6 +321,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.AccountsPasswordNeverExpires,
                 Category = "密码策略",
                 Title = $"{neverExpires} 个启用账号的密码永不过期",
                 Severity = neverExpires > 10 ? FindingSeverity.High : FindingSeverity.Medium,
@@ -334,6 +337,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.AccountsPasswordNotRequired,
                 Category = "账号",
                 Title = $"{passwordNotRequired} 个启用账号标记“密码非必需”",
                 Severity = FindingSeverity.High,
@@ -348,6 +352,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.AccountsReversibleEncryption,
                 Category = "密码策略",
                 Title = $"{cleartextPassword} 个启用账号启用了可逆加密保存密码",
                 Severity = FindingSeverity.Critical,
@@ -362,6 +367,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.AccountsDesOnly,
                 Category = "Kerberos",
                 Title = $"{desOnly} 个启用账号仅使用弱加密算法 DES",
                 Severity = FindingSeverity.High,
@@ -376,6 +382,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.AccountsWithoutPreauth,
                 Category = "Kerberos",
                 Title = $"{noPreauth} 个启用账号未要求 Kerberos 预认证（AS-REP Roastable）",
                 Severity = FindingSeverity.Critical,
@@ -390,6 +397,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.AccountsUnconstrainedDelegation,
                 Category = "委派",
                 Title = $"{unconstrainedDelegation} 个启用账号配置了非约束委派",
                 Severity = FindingSeverity.Critical,
@@ -405,6 +413,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.AccountsProtocolTransitionDelegation,
                 Category = "委派",
                 Title = $"{protocolTransitionDelegation} 个启用账号配置了协议转换委派（S4U2Self）",
                 Severity = FindingSeverity.High,
@@ -419,6 +428,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.AccountsConstrainedDelegation,
                 Category = "委派",
                 Title = $"{constrainedDelegation} 个账号配置了约束委派目标",
                 Severity = FindingSeverity.Info,
@@ -433,6 +443,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.SpnKerberoastable,
                 Category = "Kerberos",
                 Title = $"{spnUsers} 个账号配置了 SPN（Kerberoastable）",
                 Severity = spnUsers > 5 ? FindingSeverity.High : FindingSeverity.Medium,
@@ -448,6 +459,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.OrphanedAdminCount,
                 Category = "权限",
                 Title = $"{orphanedAdminCount} 个账号残留 adminCount=1 标记（疑似历史特权遗留）",
                 Severity = FindingSeverity.Medium,
@@ -462,6 +474,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.PrivilegedMembers,
                 Category = "权限",
                 Title = $"发现 {privilegedMembers} 个当前特权组成员账号",
                 Severity = FindingSeverity.Info,
@@ -475,6 +488,7 @@ public sealed partial class AdAuditService
             {
                 findings.Add(new AdFinding
                 {
+                    Key = Models.AdFindingKeys.PrivilegedNotInProtectedUsers,
                     Category = "权限",
                     Title = $"{unprotectedPrivileged} 个特权账号未加入 Protected Users 组",
                     Severity = FindingSeverity.Medium,
@@ -490,6 +504,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.AccountsPasswordNeverSet,
                 Category = "账号",
                 Title = $"{pwdNeverSet} 个账号的密码从未设置或要求下次登录更改",
                 Severity = FindingSeverity.High,
@@ -504,6 +519,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.AccountsNeverLoggedOn,
                 Category = "账号",
                 Title = $"{neverLoggedOn} 个账号自创建以来从未登录",
                 Severity = FindingSeverity.Medium,
@@ -518,6 +534,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.StaleAccounts,
                 Category = "账号",
                 Title = $"{staleUsers} 个启用账号超过 {staleDays} 天未登录",
                 Severity = FindingSeverity.Medium,
@@ -531,6 +548,7 @@ public sealed partial class AdAuditService
         if (unknownAccounts.Count > 0)
         {
             findings.Add(UnknownFinding(
+                Models.AdFindingKeys.AccountsWithUnknownPasswordOrLogon,
                 "账号", $"{unknownAccounts.Count} 个账号无法判断密码或登录历史",
                 "pwdLastSet 不可读，或 pwdLastSet/lastLogonTimestamp 为空且 whenCreated 未返回或格式无法识别。",
                 "确认查询账号具备读取这些属性的权限，或人工核查这些账号。"));
@@ -561,6 +579,7 @@ public sealed partial class AdAuditService
             {
                 findings.Add(new AdFinding
                 {
+                    Key = Models.AdFindingKeys.KrbtgtPasswordNotRotated,
                     Category = "Kerberos",
                     Title = $"内置账号 {user.SamAccountName} 密码已 {ageDays} 天未轮换",
                     Severity = FindingSeverity.High,
@@ -624,6 +643,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.ComputersUnconstrainedDelegation,
                 Category = "委派",
                 Title = $"{unconstrained} 台非域控计算机配置了非约束委派",
                 Severity = FindingSeverity.Critical,
@@ -638,6 +658,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.ComputersProtocolTransitionDelegation,
                 Category = "委派",
                 Title = $"{protocolTransition} 台非域控计算机配置了协议转换委派（S4U2Self）",
                 Severity = FindingSeverity.High,
@@ -652,6 +673,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.ComputersResourceBasedConstrainedDelegation,
                 Category = "委派",
                 Title = $"{rbcd} 台计算机配置了基于资源的约束委派（RBCD）",
                 Severity = FindingSeverity.Medium,
@@ -720,7 +742,8 @@ public sealed partial class AdAuditService
         }
         catch (LdapException exception)
         {
-            result.Findings.Add(UnknownFinding("域信息", "无法统计组数量", exception.Message,
+            result.Findings.Add(UnknownFinding(Models.AdFindingKeys.CannotCountGroups,
+                "域信息", "无法统计组数量", exception.Message,
                 "确认查询账号权限，或忽略此项。"));
         }
 
@@ -768,7 +791,8 @@ public sealed partial class AdAuditService
         }
         catch (LdapException exception)
         {
-            result.Findings.Add(UnknownFinding("域信息", "无法统计计算机数量", exception.Message,
+            result.Findings.Add(UnknownFinding(Models.AdFindingKeys.CannotCountComputers,
+                "域信息", "无法统计计算机数量", exception.Message,
                 "确认查询账号权限，或忽略此项。"));
         }
     }

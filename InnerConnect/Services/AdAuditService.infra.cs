@@ -88,6 +88,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.DomainFunctionalLevelOld,
                 Category = "域基础设施",
                 Title = $"域功能级别偏旧（{FormatFunctionalLevel(domainLevel)}）",
                 Severity = domainLevel.Value <= 3 ? FindingSeverity.High : FindingSeverity.Medium,
@@ -100,6 +101,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.ForestFunctionalLevelOld,
                 Category = "域基础设施",
                 Title = $"林功能级别偏旧（{FormatFunctionalLevel(forestLevel)}）",
                 Severity = forestLevel.Value <= 3 ? FindingSeverity.High : FindingSeverity.Medium,
@@ -137,6 +139,7 @@ public sealed partial class AdAuditService
         catch (LdapException exception)
         {
             result.Findings.Add(UnknownFinding(
+                Models.AdFindingKeys.CannotReadMachineAccountQuota,
                 "域基础设施", "无法读取 MachineAccountQuota", exception.Message,
                 "确认查询账号具备读取域根对象属性的权限。"));
         }
@@ -147,6 +150,7 @@ public sealed partial class AdAuditService
         if (!quota.HasValue)
         {
             findings.Add(UnknownFinding(
+                Models.AdFindingKeys.CannotReadMachineAccountQuota,
                 "域基础设施", "无法读取 MachineAccountQuota",
                 "属性 ms-DS-MachineAccountQuota 未返回，无法判断普通用户是否能向域中添加计算机账号。",
                 "确认查询账号具备读取域根对象属性的权限。"));
@@ -157,6 +161,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.MachineAccountQuotaHigh,
                 Category = "域基础设施",
                 Title = $"普通域用户允许创建最多 {quota.Value} 个计算机账号（MachineAccountQuota={quota.Value}）",
                 Severity = FindingSeverity.Medium,
@@ -217,6 +222,7 @@ public sealed partial class AdAuditService
         catch (LdapException exception)
         {
             result.Findings.Add(UnknownFinding(
+                Models.AdFindingKeys.CannotReadDomainControllers,
                 "域基础设施", "无法枚举域控制器列表", exception.Message,
                 "确认查询账号具备读取域控计算机对象的权限。"));
         }
@@ -239,6 +245,7 @@ public sealed partial class AdAuditService
         {
             findings.Add(new AdFinding
             {
+                Key = Models.AdFindingKeys.DomainControllersEndOfLife,
                 Category = "域基础设施",
                 Title = $"{eolDcs.Count} 台域控制器运行已停止支持的操作系统",
                 Severity = FindingSeverity.Critical,
@@ -314,6 +321,7 @@ public sealed partial class AdAuditService
             {
                 result.Findings.Add(new AdFinding
                 {
+                    Key = Models.AdFindingKeys.TrustWithoutSidFiltering,
                     Category = "域基础设施",
                     Title = $"{noSidFilterPartners.Count} 条外部/跨林信任未启用 SID 过滤",
                     Severity = FindingSeverity.High,
@@ -328,6 +336,7 @@ public sealed partial class AdAuditService
                 List<string> partners = trusts.Select(t => $"{t.Partner}（{t.TypeText}/{t.DirectionText}）").ToList();
                 result.Findings.Add(new AdFinding
                 {
+                    Key = Models.AdFindingKeys.TrustsPresent,
                     Category = "域基础设施",
                     Title = $"域内存在 {trusts.Count} 条信任关系",
                     Severity = FindingSeverity.Info,
@@ -341,6 +350,7 @@ public sealed partial class AdAuditService
         catch (LdapException exception)
         {
             result.Findings.Add(UnknownFinding(
+                Models.AdFindingKeys.CannotReadTrusts,
                 "域基础设施", "无法读取域信任关系", exception.Message,
                 "确认查询账号具备读取 CN=System 容器的权限。"));
         }
@@ -390,6 +400,7 @@ public sealed partial class AdAuditService
             {
                 result.Findings.Add(new AdFinding
                 {
+                    Key = Models.AdFindingKeys.RecycleBinDisabled,
                     Category = "域基础设施",
                     Title = "未启用 Active Directory 回收站",
                     Severity = FindingSeverity.Low,
@@ -475,6 +486,7 @@ public sealed partial class AdAuditService
             {
                 result.Findings.Add(new AdFinding
                 {
+                    Key = Models.AdFindingKeys.AdcsEsc1Templates,
                     Category = "AD CS 证书服务",
                     Title = $"发现 {esc1Candidates.Count} 个具备 ESC1 高危特征的已发布证书模板（需核查注册权限）",
                     Severity = FindingSeverity.High,
@@ -493,6 +505,7 @@ public sealed partial class AdAuditService
         catch (LdapException exception)
         {
             result.Findings.Add(UnknownFinding(
+                Models.AdFindingKeys.CannotReadCertificateTemplates,
                 "AD CS 证书服务", "无法读取 AD CS 证书模板", exception.Message,
                 "确认查询账号具备读取 Configuration 分区 Public Key Services 的权限。"));
         }

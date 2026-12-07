@@ -52,9 +52,17 @@ public sealed partial class AdAuditService
         return count;
     }
 
+    /// <summary>
+    /// 构造一条「读不到」的发现项。
+    ///
+    /// <paramref name="key"/> 必须是 <see cref="Models.AdFindingKeys"/> 里的常量：
+    /// <c>PolicyGapService</c> 靠它把「读不到」与具体基线对上，
+    /// 不能靠标题文本（标题会随语言变化）。
+    /// </summary>
     private static AdFinding UnknownFinding(
-        string category, string title, string detail, string recommendation) => new()
+        string key, string category, string title, string detail, string recommendation) => new()
     {
+        Key = key,
         Category = category,
         Title = title,
         Severity = FindingSeverity.Info,

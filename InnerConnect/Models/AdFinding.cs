@@ -17,6 +17,21 @@ public enum FindingSeverity
 /// </summary>
 public sealed class AdFinding
 {
+    /// <summary>
+    /// 发现项的稳定标识（见 <see cref="AdFindingKeys"/>）。
+    ///
+    /// ## 为什么需要它
+    ///
+    /// <c>PolicyGapService</c> 原本靠 <see cref="Title"/> 的中文字面量识别发现项
+    /// （<c>title.StartsWith("最小密码长度")</c> 之类）。标题一旦随语言变化，
+    /// 基线比对会**静默**失效——表现为「10 条基线全部无法判定」或「全部判成符合」，
+    /// 程序不崩、界面正常，只是结论错了。
+    ///
+    /// 现在匹配一律走 <c>Key</c>；<c>Key</c> 为空说明是旧快照，
+    /// 调用方退回按标题匹配以保持向后兼容。
+    /// </summary>
+    public string Key { get; set; } = string.Empty;
+
     public string Category { get; set; } = string.Empty;
 
     public string Title { get; set; } = string.Empty;

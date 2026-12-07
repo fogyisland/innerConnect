@@ -8,101 +8,133 @@ using Xunit;
 namespace InnerConnect.Tests;
 
 /// <summary>
-/// AD 审计发现的「标题」是业务数据，不是界面文案。
+/// AD 审计发现的「标题」与「稳定标识」的分工。
 ///
-/// ## 为什么标题不能翻译
+/// ## 背景
 ///
-/// <c>PolicyGapService</c> 用标题来识别发现项：
+/// <c>PolicyGapService</c> 原本靠标题里的中文字面量识别发现项：
 ///
 /// <code>
 /// FindKnown(findings, title =&gt; title.StartsWith("最小密码长度"))
 /// HasUnknown(findings, "无法读取域密码策略")
 /// </code>
 ///
-/// 这些标题由 <c>AdAuditService</c> 产生。如果把它们也做成资源，
-/// 切到英文后标题变成 "Minimum password length only N characters"，
-/// 基线比对就全部落空——而且不会报错，
-/// 只表现为「10 条基线全部无法判定」或「静默判成符合」。
+/// 标题是**要随语言变化的显示文本**，两者绑在一起的结果是：
+/// 标题一旦本地化，基线比对静默失效——表现为「10 条基线全部无法判定」
+/// 或「全部判成符合」，程序不崩、界面正常，只是结论错了。
 ///
-/// 这类失效极难发现：程序不崩、界面正常，只是结论错了。
+/// ## 现在的规则
 ///
-/// ## 规则
-///
-/// 审计发现的 Title / Detail / Recommendation 保持中文硬编码；
-/// 只有「用户界面上显示这个发现的表头、按钮、提示」才走资源字典。
+/// - <c>AdFinding.Key</c> 存 <see cref="InnerConnect.Models.AdFindingKeys"/> 的常量，
+///   **永不翻译**，基线比对一律按它匹配；
+/// - <c>Title</c> / <c>Detail</c> / <c>Recommendation</c> 是显示文本，可以本地化；
+/// - <c>Key</c> 为空说明是升级前落盘的旧快照，<c>PolicyGapService</c> 退回按标题匹配，
+///   以免旧数据全部变成「无法判定」。
 /// </summary>
 public sealed class AuditFindingTitleTests
 {
     /// <summary>
-    /// PolicyGapService 用到的这些标题必须保持中文硬编码。
-    ///
-    /// 任何一个被改成资源引用，基线比对就会在英文环境下失效。
+    /// 基线比对必须按稳定标识匹配，不能再拿标题当依据。
     /// </summary>
-    [Theory]
-    [InlineData("最小密码长度")]
-    [InlineData("未启用密码复杂性")]
-    [InlineData("域策略配置密码永不过期")]
-    [InlineData("无法读取域密码策略")]
-    [InlineData("无法枚举域用户")]
-    [InlineData("无法统计计算机数量")]
-    public void 基线比对依赖的标题不得改为资源引用(string title)
+    [Fact]
+    public void 基线比对按稳定标识匹配而非标题()
     {
-        string policyService = ReadSource(
+        string source = ReadSource(
             Path.Combine("InnerConnect", "Services", "PolicyGapService.cs"));
 
-        // PolicyGapService 里必须仍然用中文字面量匹配这些标题。
-        Assert.Contains(title, policyService, StringComparison.Ordinal);
+        // 匹配入口必须收 Key，不收 Func&lt;string, bool&gt;。
+        Assert.Contains("FindKnown(findings, AdFindingKeys.", source, StringComparison.Ordinal);
+        Assert.Contains("HasUnknown(findings, AdFindingKeys.", source, StringComparison.Ordinal);
+        Assert.Contains("MatchesAnyKey", source, StringComparison.Ordinal);
+
+        // 判定逻辑里不能再出现按标题条件查找的写法。
+        Assert.DoesNotContain(
+            "FindKnown(findings, title =>", source, StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// 审计服务产生的标题不得引用资源字典。
-    ///
-    /// 这是上一条的前提：服务侧一旦改成资源，PolicyGapService 的
-    /// 中文匹配就会失效。
+    /// 旧快照（Key 为空）必须有标题兜底，否则升级后旧报告会全部变成「无法判定」。
     /// </summary>
     [Fact]
-    public void 审计服务产生的标题不得引用资源字典()
+    public void 旧快照保留标题兜底()
+    {
+        string source = ReadSource(
+            Path.Combine("InnerConnect", "Services", "PolicyGapService.cs"));
+
+        Assert.Contains("LegacyTitleMatches", source, StringComparison.Ordinal);
+        Assert.Contains("finding.Key.Length > 0", source, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 审计服务产生的每一条发现项都必须带稳定标识。
+    ///
+    /// 漏一条，那一条在基线比对里就永远匹配不上——
+    /// 该判不符合的会判成符合，且不报错。
+    /// </summary>
+    [Fact]
+    public void 审计服务产生的发现项必须带稳定标识()
     {
         string[] serviceFiles =
         {
             "AdAuditService.policy.cs",
             "AdAuditService.users.cs",
-            "AdAuditService.cs",
-            "AdAuditService.helpers.cs"
+            "AdAuditService.infra.cs"
         };
 
         foreach (string file in serviceFiles)
         {
             string source = ReadSource(Path.Combine("InnerConnect", "Services", file));
 
-            // 只看 Title 赋值附近：其他地方引用资源是允许的。
-            foreach (Match match in Regex.Matches(
-                         source, @"Title\s*=\s*[^;]*LocalizationService[^;]*;"))
+            // 每个 new AdFinding { ... } 里都要有 Key = AdFindingKeys.xxx
+            foreach (Match match in Regex.Matches(source, @"new AdFinding\s*\{(.*?)\n\s*\}", RegexOptions.Singleline))
             {
-                Assert.Fail(
-                    $"{file} 里发现项标题引用了资源字典：{match.Value.Trim()}。"
-                    + "标题是 PolicyGapService 做基线比对的匹配依据，"
-                    + "翻译后比对会静默失效。");
+                Assert.True(
+                    match.Groups[1].Value.Contains("AdFindingKeys.", StringComparison.Ordinal),
+                    $"{file} 里有发现项没带稳定标识：\n{match.Value.Trim()}");
+            }
+
+            // 每个 UnknownFinding(...) 的第一个实参都必须是 AdFindingKeys 常量
+            foreach (Match match in Regex.Matches(source, @"UnknownFinding\(\s*([^,\n]+),", RegexOptions.Multiline))
+            {
+                Assert.True(
+                    match.Groups[1].Value.Contains("AdFindingKeys.", StringComparison.Ordinal),
+                    $"{file} 里有 UnknownFinding 没带稳定标识：{match.Value.Trim()}");
             }
         }
     }
 
     /// <summary>
-    /// PolicyGapService 自己产出的结论文案（符合/不符合）可以走资源，
-    /// 但它识别发现项用的中文标题必须保持不变。
+    /// 稳定标识常量必须都真的被用到。
     ///
-    /// 这里钉住它的匹配方式：仍然用中文字面量。
+    /// 只声明不使用的常量意味着有一条发现项忘了赋 Key，
+    /// 或者某个标识是复制粘贴时留下的死代码。
     /// </summary>
     [Fact]
-    public void 基线比对仍用中文标题匹配发现项()
+    public void 稳定标识常量都必须被使用()
     {
-        string source = ReadSource(
-            Path.Combine("InnerConnect", "Services", "PolicyGapService.cs"));
+        string keys = ReadSource(
+            Path.Combine("InnerConnect", "Models", "AdFindingKeys.cs"));
 
-        // HasUnknown(findings, "...") 与 FindKnown(... title.StartsWith("..."))
-        Assert.Contains("HasUnknown(findings,", source, StringComparison.Ordinal);
-        Assert.Contains("title.StartsWith(", source, StringComparison.Ordinal);
-        Assert.Contains("title.Contains(", source, StringComparison.Ordinal);
+        string services = string.Join(
+            "\n",
+            new[]
+            {
+                "AdAuditService.policy.cs",
+                "AdAuditService.users.cs",
+                "AdAuditService.infra.cs",
+                "PolicyGapService.cs"
+            }.Select(file => ReadSource(Path.Combine("InnerConnect", "Services", file))));
+
+        List<string> unused = new();
+        foreach (Match match in Regex.Matches(keys, @"public const string (\w+) ="))
+        {
+            if (!services.Contains($"AdFindingKeys.{match.Groups[1].Value}", StringComparison.Ordinal))
+            {
+                unused.Add(match.Groups[1].Value);
+            }
+        }
+
+        Assert.True(unused.Count == 0, "这些稳定标识没有被任何服务使用：\n  " + string.Join("\n  ", unused));
     }
 
     private static string ReadSource(string relativePath)

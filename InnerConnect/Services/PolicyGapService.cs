@@ -135,9 +135,9 @@ public sealed class PolicyGapService
         bool computersSkipped = audit.SkippedScopes.Contains(AdAuditService.ScopeComputers, StringComparer.Ordinal);
 
         bool passwordPolicyUnreadable = passwordPolicySkipped
-            || HasUnknown(findings, "无法读取域密码策略", "无法读取域对象");
-        bool usersUnreadable = usersSkipped || HasUnknown(findings, "无法枚举域用户");
-        bool computersUnreadable = computersSkipped || HasUnknown(findings, "无法统计计算机数量");
+            || HasUnknown(findings, AdFindingKeys.CannotReadDomainPasswordPolicy, AdFindingKeys.CannotReadDomainObject);
+        bool usersUnreadable = usersSkipped || HasUnknown(findings, AdFindingKeys.CannotEnumerateDomainUsers);
+        bool computersUnreadable = computersSkipped || HasUnknown(findings, AdFindingKeys.CannotCountComputers);
         int staleDays = audit.StaleDaysThreshold > 0 ? audit.StaleDaysThreshold : BaselineStaleDays;
 
         return new List<PolicyGapResult>
@@ -176,39 +176,39 @@ public sealed class PolicyGapService
     {
         // AD 侧只在长度 < 8 时告警，阈值与 BaselineMinPasswordLength 一致，
         // 所以只要出现这条告警就必然不符合，不需要再判一次数值。
-        AdFinding? warn = FindKnown(findings, title => title.StartsWith("最小密码长度", StringComparison.Ordinal));
+        AdFinding? warn = FindKnown(findings, AdFindingKeys.MinPasswordLengthTooShort);
         if (warn is not null)
         {
             return Fail("POL-01", warn.Title);
         }
 
-        return policyUnreadable || HasUnknown(findings, "无法读取最小密码长度")
+        return policyUnreadable || HasUnknown(findings, AdFindingKeys.CannotReadMinPasswordLength)
             ? Unknown("POL-01", "域密码策略未读取到（属性 minPwdLength 不可读），无法判断最小长度是否达标。")
             : Pass("POL-01", $"最小密码长度不低于 {BaselineMinPasswordLength} 位。");
     }
 
     private static PolicyGapResult EvaluateComplexity(List<AdFinding> findings, bool policyUnreadable)
     {
-        AdFinding? warn = FindKnown(findings, title => title.Contains("未启用密码复杂性", StringComparison.Ordinal));
+        AdFinding? warn = FindKnown(findings, AdFindingKeys.PasswordComplexityDisabled);
         if (warn is not null)
         {
             return Fail("POL-02", warn.Title);
         }
 
-        return policyUnreadable || HasUnknown(findings, "无法读取密码复杂性设置")
+        return policyUnreadable || HasUnknown(findings, AdFindingKeys.CannotReadPasswordComplexity)
             ? Unknown("POL-02", "密码复杂性设置未读取到（属性 pwdProperties 不可读），无法判断。")
             : Pass("POL-02", "密码复杂性要求已启用。");
     }
 
     private static PolicyGapResult EvaluateHistory(List<AdFinding> findings, bool policyUnreadable)
     {
-        AdFinding? warn = FindKnown(findings, title => title.StartsWith("密码历史仅记录", StringComparison.Ordinal));
+        AdFinding? warn = FindKnown(findings, AdFindingKeys.PasswordHistoryTooShort);
         if (warn is not null)
         {
             return Fail("POL-03", warn.Title);
         }
 
-        return policyUnreadable || HasUnknown(findings, "无法读取密码历史长度")
+        return policyUnreadable || HasUnknown(findings, AdFindingKeys.CannotReadPasswordHistory)
             ? Unknown("POL-03", "密码历史长度未读取到（属性 pwdHistoryLength 不可读），无法判断。")
             : Pass("POL-03", $"密码历史记录不少于 {BaselineMinHistory} 次。");
     }
@@ -218,18 +218,18 @@ public sealed class PolicyGapService
     private static PolicyGapResult EvaluateLockout(List<AdFinding> findings, bool policyUnreadable)
     {
         // 阈值读不到 → 无法判定（不能因为"没看到告警"就说符合）
-        if (policyUnreadable || HasUnknown(findings, "无法读取账户锁定阈值"))
+        if (policyUnreadable || HasUnknown(findings, AdFindingKeys.CannotReadLockoutThreshold))
         {
             return Unknown("POL-04", "账户锁定阈值未读取到（属性 lockoutThreshold 不可读），无法判断。");
         }
 
-        AdFinding? none = FindKnown(findings, title => title == "未设置账户锁定阈值");
+        AdFinding? none = FindKnown(findings, AdFindingKeys.LockoutThresholdNotSet);
         if (none is not null)
         {
             return Fail("POL-04", "未配置锁定阈值，可无限次尝试口令。");
         }
 
-        AdFinding? tooHigh = FindKnown(findings, title => title.StartsWith("账户锁定阈值偏高", StringComparison.Ordinal));
+        AdFinding? tooHigh = FindKnown(findings, AdFindingKeys.LockoutThresholdTooHigh);
         if (tooHigh is not null)
         {
             return Fail("POL-04", tooHigh.Title);
@@ -243,15 +243,16 @@ public sealed class PolicyGapService
     private static PolicyGapResult EvaluateNeverExpires(
         List<AdFinding> findings, bool policyUnreadable, bool usersUnreadable)
     {
-        AdFinding? policyLevel = FindKnown(findings, title => title == "域策略配置密码永不过期");
-        AdFinding? accountLevel = FindKnown(findings, title => title.Contains("密码永不过期", StringComparison.Ordinal));
+        // 账号级优先于策略级：两者都是「存在永不过期」，但账号级更具体。
+        AdFinding? accountLevel = FindKnown(findings, AdFindingKeys.AccountsPasswordNeverExpires);
+        AdFinding? policyLevel = FindKnown(findings, AdFindingKeys.DomainPasswordNeverExpires);
         AdFinding? hit = accountLevel ?? policyLevel;
         if (hit is not null)
         {
             return Fail("POL-05", hit.Title);
         }
 
-        if (policyUnreadable || HasUnknown(findings, "无法读取密码最长使用期") || usersUnreadable)
+        if (policyUnreadable || HasUnknown(findings, AdFindingKeys.CannotReadMaxPasswordAge) || usersUnreadable)
         {
             return Unknown("POL-05", "域密码最长使用期或域用户清单未读取到，无法确认是否存在永不过期账号。");
         }
@@ -261,7 +262,7 @@ public sealed class PolicyGapService
 
     private static PolicyGapResult EvaluateNoPreauth(List<AdFinding> findings, bool usersUnreadable)
     {
-        AdFinding? hit = FindKnown(findings, title => title.Contains("AS-REP Roastable", StringComparison.Ordinal));
+        AdFinding? hit = FindKnown(findings, AdFindingKeys.AccountsWithoutPreauth);
         if (hit is not null)
         {
             return Fail("POL-06", hit.Title);
@@ -274,7 +275,7 @@ public sealed class PolicyGapService
 
     private static PolicyGapResult EvaluateSpn(List<AdFinding> findings, bool usersUnreadable)
     {
-        AdFinding? hit = FindKnown(findings, title => title.Contains("Kerberoastable", StringComparison.Ordinal));
+        AdFinding? hit = FindKnown(findings, AdFindingKeys.SpnKerberoastable);
         if (hit is not null)
         {
             return Fail("POL-07", hit.Title);
@@ -287,14 +288,15 @@ public sealed class PolicyGapService
 
     private static PolicyGapResult EvaluateStale(List<AdFinding> findings, bool usersUnreadable, int staleDays)
     {
-        AdFinding? hit = FindKnown(findings, title => title.Contains("未登录", StringComparison.Ordinal));
+        // 「从未登录」与「超过 N 天未登录」都是长期未活跃，都算不符合。
+        AdFinding? hit = FindKnown(findings, AdFindingKeys.StaleAccounts)
+            ?? FindKnown(findings, AdFindingKeys.AccountsNeverLoggedOn);
         if (hit is not null)
         {
             return Fail("POL-08", hit.Title);
         }
 
-        if (usersUnreadable
-            || findings.Any(item => item.IsUnknown && item.Title.Contains("登录历史", StringComparison.Ordinal)))
+        if (usersUnreadable || HasUnknown(findings, AdFindingKeys.AccountsWithUnknownPasswordOrLogon))
         {
             return Unknown("POL-08", "部分或全部账号的登录历史无法读取或未启用账号检查，无法确认是否存在长期未登录账号。");
         }
@@ -304,7 +306,7 @@ public sealed class PolicyGapService
 
     private static PolicyGapResult EvaluateAdminCount(List<AdFinding> findings, bool usersUnreadable)
     {
-        AdFinding? hit = FindKnown(findings, title => title.Contains("adminCount", StringComparison.Ordinal));
+        AdFinding? hit = FindKnown(findings, AdFindingKeys.OrphanedAdminCount);
         if (hit is not null)
         {
             return Fail("POL-09", hit.Title);
@@ -319,7 +321,9 @@ public sealed class PolicyGapService
         List<AdFinding> findings, bool usersUnreadable, bool computersUnreadable)
     {
         // 「非约束委派」才是不受限的委派；「约束委派目标」是有配置但不等于违规。
-        AdFinding? hit = FindKnown(findings, title => title.Contains("非约束委派", StringComparison.Ordinal));
+        // 账号侧与计算机侧都要看。
+        AdFinding? hit = FindKnown(findings, AdFindingKeys.AccountsUnconstrainedDelegation)
+            ?? FindKnown(findings, AdFindingKeys.ComputersUnconstrainedDelegation);
         if (hit is not null)
         {
             return Fail("POL-10", hit.Title);
@@ -336,12 +340,71 @@ public sealed class PolicyGapService
     // ---------- 辅助 ----------
 
     /// <summary>
-    /// 按标题条件查找「有实际结论」的发现项，跳过 <see cref="AdFinding.IsUnknown"/>。
+    /// 按稳定标识查找「有实际结论」的发现项，跳过 <see cref="AdFinding.IsUnknown"/>。
     /// 这样"读不到"不会被当成告警去判定不符合，也不会被当成符合。
     /// </summary>
-    private static AdFinding? FindKnown(List<AdFinding> findings, Func<string, bool> predicate) =>
-        findings.FirstOrDefault(item => !item.IsUnknown && predicate(item.Title));
+    private static AdFinding? FindKnown(List<AdFinding> findings, params string[] keys) =>
+        findings.FirstOrDefault(item =>
+            !item.IsUnknown && MatchesAnyKey(item, keys));
 
-    private static bool HasUnknown(List<AdFinding> findings, params string[] titles) =>
-        findings.Any(item => item.IsUnknown && titles.Contains(item.Title, StringComparer.Ordinal));
+    private static bool HasUnknown(List<AdFinding> findings, params string[] keys) =>
+        findings.Any(item => item.IsUnknown && MatchesAnyKey(item, keys));
+
+    /// <summary>
+    /// 判断发现项是否属于给定标识之一。
+    ///
+    /// ## 为什么要保留标题兜底
+    ///
+    /// <c>AdFinding.Key</c> 是后加的字段。升级前落盘的快照里它是空的，
+    /// 而那些快照仍会被重新汇编成报告并跑基线比对。
+    /// 若只认 Key，旧快照会「一条都匹配不上」——10 条基线全部变成
+    /// 「无法判定」，用户会以为权限不足，而实际只是数据格式旧。
+    ///
+    /// 所以：Key 有值就只认 Key（这才是可靠路径）；Key 为空才退回标题匹配。
+    /// 标题匹配只覆盖升级前就存在的那批发现项，新代码不要再往里加。
+    /// </summary>
+    private static bool MatchesAnyKey(AdFinding finding, params string[] keys)
+    {
+        if (finding.Key.Length > 0)
+        {
+            return keys.Contains(finding.Key, StringComparer.Ordinal);
+        }
+
+        return keys.Any(key => LegacyTitleMatches(finding.Title, key));
+    }
+
+    /// <summary>
+    /// 升级前的中文标题 → 稳定标识的对应关系。
+    ///
+    /// 只用于没有 Key 的旧快照。新增发现项一律走 <see cref="AdFindingKeys"/>，
+    /// 不要在这里补条目。
+    /// </summary>
+    private static bool LegacyTitleMatches(string title, string key) => key switch
+    {
+        AdFindingKeys.CannotReadDomainObject => title == "无法读取域对象",
+        AdFindingKeys.CannotReadDomainPasswordPolicy => title == "无法读取域密码策略",
+        AdFindingKeys.CannotReadMinPasswordLength => title == "无法读取最小密码长度",
+        AdFindingKeys.MinPasswordLengthTooShort => title.StartsWith("最小密码长度", StringComparison.Ordinal),
+        AdFindingKeys.CannotReadPasswordComplexity => title == "无法读取密码复杂性设置",
+        AdFindingKeys.PasswordComplexityDisabled => title.Contains("未启用密码复杂性", StringComparison.Ordinal),
+        AdFindingKeys.CannotReadPasswordHistory => title == "无法读取密码历史长度",
+        AdFindingKeys.PasswordHistoryTooShort => title.StartsWith("密码历史仅记录", StringComparison.Ordinal),
+        AdFindingKeys.CannotReadMaxPasswordAge => title == "无法读取密码最长使用期",
+        AdFindingKeys.DomainPasswordNeverExpires => title == "域策略配置密码永不过期",
+        AdFindingKeys.AccountsPasswordNeverExpires => title.Contains("密码永不过期", StringComparison.Ordinal),
+        AdFindingKeys.CannotReadLockoutThreshold => title == "无法读取账户锁定阈值",
+        AdFindingKeys.LockoutThresholdNotSet => title == "未设置账户锁定阈值",
+        AdFindingKeys.LockoutThresholdTooHigh => title.StartsWith("账户锁定阈值偏高", StringComparison.Ordinal),
+        AdFindingKeys.CannotEnumerateDomainUsers => title == "无法枚举域用户",
+        AdFindingKeys.CannotCountComputers => title == "无法统计计算机数量",
+        AdFindingKeys.AccountsWithoutPreauth => title.Contains("AS-REP Roastable", StringComparison.Ordinal),
+        AdFindingKeys.SpnKerberoastable => title.Contains("Kerberoastable", StringComparison.Ordinal),
+        AdFindingKeys.StaleAccounts => title.Contains("未登录", StringComparison.Ordinal),
+        AdFindingKeys.AccountsNeverLoggedOn => title.Contains("从未登录", StringComparison.Ordinal),
+        AdFindingKeys.AccountsWithUnknownPasswordOrLogon => title.Contains("登录历史", StringComparison.Ordinal),
+        AdFindingKeys.OrphanedAdminCount => title.Contains("adminCount", StringComparison.Ordinal),
+        AdFindingKeys.AccountsUnconstrainedDelegation => title.Contains("非约束委派", StringComparison.Ordinal),
+        AdFindingKeys.ComputersUnconstrainedDelegation => title.Contains("非约束委派", StringComparison.Ordinal),
+        _ => false
+    };
 }
