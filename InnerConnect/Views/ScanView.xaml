@@ -59,11 +59,11 @@
                 <DataGridCheckBoxColumn Header="22/SSH" Binding="{Binding IsPort22Open}" Width="70" IsReadOnly="True"/>
                 <DataGridCheckBoxColumn Header="3389/RDP" Binding="{Binding IsPort3389Open}" Width="80" IsReadOnly="True"/>
                 <DataGridTextColumn Header="{DynamicResource L.Scan.Column.SystemType}" Binding="{Binding SystemType, Converter={StaticResource SystemTypeDisplay}}" Width="90"/>
-                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.Fingerprint}" Binding="{Binding Fingerprint}" Width="200">
+                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.Fingerprint}" Binding="{Binding FingerprintText}" Width="200">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-                            <Setter Property="ToolTip" Value="{Binding Fingerprint}"/>
+                            <Setter Property="ToolTip" Value="{Binding FingerprintText}"/>
                             <Style.Triggers>
                                 <!-- 抓不到指纹时如实显示破折号，不留空白让人以为界面出错 -->
                                 <DataTrigger Binding="{Binding HasFingerprint}" Value="False">

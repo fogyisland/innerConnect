@@ -3027,6 +3027,34 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Groups.Err.NotFound">分组不存在，可能已被删除。</s:String>
     <s:String x:Key="L.Db.Err.UnsupportedField">不支持的字段：{0}</s:String>
     <s:String x:Key="L.Main.RepositoryTooltip">点击在浏览器打开项目仓库</s:String>
+    <!-- 服务指纹展示文案（落库原值与漏洞比对输入不动，只在显示层映射） -->
+    <s:String x:Key="L.Fingerprint.Product.Rdp">远程桌面服务</s:String>
+    <s:String x:Key="L.Fingerprint.Product.Smb">SMB 文件共享</s:String>
+    <s:String x:Key="L.Fingerprint.Product.Telnet">Telnet 服务</s:String>
+    <s:String x:Key="L.Fingerprint.Http.Service">HTTP 服务</s:String>
+    <s:String x:Key="L.Fingerprint.Http.Title">标题「{0}」</s:String>
+    <s:String x:Key="L.Fingerprint.Rdp.Standard">标准 RDP 安全层</s:String>
+    <s:String x:Key="L.Fingerprint.Rdp.StandardSecurity">RDP 标准安全层</s:String>
+    <s:String x:Key="L.Fingerprint.Rdp.CredSspMixed">CredSSP 混合</s:String>
+    <s:String x:Key="L.Fingerprint.Rdp.ProtocolHex">协议 0x{0}</s:String>
+    <s:String x:Key="L.Fingerprint.Smb.Negotiated">SMB 协商成功</s:String>
+    <s:String x:Key="L.Fingerprint.Smb.ResponseBytes">SMB2 协商响应 {0} 字节</s:String>
+    <s:String x:Key="L.Fingerprint.Telnet.Plaintext">Telnet（明文协议）</s:String>
+    <s:String x:Key="L.Fingerprint.Telnet.Hint">提示「{0}」</s:String>
+    <s:String x:Key="L.Fingerprint.Telnet.NegotiationBytes">IAC 协商 {0} 字节</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Hikvision">海康设备</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Dahua">大华设备</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Embedded">嵌入式（Dropbear）</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Huawei">华为设备</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.H3c">H3C 设备</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Sangfor">深信服设备</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Cisco">Cisco 设备</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Padavan">Padavan 路由</s:String>
+    <s:String x:Key="L.Fingerprint.Printer.Hp">HP 打印机</s:String>
+    <s:String x:Key="L.Fingerprint.Printer.Epson">Epson 打印机</s:String>
+    <s:String x:Key="L.Fingerprint.Printer.Canon">Canon 打印机</s:String>
+    <s:String x:Key="L.Fingerprint.Printer.Brother">Brother 打印机</s:String>
+    <s:String x:Key="L.Fingerprint.Printer.Kyocera">Kyocera 打印机</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

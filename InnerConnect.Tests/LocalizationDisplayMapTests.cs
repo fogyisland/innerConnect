@@ -314,6 +314,192 @@ public sealed class LocalizationDisplayMapTests
         Assert.DoesNotContain("L.Remote.Audit.", remote, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// 指纹文案必须全部登记，且映射不得改动数据段。
+    ///
+    /// 指纹摘要是漏洞比对的解析输入，写入层一个中文字都不能动；
+    /// 显示层映射只允许替换固定标签与外壳，原始 banner / 版本 / 页面标题
+    /// 必须原样保留——否则「显示」会变成「篡改」。
+    /// </summary>
+    [Fact]
+    public void 指纹展示映射覆盖全部中文标签且不改动数据()
+    {
+        string source = ReadSource(
+            Path.Combine("InnerConnect", "Services", "ServiceFingerprintService.cs"));
+
+        // 先剔除整行注释：文档注释里也会出现带引号的中文（如"未识别"），
+        // 那不是要显示的文案，扫进去会得到假失败。
+        string code = string.Join(
+            "\n",
+            source.Split('\n')
+                .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+
+        int checkedLiterals = 0;
+
+        foreach (Match match in Regex.Matches(code, "\"((?:[^\"\\\\]|\\\\.)*)\""))
+        {
+            string literal = match.Groups[1].Value;
+
+            if (!Regex.IsMatch(literal, "[\u4e00-\u9fff]"))
+            {
+                continue;
+            }
+
+            // 诊断日志不上屏，不参与映射。
+            if (literal.Contains("指纹探测异常", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            checkedLiterals++;
+
+            // 把插值占位换成占位标记，再按摘要分隔符逐段检查。
+            string normalized = Regex.Replace(literal, "\\{[^}]+\\}", "\u0001");
+
+            foreach (string segment in normalized.Split(" / ", StringSplitOptions.None))
+            {
+                if (!Regex.IsMatch(segment, "[\u4e00-\u9fff]"))
+                {
+                    continue;
+                }
+
+                Assert.True(
+                    LocalizationFingerprints.IsCovered(segment),
+                    $"指纹文案未登记显示映射：{segment}");
+            }
+        }
+
+        Assert.True(checkedLiterals > 10, $"扫描到的中文文案过少（{checkedLiterals}），扫描逻辑可能失效");
+
+        // 数据段必须原样返回：翻译它们等于篡改漏洞比对的输入。
+        Assert.Equal(
+            "SSH 2.0 / OpenSSH 8.9p1 / Ubuntu",
+            LocalizationFingerprints.DisplayText("SSH 2.0 / OpenSSH 8.9p1 / Ubuntu"));
+        Assert.Equal("nginx/1.24.0", LocalizationFingerprints.DisplayText("nginx/1.24.0"));
+        Assert.Equal(string.Empty, LocalizationFingerprints.DisplayText(null));
+
+        // 外壳替换后数据必须保留。
+        Assert.Equal(
+            "标题「登录页」",
+            LocalizationFingerprints.DisplayText("标题「登录页」"));
+        Assert.Equal(
+            "协议 0x1F",
+            LocalizationFingerprints.DisplayText("协议 0x1F"));
+
+        // 写入层不得被翻译：Product / Detail 必须是字面量，不能是资源引用。
+        Assert.DoesNotContain(
+            "LocalizationService.Get(\"L.Fingerprint.",
+            source,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 指纹列与详情窗口必须绑显示文本，不能直接绑落库原值。
+    /// </summary>
+    [Fact]
+    public void 指纹展示位置全部走显示映射()
+    {
+        string groups = ReadSource(Path.Combine("InnerConnect", "Views", "GroupsView.xaml"));
+        string scan = ReadSource(Path.Combine("InnerConnect", "Views", "ScanView.xaml"));
+        string detail = ReadSource(
+            Path.Combine("InnerConnect", "Views", "HostDetailWindow.xaml.cs"));
+
+        Assert.Contains("Binding=\"{Binding FingerprintText}\"", groups, StringComparison.Ordinal);
+        Assert.Contains("Binding=\"{Binding FingerprintText}\"", scan, StringComparison.Ordinal);
+
+        // 详情窗口两条路径（结构化明细与摘要回退）都要映射。
+        Assert.Contains(
+            "LocalizationFingerprints.DisplayText(item.Detail)",
+            detail,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "LocalizationFingerprints.DisplayText(item.RawBanner)",
+            detail,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "LocalizationFingerprints.DisplayText(protocol)",
+            detail,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 指纹标签的中英资源值必须齐备且真的不同。
+    ///
+    /// 中文资源值必须与扫描器里的字面量**逐字一致**——否则中文界面会变样；
+    /// 英文值必须与中文不同——否则这条映射等于没做（英文界面仍露出中文）。
+    /// 这两条都不需要切换全局语言就能验证，避免测试去改用户的语言设置。
+    /// </summary>
+    [Fact]
+    public void 指纹标签的中英资源值齐备且不同()
+    {
+        Dictionary<string, string> zh = ReadResourceValues("Strings.zh-CN.xaml");
+        Dictionary<string, string> en = ReadResourceValues("Strings.en-US.xaml");
+
+        foreach ((string value, string resourceKey) in LocalizationFingerprints.KnownEntries)
+        {
+            Assert.True(zh.TryGetValue(resourceKey, out string? zhValue), $"中文缺键：{resourceKey}");
+            Assert.Equal(value, zhValue);
+
+            Assert.True(en.TryGetValue(resourceKey, out string? enValue), $"英文缺键：{resourceKey}");
+            Assert.False(
+                string.IsNullOrWhiteSpace(enValue),
+                $"英文值为空：{resourceKey}");
+            Assert.NotEqual(zhValue, enValue);
+        }
+
+        foreach ((string _, string _, string resourceKey) in LocalizationFingerprints.KnownPatterns)
+        {
+            Assert.True(zh.TryGetValue(resourceKey, out string? zhValue), $"中文缺键：{resourceKey}");
+            Assert.True(en.TryGetValue(resourceKey, out string? enValue), $"英文缺键：{resourceKey}");
+
+            // 外壳模式必须保留数据占位符，否则内嵌的真实数据会丢。
+            Assert.Contains("{0}", zhValue);
+            Assert.Contains("{0}", enValue);
+        }
+    }
+
+    /// <summary>
+    /// 分段里的外壳模式也要翻译：摘要用 <c>" / "</c> 拼接，
+    /// <c>协议 0x1F</c>、<c>提示「login:」</c> 只会以分段形式出现。
+    /// </summary>
+    [Fact]
+    public void 分段里的外壳模式不被漏译()
+    {
+        Assert.Equal(
+            "RDP / 协议 0x1F",
+            LocalizationFingerprints.DisplayText("RDP / 协议 0x1F"));
+        Assert.Equal(
+            "Telnet / 提示「login:」",
+            LocalizationFingerprints.DisplayText("Telnet / 提示「login:」"));
+
+        // 整串先套外壳：页面标题自带 " / " 时不能被切碎。
+        Assert.Equal(
+            "标题「A / B」",
+            LocalizationFingerprints.DisplayText("标题「A / B」"));
+
+        // 数据段仍然原样。
+        Assert.Equal(
+            "SMB 协商成功 / SMB 3.1.1",
+            LocalizationFingerprints.DisplayText("SMB 协商成功 / SMB 3.1.1"));
+    }
+
+    private static Dictionary<string, string> ReadResourceValues(string fileName)
+    {
+        string content = ReadSource(Path.Combine("InnerConnect", "Resources", fileName));
+
+        Dictionary<string, string> values = new(StringComparer.Ordinal);
+
+        foreach (Match match in Regex.Matches(
+                     content,
+                     @"<s:String x:Key=""([^""]+)""([^>]*)>(.*?)</s:String>",
+                     RegexOptions.Singleline))
+        {
+            values[match.Groups[1].Value] = match.Groups[3].Value;
+        }
+
+        return values;
+    }
+
     private static string ReadSource(string relativePath)
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

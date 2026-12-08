@@ -3028,6 +3028,34 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Groups.Err.NotFound">The group does not exist; it may have been deleted.</s:String>
     <s:String x:Key="L.Db.Err.UnsupportedField">Unsupported field: {0}</s:String>
     <s:String x:Key="L.Main.RepositoryTooltip">Click to open the project repository in your browser</s:String>
+    <!-- Service fingerprint display text (stored values and vulnerability-matching input stay untouched; mapped only for display) -->
+    <s:String x:Key="L.Fingerprint.Product.Rdp">Remote Desktop Services</s:String>
+    <s:String x:Key="L.Fingerprint.Product.Smb">SMB file sharing</s:String>
+    <s:String x:Key="L.Fingerprint.Product.Telnet">Telnet service</s:String>
+    <s:String x:Key="L.Fingerprint.Http.Service">HTTP service</s:String>
+    <s:String x:Key="L.Fingerprint.Http.Title">Title "{0}"</s:String>
+    <s:String x:Key="L.Fingerprint.Rdp.Standard">Standard RDP security layer</s:String>
+    <s:String x:Key="L.Fingerprint.Rdp.StandardSecurity">RDP standard security layer</s:String>
+    <s:String x:Key="L.Fingerprint.Rdp.CredSspMixed">CredSSP mixed</s:String>
+    <s:String x:Key="L.Fingerprint.Rdp.ProtocolHex">Protocol 0x{0}</s:String>
+    <s:String x:Key="L.Fingerprint.Smb.Negotiated">SMB negotiation succeeded</s:String>
+    <s:String x:Key="L.Fingerprint.Smb.ResponseBytes">SMB2 negotiate response, {0} bytes</s:String>
+    <s:String x:Key="L.Fingerprint.Telnet.Plaintext">Telnet (plaintext protocol)</s:String>
+    <s:String x:Key="L.Fingerprint.Telnet.Hint">Hint "{0}"</s:String>
+    <s:String x:Key="L.Fingerprint.Telnet.NegotiationBytes">IAC negotiation, {0} bytes</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Hikvision">Hikvision device</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Dahua">Dahua device</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Embedded">Embedded (Dropbear)</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Huawei">Huawei device</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.H3c">H3C device</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Sangfor">Sangfor device</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Cisco">Cisco device</s:String>
+    <s:String x:Key="L.Fingerprint.Vendor.Padavan">Padavan router</s:String>
+    <s:String x:Key="L.Fingerprint.Printer.Hp">HP printer</s:String>
+    <s:String x:Key="L.Fingerprint.Printer.Epson">Epson printer</s:String>
+    <s:String x:Key="L.Fingerprint.Printer.Canon">Canon printer</s:String>
+    <s:String x:Key="L.Fingerprint.Printer.Brother">Brother printer</s:String>
+    <s:String x:Key="L.Fingerprint.Printer.Kyocera">Kyocera printer</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

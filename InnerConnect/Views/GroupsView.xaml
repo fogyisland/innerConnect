@@ -243,11 +243,11 @@
                     <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Alias}" Binding="{Binding Alias}" Width="110"/>
                     <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Hostname}" Binding="{Binding Hostname}" Width="150"/>
                     <DataGridTextColumn Header="{DynamicResource L.Groups.Column.System}" Binding="{Binding SystemType, Converter={StaticResource SystemTypeDisplay}}" Width="90"/>
-                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Fingerprint}" Binding="{Binding Fingerprint}" Width="180">
+                    <DataGridTextColumn Header="{DynamicResource L.Groups.Column.Fingerprint}" Binding="{Binding FingerprintText}" Width="180">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-                                <Setter Property="ToolTip" Value="{Binding Fingerprint}"/>
+                                <Setter Property="ToolTip" Value="{Binding FingerprintText}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding HasFingerprint}" Value="False">
                                         <Setter Property="Text" Value="—"/>

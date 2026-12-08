@@ -216,6 +216,7 @@ public sealed class HostInfo : ObservableObject
             if (Set(ref _fingerprint, value))
             {
                 OnPropertyChanged(nameof(HasFingerprint));
+                OnPropertyChanged(nameof(FingerprintText));
             }
         }
     }
@@ -242,6 +243,14 @@ public sealed class HostInfo : ObservableObject
 
     /// <summary>是否有指纹信息可供展示。</summary>
     public bool HasFingerprint => !string.IsNullOrWhiteSpace(Fingerprint);
+
+    /// <summary>
+    /// 指纹摘要的显示文本。
+    ///
+    /// <see cref="Fingerprint"/> 是落库原值、也是漏洞比对的解析输入，
+    /// 不能翻译；界面显示走 <c>LocalizationFingerprints</c> 的映射。
+    /// </summary>
+    public string FingerprintText => Services.LocalizationFingerprints.DisplayText(Fingerprint);
 
     /// <summary>
     /// 列表勾选状态（界面专用，**不落库**）。

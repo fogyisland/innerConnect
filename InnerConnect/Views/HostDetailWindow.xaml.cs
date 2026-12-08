@@ -206,10 +206,13 @@ public partial class HostDetailWindow : Window
         {
             Protocol = item.Protocol,
             PortText = Core.LocalizationService.Format("L.HostDetail.PortLabel", item.Port),
-            Detail = item.Detail,
+            // 指纹是落库原值、也是漏洞比对的解析输入，只在显示层映射。
+            Detail = Services.LocalizationFingerprints.DisplayText(item.Detail),
             RawBanner = string.IsNullOrWhiteSpace(item.RawBanner)
                 ? string.Empty
-                : Core.LocalizationService.Format("L.HostDetail.RawBanner", item.RawBanner)
+                : Core.LocalizationService.Format(
+                    "L.HostDetail.RawBanner",
+                    Services.LocalizationFingerprints.DisplayText(item.RawBanner))
         }).ToList();
     }
 
@@ -237,9 +240,11 @@ public partial class HostDetailWindow : Window
 
             rows.Add(new FingerprintRow
             {
-                Protocol = protocol,
+                // 首段在摘要里可能是「SMB 协商成功」这类中文，同样只在显示层映射。
+                Protocol = Services.LocalizationFingerprints.DisplayText(protocol),
                 PortText = Core.LocalizationService.Get("L.HostDetail.HistoryEntry"),
-                Detail = detail.Length > 0 ? detail : part.Trim(),
+                Detail = Services.LocalizationFingerprints.DisplayText(
+                    detail.Length > 0 ? detail : part.Trim()),
                 RawBanner = string.Empty
             });
         }
