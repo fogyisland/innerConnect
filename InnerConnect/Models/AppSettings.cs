@@ -88,19 +88,15 @@ public enum RdpGatewayMode
 /// ## 为什么不是 const
 ///
 /// 这三个值要随语言变化，所以走资源字典而不是编译期常量。
-/// <see cref="Parse"/> 必须和 <see cref="All"/> 用同一套取值——
-/// 下拉框选中项来自 <c>All</c>，若两边不一致，选中「使用网关」会被
-/// 静默解析成「直连」（安全边界被绕过，且不报错）。
+/// <see cref="Parse"/> 的显示文本兼容分支必须和下拉框用同一套取值——
+/// 若两边不一致，选中「使用网关」会被静默解析成「直连」
+/// （安全边界被绕过，且不报错）。
 /// </summary>
 public static class RdpGatewayModeText
 {
-    public static string None => Core.LocalizationService.Get("L.Settings.Gateway.Mode.None");
+    public static string Always => Core.LocalizationService.Get("L.Gateway.Mode.Always");
 
-    public static string Always => Core.LocalizationService.Get("L.Settings.Gateway.Mode.Always");
-
-    public static string Detect => Core.LocalizationService.Get("L.Settings.Gateway.Mode.Detect");
-
-    public static string[] All => new[] { None, Always, Detect };
+    public static string Detect => Core.LocalizationService.Get("L.Gateway.Mode.Detect");
 
     public static RdpGatewayMode Parse(string? text)
     {
@@ -136,12 +132,5 @@ public static class RdpGatewayModeText
         RdpGatewayMode.Always => nameof(RdpGatewayMode.Always),
         RdpGatewayMode.Detect => nameof(RdpGatewayMode.Detect),
         _ => nameof(RdpGatewayMode.None)
-    };
-
-    public static string Format(RdpGatewayMode mode) => mode switch
-    {
-        RdpGatewayMode.Always => Always,
-        RdpGatewayMode.Detect => Detect,
-        _ => None
     };
 }

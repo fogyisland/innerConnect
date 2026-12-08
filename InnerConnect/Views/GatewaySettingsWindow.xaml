@@ -38,7 +38,23 @@
                     <TextBlock Text="{DynamicResource L.Gateway.ListTitle}" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
 
                     <ListBox x:Name="LstGateways" Grid.Row="1" BorderThickness="0" Background="Transparent"
-                             HorizontalContentAlignment="Stretch"/>
+                             HorizontalContentAlignment="Stretch">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Hostname}" Style="{StaticResource HintText}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- 空列表给一句话，不然左侧一片空白，用户不知道该点哪里 -->
+                    <TextBlock x:Name="TbEmpty" Grid.Row="1" Visibility="Collapsed"
+                               Text="{DynamicResource L.Gateway.EmptyList}"
+                               Style="{StaticResource HintText}" TextWrapping="Wrap"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16"/>
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
                         <Button x:Name="BtnNew" Content="{DynamicResource L.Gateway.New}" Click="BtnNew_Click"/>
@@ -70,10 +86,22 @@
                     <TextBox x:Name="TxtName" Grid.Column="1" Margin="0,0,0,8"/>
 
                     <TextBlock Grid.Row="1" Text="{DynamicResource L.Gateway.Mode}" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                    <ComboBox x:Name="CmbMode" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8"/>
+                    <ComboBox x:Name="CmbMode" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8"
+                              DisplayMemberPath="DisplayName" SelectedValuePath="Mode"/>
 
                     <TextBlock Grid.Row="2" Text="{DynamicResource L.Gateway.Hostname}" VerticalAlignment="Center" Margin="0,0,0,8"/>
-                    <TextBox x:Name="TxtHostname" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8"/>
+                    <Grid Grid.Row="2" Grid.Column="1" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TxtHostname"/>
+                        <!-- 证书信任是操作系统层面的配置，改完就生效，不等「保存」。 -->
+                        <Button Grid.Column="1" Content="{DynamicResource L.Gateway.ImportCertificate}"
+                                Click="BtnImportCertificate_Click" Margin="8,0,0,0" MinWidth="92"
+                                Style="{StaticResource RowButton}"
+                                ToolTip="{DynamicResource L.Gateway.ImportCertificateTooltip}"/>
+                    </Grid>
 
                     <CheckBox x:Name="ChkSameCredential" Grid.Row="3" Grid.Column="1" Margin="0,0,0,8"
                               Content="{DynamicResource L.Gateway.SameCredential}"

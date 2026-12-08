@@ -53,7 +53,7 @@
     <s:String x:Key="L.Menu.OpenDataFolder">打开数据目录</s:String>
     <s:String x:Key="L.Menu.Exit">退出</s:String>
 
-    <s:String x:Key="L.Menu.Settings">设置...</s:String>
+    <s:String x:Key="L.Menu.Settings">首选项...</s:String>
     <s:String x:Key="L.Menu.Lock">锁定程序</s:String>
     <s:String x:Key="L.Menu.RefreshAll">刷新全部数据</s:String>
 
@@ -92,13 +92,12 @@
     <s:String x:Key="L.TitleBar.OpenRepo">点击在浏览器打开项目仓库</s:String>
 
     <!-- ===================== 设置窗口 ===================== -->
-    <s:String x:Key="L.Settings.Title">设置</s:String>
+    <s:String x:Key="L.Settings.Title">首选项</s:String>
     <s:String x:Key="L.Settings.Save">保存设置</s:String>
     <s:String x:Key="L.Settings.Cancel">取消</s:String>
 
     <s:String x:Key="L.Settings.Section.BuiltInTools">内置工具</s:String>
     <s:String x:Key="L.Settings.Section.Ports">默认端口与扫描参数</s:String>
-    <s:String x:Key="L.Settings.Section.Gateway">远程桌面网关（可选）</s:String>
     <s:String x:Key="L.Settings.Section.AppLock">程序锁</s:String>
     <s:String x:Key="L.Settings.Section.Mcp">MCP 服务接口（HTTP · AI 工具接入）</s:String>
     <s:String x:Key="L.Settings.Section.CustomTools">自定义工具</s:String>
@@ -1600,21 +1599,8 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Settings.DnsTimeout">DNS 超时(ms)</s:String>
     <s:String x:Key="L.Settings.AutoLockMinutes">自动锁定(分钟)</s:String>
     <s:String x:Key="L.Settings.AutoLockHint">启用程序锁后生效；0 表示不自动锁定。</s:String>
-    <s:String x:Key="L.Settings.Gateway.Hint">目标机在内网、而你在外网时，可通过远程桌面网关连接。默认「无」表示直连，行为与之前一致。网关密码不会被保存，每次连接时输入。</s:String>
-    <s:String x:Key="L.Settings.Gateway.Mode">使用方式</s:String>
-    <s:String x:Key="L.Settings.Gateway.ModeTooltip">选择「无」表示始终直连，不会使用下方任何网关设置</s:String>
-    <s:String x:Key="L.Settings.Gateway.Mode.None">无（直连）</s:String>
-    <s:String x:Key="L.Settings.Gateway.Mode.Always">使用网关</s:String>
-    <s:String x:Key="L.Settings.Gateway.Mode.Detect">按服务器设置自动判断</s:String>
-    <s:String x:Key="L.Settings.Gateway.Hostname">网关地址</s:String>
-    <s:String x:Key="L.Settings.Gateway.HostnameTooltip">形如 gateway.corp.local 或 gateway.corp.local:443</s:String>
-    <s:String x:Key="L.Settings.Gateway.SameCredential">网关与目标机使用同一套凭据</s:String>
-    <s:String x:Key="L.Settings.Gateway.UserName">网关账号</s:String>
-    <s:String x:Key="L.Settings.Gateway.Domain">网关域</s:String>
-    <s:String x:Key="L.Settings.Gateway.DomainTooltip">域账号填写域名；本地账号留空</s:String>
-    <s:String x:Key="L.Settings.Gateway.ImportCertificate">导入证书…</s:String>
-    <s:String x:Key="L.Settings.Gateway.ImportCertificateTooltip">网关使用自签或内部证书时，需要先让系统信任它</s:String>
-    <s:String x:Key="L.Settings.Gateway.CertificateHint">证书会导入到「当前用户 → 受信任的根证书颁发机构」，只影响当前 Windows 用户。</s:String>
+    <s:String x:Key="L.Gateway.Mode.Always">始终使用网关</s:String>
+    <s:String x:Key="L.Gateway.Mode.Detect">按服务器设置自动判断</s:String>
     <s:String x:Key="L.Settings.AppLock.Hint">启用后，启动程序需要输入密码；按 Ctrl+L 或点「工具 → 锁定程序」也会立刻锁住界面。注意：这是界面门禁，不加密数据库文件；凭据仍由 Windows DPAPI 保护。</s:String>
     <s:String x:Key="L.Settings.AppLock.SetOrChange">设置/修改密码</s:String>
     <s:String x:Key="L.Settings.AppLock.Disable">关闭程序锁</s:String>
@@ -1664,7 +1650,6 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Settings.Lock.DisableFailedTitle">关闭失败</s:String>
     <s:String x:Key="L.Settings.Save.DuplicateToolName">自定义工具名称不能重复。</s:String>
     <s:String x:Key="L.Settings.Save.MissingToolFields">每个自定义工具都必须填写名称与命令/地址。</s:String>
-    <s:String x:Key="L.Settings.Save.GatewayHostnameEmpty">已选择使用远程桌面网关，但网关地址为空。请填写网关地址（如 gateway.corp.local:443），或把使用方式改回「无（直连）」。</s:String>
     <s:String x:Key="L.Settings.Save.InvalidTitle">设置无效</s:String>
     <s:String x:Key="L.Settings.Save.McpStartFailed">设置已保存，但 MCP HTTP 服务启动失败：{0}。请更换未占用的端口后重试。</s:String>
     <s:String x:Key="L.Settings.Save.McpStartFailedTitle">MCP 启动失败</s:String>
@@ -1817,7 +1802,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.PdfViewer.FolderMissing">报告目录不存在。</s:String>
     <s:String x:Key="L.PdfViewer.CannotOpenFolderTitle">无法打开目录</s:String>
     <!-- 设置窗口 -->
-    <s:String x:Key="L.SettingsWindow.Title">设置</s:String>
+    <s:String x:Key="L.SettingsWindow.Title">首选项</s:String>
     <!-- 主机详情 -->
     <s:String x:Key="L.HostDetail.Title">主机详情</s:String>
     <s:String x:Key="L.HostDetail.TitleWithHost">主机详情 - {0}</s:String>
@@ -2007,7 +1992,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.RdpCredential.UseGateway">本次连接使用网关</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificate">导入证书…</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificateTooltip">网关使用自签或内部证书时，需要先让系统信任它</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayDefaultsHint">默认值可在「设置 → 远程桌面网关」中配置。本次修改只对这一次连接生效。</s:String>
+    <s:String x:Key="L.RdpCredential.GatewayDefaultsHint">网关在「工具 → RDP 网关设置」里维护。默认不使用网关；选了网关才会走网关，地址与账号可以临时改，只对本次连接生效。</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHost">网关地址</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHostTooltip">形如 gateway.corp.local 或 gateway.corp.local:443</s:String>
     <s:String x:Key="L.RdpCredential.GatewaySameCreds">网关与目标机使用同一套凭据</s:String>
@@ -2022,10 +2007,6 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.RdpCredential.Diagnostics">诊断模式（全屏显示网络状态）</s:String>
     <s:String x:Key="L.RdpCredential.DiagnosticsTooltip">全屏时顶部悬浮条会显示带宽、延迟、网络质量与连接时长</s:String>
     <s:String x:Key="L.RdpCredential.Connect">连接</s:String>
-    <s:String x:Key="L.RdpCredential.CertDialogTitle">选择证书文件</s:String>
-    <s:String x:Key="L.RdpCredential.CertDialogFilter">证书文件 (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|所有文件 (*.*)|*.*</s:String>
-    <s:String x:Key="L.RdpCredential.CertImportedTitle">证书已导入</s:String>
-    <s:String x:Key="L.RdpCredential.CertImportFailedTitle">导入失败</s:String>
     <!-- SSH 连接凭据 -->
     <s:String x:Key="L.SshCredential.Title">SSH 连接凭据</s:String>
     <s:String x:Key="L.SshCredential.Port">端口</s:String>
@@ -2141,8 +2122,6 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Remote.FullScreen">全屏</s:String>
     <!-- 剩余对话框提示 -->
     <s:String x:Key="L.SecurityAudit.GuideOpenFailed">无法打开说明窗口：{0}。说明文档需要 Microsoft WebView2 Runtime。Windows 11 与较新的 Windows 10 通常已内置；若缺失，请到微软官网下载「WebView2 Runtime（Evergreen）」。</s:String>
-    <s:String x:Key="L.Settings.GatewayCertDialogTitle">选择网关证书</s:String>
-    <s:String x:Key="L.Settings.GatewayCertDialogFilter">证书文件 (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|所有文件 (*.*)|*.*</s:String>
     <s:String x:Key="L.CredentialPrompt.NotSavedYet">该凭据尚未保存，无法回写密码。</s:String>
     <s:String x:Key="L.CredentialPrompt.EmptyUserName">用户名为空，无法保存。</s:String>
     <s:String x:Key="L.CredentialPrompt.EmptyPassword">密码为空，未保存。</s:String>
@@ -2968,6 +2947,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Mcp.Tool.OpenConnection.Mode">打开方式：embedded（默认，内嵌页签，支持 RDP/SSH）或 external（外部客户端）</s:String>
     <s:String x:Key="L.Mcp.Tool.OpenConnection.UseGateway">是否启用 RDP 网关（可选）</s:String>
     <s:String x:Key="L.Mcp.Tool.OpenConnection.GatewayHost">RDP 网关地址，如 gateway.corp.local:443（可选）</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.GatewayName">网关库里的网关名称（可选，填了就用它，不用再填 gateway_host）</s:String>
     <s:String x:Key="L.Mcp.Tool.RunSshCommand.Desc">通过 SSH 协议在目标主机上执行单条远程命令并返回退出码与输出（自动写入命令审计日志，仅记命令不记输出）。支持直接传服务器名称/IP 或 host_id，支持账号密码或 credential_id / credential_name。</s:String>
     <s:String x:Key="L.Mcp.Tool.RunSshCommand.Host">目标主机 IP、主机名或主机库中的服务器名称/别名（与 host_id 二选一）</s:String>
     <s:String x:Key="L.Mcp.Tool.RunSshCommand.HostId">可选：主机库中的主机 ID</s:String>
@@ -2987,6 +2967,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Mcp.Credentials.Note">安全策略：仅返回凭据元数据，不暴露密码明文；远程连接工具可传 credential_id 直接引用。</s:String>
     <s:String x:Key="L.Mcp.Err.PortRange">port 必须是 1~65535 的整数。</s:String>
     <s:String x:Key="L.Mcp.Err.GatewayHostRequired">启用 RDP 网关（use_gateway=true）时必须填写 gateway_host。</s:String>
+    <s:String x:Key="L.Mcp.Err.GatewayNameNotFound">网关库里没有这个名字的网关。</s:String>
     <s:String x:Key="L.Mcp.Err.NoGuiWindow">当前无活跃 GUI 主窗口，无法打开交互式远程会话（SSH 自动化可使用 innerconnect_run_ssh_command）。</s:String>
     <s:String x:Key="L.Mcp.Err.MainWindowNotReady">主窗口未响应连接请求，请确认远程连接页已加载。</s:String>
     <s:String x:Key="L.Mcp.Err.MissingCommand">缺少必填参数 command。</s:String>
@@ -3091,6 +3072,14 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Gateway.DeleteConfirm">确定删除网关「{0}」吗？</s:String>
     <s:String x:Key="L.Gateway.DeleteTitle">删除网关</s:String>
     <s:String x:Key="L.Gateway.ImportedName">原设置里的网关</s:String>
+    <s:String x:Key="L.Gateway.EmptyList">还没有网关。点「新增」建一个，之后连接哪台机器都能选它。</s:String>
+    <s:String x:Key="L.Gateway.ImportCertificate">导入证书…</s:String>
+    <s:String x:Key="L.Gateway.ImportCertificateTooltip">网关使用自签或内部证书时，需要先让系统信任它</s:String>
+    <s:String x:Key="L.RdpCredential.NoGateway">不使用网关（直接连接）</s:String>
+    <s:String x:Key="L.Certificate.DialogTitle">选择证书文件</s:String>
+    <s:String x:Key="L.Certificate.DialogFilter">证书文件 (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|所有文件 (*.*)|*.*</s:String>
+    <s:String x:Key="L.Certificate.ImportedTitle">证书已导入</s:String>
+    <s:String x:Key="L.Certificate.ImportFailedTitle">证书导入失败</s:String>
     <s:String x:Key="L.RdpCredential.GatewaySelect">网关</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 

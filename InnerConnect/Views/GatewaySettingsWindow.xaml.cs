@@ -31,7 +31,11 @@ public partial class GatewaySettingsWindow : Window
         LstGateways.ItemsSource = _gateways;
 
         // 使用方式只有「始终使用」与「按服务器设置自动判断」两种（网关库里的条目一定是要用的）。
-        CmbMode.ItemsSource = new[] { RdpGatewayModeText.Always, RdpGatewayModeText.Detect };
+        CmbMode.ItemsSource = new[]
+        {
+            new RdpGatewayModeOption { Mode = RdpGatewayMode.Always, DisplayName = RdpGatewayModeText.Always },
+            new RdpGatewayModeOption { Mode = RdpGatewayMode.Detect, DisplayName = RdpGatewayModeText.Detect }
+        };
         CmbMode.SelectedIndex = 0;
         LstGateways.SelectionChanged += LstGateways_SelectionChanged;
 
@@ -58,6 +62,8 @@ public partial class GatewaySettingsWindow : Window
         {
             ClearFields();
         }
+
+        TbEmpty.Visibility = _gateways.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void LstGateways_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -71,7 +77,7 @@ public partial class GatewaySettingsWindow : Window
         }
 
         TxtName.Text = gateway.Name;
-        CmbMode.SelectedIndex = gateway.Mode == RdpGatewayMode.Detect ? 1 : 0;
+        CmbMode.SelectedValue = gateway.Mode;
         TxtHostname.Text = gateway.Hostname;
         TxtUser.Text = gateway.UserName;
         TxtDomain.Text = gateway.Domain;
@@ -153,6 +159,7 @@ public partial class GatewaySettingsWindow : Window
         {
             Id = SelectedGateway?.Id ?? 0,
             Name = name,
+            Mode = CmbMode.SelectedValue is RdpGatewayMode mode ? mode : RdpGatewayMode.Always,
             Hostname = hostname,
             UseSameCredential = ChkSameCredential.IsChecked == true,
             UserName = TxtUser.Text.Trim(),
@@ -229,4 +236,15 @@ public partial class GatewaySettingsWindow : Window
     }
 
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>
+    /// 导入网关证书。
+    ///
+    /// 证书信任是操作系统层面的配置，导入后立刻生效，不等「保存」——
+    /// 用户可能只是想先让这次连接通。
+    /// </summary>
+    private void BtnImportCertificate_Click(object sender, RoutedEventArgs e)
+    {
+        CertificateImportHelper.Import(this);
+    }
 }

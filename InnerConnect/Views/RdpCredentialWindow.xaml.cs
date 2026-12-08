@@ -18,6 +18,13 @@ public partial class RdpCredentialWindow : Window
     /// <summary>当前选中的已保存凭据；自定义输入时为 null。</summary>
     private CredentialEntry? _selectedEntry;
 
+    /// <summary>
+    /// 当前网关的使用方式。
+    ///
+    /// 从网关库里选时用该条目的设置；手动改地址时沿用上一次的选择。
+    /// </summary>
+    private RdpGatewayMode _gatewayMode = RdpGatewayMode.Always;
+
     public RdpCredentialWindow()
     {
         InitializeComponent();
@@ -57,7 +64,7 @@ public partial class RdpCredentialWindow : Window
     public string Password { get; private set; } = string.Empty;
 
     /// <summary>网关配置（未勾选时 IsEnabled 为 false）。</summary>
-    public RdpGatewaySettings Gateway { get; } = new();
+    public RdpGatewaySettings Gateway { get; private set; } = new();
 
     /// <summary>
     /// 是否启用诊断模式。
@@ -192,13 +199,12 @@ public partial class RdpCredentialWindow : Window
 
         // 网关配置：未勾选时只记录「不启用」，其余字段不读，
         // 避免把界面上的残留输入带进连接。
-        Gateway.IsEnabled = ChkGateway.IsChecked == true;
+        RdpGatewaySettings gateway = ReadGatewaySettings();
+        Gateway = gateway;
 
-        if (Gateway.IsEnabled)
+        if (gateway.IsEnabled)
         {
-            Gateway.Hostname = TbGatewayHost.Text.Trim();
-
-            if (Gateway.Hostname.Length == 0)
+            if (gateway.Hostname.Length == 0)
             {
                 MessageBox.Show(this,
                     Core.LocalizationService.Get("L.RdpCredential.GatewayMissingHost"),
@@ -208,23 +214,14 @@ public partial class RdpCredentialWindow : Window
                 return;
             }
 
-            Gateway.UseSameCredentialAsHost = ChkGatewaySameCreds.IsChecked == true;
-
-            if (!Gateway.UseSameCredentialAsHost)
+            if (!gateway.UseSameCredentialAsHost && gateway.UserName.Length == 0)
             {
-                Gateway.UserName = TbGatewayUser.Text.Trim();
-                Gateway.Password = PbGatewayPassword.Password;
-                Gateway.Domain = TbGatewayDomain.Text.Trim();
-
-                if (Gateway.UserName.Length == 0)
-                {
-                    MessageBox.Show(this,
-                        Core.LocalizationService.Get("L.RdpCredential.GatewayMissingUser"),
-                        Core.LocalizationService.Get("L.RdpCredential.GatewayMissingUserTitle"),
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
-                    TbGatewayUser.Focus();
-                    return;
-                }
+                MessageBox.Show(this,
+                    Core.LocalizationService.Get("L.RdpCredential.GatewayMissingUser"),
+                    Core.LocalizationService.Get("L.RdpCredential.GatewayMissingUserTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                TbGatewayUser.Focus();
+                return;
             }
         }
 
@@ -235,43 +232,21 @@ public partial class RdpCredentialWindow : Window
     }
 
     /// <summary>
-    /// 用设置里的默认网关预填界面。
-    ///
-    /// 设置里不保存网关密码（明文 JSON 不能存密码），
-    /// 因此勾选「使用网关」后仍需用户输入密码。
-    /// </summary>
-    public void ApplyDefaultGateway(RdpGatewaySettings gateway)
-    {
-        if (gateway is null)
-        {
-            return;
-        }
-
-        ChkGateway.IsChecked = gateway.IsEnabled;
-
-        if (!gateway.IsEnabled)
-        {
-            return;
-        }
-
-        TbGatewayHost.Text = gateway.Hostname;
-        ChkGatewaySameCreds.IsChecked = gateway.UseSameCredentialAsHost;
-        TbGatewayUser.Text = gateway.UserName;
-        TbGatewayDomain.Text = gateway.Domain;
-
-        // 密码需要用户输入：定位到密码框，减少手动点击。
-        PbGatewayPassword.Focus();
-    }
-
-    /// <summary>
     /// 载入网关库，供本次连接挑选。
     ///
     /// 第一项是「不使用网关」——**默认不走网关**：
     /// 主机不绑定网关，需要走哪个网关是连接时的选择。
+    ///
+    /// 这里绝不能把库里的第一个网关当成默认项：那会让用户没选就走了网关，
+    /// 看起来是直连、实际绕了一圈网关，安全边界被悄悄绕过。
     /// </summary>
     public void LoadGateways(IReadOnlyList<RdpGatewayProfile> gateways)
     {
-        CmbGateway.ItemsSource = gateways;
+        List<RdpGatewayChoice> choices = RdpGatewayChoice.BuildList(
+            gateways,
+            Core.LocalizationService.Get("L.RdpCredential.NoGateway"));
+
+        CmbGateway.ItemsSource = choices;
         CmbGateway.SelectedIndex = 0;
     }
 
@@ -282,16 +257,94 @@ public partial class RdpCredentialWindow : Window
     /// </summary>
     private void CmbGateway_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        if (CmbGateway.SelectedItem is not RdpGatewayProfile gateway)
+        if (CmbGateway.SelectedItem is not RdpGatewayChoice choice)
         {
             return;
         }
 
-        ChkGateway.IsChecked = true;
+        if (choice.IsNone || choice.Profile is null)
+        {
+            // 选「不使用网关」：清掉残留的地址与账号，避免界面看着填了、实际没走。
+            ClearGatewayFields();
+            ChkGateway.IsChecked = false;
+
+            if (TbGatewayMode is not null)
+            {
+                TbGatewayMode.Text = string.Empty;
+            }
+
+            return;
+        }
+
+        RdpGatewayProfile gateway = choice.Profile;
+
         TbGatewayHost.Text = gateway.Hostname;
         ChkGatewaySameCreds.IsChecked = gateway.UseSameCredential;
         TbGatewayUser.Text = gateway.UserName;
         TbGatewayDomain.Text = gateway.Domain;
+
+        // 使用方式（始终使用 / 按服务器设置自动判断）是网关自己的属性，
+        // 选中后要跟着走——不带走的话，这两项设置形同虚设。
+        _gatewayMode = gateway.Mode;
+        UpdateGatewayModeHint();
+
+        // 明确挑了一个网关就是要用它：不勾上的话，填好的地址不会生效。
+        ChkGateway.IsChecked = true;
+    }
+
+    /// <summary>清空网关输入框。</summary>
+    private void ClearGatewayFields()
+    {
+        TbGatewayHost.Text = string.Empty;
+        TbGatewayUser.Text = string.Empty;
+        TbGatewayDomain.Text = string.Empty;
+        PbGatewayPassword.Clear();
+    }
+
+    /// <summary>
+    /// 把界面上的网关设置整理成连接参数。
+    ///
+    /// 单独抽出来是为了能测：**使用方式必须原样传下去**，
+    /// 漏掉它，「按服务器设置自动判断」就会变成「一定走网关」——
+    /// 服务器其实没要求走网关也被硬塞了一层。
+    /// </summary>
+    internal RdpGatewaySettings ReadGatewaySettings()
+    {
+        RdpGatewaySettings settings = new()
+        {
+            IsEnabled = ChkGateway.IsChecked == true,
+            UseDetectMode = _gatewayMode == RdpGatewayMode.Detect
+        };
+
+        if (!settings.IsEnabled)
+        {
+            return settings;
+        }
+
+        settings.Hostname = TbGatewayHost.Text.Trim();
+        settings.UseSameCredentialAsHost = ChkGatewaySameCreds.IsChecked == true;
+
+        if (!settings.UseSameCredentialAsHost)
+        {
+            settings.UserName = TbGatewayUser.Text.Trim();
+            settings.Password = PbGatewayPassword.Password;
+            settings.Domain = TbGatewayDomain.Text.Trim();
+        }
+
+        return settings;
+    }
+
+    /// <summary>显示当前网关的使用方式，让人知道这次连接是「一定走网关」还是「看服务器要求」。</summary>
+    private void UpdateGatewayModeHint()
+    {
+        if (TbGatewayMode is null)
+        {
+            return;
+        }
+
+        TbGatewayMode.Text = _gatewayMode == RdpGatewayMode.Detect
+            ? Core.LocalizationService.Get("L.Gateway.Mode.Detect")
+            : Core.LocalizationService.Get("L.Gateway.Mode.Always");
     }
 
     /// <summary>
@@ -336,33 +389,7 @@ public partial class RdpCredentialWindow : Window
     /// <summary>导入证书：只信任用户明确确认的那一张。</summary>
     private void BtnImportCertificate_Click(object sender, RoutedEventArgs e)
     {
-        Microsoft.Win32.OpenFileDialog dialog = new()
-        {
-            Title = Core.LocalizationService.Get("L.RdpCredential.CertDialogTitle"),
-            Filter = Core.LocalizationService.Get("L.RdpCredential.CertDialogFilter"),
-            CheckFileExists = true
-        };
-
-        if (dialog.ShowDialog(this) != true)
-        {
-            return;
-        }
-
-        CertificateImportDialog certDialog = new(dialog.FileName) { Owner = this };
-        if (certDialog.ShowDialog() != true)
-        {
-            return;
-        }
-
-        if (certDialog.Outcome is not null)
-        {
-            MessageBox.Show(this, certDialog.Outcome.Message,
-                Core.LocalizationService.Get(certDialog.Outcome.Succeeded
-                    ? "L.RdpCredential.CertImportedTitle"
-                    : "L.RdpCredential.CertImportFailedTitle"),
-                MessageBoxButton.OK,
-                certDialog.Outcome.Succeeded ? MessageBoxImage.Information : MessageBoxImage.Warning);
-        }
+        CertificateImportHelper.Import(this);
     }
 
     private void BtnCancel_Click(object sender, RoutedEventArgs e)

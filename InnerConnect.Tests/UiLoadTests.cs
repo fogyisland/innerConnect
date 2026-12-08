@@ -10,6 +10,9 @@ using Xunit;
 using Application = System.Windows.Application;
 using Rect = System.Windows.Rect;
 using Size = System.Windows.Size;
+using CheckBox = System.Windows.Controls.CheckBox;
+using ComboBox = System.Windows.Controls.ComboBox;
+using TextBox = System.Windows.Controls.TextBox;
 
 namespace InnerConnect.Tests;
 
@@ -261,6 +264,140 @@ public class UiLoadTests : IDisposable
         });
 
         Assert.False(visible, "首次设置模式不该显示当前密码输入项");
+    }
+
+    /// <summary>
+    /// 连接窗口默认**不使用网关**。
+    ///
+    /// 这是安全边界：主机不绑定网关，不选就是直连。
+    /// 曾经把网关库里的第一个网关当成默认项，
+    /// 结果用户没选也走了网关——看着是直连、实际绕了一圈。
+    /// </summary>
+    [Fact]
+    public void 连接窗口_默认不使用网关()
+    {
+        bool gatewayChecked = true;
+        bool firstItemIsNone = false;
+        string selectedDisplay = string.Empty;
+
+        StaTestContext.Current.Invoke(() =>
+        {
+            StaTestContext.Current.EnsureResourcesLoaded();
+
+            RdpCredentialWindow window = new();
+            window.LoadGateways(new[]
+            {
+                new InnerConnect.Models.RdpGatewayProfile
+                {
+                    Id = 1,
+                    Name = "测试网关",
+                    Hostname = "gw.local"
+                }
+            });
+            window.UpdateLayout();
+
+            ComboBox combo = (ComboBox)window.FindName("CmbGateway");
+            CheckBox checkBox = (CheckBox)window.FindName("ChkGateway");
+
+            firstItemIsNone = combo.Items.Count > 0
+                && combo.Items[0] is InnerConnect.Models.RdpGatewayChoice choice
+                && choice.IsNone;
+            gatewayChecked = checkBox.IsChecked == true;
+            selectedDisplay = combo.SelectedItem is InnerConnect.Models.RdpGatewayChoice selected
+                ? selected.DisplayName
+                : string.Empty;
+
+            window.Close();
+        });
+
+        Assert.True(firstItemIsNone, "下拉框第一项不是「不使用网关」");
+        Assert.False(gatewayChecked, "连接窗口默认就勾上了网关");
+        Assert.NotEqual("测试网关", selectedDisplay);
+    }
+
+    /// <summary>
+    /// 选了网关就该用它：地址带过来、勾上「使用网关」。
+    ///
+    /// 选了却不生效，等于用户以为自己走了网关、实际直连。
+    /// </summary>
+    [Fact]
+    public void 连接窗口_选中网关后自动启用()
+    {
+        bool gatewayChecked = false;
+        string host = string.Empty;
+
+        StaTestContext.Current.Invoke(() =>
+        {
+            StaTestContext.Current.EnsureResourcesLoaded();
+
+            RdpCredentialWindow window = new();
+            window.LoadGateways(new[]
+            {
+                new InnerConnect.Models.RdpGatewayProfile
+                {
+                    Id = 1,
+                    Name = "测试网关",
+                    Hostname = "gw.local",
+                    UserName = "gwuser",
+                    Domain = "CORP"
+                }
+            });
+
+            ComboBox combo = (ComboBox)window.FindName("CmbGateway");
+            CheckBox checkBox = (CheckBox)window.FindName("ChkGateway");
+            TextBox hostBox = (TextBox)window.FindName("TbGatewayHost");
+
+            combo.SelectedIndex = 1;
+            window.UpdateLayout();
+
+            gatewayChecked = checkBox.IsChecked == true;
+            host = hostBox.Text;
+
+            window.Close();
+        });
+
+        Assert.True(gatewayChecked, "选了网关却没勾上「使用网关」");
+        Assert.Equal("gw.local", host);
+    }
+
+    /// <summary>
+    /// 网关的「使用方式」必须原样传到连接参数。
+    ///
+    /// 漏掉它，「按服务器设置自动判断」会变成「一定走网关」——
+    /// 服务器没要求走网关也被硬塞了一层。
+    /// </summary>
+    [Fact]
+    public void 连接窗口_网关的使用方式会传到连接参数()
+    {
+        bool detectMode = true;
+
+        StaTestContext.Current.Invoke(() =>
+        {
+            StaTestContext.Current.EnsureResourcesLoaded();
+
+            RdpCredentialWindow window = new();
+            window.LoadGateways(new[]
+            {
+                new InnerConnect.Models.RdpGatewayProfile
+                {
+                    Id = 1,
+                    Name = "测试网关",
+                    Hostname = "gw.local",
+                    Mode = InnerConnect.Models.RdpGatewayMode.Detect
+                }
+            });
+
+            ComboBox combo = (ComboBox)window.FindName("CmbGateway");
+            combo.SelectedIndex = 1;
+            window.UpdateLayout();
+
+            InnerConnect.Models.RdpGatewaySettings settings = window.ReadGatewaySettings();
+            detectMode = settings.UseDetectMode;
+
+            window.Close();
+        });
+
+        Assert.True(detectMode, "「按服务器设置自动判断」没有传到连接参数");
     }
 
     /// <summary>把反射包装异常拆开，拿到真正的失败原因。</summary>

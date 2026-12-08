@@ -172,6 +172,12 @@ public static class ConfigMigration
 
             if (hostname.Length > 0)
             {
+                // 网关库里的条目一定是要用的：旧设置里「无（直连）」的网关搬进来后
+                // 按「始终使用」处理（它只是进了库，连接时不会自动启用）。
+                RdpGatewayMode storedMode = mode == RdpGatewayMode.None
+                    ? RdpGatewayMode.Always
+                    : mode;
+
                 // 已经搬过就别重复建（每次启动都会走这里）。
                 bool exists = database.GetRdpGateways()
                     .Any(gateway => string.Equals(gateway.Hostname, hostname, StringComparison.OrdinalIgnoreCase));
@@ -181,7 +187,7 @@ public static class ConfigMigration
                     database.InsertGateway(new Models.RdpGatewayProfile
                     {
                         Name = Core.LocalizationService.Get("L.Gateway.ImportedName"),
-                        Mode = mode,
+                        Mode = storedMode,
                         Hostname = hostname,
                         UseSameCredential = sameCredential,
                         UserName = user,

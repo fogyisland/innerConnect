@@ -54,7 +54,7 @@
     <s:String x:Key="L.Menu.OpenDataFolder">Open data folder</s:String>
     <s:String x:Key="L.Menu.Exit">Exit</s:String>
 
-    <s:String x:Key="L.Menu.Settings">Settings…</s:String>
+    <s:String x:Key="L.Menu.Settings">Preferences…</s:String>
     <s:String x:Key="L.Menu.Lock">Lock application</s:String>
     <s:String x:Key="L.Menu.RefreshAll">Refresh all data</s:String>
 
@@ -93,13 +93,12 @@
     <s:String x:Key="L.TitleBar.OpenRepo">Click to open the project repository in your browser</s:String>
 
     <!-- ===================== Settings window ===================== -->
-    <s:String x:Key="L.Settings.Title">Settings</s:String>
+    <s:String x:Key="L.Settings.Title">Preferences</s:String>
     <s:String x:Key="L.Settings.Save">Save settings</s:String>
     <s:String x:Key="L.Settings.Cancel">Cancel</s:String>
 
     <s:String x:Key="L.Settings.Section.BuiltInTools">Built-in tools</s:String>
     <s:String x:Key="L.Settings.Section.Ports">Default ports and scan options</s:String>
-    <s:String x:Key="L.Settings.Section.Gateway">Remote Desktop Gateway (optional)</s:String>
     <s:String x:Key="L.Settings.Section.AppLock">Application lock</s:String>
     <s:String x:Key="L.Settings.Section.Mcp">MCP service endpoint (HTTP · AI tool access)</s:String>
     <s:String x:Key="L.Settings.Section.CustomTools">Custom tools</s:String>
@@ -1601,21 +1600,8 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Settings.DnsTimeout">DNS timeout (ms)</s:String>
     <s:String x:Key="L.Settings.AutoLockMinutes">Auto-lock (minutes)</s:String>
     <s:String x:Key="L.Settings.AutoLockHint">Applies once the application lock is enabled; 0 means never auto-lock.</s:String>
-    <s:String x:Key="L.Settings.Gateway.Hint">When the target is on the internal network and you are outside it, you can connect through a Remote Desktop gateway. The default "None" connects directly, exactly as before. The gateway password is never saved; you enter it on each connection.</s:String>
-    <s:String x:Key="L.Settings.Gateway.Mode">Usage</s:String>
-    <s:String x:Key="L.Settings.Gateway.ModeTooltip">Choosing "None" always connects directly and ignores every gateway setting below</s:String>
-    <s:String x:Key="L.Settings.Gateway.Mode.None">None (direct)</s:String>
-    <s:String x:Key="L.Settings.Gateway.Mode.Always">Use gateway</s:String>
-    <s:String x:Key="L.Settings.Gateway.Mode.Detect">Decide from the server settings</s:String>
-    <s:String x:Key="L.Settings.Gateway.Hostname">Gateway address</s:String>
-    <s:String x:Key="L.Settings.Gateway.HostnameTooltip">For example gateway.corp.local or gateway.corp.local:443</s:String>
-    <s:String x:Key="L.Settings.Gateway.SameCredential">Use the same credentials for the gateway and the target</s:String>
-    <s:String x:Key="L.Settings.Gateway.UserName">Gateway account</s:String>
-    <s:String x:Key="L.Settings.Gateway.Domain">Gateway domain</s:String>
-    <s:String x:Key="L.Settings.Gateway.DomainTooltip">Enter the domain for a domain account; leave empty for a local account</s:String>
-    <s:String x:Key="L.Settings.Gateway.ImportCertificate">Import certificate…</s:String>
-    <s:String x:Key="L.Settings.Gateway.ImportCertificateTooltip">When the gateway uses a self-signed or internal certificate, the system must be told to trust it first</s:String>
-    <s:String x:Key="L.Settings.Gateway.CertificateHint">The certificate is imported into "Current user → Trusted Root Certification Authorities" and affects only the current Windows user.</s:String>
+    <s:String x:Key="L.Gateway.Mode.Always">Always use the gateway</s:String>
+    <s:String x:Key="L.Gateway.Mode.Detect">Decide from the server settings</s:String>
     <s:String x:Key="L.Settings.AppLock.Hint">When enabled, the program asks for a password on startup; pressing Ctrl+L or choosing "Tools → Lock" also locks the interface immediately. Note: this is an interface gate, not database encryption; credentials are still protected by Windows DPAPI.</s:String>
     <s:String x:Key="L.Settings.AppLock.SetOrChange">Set / change password</s:String>
     <s:String x:Key="L.Settings.AppLock.Disable">Turn off the application lock</s:String>
@@ -1665,7 +1651,6 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Settings.Lock.DisableFailedTitle">Could not turn it off</s:String>
     <s:String x:Key="L.Settings.Save.DuplicateToolName">Custom tool names must be unique.</s:String>
     <s:String x:Key="L.Settings.Save.MissingToolFields">Every custom tool needs a name and a command or address.</s:String>
-    <s:String x:Key="L.Settings.Save.GatewayHostnameEmpty">A Remote Desktop gateway is selected but the gateway address is empty. Enter the gateway address (for example gateway.corp.local:443), or set the usage back to "None (direct)".</s:String>
     <s:String x:Key="L.Settings.Save.InvalidTitle">Settings are not valid</s:String>
     <s:String x:Key="L.Settings.Save.McpStartFailed">Settings were saved, but the MCP HTTP service failed to start: {0}. Try a port that is not in use.</s:String>
     <s:String x:Key="L.Settings.Save.McpStartFailedTitle">MCP failed to start</s:String>
@@ -1818,7 +1803,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.PdfViewer.FolderMissing">The report folder does not exist.</s:String>
     <s:String x:Key="L.PdfViewer.CannotOpenFolderTitle">Cannot open the folder</s:String>
     <!-- Settings window -->
-    <s:String x:Key="L.SettingsWindow.Title">Settings</s:String>
+    <s:String x:Key="L.SettingsWindow.Title">Preferences</s:String>
     <!-- Host detail -->
     <s:String x:Key="L.HostDetail.Title">Host details</s:String>
     <s:String x:Key="L.HostDetail.TitleWithHost">Host details - {0}</s:String>
@@ -2008,7 +1993,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.RdpCredential.UseGateway">Use a gateway for this connection</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificate">Import certificate…</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificateTooltip">When the gateway uses a self-signed or internal certificate, the system must be told to trust it first</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayDefaultsHint">The defaults are configured under "Settings → Remote Desktop gateway". Changes here apply to this connection only.</s:String>
+    <s:String x:Key="L.RdpCredential.GatewayDefaultsHint">Gateways are managed under Tools -> RDP gateway settings. No gateway is used by default; a gateway is only used when you pick one. The address and account can be adjusted for this connection only.</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHost">Gateway address</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHostTooltip">For example gateway.corp.local or gateway.corp.local:443</s:String>
     <s:String x:Key="L.RdpCredential.GatewaySameCreds">Use the same credentials for the gateway and the target</s:String>
@@ -2023,10 +2008,6 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.RdpCredential.Diagnostics">Diagnostics mode (show network status in full screen)</s:String>
     <s:String x:Key="L.RdpCredential.DiagnosticsTooltip">In full screen the overlay bar shows bandwidth, latency, network quality and connection time</s:String>
     <s:String x:Key="L.RdpCredential.Connect">Connect</s:String>
-    <s:String x:Key="L.RdpCredential.CertDialogTitle">Choose a certificate file</s:String>
-    <s:String x:Key="L.RdpCredential.CertDialogFilter">Certificate files (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|All files (*.*)|*.*</s:String>
-    <s:String x:Key="L.RdpCredential.CertImportedTitle">Certificate imported</s:String>
-    <s:String x:Key="L.RdpCredential.CertImportFailedTitle">Import failed</s:String>
     <!-- SSH connection credentials -->
     <s:String x:Key="L.SshCredential.Title">SSH connection credentials</s:String>
     <s:String x:Key="L.SshCredential.Port">Port</s:String>
@@ -2142,8 +2123,6 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Remote.FullScreen">Full screen</s:String>
     <!-- Remaining dialog notices -->
     <s:String x:Key="L.SecurityAudit.GuideOpenFailed">Cannot open the guide window: {0}. The guide needs Microsoft WebView2 Runtime. Windows 11 and recent Windows 10 usually ship with it; if it is missing, download "WebView2 Runtime (Evergreen)" from Microsoft's website.</s:String>
-    <s:String x:Key="L.Settings.GatewayCertDialogTitle">Choose the gateway certificate</s:String>
-    <s:String x:Key="L.Settings.GatewayCertDialogFilter">Certificate files (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|All files (*.*)|*.*</s:String>
     <s:String x:Key="L.CredentialPrompt.NotSavedYet">This credential has not been saved yet, so the password cannot be written back.</s:String>
     <s:String x:Key="L.CredentialPrompt.EmptyUserName">The user name is empty, so nothing was saved.</s:String>
     <s:String x:Key="L.CredentialPrompt.EmptyPassword">The password is empty, so nothing was saved.</s:String>
@@ -2969,6 +2948,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Mcp.Tool.OpenConnection.Mode">How to open it: embedded (default, in a tab, supports RDP/SSH) or external (external client)</s:String>
     <s:String x:Key="L.Mcp.Tool.OpenConnection.UseGateway">Whether to use an RDP gateway (optional)</s:String>
     <s:String x:Key="L.Mcp.Tool.OpenConnection.GatewayHost">RDP gateway address, for example gateway.corp.local:443 (optional)</s:String>
+    <s:String x:Key="L.Mcp.Tool.OpenConnection.GatewayName">Name of a gateway in the gateway library (optional; when given, gateway_host is not needed)</s:String>
     <s:String x:Key="L.Mcp.Tool.RunSshCommand.Desc">Run a single remote command on the target host over SSH and return the exit code and output (the command is written to the command audit log; only the command text is recorded, never the output). Pass a server name or IP, or host_id; credentials can be passed directly or referenced with credential_id / credential_name.</s:String>
     <s:String x:Key="L.Mcp.Tool.RunSshCommand.Host">Target host IP or name, or a server name/alias from the host inventory (use either this or host_id)</s:String>
     <s:String x:Key="L.Mcp.Tool.RunSshCommand.HostId">Optional: host ID in the host inventory</s:String>
@@ -2988,6 +2968,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Mcp.Credentials.Note">Security policy: only credential metadata is returned, never password plaintext; pass credential_id to the remote connection tools to reference one.</s:String>
     <s:String x:Key="L.Mcp.Err.PortRange">port must be an integer between 1 and 65535.</s:String>
     <s:String x:Key="L.Mcp.Err.GatewayHostRequired">gateway_host is required when the RDP gateway is enabled (use_gateway=true).</s:String>
+    <s:String x:Key="L.Mcp.Err.GatewayNameNotFound">No gateway with that name exists in the gateway library.</s:String>
     <s:String x:Key="L.Mcp.Err.NoGuiWindow">There is no active GUI main window, so an interactive remote session cannot be opened (use innerconnect_run_ssh_command for SSH automation).</s:String>
     <s:String x:Key="L.Mcp.Err.MainWindowNotReady">The main window did not respond to the connection request. Check that the remote connection page is loaded.</s:String>
     <s:String x:Key="L.Mcp.Err.MissingCommand">The required parameter command is missing.</s:String>
@@ -3092,6 +3073,14 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Gateway.DeleteConfirm">Delete the gateway "{0}"?</s:String>
     <s:String x:Key="L.Gateway.DeleteTitle">Delete gateway</s:String>
     <s:String x:Key="L.Gateway.ImportedName">Gateway from the old settings</s:String>
+    <s:String x:Key="L.Gateway.EmptyList">No gateway yet. Click "Add" to create one; you can then pick it whenever you connect.</s:String>
+    <s:String x:Key="L.Gateway.ImportCertificate">Import certificate…</s:String>
+    <s:String x:Key="L.Gateway.ImportCertificateTooltip">When the gateway uses a self-signed or internal certificate, the system must be told to trust it first</s:String>
+    <s:String x:Key="L.RdpCredential.NoGateway">No gateway (direct connection)</s:String>
+    <s:String x:Key="L.Certificate.DialogTitle">Choose a certificate file</s:String>
+    <s:String x:Key="L.Certificate.DialogFilter">Certificate files (*.cer;*.crt;*.pfx)|*.cer;*.crt;*.pfx|All files (*.*)|*.*</s:String>
+    <s:String x:Key="L.Certificate.ImportedTitle">Certificate imported</s:String>
+    <s:String x:Key="L.Certificate.ImportFailedTitle">Certificate import failed</s:String>
     <s:String x:Key="L.RdpCredential.GatewaySelect">Gateway</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 

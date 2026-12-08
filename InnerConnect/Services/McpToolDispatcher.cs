@@ -237,7 +237,8 @@ public sealed class McpToolDispatcher
                         ["credential_name"] = Prop("string", T("L.Mcp.Tool.OpenConnection.CredentialName")),
                         ["mode"] = Prop("string", T("L.Mcp.Tool.OpenConnection.Mode")),
                         ["use_gateway"] = Prop("boolean", T("L.Mcp.Tool.OpenConnection.UseGateway")),
-                        ["gateway_host"] = Prop("string", T("L.Mcp.Tool.OpenConnection.GatewayHost"))
+                        ["gateway_host"] = Prop("string", T("L.Mcp.Tool.OpenConnection.GatewayHost")),
+                        ["gateway_name"] = Prop("string", T("L.Mcp.Tool.OpenConnection.GatewayName"))
                     })
             });
 
@@ -451,7 +452,23 @@ public sealed class McpToolDispatcher
         bool embedded = mode != "external" && protocol is "RDP" or "SSH";
 
         RdpGatewaySettings? gateway = null;
-        if (GetBool(args, "use_gateway", false))
+
+        // 网关是共享资源：优先按名字从网关库里取，取不到再考虑手填地址。
+        string gatewayName = GetString(args, "gateway_name");
+        if (gatewayName.Length > 0)
+        {
+            InnerConnect.Models.RdpGatewayProfile? profile = AppServices.Database.GetRdpGateways()
+                .FirstOrDefault(item => string.Equals(
+                    item.Name, gatewayName, StringComparison.OrdinalIgnoreCase));
+
+            if (profile is null)
+            {
+                return McpToolCallResult.Fail(T("L.Mcp.Err.GatewayNameNotFound"));
+            }
+
+            gateway = profile.ToConnectionSettings();
+        }
+        else if (GetBool(args, "use_gateway", false))
         {
             string gwHost = GetString(args, "gateway_host");
             if (string.IsNullOrWhiteSpace(gwHost))

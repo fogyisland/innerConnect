@@ -29,9 +29,6 @@ public sealed class SettingsService
     /// <summary>ini 里的节名：常规设置。</summary>
     public const string GeneralSection = "General";
 
-    /// <summary>ini 里的节名：RDP 网关。</summary>
-    public const string GatewaySection = "Gateway";
-
     /// <summary>ini 里的节名前缀：自定义工具（<c>[Tool.1]</c>）。</summary>
     public const string ToolSectionPrefix = "Tool.";
 

@@ -111,7 +111,14 @@ public sealed partial class DatabaseService
     private static void AddGatewayParameters(SqliteCommand command, RdpGatewayProfile gateway)
     {
         command.Parameters.AddWithValue("@name", gateway.Name ?? string.Empty);
-        command.Parameters.AddWithValue("@mode", RdpGatewayModeText.ToStorageText(gateway.Mode));
+
+        // 网关库里的条目一定是要用的，没有「不使用网关」这个状态。
+        // 写进去 None 会让使用方式变成空值，下次读出来只能靠默认值兜底。
+        RdpGatewayMode mode = gateway.Mode == RdpGatewayMode.None
+            ? RdpGatewayMode.Always
+            : gateway.Mode;
+        command.Parameters.AddWithValue("@mode", RdpGatewayModeText.ToStorageText(mode));
+
         command.Parameters.AddWithValue("@host", gateway.Hostname ?? string.Empty);
         command.Parameters.AddWithValue("@same", gateway.UseSameCredential ? 1 : 0);
         command.Parameters.AddWithValue("@user", gateway.UserName ?? string.Empty);

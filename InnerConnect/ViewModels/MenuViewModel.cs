@@ -56,6 +56,9 @@ public sealed class MenuViewModel : ObservableObject
 
     public ICommand OpenSettingsCommand { get; }
 
+    /// <summary>打开 RDP 网关设置：管理可复用的命名网关（共享资源，主机不绑定）。</summary>
+    public ICommand OpenGatewaySettingsCommand { get; }
+
     public ICommand LockCommand { get; }
 
     /// <summary>请求锁定当前界面，由主窗口订阅后弹出锁屏。</summary>
@@ -240,8 +243,6 @@ public sealed class MenuViewModel : ObservableObject
             Core.LocalizationService.Get("L.Menu.RefreshTitle"),
             MessageBoxButton.OK, MessageBoxImage.Information);
     }
-
-    public ICommand OpenGatewaySettingsCommand { get; }
 
     /// <summary>
     /// 打开 RDP 网关设置：管理可复用的命名网关。

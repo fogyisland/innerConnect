@@ -160,6 +160,65 @@ public sealed class GatewayLibraryTests
     }
 
     /// <summary>
+    /// 下拉框第一项必须是「不使用网关」。
+    ///
+    /// 把网关库里的第一个网关当成默认项，用户没选也会走网关——
+    /// 看起来是直连、实际绕了一圈网关，安全边界被悄悄绕过。
+    /// </summary>
+    [Fact]
+    public void 下拉框第一项是不使用网关()
+    {
+        List<RdpGatewayProfile> gateways = new()
+        {
+            new RdpGatewayProfile { Id = 1, Name = "网关甲", Hostname = "a.local" },
+            new RdpGatewayProfile { Id = 2, Name = "网关乙", Hostname = "b.local" }
+        };
+
+        List<RdpGatewayChoice> choices = RdpGatewayChoice.BuildList(gateways, "不使用网关");
+
+        Assert.Equal(3, choices.Count);
+        Assert.True(choices[0].IsNone);
+        Assert.Null(choices[0].Profile);
+        Assert.Equal("不使用网关", choices[0].DisplayName);
+        Assert.Equal("网关甲", choices[1].DisplayName);
+        Assert.Equal("网关乙", choices[2].DisplayName);
+        Assert.False(choices[1].IsNone);
+    }
+
+    /// <summary>网关库里一条都没有时，下拉框也要有「不使用网关」这一项（不能是空白）。</summary>
+    [Fact]
+    public void 空的网关库也有不使用网关这一项()
+    {
+        List<RdpGatewayChoice> choices = RdpGatewayChoice.BuildList(
+            Array.Empty<RdpGatewayProfile>(), "不使用网关");
+
+        Assert.Single(choices);
+        Assert.True(choices[0].IsNone);
+    }
+
+    /// <summary>
+    /// 网关库里的条目一定是「要用的」，没有「不使用」这个状态。
+    ///
+    /// 存成 None 的话，使用方式就变成空值，下次读出来只能靠默认值兜底。
+    /// </summary>
+    [Fact]
+    public void 模式为无时按始终使用落库()
+    {
+        using TempWorkspace workspace = new();
+
+        DatabaseService database = new(Path.Combine(workspace.Root, "innerconnect.db"));
+
+        int id = database.InsertGateway(new RdpGatewayProfile
+        {
+            Name = "网关",
+            Hostname = "gw.local",
+            Mode = RdpGatewayMode.None
+        });
+
+        Assert.Equal(RdpGatewayMode.Always, database.GetRdpGateway(id)!.Mode);
+    }
+
+    /// <summary>
     /// 旧设置里的那个全局网关要搬进网关库——不能丢用户的地址。
     /// </summary>
     [Fact]
