@@ -36,6 +36,18 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// 窗口尺寸的绝对下限：再小就不可用了。
+    ///
+    /// 设计下限是 1040×660，但低分辨率或高缩放比下工作区可能比它还小
+    /// （例如 175% 缩放的 1080p，逻辑工作区约 1097×577）。
+    /// 这时强行保持设计下限会让窗口比屏幕还大、底部状态栏被裁掉，
+    /// 所以下限要跟着工作区压低，但不低于这个绝对值。
+    /// </summary>
+    private const double AbsoluteMinWidth = 760;
+
+    private const double AbsoluteMinHeight = 520;
+
+    /// <summary>
     /// 按当前屏幕可用区域（扣除任务栏）计算初始尺寸。
     ///
     /// 原先固定 Width=1320 Height=800：在 175% 缩放的 4K 屏上逻辑尺寸约 1646×1029，
@@ -56,18 +68,32 @@ public partial class MainWindow : Window
             return;
         }
 
-        double targetWidth = workWidth * ScreenUsageRatio;
-        double targetHeight = workHeight * ScreenUsageRatio;
+        (double width, double height, double minWidth, double minHeight) = ResolveInitialSize(
+            workWidth, workHeight, MinWidth, MinHeight, ScreenUsageRatio);
 
-        // 不能超过工作区，也不能小于 MinWidth/MinHeight（否则会溢出屏幕）。
-        targetWidth = Math.Max(MinWidth, Math.Min(targetWidth, workWidth));
-        targetHeight = Math.Max(MinHeight, Math.Min(targetHeight, workHeight));
-
-        Width = targetWidth;
-        Height = targetHeight;
+        // 下限也要跟着工作区压低，否则窗口会被 MinWidth/MinHeight 顶出屏幕。
+        MinWidth = minWidth;
+        MinHeight = minHeight;
+        Width = width;
+        Height = height;
 
         // 居中显示，避免出现在屏幕角落。
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+    }
+
+    /// <summary>
+    /// 计算初始尺寸与实际下限。抽成纯函数以便单测覆盖各种工作区尺寸。
+    /// </summary>
+    internal static (double Width, double Height, double MinWidth, double MinHeight) ResolveInitialSize(
+        double workWidth, double workHeight, double designMinWidth, double designMinHeight, double usageRatio)
+    {
+        double minWidth = Math.Max(AbsoluteMinWidth, Math.Min(designMinWidth, workWidth));
+        double minHeight = Math.Max(AbsoluteMinHeight, Math.Min(designMinHeight, workHeight));
+
+        double width = Math.Max(minWidth, Math.Min(workWidth * usageRatio, workWidth));
+        double height = Math.Max(minHeight, Math.Min(workHeight * usageRatio, workHeight));
+
+        return (width, height, minWidth, minHeight);
     }
 
     /// <summary>

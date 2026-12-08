@@ -453,7 +453,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
                     <Border x:Name="Bd" Background="Transparent" BorderThickness="0,0,0,2"
-                            BorderBrush="Transparent" Padding="16,9" Margin="0,0,4,0">
+                            BorderBrush="Transparent" Padding="12,8" Margin="0,0,2,0">
                         <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>

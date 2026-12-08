@@ -112,10 +112,14 @@
                                    RenderOptions.BitmapScalingMode="HighQuality"/>
                         </Border>
                         <StackPanel VerticalAlignment="Center">
+                            <!-- 产品名与副标题都用 DynamicResource：x:Static 只在加载时求值一次，
+                                 切换语言后不会刷新。 -->
                             <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
-                                       Foreground="White" VerticalAlignment="Center"/>
-                            <TextBlock Text="{x:Static core:ProductInfo.Tagline}" FontSize="12" Foreground="{StaticResource BrushTextOnDarkMuted}"
-                                       Margin="0,2,0,0"/>
+                                       Foreground="White" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{DynamicResource L.Product.Tagline}" FontSize="12"
+                                       Foreground="{StaticResource BrushTextOnDarkMuted}"
+                                       Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </StackPanel>
 
