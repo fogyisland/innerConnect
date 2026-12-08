@@ -108,44 +108,31 @@ public sealed class FreshDatabaseTests
     }
 
     /// <summary>
-    /// 旧库迁移**只能**由用户同意后触发。
+    /// 程序不得再检测或迁移旧位置的数据。
     ///
-    /// 这条是踩过坑才写下来的：原先构造函数无条件迁移，
-    /// 于是「弹窗问用户、用户选了否、构造函数照样把旧库搬过来」——
-    /// 询问框形同虚设，新装的程序里照样凭空多出几年前的资产。
+    /// 这条是踩过坑才写下来的：先是「无条件自动迁移」——新装的程序里莫名多出
+    /// 几年前的资产，还被旧版设过的程序锁挡在门外；改成「弹窗问、用户点否」之后，
+    /// 构造函数里那句无条件迁移又让询问框形同虚设。
     ///
-    /// 所以这里从源码层面钉住：数据服务里不得有迁移的**调用**，
-    /// 迁移只能出现在「用户点了是」的那条路径上。
+    /// 最终约定简单得多：**数据只在程序目录下的 data\ 里**，
+    /// 程序不检测、不读取、不写入用户的个人目录。
     /// </summary>
     [Fact]
-    public void 旧库迁移只能由用户同意后触发()
+    public void 程序不再检测或迁移旧库()
     {
         string dataService = File.ReadAllText(FindRepoFile(
             Path.Combine("InnerConnect", "Data", "DatabaseService.cs")));
         string app = File.ReadAllText(FindRepoFile(
             Path.Combine("InnerConnect", "App.xaml.cs")));
 
-        // 数据服务里只允许有定义，不允许有调用。
-        int calls = CountOccurrences(dataService, "MigrateFromLegacyLocation(") - 1;
-        Assert.True(calls <= 0, "数据服务里仍有旧库迁移的调用，用户没同意也会被搬过来");
-
-        // 同意后的那条路径必须真的调用迁移。
-        Assert.Contains("MigrateFromLegacyLocation(", app, StringComparison.Ordinal);
-        Assert.Contains("MessageBoxResult.Yes", app, StringComparison.Ordinal);
-    }
-
-    private static int CountOccurrences(string text, string needle)
-    {
-        int count = 0;
-        int index = 0;
-
-        while ((index = text.IndexOf(needle, index, StringComparison.Ordinal)) >= 0)
+        foreach (string source in new[] { dataService, app })
         {
-            count++;
-            index += needle.Length;
+            Assert.DoesNotContain("MigrateFromLegacyLocation", source, StringComparison.Ordinal);
+            Assert.DoesNotContain("TryFindLegacyDatabase", source, StringComparison.Ordinal);
         }
 
-        return count;
+        // 数据路径必须来自程序目录。
+        Assert.Contains("AppDomain.CurrentDomain.BaseDirectory", dataService, StringComparison.Ordinal);
     }
 
     private static string FindRepoFile(string relativePath)

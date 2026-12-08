@@ -254,14 +254,6 @@ public sealed class SettingsViewModel : ObservableObject
 
     public RelayCommand DisableLockCommand { get; }
 
-    /// <summary>
-    /// 是否显示「旧版本的程序锁没有随数据迁移」的提示。
-    ///
-    /// 数据迁移时程序锁被有意跳过（锁是本机门禁，不是数据），
-    /// 所以这里要告诉用户：旧版本设过的密码没有带过来，需要重新设置一次。
-    /// </summary>
-    public bool LockMigrationNoticeVisible => AppServices.AppLock.WasSkippedByMigration;
-
     private void SetLock()
     {
         bool alreadyEnabled = AppServices.AppLock.IsEnabled;
@@ -279,10 +271,6 @@ public sealed class SettingsViewModel : ObservableObject
         if (AppServices.AppLock.SetPassword(dialog.Password, dialog.CurrentPassword, out string error))
         {
             LockEnabled = true;
-
-            // 重新设置过密码，迁移提示就没有意义了。
-            AppServices.AppLock.ClearMigrationNotice();
-            OnPropertyChanged(nameof(LockMigrationNoticeVisible));
 
             MessageBox.Show(
                 Core.LocalizationService.Get(alreadyEnabled

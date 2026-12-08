@@ -3061,12 +3061,9 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Settings.Language.ConfirmTitle">切换界面语言</s:String>
     <s:String x:Key="L.Settings.Language.ConfirmBody" xml:space="preserve">切换后界面会立即换成所选语言，但有几处不会自动刷新：&#x0a;&#x0a;• 已打开的窗口（关于、主机详情、凭据编辑等）需要关闭后重开&#x0a;• 已生成的结果（网络查询、口令审计、安全检测）需要重新执行&#x0a;• 已保存的记录（审计日志、报告、漏洞条目）保持写入时的语言&#x0a;&#x0a;确定要切换吗？</s:String>
     <!-- 程序锁：迁移提示与恢复办法 -->
-    <s:String x:Key="L.Settings.AppLock.SkippedByMigration">旧版本设置过的程序锁没有随数据迁移过来（数据已迁移，锁是本机设置，需要重新设置一次）。</s:String>
     <s:String x:Key="L.Unlock.ResetHint">忘记密码？可用 InnerConnect.exe --reset-lock 清除程序锁，不会影响资产库、审计日志与报告。</s:String>
     <s:String x:Key="L.AppLock.ResetDone">程序锁已清除，现在可以直接进入程序。资产库、审计日志与报告都未改动。</s:String>
     <!-- 旧版本数据是否导入 -->
-    <s:String x:Key="L.LegacyData.AskTitle">发现旧版本的数据</s:String>
-    <s:String x:Key="L.LegacyData.AskBody">检测到旧版本留下的数据：&#x0a;{0}&#x0a;&#x0a;是否把它导入到当前程序目录？&#x0a;&#x0a;选择「否」时数据仍留在原处，随时可以自己复制过来；本程序不会自动搬运，也不会删除它。</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

@@ -3062,12 +3062,9 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Settings.Language.ConfirmTitle">Switch interface language</s:String>
     <s:String x:Key="L.Settings.Language.ConfirmBody" xml:space="preserve">The interface switches immediately, but a few things do not refresh on their own:&#x0a;&#x0a;- Windows that are already open (About, host details, credential editor and so on) must be closed and reopened&#x0a;- Results that were already produced (network queries, password audit, security scan) must be run again&#x0a;- Saved records (audit logs, reports, vulnerability entries) keep the language they were written in&#x0a;&#x0a;Switch anyway?</s:String>
     <!-- Application lock: migration notice and recovery -->
-    <s:String x:Key="L.Settings.AppLock.SkippedByMigration">The application lock set in an older version was not carried over with the data (the data was migrated; the lock is a setting of this machine and has to be set again).</s:String>
     <s:String x:Key="L.Unlock.ResetHint">Forgot the password? Run InnerConnect.exe --reset-lock to clear the application lock. The asset library, audit logs and reports are not affected.</s:String>
     <s:String x:Key="L.AppLock.ResetDone">The application lock has been cleared and you can enter the program now. The asset library, audit logs and reports are unchanged.</s:String>
     <!-- Whether to import data from an older version -->
-    <s:String x:Key="L.LegacyData.AskTitle">Data from an older version was found</s:String>
-    <s:String x:Key="L.LegacyData.AskBody" xml:space="preserve">Data left behind by an older version was found:&#x0a;{0}&#x0a;&#x0a;Import it into the current program folder?&#x0a;&#x0a;Choosing No leaves it where it is, so you can copy it over whenever you like; the program neither moves nor deletes it on its own.</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

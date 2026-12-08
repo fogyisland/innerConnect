@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using InnerConnect.Models;
@@ -9,8 +9,8 @@ namespace InnerConnect.Data;
 /// <summary>
 /// SQLite 持久化层：主机、分组、凭据、连接/命令审计、设置键值。
 ///
-/// 数据库文件位于程序目录下的 data\innerconnect.db，便于随程序整体拷贝与备份；
-/// 旧版本曾放在 %LocalAppData%\InnerConnect，首次启动会自动迁移（见 TryMigrateFromLegacyLocation）。
+/// 数据库文件位于**程序目录下的 data\innerconnect.db**，便于随程序整体拷贝与备份。
+/// 有就用、没有就建——程序不在用户的个人目录里创建任何文件。
 ///
 /// 所有写方法必须走 <see cref="OpenWriteConnection"/>：SQLite 同一时刻只允许一个写事务，
 /// WAL 下的写写冲突不会被 busy_timeout 可靠排队，只能靠进程内读写锁串行化。
