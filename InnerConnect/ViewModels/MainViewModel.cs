@@ -29,6 +29,10 @@ public sealed class MainViewModel : ObservableObject
         AppEvents.EmbeddedRdpRequested += OnEmbeddedRdpRequested;
         AppEvents.TabRequested += OnTabRequested;
         AppEvents.ScanHistoryRequested += OnScanHistoryRequested;
+
+        // 标题是代码算出来的（不是 DynamicResource），切换语言后必须自己重算，
+        // 否则窗口标题会停留在切换前的语言。
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
     }
 
     public string Title => Core.ProductInfo.DisplayName;
@@ -76,6 +80,7 @@ public sealed class MainViewModel : ObservableObject
         AppEvents.EmbeddedRdpRequested -= OnEmbeddedRdpRequested;
         AppEvents.TabRequested -= OnTabRequested;
         AppEvents.ScanHistoryRequested -= OnScanHistoryRequested;
+        Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
 
         Dashboard.Detach();
         Scan.Detach();
@@ -83,8 +88,11 @@ public sealed class MainViewModel : ObservableObject
         Groups.Detach();
         Remote.Detach();
         Audit.Detach();
+        SecurityScan.Detach();
         VulnDatabase.Detach();
     }
+
+    private void OnLanguageChanged() => OnPropertyChanged(nameof(Title));
 
     private void OnEmbeddedRdpRequested(HostInfo host) => SelectedTabIndex = TabIndexes.Remote;
 

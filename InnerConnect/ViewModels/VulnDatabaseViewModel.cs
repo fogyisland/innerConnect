@@ -51,6 +51,8 @@ public sealed class VulnDatabaseViewModel : ObservableObject
 
         _policy = AppServices.Database.GetVulnPolicy();
         Refresh();
+
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
     }
 
     // ===== 属性 =====
@@ -194,9 +196,24 @@ public sealed class VulnDatabaseViewModel : ObservableObject
     /// <summary>解除静态事件订阅。</summary>
     public void Detach()
     {
+        Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
         _cancellation?.Cancel();
         _cancellation?.Dispose();
         _cancellation = null;
+    }
+
+    /// <summary>
+    /// 切换语言后重算本页的代码文案。
+    ///
+    /// 漏洞条目的来源 / 版本区间 / 同步时间，以及策略区的提示与下次同步时间，
+    /// 都是模型上的显示属性；重新读取生成新对象才会按新语言求值。
+    /// 上一条状态消息是旧语言拼的，无法回译，回到初始文案。
+    /// </summary>
+    private void OnLanguageChanged()
+    {
+        StatusMessage = Core.LocalizationService.Get("L.VulnDb.Status.NotSynced");
+        SyncMessage = string.Empty;
+        Refresh();
     }
 
     private void Refresh()

@@ -31,6 +31,18 @@ public sealed partial class GroupsViewModel : ObservableObject
     /// <summary>「全部状态」筛选值，同样兼作显示文本。</summary>
     private static string AllExpiry => Core.LocalizationService.Get("L.Groups.Filter.AllExpiry");
 
+    /// <summary>
+    /// 「系统」筛选当前是否停在「全部」。
+    ///
+    /// 筛选值同时是下拉框的显示文本，切换语言后旧文本不再等于新的「全部」，
+    /// 必须记下语义状态才能在切换时正确换算——否则会拿旧语言的
+    /// 「全部系统」去匹配系统类型，列表直接空掉。
+    /// </summary>
+    private bool _systemFilterIsAll = true;
+
+    /// <summary>「状态」筛选的语义序号：0=全部 1=已过期 2=未过期 3=长期有效。</summary>
+    private int _expiryFilterIndex;
+
     private readonly ObservableCollection<HostGroup> _groups = new();
 
     private readonly ObservableCollection<HostGroup> _filteredGroups = new();
@@ -150,6 +162,7 @@ public sealed partial class GroupsViewModel : ObservableObject
 
         AppEvents.HostsChanged += OnHostsChanged;
         AppEvents.SettingsChanged += OnSettingsChanged;
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
 
         _pageSize = AppServices.Settings.Current.PageSize;
         OnSettingsChanged();
@@ -172,6 +185,61 @@ public sealed partial class GroupsViewModel : ObservableObject
     {
         AppEvents.HostsChanged -= OnHostsChanged;
         AppEvents.SettingsChanged -= OnSettingsChanged;
+        Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
+    }
+
+    /// <summary>
+    /// 切换语言后重算本页所有代码拼出来的文案。
+    ///
+    /// 本页有三类内容不会随 <c>DynamicResource</c> 自动刷新：
+    /// 1. 两个筛选下拉框的选项（构造时按当时语言填的）；
+    /// 2. 选中值——筛选值**同时是显示文本**，旧语言的「全部系统」不再等于新的
+    ///    「全部」，不换算就会拿它去匹配系统类型，列表直接空掉；
+    /// 3. 列表行与状态栏（模型上的显示属性、转换器都要重新求值）。
+    ///
+    /// 重建集合期间绑定可能把选中项写回 null，所以语义状态要先记下来再重建。
+    /// </summary>
+    private void OnLanguageChanged()
+    {
+        bool wasAllSystems = _systemFilterIsAll;
+        int expiryIndex = _expiryFilterIndex;
+        string previousSystem = _systemFilter;
+
+        _systemFilters.Clear();
+        _systemFilters.Add(AllSystems);
+        foreach (string system in SystemTypes.All)
+        {
+            _systemFilters.Add(system);
+        }
+
+        _expiryFilters.Clear();
+        foreach (string expiry in new[]
+                 {
+                     AllExpiry,
+                     Core.LocalizationService.Get("L.Groups.Filter.Expired"),
+                     Core.LocalizationService.Get("L.Groups.Filter.NotExpired"),
+                     Core.LocalizationService.Get("L.Groups.Filter.Permanent")
+                 })
+        {
+            _expiryFilters.Add(expiry);
+        }
+
+        // 「全部」换成新语言的文本；具体系统是稳定原值，保持不变。
+        _systemFilter = wasAllSystems ? AllSystems : previousSystem;
+        _systemFilterIsAll = wasAllSystems;
+        _expiryFilter = ExpiryText(expiryIndex);
+        _expiryFilterIndex = expiryIndex;
+
+        OnPropertyChanged(nameof(SystemFilter));
+        OnPropertyChanged(nameof(ExpiryFilter));
+        // 右键菜单的选项靠转换器显示，重新求值才会换成新语言。
+        OnPropertyChanged(nameof(SystemTypeOptions));
+
+        // 上一条状态消息是旧语言拼的，无法回译，回到就绪文案。
+        StatusMessage = Core.LocalizationService.Get("L.Groups.Status.Ready");
+
+        // 重建行与凭据列表，让模型上的显示属性（状态 / 指纹 / 过期 / 凭据提示）重新求值。
+        RefreshData();
     }
 
     /// <summary>

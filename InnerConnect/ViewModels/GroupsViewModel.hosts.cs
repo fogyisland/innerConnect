@@ -75,6 +75,7 @@ public sealed partial class GroupsViewModel : ObservableObject
         get => _systemFilter;
         set
         {
+            _systemFilterIsAll = string.Equals(value, AllSystems, StringComparison.Ordinal);
             if (Set(ref _systemFilter, value))
             {
                 CurrentPage = 1;
@@ -88,6 +89,7 @@ public sealed partial class GroupsViewModel : ObservableObject
         get => _expiryFilter;
         set
         {
+            _expiryFilterIndex = ResolveExpiryIndex(value);
             if (Set(ref _expiryFilter, value))
             {
                 CurrentPage = 1;
@@ -95,6 +97,22 @@ public sealed partial class GroupsViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>把「状态」筛选的显示文本换算成语义序号（认不出的按「全部」处理）。</summary>
+    private static int ResolveExpiryIndex(string? value) =>
+        string.Equals(value, Core.LocalizationService.Get("L.Groups.Filter.Expired"), StringComparison.Ordinal) ? 1
+        : string.Equals(value, Core.LocalizationService.Get("L.Groups.Filter.NotExpired"), StringComparison.Ordinal) ? 2
+        : string.Equals(value, Core.LocalizationService.Get("L.Groups.Filter.Permanent"), StringComparison.Ordinal) ? 3
+        : 0;
+
+    /// <summary>语义序号 → 当前语言的显示文本。</summary>
+    private static string ExpiryText(int index) => index switch
+    {
+        1 => Core.LocalizationService.Get("L.Groups.Filter.Expired"),
+        2 => Core.LocalizationService.Get("L.Groups.Filter.NotExpired"),
+        3 => Core.LocalizationService.Get("L.Groups.Filter.Permanent"),
+        _ => AllExpiry
+    };
 
     public int PageSize
     {

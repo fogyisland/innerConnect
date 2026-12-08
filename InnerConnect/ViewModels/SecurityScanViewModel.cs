@@ -53,6 +53,37 @@ public sealed class SecurityScanViewModel : ObservableObject
         // 默认选中「全部」。必须在 ModuleFilters 建好之后赋，
         // 否则 _moduleFilter 还是 null，绑定时会抛。
         _moduleFilter = ModuleFilters[0];
+
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
+    }
+
+    /// <summary>解除静态事件订阅。主窗口关闭时调用。</summary>
+    public void Detach() =>
+        Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
+
+    /// <summary>
+    /// 切换语言后重算本页的代码文案。
+    ///
+    /// 模块筛选项的显示文本是属性（不是 DynamicResource），已加载的发现项也要重新生成
+    /// 才会让模型上的显示属性重新求值；选中项按**原值**找回，避免筛选错位。
+    /// </summary>
+    private void OnLanguageChanged()
+    {
+        // 按原值找回选中项：原值是稳定的中文业务数据，不会因语言变化而错位。
+        string selectedValue = _moduleFilter.Value;
+
+        ModuleFilters = BuildModuleFilters();
+        OnPropertyChanged(nameof(ModuleFilters));
+
+        _moduleFilter = ModuleFilters.FirstOrDefault(item => item.Value == selectedValue)
+                        ?? ModuleFilters[0];
+        OnPropertyChanged(nameof(ModuleFilter));
+
+        // 上一条状态消息是旧语言拼的，无法回译，回到就绪文案。
+        StatusMessage = Core.LocalizationService.Get("L.Security.Status.Ready");
+
+        // 重建可见列表：模型上的显示属性（级别文本、模块显示名等）要重新求值。
+        ApplyFilter();
     }
 
     /// <summary>
@@ -93,7 +124,7 @@ public sealed class SecurityScanViewModel : ObservableObject
         return options;
     }
 
-    public IReadOnlyList<ModuleFilterOption> ModuleFilters { get; }
+    public IReadOnlyList<ModuleFilterOption> ModuleFilters { get; private set; }
 
     /// <summary>
     /// 模块筛选项：原值 + 显示文本。

@@ -35,6 +35,7 @@ public sealed class AuditViewModel : ObservableObject
         DeleteOldConnectionsCommand = new RelayCommand(_ => DeleteOldConnections());
         AppEvents.CommandLogged += OnCommandLogged;
         AppEvents.ConnectionLogged += OnConnectionLogged;
+        Core.LocalizationService.LanguageChanged += OnLanguageChanged;
         Search();
         SearchConnections();
     }
@@ -90,6 +91,21 @@ public sealed class AuditViewModel : ObservableObject
     {
         AppEvents.CommandLogged -= OnCommandLogged;
         AppEvents.ConnectionLogged -= OnConnectionLogged;
+        Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
+    }
+
+    /// <summary>
+    /// 切换语言后重算本页的代码文案。
+    ///
+    /// 列表行的「方式 / 结果 / 状态」是模型上的显示属性，重新查询生成新行才会重新求值；
+    /// 两条状态栏消息是旧语言拼的，无法回译，回到就绪文案。
+    /// </summary>
+    private void OnLanguageChanged()
+    {
+        StatusMessage = Core.LocalizationService.Get("L.Audit.Status.CommandsReady");
+        ConnectionStatus = Core.LocalizationService.Get("L.Audit.Status.ConnectionsReady");
+        Search();
+        SearchConnections();
     }
 
     private void OnCommandLogged()
