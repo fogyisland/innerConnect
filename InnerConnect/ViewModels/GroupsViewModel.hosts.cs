@@ -277,6 +277,15 @@ public sealed partial class GroupsViewModel : ObservableObject
 
         if (window.ConnectKind is not null)
         {
+            // RDP 走内置连接（与分组页、远程连接页的 RDP 按钮完全一致）：
+            // 同一个凭据窗口、同一个网关选择，不因为从哪个入口点进来就换一套流程。
+            if (window.ConnectKind == ConnectionKinds.Rdp)
+            {
+                ConnectEmbeddedRdpTo(host);
+                StatusMessage = Core.LocalizationService.Format("L.Groups.Status.OpeningEmbeddedRdp", host.DisplayName);
+                return;
+            }
+
             ConnectHostWithKind(window.ConnectKind);
         }
     }

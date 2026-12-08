@@ -276,9 +276,9 @@ public class UiLoadTests : IDisposable
     [Fact]
     public void 连接窗口_默认不使用网关()
     {
-        bool gatewayChecked = true;
+        bool gatewayEnabled = true;
         bool firstItemIsNone = false;
-        string selectedDisplay = string.Empty;
+        string host = "not-empty";
 
         StaTestContext.Current.Invoke(() =>
         {
@@ -297,33 +297,113 @@ public class UiLoadTests : IDisposable
             window.UpdateLayout();
 
             ComboBox combo = (ComboBox)window.FindName("CmbGateway");
-            CheckBox checkBox = (CheckBox)window.FindName("ChkGateway");
+            TextBox hostBox = (TextBox)window.FindName("TbGatewayHost");
 
             firstItemIsNone = combo.Items.Count > 0
                 && combo.Items[0] is InnerConnect.Models.RdpGatewayChoice choice
                 && choice.IsNone;
-            gatewayChecked = checkBox.IsChecked == true;
-            selectedDisplay = combo.SelectedItem is InnerConnect.Models.RdpGatewayChoice selected
-                ? selected.DisplayName
-                : string.Empty;
+            host = hostBox.Text;
+            gatewayEnabled = window.ReadGatewaySettings().IsEnabled;
 
             window.Close();
         });
 
         Assert.True(firstItemIsNone, "下拉框第一项不是「不使用网关」");
-        Assert.False(gatewayChecked, "连接窗口默认就勾上了网关");
-        Assert.NotEqual("测试网关", selectedDisplay);
+        Assert.Equal(string.Empty, host);
+        Assert.False(gatewayEnabled, "连接窗口默认就启用了网关");
     }
 
     /// <summary>
-    /// 选了网关就该用它：地址带过来、勾上「使用网关」。
+    /// 没有网关时，网关那一块下面**不显示任何内容**。
+    ///
+    /// 下面全是网关库里的配置，没有网关就没有内容可显示——
+    /// 空着一片输入框只会让人以为可以在这里填。
+    /// </summary>
+    [Fact]
+    public void 连接窗口_没选网关时下面不显示内容()
+    {
+        bool visible = true;
+
+        StaTestContext.Current.Invoke(() =>
+        {
+            StaTestContext.Current.EnsureResourcesLoaded();
+
+            RdpCredentialWindow window = new();
+            window.LoadGateways(new[]
+            {
+                new InnerConnect.Models.RdpGatewayProfile
+                {
+                    Id = 1,
+                    Name = "测试网关",
+                    Hostname = "gw.local"
+                }
+            });
+            window.UpdateLayout();
+
+            FrameworkElement panel = (FrameworkElement)window.FindName("GatewayDetailPanel");
+            visible = panel.Visibility == Visibility.Visible;
+
+            window.Close();
+        });
+
+        Assert.False(visible, "没选网关时下面不该显示内容");
+    }
+
+    /// <summary>
+    /// 网关的配置是**引用**网关库里的值，不能在这里改。
+    ///
+    /// 允许临时改的话，同一个网关在不同机器上连出来的行为就不一样了，
+    /// 出问题很难查。
+    /// </summary>
+    [Fact]
+    public void 连接窗口_网关配置只读()
+    {
+        bool addressReadOnly = false;
+        bool userReadOnly = false;
+
+        StaTestContext.Current.Invoke(() =>
+        {
+            StaTestContext.Current.EnsureResourcesLoaded();
+
+            RdpCredentialWindow window = new();
+            window.LoadGateways(new[]
+            {
+                new InnerConnect.Models.RdpGatewayProfile
+                {
+                    Id = 1,
+                    Name = "测试网关",
+                    Hostname = "gw.local",
+                    UserName = "gwuser",
+                    Domain = "CORP"
+                }
+            });
+
+            ComboBox combo = (ComboBox)window.FindName("CmbGateway");
+            combo.SelectedIndex = 1;
+            window.UpdateLayout();
+
+            TextBox hostBox = (TextBox)window.FindName("TbGatewayHost");
+            TextBox userBox = (TextBox)window.FindName("TbGatewayUser");
+
+            addressReadOnly = hostBox.IsReadOnly;
+            userReadOnly = userBox.IsReadOnly;
+
+            window.Close();
+        });
+
+        Assert.True(addressReadOnly, "网关地址不该能改");
+        Assert.True(userReadOnly, "网关账号不该能改");
+    }
+
+    /// <summary>
+    /// 选了网关就该用它：地址带过来、并且真的会用网关。
     ///
     /// 选了却不生效，等于用户以为自己走了网关、实际直连。
     /// </summary>
     [Fact]
     public void 连接窗口_选中网关后自动启用()
     {
-        bool gatewayChecked = false;
+        bool gatewayEnabled = false;
         string host = string.Empty;
 
         StaTestContext.Current.Invoke(() =>
@@ -344,20 +424,19 @@ public class UiLoadTests : IDisposable
             });
 
             ComboBox combo = (ComboBox)window.FindName("CmbGateway");
-            CheckBox checkBox = (CheckBox)window.FindName("ChkGateway");
             TextBox hostBox = (TextBox)window.FindName("TbGatewayHost");
 
             combo.SelectedIndex = 1;
             window.UpdateLayout();
 
-            gatewayChecked = checkBox.IsChecked == true;
             host = hostBox.Text;
+            gatewayEnabled = window.ReadGatewaySettings().IsEnabled;
 
             window.Close();
         });
 
-        Assert.True(gatewayChecked, "选了网关却没勾上「使用网关」");
         Assert.Equal("gw.local", host);
+        Assert.True(gatewayEnabled, "选了网关却没有启用");
     }
 
     /// <summary>

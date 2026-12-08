@@ -197,32 +197,17 @@ public partial class RdpCredentialWindow : Window
         Domain = domain;
         Password = password;
 
-        // 网关配置：未勾选时只记录「不启用」，其余字段不读，
-        // 避免把界面上的残留输入带进连接。
+        // 网关配置：网关只能来自网关库，没选就是直连。
         RdpGatewaySettings gateway = ReadGatewaySettings();
         Gateway = gateway;
 
-        if (gateway.IsEnabled)
+        if (gateway.IsEnabled && !gateway.UseSameCredentialAsHost && gateway.UserName.Length == 0)
         {
-            if (gateway.Hostname.Length == 0)
-            {
-                MessageBox.Show(this,
-                    Core.LocalizationService.Get("L.RdpCredential.GatewayMissingHost"),
-                    Core.LocalizationService.Get("L.RdpCredential.GatewayMissingHostTitle"),
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                TbGatewayHost.Focus();
-                return;
-            }
-
-            if (!gateway.UseSameCredentialAsHost && gateway.UserName.Length == 0)
-            {
-                MessageBox.Show(this,
-                    Core.LocalizationService.Get("L.RdpCredential.GatewayMissingUser"),
-                    Core.LocalizationService.Get("L.RdpCredential.GatewayMissingUserTitle"),
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                TbGatewayUser.Focus();
-                return;
-            }
+            MessageBox.Show(this,
+                Core.LocalizationService.Get("L.RdpCredential.GatewayMissingUser"),
+                Core.LocalizationService.Get("L.RdpCredential.GatewayMissingUserTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
         }
 
         PbPassword.Clear();
@@ -264,67 +249,61 @@ public partial class RdpCredentialWindow : Window
 
         if (choice.IsNone || choice.Profile is null)
         {
-            // 选「不使用网关」：清掉残留的地址与账号，避免界面看着填了、实际没走。
-            ClearGatewayFields();
-            ChkGateway.IsChecked = false;
+            // 没有网关：下面那块（地址、账号、域）全是网关库里的内容，
+            // 没有网关就没有内容可显示，直接收起来。
+            GatewayDetailPanel.Visibility = Visibility.Collapsed;
 
             if (TbGatewayMode is not null)
             {
                 TbGatewayMode.Text = string.Empty;
             }
 
+            _gatewayMode = RdpGatewayMode.Always;
             return;
         }
 
         RdpGatewayProfile gateway = choice.Profile;
 
+        // 这些值是「引用」网关库里的配置，只读，不在这里改。
         TbGatewayHost.Text = gateway.Hostname;
         ChkGatewaySameCreds.IsChecked = gateway.UseSameCredential;
         TbGatewayUser.Text = gateway.UserName;
         TbGatewayDomain.Text = gateway.Domain;
+
+        // 网关密码不落在网关库里（设置文件是明文的），每次连接都要重新输入。
+        PbGatewayPassword.Clear();
 
         // 使用方式（始终使用 / 按服务器设置自动判断）是网关自己的属性，
         // 选中后要跟着走——不带走的话，这两项设置形同虚设。
         _gatewayMode = gateway.Mode;
         UpdateGatewayModeHint();
 
-        // 明确挑了一个网关就是要用它：不勾上的话，填好的地址不会生效。
-        ChkGateway.IsChecked = true;
-    }
-
-    /// <summary>清空网关输入框。</summary>
-    private void ClearGatewayFields()
-    {
-        TbGatewayHost.Text = string.Empty;
-        TbGatewayUser.Text = string.Empty;
-        TbGatewayDomain.Text = string.Empty;
-        PbGatewayPassword.Clear();
+        GatewayDetailPanel.Visibility = Visibility.Visible;
     }
 
     /// <summary>
     /// 把界面上的网关设置整理成连接参数。
     ///
-    /// 单独抽出来是为了能测：**使用方式必须原样传下去**，
-    /// 漏掉它，「按服务器设置自动判断」就会变成「一定走网关」——
-    /// 服务器其实没要求走网关也被硬塞了一层。
+    /// 单独抽出来是为了能测：
+    /// - **网关只能来自网关库**：没选就是直连，界面里也不提供直接填写的地方，
+    ///   所以这里只认下拉框的选中项，不看输入框；
+    /// - **使用方式必须原样传下去**，漏了它，
+    ///   「按服务器设置自动判断」就会变成「一定走网关」——
+    ///   服务器其实没要求走网关也被硬塞了一层。
     /// </summary>
     internal RdpGatewaySettings ReadGatewaySettings()
     {
+        bool hasGateway = CmbGateway.SelectedItem is RdpGatewayChoice { IsNone: false };
+
         RdpGatewaySettings settings = new()
         {
-            IsEnabled = ChkGateway.IsChecked == true,
+            IsEnabled = hasGateway,
+            Hostname = TbGatewayHost.Text.Trim(),
+            UseSameCredentialAsHost = ChkGatewaySameCreds.IsChecked == true,
             UseDetectMode = _gatewayMode == RdpGatewayMode.Detect
         };
 
-        if (!settings.IsEnabled)
-        {
-            return settings;
-        }
-
-        settings.Hostname = TbGatewayHost.Text.Trim();
-        settings.UseSameCredentialAsHost = ChkGatewaySameCreds.IsChecked == true;
-
-        if (!settings.UseSameCredentialAsHost)
+        if (hasGateway && !settings.UseSameCredentialAsHost)
         {
             settings.UserName = TbGatewayUser.Text.Trim();
             settings.Password = PbGatewayPassword.Password;
@@ -345,29 +324,6 @@ public partial class RdpCredentialWindow : Window
         TbGatewayMode.Text = _gatewayMode == RdpGatewayMode.Detect
             ? Core.LocalizationService.Get("L.Gateway.Mode.Detect")
             : Core.LocalizationService.Get("L.Gateway.Mode.Always");
-    }
-
-    /// <summary>
-    /// 勾选网关后才启用下方输入框：避免用户误以为不勾选也会生效。
-    /// </summary>
-    private void ChkGateway_Changed(object sender, RoutedEventArgs e)
-    {
-        // XAML 解析阶段 IsChecked 就会触发本事件，此时同级的后续元素还没创建。
-        // 不判空会抛 NullReferenceException，导致整个窗口打不开。
-        if (GatewayPanel is null)
-        {
-            return;
-        }
-
-        bool enabled = ChkGateway.IsChecked == true;
-
-        GatewayPanel.IsEnabled = enabled;
-        GatewayPanel.Opacity = enabled ? 1.0 : 0.5;
-
-        if (enabled && TbGatewayHost is not null)
-        {
-            TbGatewayHost.Focus();
-        }
     }
 
     /// <summary>勾选「与目标机凭据相同」后，独立的账号密码框就没意义了。</summary>

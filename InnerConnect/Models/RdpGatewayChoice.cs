@@ -28,6 +28,14 @@ public sealed class RdpGatewayChoice
     /// <summary>是否是「不使用网关」这一项。</summary>
     public bool IsNone => Profile is null;
 
+    /// <summary>
+    /// 显示用的文字。
+    ///
+    /// 覆盖 ToString 是为了读屏软件：下拉项的无障碍名称取自 ToString，
+    /// 不覆盖的话读出来是「InnerConnect.Models.RdpGatewayChoice」。
+    /// </summary>
+    public override string ToString() => DisplayName;
+
     /// <summary>「不使用网关」选项。</summary>
     public static RdpGatewayChoice None(string displayName) => new(null, displayName);
 

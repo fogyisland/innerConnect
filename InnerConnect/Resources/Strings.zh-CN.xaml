@@ -1989,11 +1989,9 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.RdpCredential.ConfirmTitle">确认</s:String>
     <s:String x:Key="L.RdpCredential.PasswordNotSaved">密码本次可用，但未能保存到凭据：{0}</s:String>
     <s:String x:Key="L.RdpCredential.PasswordNotSavedTitle">密码未保存</s:String>
-    <s:String x:Key="L.RdpCredential.UseGateway">本次连接使用网关</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificate">导入证书…</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificateTooltip">网关使用自签或内部证书时，需要先让系统信任它</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayDefaultsHint">网关在「工具 → RDP 网关设置」里维护。默认不使用网关；选了网关才会走网关，地址与账号可以临时改，只对本次连接生效。</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayModeHint">使用方式在「工具 → RDP 网关设置」里设定，这里只显示本次用的方式，连接时不能改。</s:String>
+    <s:String x:Key="L.RdpCredential.GatewayDefaultsHint">网关在「工具 → RDP 网关设置」里维护。下面显示的是该网关的配置（只读，不能在这里改），使用方式也在那里设定；网关密码每次连接时输入。</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHost">网关地址</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHostTooltip">形如 gateway.corp.local 或 gateway.corp.local:443</s:String>
     <s:String x:Key="L.RdpCredential.GatewaySameCreds">网关与目标机使用同一套凭据</s:String>
@@ -2001,10 +1999,8 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.RdpCredential.GatewayPassword">网关密码</s:String>
     <s:String x:Key="L.RdpCredential.GatewayDomain">网关域</s:String>
     <s:String x:Key="L.RdpCredential.GatewayDomainTooltip">域账号填写域名；本地账号留空</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayMissingHost">已勾选使用网关，但网关地址为空。请填写网关地址（如 gateway.corp.local:443），或取消勾选「使用远程桌面网关」。</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayMissingHostTitle">缺少网关地址</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayMissingUser">网关账号不能为空。如果网关与目标机使用同一套凭据，请勾选「与目标机凭据相同」。</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayMissingUserTitle">缺少网关账号</s:String>
+    <s:String x:Key="L.RdpCredential.GatewayMissingUser">这个网关没有配置账号。请到「工具 → RDP 网关设置」里补上账号，或把它改成与目标机共用账号。</s:String>
+    <s:String x:Key="L.RdpCredential.GatewayMissingUserTitle">网关缺少账号</s:String>
     <s:String x:Key="L.RdpCredential.Diagnostics">诊断模式（全屏显示网络状态）</s:String>
     <s:String x:Key="L.RdpCredential.DiagnosticsTooltip">全屏时顶部悬浮条会显示带宽、延迟、网络质量与连接时长</s:String>
     <s:String x:Key="L.RdpCredential.Connect">连接</s:String>

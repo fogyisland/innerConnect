@@ -36,8 +36,21 @@ public sealed partial class GroupsViewModel : ObservableObject
             return;
         }
 
-        AppEvents.RaiseEmbeddedRdpRequested(SelectedHost);
+        ConnectEmbeddedRdpTo(SelectedHost);
         StatusMessage = Core.LocalizationService.Format("L.Groups.Status.OpeningEmbeddedRdp", SelectedHost.DisplayName);
+    }
+
+    /// <summary>
+    /// 内置 RDP 连接（走同一个凭据窗口）。
+    ///
+    /// 所有「连这台机器的 RDP」入口都走这里：分组页的「RDP 连接」、
+    /// 主机详情窗口里的「RDP」、远程连接页表格里的「RDP」。
+    /// 入口分散时最容易出现「一个走内置、一个走外部 mstsc」，
+    /// 用户看到的流程不一样，还以为功能有问题。
+    /// </summary>
+    public void ConnectEmbeddedRdpTo(HostInfo host)
+    {
+        AppEvents.RaiseEmbeddedRdpRequested(host);
     }
 
     private void Connect(string kind)

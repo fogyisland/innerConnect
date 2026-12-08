@@ -1990,11 +1990,9 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.RdpCredential.ConfirmTitle">Confirm</s:String>
     <s:String x:Key="L.RdpCredential.PasswordNotSaved">The password works for this connection but could not be saved to the credential: {0}</s:String>
     <s:String x:Key="L.RdpCredential.PasswordNotSavedTitle">Password not saved</s:String>
-    <s:String x:Key="L.RdpCredential.UseGateway">Use a gateway for this connection</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificate">Import certificate…</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificateTooltip">When the gateway uses a self-signed or internal certificate, the system must be told to trust it first</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayDefaultsHint">Gateways are managed under Tools -> RDP gateway settings. No gateway is used by default; a gateway is only used when you pick one. The address and account can be adjusted for this connection only.</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayModeHint">The mode is set in Tools -> RDP gateway settings; it only shows the mode used for this connection and cannot be changed here.</s:String>
+    <s:String x:Key="L.RdpCredential.GatewayDefaultsHint">Gateways are managed under Tools -> RDP gateway settings. What is shown below comes from that gateway and is read-only; the mode is set there too. The gateway password is typed on each connection.</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHost">Gateway address</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHostTooltip">For example gateway.corp.local or gateway.corp.local:443</s:String>
     <s:String x:Key="L.RdpCredential.GatewaySameCreds">Use the same credentials for the gateway and the target</s:String>
@@ -2002,10 +2000,8 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.RdpCredential.GatewayPassword">Gateway password</s:String>
     <s:String x:Key="L.RdpCredential.GatewayDomain">Gateway domain</s:String>
     <s:String x:Key="L.RdpCredential.GatewayDomainTooltip">Enter the domain for a domain account; leave empty for a local account</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayMissingHost">A gateway is ticked but the gateway address is empty. Enter the gateway address (for example gateway.corp.local:443), or untick "Use a gateway".</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayMissingHostTitle">Gateway address missing</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayMissingUser">The gateway account cannot be empty. If the gateway uses the same credentials as the target, tick "Use the same credentials for the gateway and the target".</s:String>
-    <s:String x:Key="L.RdpCredential.GatewayMissingUserTitle">Gateway account missing</s:String>
+    <s:String x:Key="L.RdpCredential.GatewayMissingUser">This gateway has no account configured. Add one under Tools -> RDP gateway settings, or change it to use the same credentials as the target.</s:String>
+    <s:String x:Key="L.RdpCredential.GatewayMissingUserTitle">Gateway has no account</s:String>
     <s:String x:Key="L.RdpCredential.Diagnostics">Diagnostics mode (show network status in full screen)</s:String>
     <s:String x:Key="L.RdpCredential.DiagnosticsTooltip">In full screen the overlay bar shows bandwidth, latency, network quality and connection time</s:String>
     <s:String x:Key="L.RdpCredential.Connect">Connect</s:String>
