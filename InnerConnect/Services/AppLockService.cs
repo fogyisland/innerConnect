@@ -20,36 +20,31 @@ namespace InnerConnect.Services;
 /// </summary>
 public sealed class AppLockService
 {
-    private const string SettingsKey = "AppLock";
+    /// <summary>配置文件里的节名。</summary>
+    public const string Section = "AppLock";
 
     private const int SaltSize = 16;
     private const int KeySize = 32;
     private const int DefaultIterations = 210_000;
 
-    private readonly DatabaseService _database;
+    private readonly Core.IniSettingsStore _config;
 
-    public AppLockService(DatabaseService database)
+    public AppLockService(Core.IniSettingsStore config)
     {
-        _database = database;
+        _config = config;
     }
 
     public LockConfiguration Load()
     {
-        string? json = _database.GetSetting(SettingsKey);
-        if (string.IsNullOrWhiteSpace(json))
+        // 配置是 ini 文本：读不到就是没设过锁，按未启用处理。
+        return new LockConfiguration
         {
-            return new LockConfiguration();
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<LockConfiguration>(json)
-                ?? new LockConfiguration();
-        }
-        catch (JsonException)
-        {
-            return new LockConfiguration();
-        }
+            Enabled = _config.GetBool(Section, "Enabled") ?? false,
+            Salt = _config.Get(Section, "Salt") ?? string.Empty,
+            PasswordHash = _config.Get(Section, "PasswordHash") ?? string.Empty,
+            Iterations = _config.GetInt(Section, "Iterations") ?? DefaultIterations,
+            MachineTag = _config.Get(Section, "MachineTag") ?? string.Empty
+        };
     }
 
     public bool IsEnabled => Load().Enabled;
@@ -89,7 +84,7 @@ public sealed class AppLockService
             MachineTag = CurrentMachineTag()
         };
 
-        _database.SetSetting(SettingsKey, JsonSerializer.Serialize(config));
+        Save(config);
         return true;
     }
 
@@ -152,7 +147,7 @@ public sealed class AppLockService
         config.Enabled = false;
         config.Salt = string.Empty;
         config.PasswordHash = string.Empty;
-        _database.SetSetting(SettingsKey, JsonSerializer.Serialize(config));
+        Save(config);
         return true;
     }
 
@@ -173,9 +168,21 @@ public sealed class AppLockService
         config.Salt = string.Empty;
         config.PasswordHash = string.Empty;
         config.MachineTag = string.Empty;
-        _database.SetSetting(SettingsKey, JsonSerializer.Serialize(config));
+        Save(config);
     }
 
+    /// <summary>把锁配置写进配置文件。</summary>
+    private void Save(LockConfiguration config)
+    {
+        _config.SetSection(Section, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Enabled"] = config.Enabled ? "true" : "false",
+            ["Salt"] = config.Salt ?? string.Empty,
+            ["PasswordHash"] = config.PasswordHash ?? string.Empty,
+            ["Iterations"] = config.Iterations.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["MachineTag"] = config.MachineTag ?? string.Empty
+        });
+    }
     /// <summary>机器标识：对硬件 UUID 与主板序列号做哈希，避免直接暴露硬件信息。</summary>
     private static string CurrentMachineTag()
     {

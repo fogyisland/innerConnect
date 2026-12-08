@@ -50,21 +50,46 @@ public sealed class McpServerServiceTests
     [Fact]
     public void 设置保存支持MCP字段且不触发敏感词拦截()
     {
-        AppServices.Database.Initialize();
-        SettingsService settings = new(AppServices.Database);
-        settings.Load();
+        // 用临时配置文件：测试不能改用户真实的 config\settings.ini。
+        string configFolder = Path.Combine(
+            AppContext.BaseDirectory,
+            "tmp-mcpsettings-" + Guid.NewGuid().ToString("N").Substring(0, 8));
 
-        AppSettings edited = settings.Current.Clone();
-        edited.McpEnabled = false;
-        edited.McpHost = "127.0.0.1";
-        edited.McpPort = 18921;
-        edited.McpAllowRemoteControl = true;
+        Directory.CreateDirectory(configFolder);
 
-        settings.Apply(edited, settings.Tools);
-        settings.Load();
+        try
+        {
+            IniSettingsStore config = new(Path.Combine(configFolder, "settings.ini"));
+            SettingsService settings = new(config);
+            settings.Load();
 
-        Assert.Equal(18921, settings.Current.McpPort);
-        Assert.Equal("127.0.0.1", settings.Current.McpHost);
+            AppSettings edited = settings.Current.Clone();
+            edited.McpEnabled = false;
+            edited.McpHost = "127.0.0.1";
+            edited.McpPort = 18921;
+            edited.McpAllowRemoteControl = true;
+
+            settings.Apply(edited, settings.Tools);
+            settings.Load();
+
+            Assert.Equal(18921, settings.Current.McpPort);
+            Assert.Equal("127.0.0.1", settings.Current.McpHost);
+
+            // 设置落在配置文件里，不在数据库里。
+            Assert.True(File.Exists(config.Path));
+            Assert.Contains("18921", File.ReadAllText(config.Path), StringComparison.Ordinal);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(configFolder, recursive: true);
+            }
+            catch (IOException)
+            {
+                // 清理失败不影响结论。
+            }
+        }
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -334,47 +334,6 @@ public sealed partial class DatabaseService
 
     // ===== 更新策略 =====
 
-    public VulnUpdatePolicy GetVulnPolicy()
-    {
-        VulnUpdatePolicy policy = new();
-        Dictionary<string, string> values = GetSettingsByPrefix(VulnPolicyKeyPrefix);
-
-        policy.AutoUpdateEnabled = ReadBool(values, "AutoUpdateEnabled");
-        policy.IntervalDays = ReadInt(values, "IntervalDays", 7);
-        policy.YearSpan = ReadInt(values, "YearSpan", 3);
-        policy.FeedBaseUrl = values.TryGetValue("FeedBaseUrl", out string? url)
-            && !string.IsNullOrWhiteSpace(url)
-                ? url
-                : VulnFeedSources.NvdDefault;
-        policy.VendorFilter = values.TryGetValue("VendorFilter", out string? filter)
-            ? filter
-            : string.Empty;
-        policy.LastUpdateAt = ReadDate(values, "LastUpdateAt");
-        policy.LastUpdateStatus = values.TryGetValue("LastUpdateStatus", out string? status)
-            ? status
-            : Core.LocalizationService.Get("L.VulnEntry.NeverSynced");
-        policy.LastImportedCount = ReadInt(values, "LastImportedCount", 0);
-
-        return policy;
-    }
-
-    public void SaveVulnPolicy(VulnUpdatePolicy policy)
-    {
-        // 策略是低频写入的少量键值，逐条写即可，不必开事务。
-        SetSetting(VulnPolicyKeyPrefix + "AutoUpdateEnabled", policy.AutoUpdateEnabled ? "1" : "0");
-        SetSetting(VulnPolicyKeyPrefix + "IntervalDays",
-            Math.Clamp(policy.IntervalDays, 1, 90).ToString(CultureInfo.InvariantCulture));
-        SetSetting(VulnPolicyKeyPrefix + "YearSpan",
-            Math.Clamp(policy.YearSpan, 1, 10).ToString(CultureInfo.InvariantCulture));
-        SetSetting(VulnPolicyKeyPrefix + "FeedBaseUrl", policy.FeedBaseUrl ?? VulnFeedSources.NvdDefault);
-        SetSetting(VulnPolicyKeyPrefix + "VendorFilter", policy.VendorFilter ?? string.Empty);
-        SetSetting(VulnPolicyKeyPrefix + "LastUpdateAt",
-            policy.LastUpdateAt?.ToString("o", CultureInfo.InvariantCulture) ?? string.Empty);
-        SetSetting(VulnPolicyKeyPrefix + "LastUpdateStatus", policy.LastUpdateStatus ?? string.Empty);
-        SetSetting(VulnPolicyKeyPrefix + "LastImportedCount",
-            policy.LastImportedCount.ToString(CultureInfo.InvariantCulture));
-    }
-
     private static void AddVulnParameters(SqliteCommand command, VulnEntry entry)
     {
         command.Parameters.AddWithValue("@cve", entry.CveId.Trim());
@@ -464,7 +423,8 @@ public sealed partial class DatabaseService
     }
 
     /// <summary>按前缀批量读设置键，避免为每个键单独开一次查询。</summary>
-    private Dictionary<string, string> GetSettingsByPrefix(string prefix)
+    /// <summary>按前缀取设置项（配置迁移用）。</summary>
+    public Dictionary<string, string> GetSettingsByPrefix(string prefix)
     {
         Dictionary<string, string> values = new(StringComparer.Ordinal);
 

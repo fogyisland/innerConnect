@@ -127,6 +127,19 @@ public static class RdpGatewayModeText
 
     public static RdpGatewayMode Parse(string? text)
     {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return RdpGatewayMode.None;
+        }
+
+        // 优先按枚举名解析（配置文件里存的就是枚举名，如 None / Always / Detect）。
+        // 存本地化显示文本是不行的：语言一变就解析不出来，配置会「自己变回去」。
+        if (Enum.TryParse(text, ignoreCase: true, out RdpGatewayMode parsed))
+        {
+            return parsed;
+        }
+
+        // 兼容早期版本写进去的显示文本。
         if (string.Equals(text, Always, StringComparison.Ordinal))
         {
             return RdpGatewayMode.Always;
@@ -139,6 +152,14 @@ public static class RdpGatewayModeText
 
         return RdpGatewayMode.None;
     }
+
+    /// <summary>写入配置文件用的稳定表示（枚举名，不随语言变化）。</summary>
+    public static string ToStorageText(RdpGatewayMode mode) => mode switch
+    {
+        RdpGatewayMode.Always => nameof(RdpGatewayMode.Always),
+        RdpGatewayMode.Detect => nameof(RdpGatewayMode.Detect),
+        _ => nameof(RdpGatewayMode.None)
+    };
 
     public static string Format(RdpGatewayMode mode) => mode switch
     {

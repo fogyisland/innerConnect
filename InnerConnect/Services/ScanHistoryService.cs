@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -503,7 +503,7 @@ public sealed class ScanHistoryService
                 return Models.ScanHistoryEntry.VulnDatabaseEmptySentinel;
             }
 
-            VulnUpdatePolicy policy = AppServices.Database.GetVulnPolicy();
+            VulnUpdatePolicy policy = AppServices.VulnPolicy.Get();
             return Core.LocalizationService.Format(
                 "L.History.VulnDbInfo", count, policy.LastUpdateText);
         }

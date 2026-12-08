@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -752,7 +752,7 @@ public sealed partial class PdfReportService
                         : Core.LocalizationService.Get("L.Pdf.ScopeState.NotIncluded"),
                     snapshot.SecurityFindings.Count > 0);
 
-                VulnUpdatePolicy vulnPolicy = AppServices.Database.GetVulnPolicy();
+                VulnUpdatePolicy vulnPolicy = AppServices.VulnPolicy.Get();
                 int vulnCount = AppServices.Database.GetVulnEntryCount();
                 AddScopeRow(table,
                     Core.LocalizationService.Get("L.Pdf.ScopeRow.VulnDb"),

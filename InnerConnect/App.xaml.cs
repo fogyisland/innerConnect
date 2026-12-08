@@ -36,6 +36,10 @@ public partial class App : Application
             // 数据只在程序目录下的 data\ 里：有就用，没有就建。
             // 程序不检测、不读取、也不写入用户的个人目录。
             AppServices.Database.Initialize();
+
+            // 旧版本把设置存在数据库里，先一次性导入配置文件再读。
+            Services.ConfigMigration.Run(AppServices.Config, AppServices.Database);
+
             AppServices.Settings.Load();
 
             // 语言必须在创建主窗口之前应用。

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -49,7 +49,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
         DeleteEntryCommand = new RelayCommand(_ => DeleteEntry(), _ => SelectedEntry is not null);
         ClearAllCommand = new RelayCommand(_ => ClearAll(), _ => _totalCount > 0 && !IsSyncing);
 
-        _policy = AppServices.Database.GetVulnPolicy();
+        _policy = AppServices.VulnPolicy.Get();
         Refresh();
 
         Core.LocalizationService.LanguageChanged += OnLanguageChanged;
@@ -183,7 +183,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
     /// </summary>
     public async Task AutoSyncIfDueAsync()
     {
-        Policy = AppServices.Database.GetVulnPolicy();
+        Policy = AppServices.VulnPolicy.Get();
         if (!Policy.IsDue)
         {
             return;
@@ -218,7 +218,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
 
     private void Refresh()
     {
-        Policy = AppServices.Database.GetVulnPolicy();
+        Policy = AppServices.VulnPolicy.Get();
         RefreshEntries();
     }
 
@@ -286,7 +286,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
             Policy.LastUpdateAt = DateTime.Now;
             Policy.LastImportedCount = result.ImportedCount;
             Policy.LastUpdateStatus = result.Message;
-            AppServices.Database.SaveVulnPolicy(Policy);
+            AppServices.VulnPolicy.Save(Policy);
 
             StatusMessage = result.Message;
 
@@ -340,7 +340,7 @@ public sealed class VulnDatabaseViewModel : ObservableObject
             return;
         }
 
-        AppServices.Database.SaveVulnPolicy(Policy);
+        AppServices.VulnPolicy.Save(Policy);
 
         if (!silent)
         {

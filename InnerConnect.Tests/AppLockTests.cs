@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
+using InnerConnect.Core;
 using InnerConnect.Data;
 using InnerConnect.Services;
 using Microsoft.Data.Sqlite;
@@ -26,16 +27,25 @@ public sealed class AppLockTests
     /// 恢复路径必须只清锁，不动其它数据。
     /// </summary>
     [Fact]
-    public void 重置只清锁不动数据()
+    public void 重置只清锁不动其它配置()
     {
         using TempWorkspace workspace = new();
 
-        string databasePath = Path.Combine(workspace.Root, "innerconnect.db");
-        CreateDatabase(databasePath, lockEnabled: true, generalValue: "{\"MstscPath\":\"keep-me\"}");
+        string configPath = Path.Combine(workspace.Root, "config", "settings.ini");
+        IniSettingsStore config = new(configPath);
 
-        // 用真实的 DatabaseService（显式路径）与 AppLockService 走一遍。
-        DatabaseService database = new(databasePath);
-        AppLockService service = new(database);
+        config.SetSection(AppLockService.Section, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Enabled"] = "true",
+            ["Salt"] = "c2FsdA==",
+            ["PasswordHash"] = "aGFzaA==",
+            ["Iterations"] = "210000",
+            ["MachineTag"] = "A1B2C3D4E5F60718"
+        });
+
+        config.Set(SettingsService.GeneralSection, "MstscPath", "keep-me");
+
+        AppLockService service = new(config);
 
         Assert.True(service.IsEnabled, "前置条件：锁应当是启用的");
 
@@ -43,14 +53,9 @@ public sealed class AppLockTests
 
         Assert.False(service.IsEnabled, "重置后不应再处于启用状态");
 
-        using SqliteConnection connection = new($"Data Source={databasePath}");
-        connection.Open();
-
-        // 锁被清空了，但其它设置还在。
-        string? lockJson = ReadSetting(connection, "AppLock");
-        Assert.NotNull(lockJson);
-        Assert.DoesNotContain("\"Enabled\":true", lockJson, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("keep-me", ReadSetting(connection, "General") ?? string.Empty);
+        // 锁被清空了，但别的配置不动。
+        Assert.Equal("keep-me", config.Get(SettingsService.GeneralSection, "MstscPath"));
+        Assert.False(config.GetBool(AppLockService.Section, "Enabled") ?? false);
     }
 
     /// <summary>
@@ -110,48 +115,7 @@ public sealed class AppLockTests
                 }));
     }
 
-    private static void CreateDatabase(string path, bool lockEnabled, string generalValue)
-    {
-        using SqliteConnection connection = new($"Data Source={path}");
-        connection.Open();
-
-        Execute(connection, "CREATE TABLE AppSettings (Key TEXT PRIMARY KEY, Value TEXT NOT NULL);");
-        Execute(connection, "CREATE TABLE Hosts (Id INTEGER PRIMARY KEY AUTOINCREMENT, IpAddress TEXT NOT NULL UNIQUE, Note TEXT NOT NULL DEFAULT '');");
-        Execute(connection, "INSERT INTO Hosts (IpAddress, Note) VALUES ('10.0.0.9', '旧备注');");
-
-        Execute(connection, "INSERT OR REPLACE INTO AppSettings (Key, Value) VALUES (@key, @value);", ("@key", "General"), ("@value", generalValue));
-
-        if (lockEnabled)
-        {
-            Execute(
-                connection,
-                "INSERT OR REPLACE INTO AppSettings (Key, Value) VALUES (@key, @value);",
-                ("@key", "AppLock"),
-                ("@value", "{\"Enabled\":true,\"Salt\":\"c2FsdA==\",\"PasswordHash\":\"aGFzaA==\",\"Iterations\":210000}"));
-        }
-    }
-
-    private static string? ReadSetting(SqliteConnection connection, string key)
-    {
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = "SELECT Value FROM AppSettings WHERE Key = @key";
-        command.Parameters.AddWithValue("@key", key);
-        return command.ExecuteScalar() as string;
-    }
-
-    private static void Execute(SqliteConnection connection, string sql, params (string Name, object Value)[] parameters)
-    {
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-
-        foreach ((string name, object value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
-        command.ExecuteNonQuery();
-    }
-
+    /// <summary>按相对路径定位仓库里的文件（测试运行在构建输出目录）。</summary>
     private static string FindRepoFile(string relativePath)
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

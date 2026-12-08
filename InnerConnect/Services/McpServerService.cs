@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
@@ -37,7 +37,8 @@ public sealed class McpServerService : IDisposable
     public const string ServerName = "innerconnect";
     private static readonly string ServerVersion =
         typeof(McpServerService).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
-    private const string AuthSettingKey = "McpAuthProtected";
+    private const string AuthSection = "Mcp";
+    private const string AuthKey = "AuthKey";
     private static readonly byte[] AuthEntropy = Encoding.UTF8.GetBytes("InnerConnect.McpAuth.v1");
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -203,7 +204,7 @@ public sealed class McpServerService : IDisposable
     {
         try
         {
-            string? cipher = _database.GetSetting(AuthSettingKey);
+            string? cipher = AppServices.Config.Get(AuthSection, AuthKey);
             if (string.IsNullOrWhiteSpace(cipher))
             {
                 return string.Empty;
@@ -224,13 +225,13 @@ public sealed class McpServerService : IDisposable
         string trimmed = authKey?.Trim() ?? string.Empty;
         if (trimmed.Length == 0)
         {
-            _database.SetSetting(AuthSettingKey, string.Empty);
+            AppServices.Config.Set(AuthSection, AuthKey, null);
         }
         else
         {
             byte[] cipher = ProtectedData.Protect(
                 Encoding.UTF8.GetBytes(trimmed), AuthEntropy, DataProtectionScope.CurrentUser);
-            _database.SetSetting(AuthSettingKey, Convert.ToBase64String(cipher));
+            AppServices.Config.Set(AuthSection, AuthKey, Convert.ToBase64String(cipher));
         }
 
         lock (_sync)

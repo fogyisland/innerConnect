@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -43,7 +43,8 @@ public enum AppLanguage
 /// </summary>
 public static class LocalizationService
 {
-    private const string LanguageSettingKey = "AppLanguage";
+    private const string LanguageSection = "App";
+    private const string LanguageKey = "Language";
 
     /// <summary>
     /// 语言包的资源地址。
@@ -124,7 +125,7 @@ public static class LocalizationService
 
         try
         {
-            string? stored = AppServices.Database.GetSetting(LanguageSettingKey);
+            string? stored = AppServices.Config.Get(LanguageSection, LanguageKey);
             if (!string.IsNullOrWhiteSpace(stored)
                 && Enum.TryParse(stored, ignoreCase: true, out AppLanguage parsed))
             {
@@ -254,7 +255,7 @@ public static class LocalizationService
 
             if (persist)
             {
-                AppServices.Database.SetSetting(LanguageSettingKey, language.ToString());
+                AppServices.Config.Set(LanguageSection, LanguageKey, language.ToString());
             }
 
             if (persist)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -511,7 +511,7 @@ public sealed class SecurityScanViewModel : ObservableObject
                 return Core.LocalizationService.Get("L.Security.Vuln.DbEmpty");
             }
 
-            VulnUpdatePolicy policy = AppServices.Database.GetVulnPolicy();
+            VulnUpdatePolicy policy = AppServices.VulnPolicy.Get();
             return Core.LocalizationService.Format("L.Security.Vuln.DbLastSync", count, policy.LastUpdateText);
         }
         catch (Exception)
