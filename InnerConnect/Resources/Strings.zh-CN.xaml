@@ -3064,6 +3064,10 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Unlock.ResetHint">忘记密码？可用 InnerConnect.exe --reset-lock 清除程序锁，不会影响资产库、审计日志与报告。</s:String>
     <s:String x:Key="L.AppLock.ResetDone">程序锁已清除，现在可以直接进入程序。资产库、审计日志与报告都未改动。</s:String>
     <!-- 旧版本数据是否导入 -->
+    <!-- 设置页：数据占用 -->
+    <s:String x:Key="L.Settings.Section.DataUsage">数据占用</s:String>
+    <s:String x:Key="L.Settings.DataUsage.Value">当前占用 {0}（资产库、凭据、审计记录与漏洞库都在这一个文件里）。</s:String>
+    <s:String x:Key="L.Settings.DataUsage.Path">位置：{0}</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

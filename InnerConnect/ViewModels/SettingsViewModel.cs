@@ -254,6 +254,42 @@ public sealed class SettingsViewModel : ObservableObject
 
     public RelayCommand DisableLockCommand { get; }
 
+    /// <summary>
+    /// 数据占用（含漏洞库），例如「数据占用：251.2 MB」。
+    ///
+    /// 漏洞库一次同步就是几十 MB、几十万条，不显示出来用户只会被
+    /// 文件夹体积吓一跳，不知道该去哪里清理。
+    /// </summary>
+    public string DatabaseUsageText =>
+        Core.LocalizationService.Format("L.Settings.DataUsage.Value", FormatBytes(AppServices.Database.GetDatabaseSizeBytes()));
+
+    /// <summary>数据文件的位置（程序目录下的 data\）。</summary>
+    public string DatabasePathText =>
+        Core.LocalizationService.Format("L.Settings.DataUsage.Path", AppServices.Database.DatabasePath);
+
+    /// <summary>把字节数写成人看得懂的体积。</summary>
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes <= 0)
+        {
+            return "0 KB";
+        }
+
+        string[] units = { "KB", "MB", "GB", "TB" };
+        double value = bytes;
+        int unit = -1;
+
+        while (value >= 1024 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+
+        return unit < 0
+            ? $"{bytes:N0} B"
+            : $"{value:0.#} {units[unit]}";
+    }
+
     private void SetLock()
     {
         bool alreadyEnabled = AppServices.AppLock.IsEnabled;

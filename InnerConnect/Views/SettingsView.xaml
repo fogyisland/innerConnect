@@ -306,6 +306,16 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
+
+                <!-- 数据占用：库可能很大（漏洞库一次同步就是几十 MB 起），
+                     不显示出来用户只会被文件大小吓一跳，不知道该去哪里清理。 -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource L.Settings.Section.DataUsage}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding DatabaseUsageText}" Style="{StaticResource HintText}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding DatabasePathText}" Style="{StaticResource HintText}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using InnerConnect.Models;
 using Microsoft.Data.Sqlite;
 
@@ -183,13 +184,49 @@ public sealed partial class DatabaseService
         command.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// 清空漏洞库，并**把磁盘空间还回去**。
+    ///
+    /// 只 DELETE 是不够的：SQLite 会把删掉的页留在文件里当空闲页，
+    /// 文件大小一点不变。实测一份 251 MB 的库清空后仍是 251 MB——
+    /// 用户点了「清空全部」，磁盘却没腾出来。
+    /// VACUUM 会重写整个库、把空闲页还给文件系统。
+    ///
+    /// 必须在写锁内执行：VACUUM 要重写整个数据库文件，
+    /// 期间不能让别的写入插进来。
+    /// </summary>
     public void ClearVulnEntries()
     {
         using LockedConnection writeLock = OpenWriteConnection();
         SqliteConnection connection = writeLock.Connection;
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = "DELETE FROM VulnEntries";
-        command.ExecuteNonQuery();
+
+        using (SqliteCommand command = connection.CreateCommand())
+        {
+            command.CommandText = "DELETE FROM VulnEntries";
+            command.ExecuteNonQuery();
+        }
+
+        using (SqliteCommand vacuum = connection.CreateCommand())
+        {
+            vacuum.CommandText = "VACUUM";
+            vacuum.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>
+    /// 数据库文件当前占用的字节数（供界面显示「数据占多大」）。
+    /// </summary>
+    public long GetDatabaseSizeBytes()
+    {
+        try
+        {
+            FileInfo info = new(_databasePath);
+            return info.Exists ? info.Length : 0;
+        }
+        catch (IOException)
+        {
+            return 0;
+        }
     }
 
     public int GetVulnEntryCount()

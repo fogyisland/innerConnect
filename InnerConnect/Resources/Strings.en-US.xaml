@@ -3065,6 +3065,10 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Unlock.ResetHint">Forgot the password? Run InnerConnect.exe --reset-lock to clear the application lock. The asset library, audit logs and reports are not affected.</s:String>
     <s:String x:Key="L.AppLock.ResetDone">The application lock has been cleared and you can enter the program now. The asset library, audit logs and reports are unchanged.</s:String>
     <!-- Whether to import data from an older version -->
+    <!-- Settings: data usage -->
+    <s:String x:Key="L.Settings.Section.DataUsage">Data usage</s:String>
+    <s:String x:Key="L.Settings.DataUsage.Value">Currently {0} (the asset library, credentials, audit records and the vulnerability database all live in this one file).</s:String>
+    <s:String x:Key="L.Settings.DataUsage.Path">Location: {0}</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->
