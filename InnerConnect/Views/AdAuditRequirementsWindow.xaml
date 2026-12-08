@@ -60,7 +60,6 @@
                         <TextBlock Text="{DynamicResource L.AdAudit.Req.ThresholdsTitle}" FontWeight="SemiBold" FontSize="12.5"/>
                         <TextBlock Text="{DynamicResource L.AdAudit.Req.ThresholdsBody}"
                                Style="{StaticResource HintText}" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="19"/>
-                                   Style="{StaticResource HintText}" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="19"/>
                     </StackPanel>
                 </Border>
 
