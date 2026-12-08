@@ -21,6 +21,10 @@ namespace InnerConnect.Services;
 public sealed class AppLockService
 {
     private const string SettingsKey = "AppLock";
+
+    /// <summary>记录「旧库的程序锁没有随数据迁移」的标记键。</summary>
+    public const string SkippedByMigrationKey = "AppLock.SkippedByMigration";
+
     private const int SaltSize = 16;
     private const int KeySize = 32;
     private const int DefaultIterations = 210_000;
@@ -154,6 +158,34 @@ public sealed class AppLockService
         _database.SetSetting(SettingsKey, JsonSerializer.Serialize(config));
         return true;
     }
+
+    /// <summary>
+    /// 强制清除程序锁，**不验证旧密码**。
+    ///
+    /// 这是**恢复路径**：用户忘记密码时用 <c>InnerConnect.exe --reset-lock</c> 走这里。
+    /// 它只清掉锁本身，资产库、审计日志、报告等数据一概不动。
+    ///
+    /// 安全性：能执行这个命令行，就意味着能读写程序目录——
+    /// 而程序锁本来就不保护数据库文件（README 的安全边界里写明了这一点），
+    /// 所以这条恢复路径不会降低实际防护水平。
+    /// </summary>
+    public void Reset()
+    {
+        LockConfiguration config = Load();
+        config.Enabled = false;
+        config.Salt = string.Empty;
+        config.PasswordHash = string.Empty;
+        config.MachineTag = string.Empty;
+        _database.SetSetting(SettingsKey, JsonSerializer.Serialize(config));
+    }
+
+    /// <summary>程序锁是否曾经随旧数据迁移而被清除过（用于在设置页给出提示）。</summary>
+    public bool WasSkippedByMigration =>
+        !string.IsNullOrWhiteSpace(_database.GetSetting(SkippedByMigrationKey));
+
+    /// <summary>清除「旧库的锁未随数据迁移」标记（用户重新设置过密码后就不再需要提示）。</summary>
+    public void ClearMigrationNotice() =>
+        _database.SetSetting(SkippedByMigrationKey, string.Empty);
 
     /// <summary>机器标识：对硬件 UUID 与主板序列号做哈希，避免直接暴露硬件信息。</summary>
     private static string CurrentMachineTag()

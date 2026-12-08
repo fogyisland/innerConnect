@@ -190,6 +190,11 @@
                         <TextBlock Style="{StaticResource HintText}" Margin="0,8,0,0" TextWrapping="Wrap"
                                    Visibility="{Binding LockEnabled, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"
                                    Text="{DynamicResource L.Settings.AppLock.NotSetHint}"/>
+                        <!-- 迁移时程序锁被有意跳过：数据带过来了，锁没有，要在这里说清楚。 -->
+                        <TextBlock Style="{StaticResource HintText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Foreground="{StaticResource BrushWarningText}"
+                                   Visibility="{Binding LockMigrationNoticeVisible, Converter={StaticResource BoolToVisibility}}"
+                                   Text="{DynamicResource L.Settings.AppLock.SkippedByMigration}"/>
                     </StackPanel>
                 </Border>
 

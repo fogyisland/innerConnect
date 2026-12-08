@@ -14,6 +14,9 @@ public partial class App : Application
 {
     private const string ErrorLogName = "InnerConnectStartupError.txt";
 
+    /// <summary>忘记程序锁密码时的恢复参数。</summary>
+    private const string ResetLockArgument = "--reset-lock";
+
     public App()
     {
         // 未显式创建主窗口，改为在 OnStartup 中按需创建。
@@ -47,6 +50,20 @@ public partial class App : Application
                 "InnerConnect", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
             return;
+        }
+
+        // --reset-lock：忘记密码时的恢复路径。
+        //
+        // 只清掉程序锁本身，资产库、审计日志、报告一概不动。
+        // 必须在解锁检查**之前**执行，否则用户连输入密码的地方都到不了。
+        if (e.Args.Any(arg => string.Equals(arg, ResetLockArgument, StringComparison.OrdinalIgnoreCase)))
+        {
+            AppServices.AppLock.Reset();
+            MessageBox.Show(
+                Core.LocalizationService.Get("L.AppLock.ResetDone"),
+                "InnerConnect",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
         }
 
         // 启用程序锁时先解锁；未通过则直接退出。

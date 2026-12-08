@@ -38,18 +38,35 @@ public sealed partial class DatabaseService
     /// <summary>数据库文件名。</summary>
     private const string DatabaseFileName = "innerconnect.db";
 
-    public DatabaseService()
+    public DatabaseService() : this(null)
+    {
+    }
+
+    /// <summary>
+    /// 指定数据库文件路径的构造。
+    ///
+    /// 只给测试用：默认构造会在**程序目录**下建库并触发旧库迁移，
+    /// 测试若用它就会把用户真实的旧库拷进测试输出目录——既脏又不可预期。
+    /// 显式给路径时不做迁移（调用方自己管这个库）。
+    /// </summary>
+    internal DatabaseService(string? explicitDatabasePath)
     {
         // 数据库放在程序目录下的 data 子目录，便于随程序整体拷贝与备份。
         string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-        string folder = System.IO.Path.Combine(baseDir, "data");
+        string folder = explicitDatabasePath is null
+            ? System.IO.Path.Combine(baseDir, "data")
+            : System.IO.Path.GetDirectoryName(explicitDatabasePath)!;
         System.IO.Directory.CreateDirectory(folder);
 
-        _databasePath = System.IO.Path.Combine(folder, DatabaseFileName);
+        _databasePath = explicitDatabasePath ?? System.IO.Path.Combine(folder, DatabaseFileName);
 
         // 一次性迁移：旧版本把数据库放在 %LocalAppData%\InnerConnect，
         // 若新位置还没有数据库而旧位置有，则先拷贝过来，避免用户数据丢失。
-        TryMigrateFromLegacyLocation(folder);
+        // 显式指定路径时不迁移——那个库不属于程序目录，迁移语义不成立。
+        if (explicitDatabasePath is null)
+        {
+            MigrateFromLegacyLocation(folder);
+        }
 
         // Default Timeout 让并发写入等待而不是立刻抛 “database is locked”。
         _connectionString = $"Data Source={_databasePath};Default Timeout=15";
@@ -59,7 +76,15 @@ public sealed partial class DatabaseService
         EnsureSchemaReady();
     }
 
-    private static void TryMigrateFromLegacyLocation(string newFolder)
+    /// <summary>
+    /// 把旧版本放在 <c>%LocalAppData%\InnerConnect</c> 的数据库迁移到新位置。
+    ///
+    /// <paramref name="legacyFolder"/> 为空时用默认的旧位置；
+    /// 传参是为了让测试能指向临时目录，不去动用户真实的旧库。
+    ///
+    /// **迁移数据，但不迁移程序锁**——见 <see cref="SkipMigratedAppLock"/> 的说明。
+    /// </summary>
+    internal static void MigrateFromLegacyLocation(string newFolder, string? legacyFolder = null)
     {
         try
         {
@@ -69,10 +94,14 @@ public sealed partial class DatabaseService
                 return;
             }
 
-            string legacyFolder = System.IO.Path.Combine(
+            // 目标目录可能还不存在（默认流程里由构造器建好，
+            // 但迁移方法自己保证更稳妥——否则拷贝会抛 DirectoryNotFoundException）。
+            System.IO.Directory.CreateDirectory(newFolder);
+
+            string legacyRoot = legacyFolder ?? System.IO.Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "InnerConnect");
-            string legacyPath = System.IO.Path.Combine(legacyFolder, DatabaseFileName);
+            string legacyPath = System.IO.Path.Combine(legacyRoot, DatabaseFileName);
             if (!System.IO.File.Exists(legacyPath))
             {
                 return;
@@ -89,12 +118,71 @@ public sealed partial class DatabaseService
             CopyIfExists(legacyPath + "-wal", newPath + "-wal", overwrite: true);
             CopyIfExists(legacyPath + "-shm", newPath + "-shm", overwrite: true);
 
+            // **程序锁不随数据迁移。**
+            //
+            // 锁是**本机界面门禁**，不是数据保护：它挡的只是「别人顺手打开这个程序」，
+            // 而数据库文件本来就是明文（README 的安全边界里写明了）。
+            //
+            // 但旧库里存着一个用户可能已经忘记的密码哈希——把它继承到新副本，
+            // 等于让人被挡在自己的资产库外面：删掉新库重来又会再次迁移、再被锁上，
+            // 成了死循环（新装的用户根本不知道发生过迁移）。
+            //
+            // 所以这里只迁移数据，锁在新副本里重新设置（设置页一键即可）。
+            SkipMigratedAppLock(newPath);
+
             System.Diagnostics.Debug.WriteLine($"已从旧位置迁移数据库：{legacyPath} → {newPath}");
         }
         catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
         {
             // 迁移失败不阻断启动，后续会以新位置的空库运行。
             System.Diagnostics.Debug.WriteLine("迁移旧数据库失败：" + exception.Message);
+        }
+    }
+
+    /// <summary>
+    /// 清除随旧库迁移过来的程序锁，并留下标记供设置页提示。
+    ///
+    /// 旧库太老、还没有 AppSettings 表时直接跳过——那时本来也没有锁。
+    /// </summary>
+    private static void SkipMigratedAppLock(string newPath)
+    {
+        try
+        {
+            using Microsoft.Data.Sqlite.SqliteConnection connection =
+                new($"Data Source={newPath};Default Timeout=15");
+            connection.Open();
+
+            using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
+
+            // 先确认表在不在（很老的库里没有这张表）。
+            command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='AppSettings';";
+            long tableCount = Convert.ToInt64(command.ExecuteScalar());
+            if (tableCount == 0)
+            {
+                return;
+            }
+
+            command.CommandText = "SELECT COUNT(*) FROM AppSettings WHERE Key = 'AppLock';";
+            long lockCount = Convert.ToInt64(command.ExecuteScalar());
+            if (lockCount == 0)
+            {
+                return;
+            }
+
+            command.CommandText = """
+                DELETE FROM AppSettings WHERE Key = 'AppLock';
+                INSERT OR REPLACE INTO AppSettings (Key, Value)
+                VALUES ('AppLock.SkippedByMigration', '1');
+                """;
+            command.ExecuteNonQuery();
+
+            System.Diagnostics.Debug.WriteLine("旧库的程序锁未随数据迁移，需在新位置重新设置。");
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException
+                                         or Microsoft.Data.Sqlite.SqliteException)
+        {
+            // 清不掉锁不该阻断启动：最坏情况是用户仍需输入旧密码。
+            System.Diagnostics.Debug.WriteLine("清除迁移的程序锁失败：" + exception.Message);
         }
     }
 

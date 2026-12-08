@@ -52,6 +52,16 @@
                 <TextBlock x:Name="TbError" Grid.Row="3" Foreground="{StaticResource BrushDanger}"
                            FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" MinHeight="18"/>
 
+                <!--
+                    忘记密码时的出路必须写在窗口里，不能只靠用户自己想到。
+                    这条锁可能来自旧版本迁移过来的数据（程序锁不随数据迁移，
+                    但用户自己设过的锁会留在这个安装目录里），
+                    所以命令要写清楚：只清锁，不动数据。
+                -->
+                <TextBlock Grid.Row="3" Style="{StaticResource HintText}"
+                           FontSize="11.5" Margin="0,8,0,0" TextWrapping="Wrap"
+                           Text="{DynamicResource L.Unlock.ResetHint}"/>
+
                 <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
                     <Button Content="{DynamicResource L.Unlock.Unlock}" Click="BtnUnlock_Click" Style="{StaticResource PrimaryButton}"
                             MinWidth="100" IsDefault="True"/>
