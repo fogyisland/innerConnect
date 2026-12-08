@@ -154,3 +154,101 @@ public static class LocalizationCommandStatuses
     public static IReadOnlyList<string> KnownValues { get; } =
         Map.Select(item => item.Value).ToList();
 }
+
+/// <summary>
+/// 连接审计「方式」与「结果」的显示映射。
+///
+/// ## 为什么需要它
+///
+/// <c>ConnectionLogs.Mode</c> / <c>Result</c> 会落库。写入方必须写**稳定的中文原值**，
+/// 否则切换语言后审计列表会中英混排，而且历史记录无法回译。
+///
+/// ## 为什么要额外登记英文别名
+///
+/// 更早一版曾把这两个字段按当时语言直接写库，所以库里可能已经存在
+/// 英文行（External / Started / Built-in RDP…）。它们同样是本程序自己写进去的
+/// 取值，数量有限且不会增长，登记成别名后老行也能按当前语言显示。
+/// 认不出的值原样返回——不猜、不丢。
+/// </summary>
+public static class LocalizationConnectionAudit
+{
+    // ===== 稳定原值（写入方一律用这些常量） =====
+    public const string ModeExternal = "外部连接";
+    public const string ModeRdpBuiltIn = "内置 RDP";
+    public const string ModeSshBuiltIn = "内置 SSH";
+    public const string ModeMcpRdp = "MCP 内置 RDP";
+    public const string ModeMcpSsh = "MCP 内置 SSH";
+    public const string ModeMcpExternal = "MCP 外部连接";
+    public const string ModeMcpConnect = "MCP 连接";
+
+    public const string ResultStarted = "已发起";
+    public const string ResultFailed = "失败";
+    public const string ResultCreated = "已创建";
+    public const string ResultReconnect = "重连";
+
+    private static readonly (string Value, string ResourceKey)[] ModeMap =
+    {
+        (ModeExternal, "L.Remote.Audit.External"),
+        (ModeRdpBuiltIn, "L.Remote.Audit.RdpBuiltIn"),
+        (ModeSshBuiltIn, "L.Remote.Audit.SshBuiltIn"),
+        (ModeMcpRdp, "L.Remote.Audit.McpRdp"),
+        (ModeMcpSsh, "L.Remote.Audit.McpSsh"),
+        (ModeMcpExternal, "L.Remote.Audit.McpExternal"),
+        (ModeMcpConnect, "L.Remote.Audit.McpConnect"),
+
+        // 历史遗留：曾按英文界面写库的行。
+        ("External", "L.Remote.Audit.External"),
+        ("Built-in RDP", "L.Remote.Audit.RdpBuiltIn"),
+        ("Built-in SSH", "L.Remote.Audit.SshBuiltIn"),
+        ("MCP built-in RDP", "L.Remote.Audit.McpRdp"),
+        ("MCP built-in SSH", "L.Remote.Audit.McpSsh"),
+        ("MCP external", "L.Remote.Audit.McpExternal"),
+        ("MCP connection", "L.Remote.Audit.McpConnect")
+    };
+
+    private static readonly (string Value, string ResourceKey)[] ResultMap =
+    {
+        (ResultStarted, "L.Remote.Audit.Started"),
+        (ResultFailed, "L.Remote.Audit.Failed"),
+        (ResultCreated, "L.Remote.Audit.Created"),
+        (ResultReconnect, "L.Remote.Audit.Reconnect"),
+
+        // 历史遗留：曾按英文界面写库的行。
+        ("Started", "L.Remote.Audit.Started"),
+        ("Failed", "L.Remote.Audit.Failed"),
+        ("Created", "L.Remote.Audit.Created"),
+        ("Reconnect", "L.Remote.Audit.Reconnect")
+    };
+
+    /// <summary>取「方式」的显示文本。未登记的原样返回。</summary>
+    public static string DisplayMode(string? mode) => Display(mode, ModeMap);
+
+    /// <summary>取「结果」的显示文本。未登记的原样返回。</summary>
+    public static string DisplayResult(string? result) => Display(result, ResultMap);
+
+    /// <summary>全部已登记的「方式」原值（含历史英文别名）。</summary>
+    public static IReadOnlyList<string> KnownModes { get; } =
+        ModeMap.Select(item => item.Value).ToList();
+
+    /// <summary>全部已登记的「结果」原值（含历史英文别名）。</summary>
+    public static IReadOnlyList<string> KnownResults { get; } =
+        ResultMap.Select(item => item.Value).ToList();
+
+    private static string Display(string? value, (string Value, string ResourceKey)[] map)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return string.Empty;
+        }
+
+        foreach ((string known, string resourceKey) in map)
+        {
+            if (string.Equals(known, value, StringComparison.Ordinal))
+            {
+                return Core.LocalizationService.Get(resourceKey, known);
+            }
+        }
+
+        return value;
+    }
+}

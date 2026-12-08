@@ -2838,7 +2838,6 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.History.Severity.Info">Informational {0}</s:String>
     <s:String x:Key="L.History.NoFindings">No findings</s:String>
     <s:String x:Key="L.CommandLog.Executed">Executed</s:String>
-    <s:String x:Key="L.ConnectionLog.Initiated">Initiated</s:String>
     <!-- Vulnerability entries and sync -->
     <s:String x:Key="L.VulnEntry.AllVersions">All versions</s:String>
     <s:String x:Key="L.VulnEntry.RangeAnd">{0} and {1}</s:String>

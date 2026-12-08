@@ -2837,7 +2837,6 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.History.Severity.Info">提示 {0}</s:String>
     <s:String x:Key="L.History.NoFindings">无发现</s:String>
     <s:String x:Key="L.CommandLog.Executed">已执行</s:String>
-    <s:String x:Key="L.ConnectionLog.Initiated">已发起</s:String>
     <!-- 漏洞条目与同步 -->
     <s:String x:Key="L.VulnEntry.AllVersions">全部版本</s:String>
     <s:String x:Key="L.VulnEntry.RangeAnd">{0} 且 {1}</s:String>

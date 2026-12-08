@@ -24,12 +24,28 @@ public sealed class ConnectionLog
     /// <summary>操作者：发起连接的本机 Windows 账号，用于外部工具连接时追溯是谁操作的。</summary>
     public string Operator { get; set; } = string.Empty;
 
-    /// <summary>外部工具 / 嵌入式 RDP / 嵌入式 SSH。</summary>
+    /// <summary>
+    /// 连接方式原值，会落库。
+    ///
+    /// 写入方一律写 <c>LocalizationConnectionAudit</c> 里的稳定常量，
+    /// 显示走 <see cref="ModeText"/>。
+    /// </summary>
     public string Mode { get; set; } = string.Empty;
 
-    public string Result { get; set; } = Core.LocalizationService.Get("L.ConnectionLog.Initiated");
+    /// <summary>
+    /// 连接结果原值，会落库。
+    ///
+    /// 默认值与数据库列默认值一致（<c>已发起</c>），不随语言变化。
+    /// </summary>
+    public string Result { get; set; } = Services.LocalizationConnectionAudit.ResultStarted;
 
     public string Note { get; set; } = string.Empty;
+
+    /// <summary>连接方式的显示文本（随语言变化）。</summary>
+    public string ModeText => Services.LocalizationConnectionAudit.DisplayMode(Mode);
+
+    /// <summary>连接结果的显示文本（随语言变化）。</summary>
+    public string ResultText => Services.LocalizationConnectionAudit.DisplayResult(Result);
 
     public string ProtocolText => Protocol.ToUpperInvariant();
 

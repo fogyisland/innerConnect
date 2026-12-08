@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -438,12 +438,12 @@ public sealed class RemoteViewModel : ObservableObject
         {
             AppServices.Remote.Connect(Address.Trim(), kind, port);
             RememberHost(Address.Trim(), port, kind);
-            LogConnectionEvent(kind, Address.Trim(), port, string.Empty, Core.LocalizationService.Get("L.Remote.Audit.External"), Core.LocalizationService.Get("L.Remote.Audit.Started"));
+            LogConnectionEvent(kind, Address.Trim(), port, string.Empty, Services.LocalizationConnectionAudit.ModeExternal, Services.LocalizationConnectionAudit.ResultStarted);
             StatusMessage = Core.LocalizationService.Format("L.Remote.Status.SessionCreated", kind, Address, port);
         }
         catch (Exception exception)
         {
-            LogConnectionEvent(kind, Address.Trim(), port, string.Empty, Core.LocalizationService.Get("L.Remote.Audit.External"), Core.LocalizationService.Get("L.Remote.Audit.Failed"), exception.Message);
+            LogConnectionEvent(kind, Address.Trim(), port, string.Empty, Services.LocalizationConnectionAudit.ModeExternal, Services.LocalizationConnectionAudit.ResultFailed, exception.Message);
             StatusMessage = exception.Message;
             MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Remote.ConnectFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -511,12 +511,12 @@ public sealed class RemoteViewModel : ObservableObject
         try
         {
             AppServices.Remote.Connect(host, kind);
-            LogConnectionEvent(kind, host.IpAddress, port, string.Empty, Core.LocalizationService.Get("L.Remote.Audit.External"), Core.LocalizationService.Get("L.Remote.Audit.Started"));
+            LogConnectionEvent(kind, host.IpAddress, port, string.Empty, Services.LocalizationConnectionAudit.ModeExternal, Services.LocalizationConnectionAudit.ResultStarted);
             StatusMessage = Core.LocalizationService.Format("L.Remote.Status.SessionCreatedNamed", kind, host.DisplayName);
         }
         catch (Exception exception)
         {
-            LogConnectionEvent(kind, host.IpAddress, port, string.Empty, Core.LocalizationService.Get("L.Remote.Audit.External"), Core.LocalizationService.Get("L.Remote.Audit.Failed"), exception.Message);
+            LogConnectionEvent(kind, host.IpAddress, port, string.Empty, Services.LocalizationConnectionAudit.ModeExternal, Services.LocalizationConnectionAudit.ResultFailed, exception.Message);
             StatusMessage = exception.Message;
             MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Remote.ConnectFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -572,7 +572,7 @@ public sealed class RemoteViewModel : ObservableObject
                 SelectedSession = session;
                 SelectedInnerTabIndex = 1;
                 AppEvents.RaiseTabRequested(TabIndexes.Remote);
-                LogConnectionEvent(ConnectionKinds.Rdp, host, port, request.UserName, Core.LocalizationService.Get("L.Remote.Audit.McpRdp"), Core.LocalizationService.Get("L.Remote.Audit.Created"));
+                LogConnectionEvent(ConnectionKinds.Rdp, host, port, request.UserName, Services.LocalizationConnectionAudit.ModeMcpRdp, Services.LocalizationConnectionAudit.ResultCreated);
                 StatusMessage = Core.LocalizationService.Format("L.Remote.Mcp.RdpCreated", session.DisplayName);
                 request.Succeeded = true;
                 request.Message = Core.LocalizationService.Format("L.Remote.Mcp.RdpOpened", host, port,
@@ -599,7 +599,7 @@ public sealed class RemoteViewModel : ObservableObject
                 SelectedSshSession = session;
                 SelectedInnerTabIndex = 2;
                 AppEvents.RaiseTabRequested(TabIndexes.Remote);
-                LogConnectionEvent(ConnectionKinds.Ssh, host, port, request.UserName, Core.LocalizationService.Get("L.Remote.Audit.McpSsh"), Core.LocalizationService.Get("L.Remote.Audit.Created"));
+                LogConnectionEvent(ConnectionKinds.Ssh, host, port, request.UserName, Services.LocalizationConnectionAudit.ModeMcpSsh, Services.LocalizationConnectionAudit.ResultCreated);
                 StatusMessage = Core.LocalizationService.Format("L.Remote.Mcp.SshCreated", session.DisplayName);
                 request.Succeeded = true;
                 request.Message = Core.LocalizationService.Format("L.Remote.Mcp.SshOpened", request.UserName, host, port);
@@ -621,14 +621,14 @@ public sealed class RemoteViewModel : ObservableObject
                 SshPort = kind == ConnectionKinds.Ssh ? extPort : AppServices.Settings.Current.SshPort
             };
             AppServices.Remote.Connect(hostInfo, kind);
-            LogConnectionEvent(kind, host, extPort, request.UserName, Core.LocalizationService.Get("L.Remote.Audit.McpExternal"), Core.LocalizationService.Get("L.Remote.Audit.Started"));
+            LogConnectionEvent(kind, host, extPort, request.UserName, Services.LocalizationConnectionAudit.ModeMcpExternal, Services.LocalizationConnectionAudit.ResultStarted);
             StatusMessage = Core.LocalizationService.Format("L.Remote.Mcp.ExternalStarted", kind, host, extPort);
             request.Succeeded = true;
             request.Message = Core.LocalizationService.Format("L.Remote.Mcp.ExternalClientStarted", kind, host, extPort);
         }
         catch (Exception exception)
         {
-            LogConnectionEvent(protocol, host, request.Port, request.UserName, Core.LocalizationService.Get("L.Remote.Audit.McpConnect"), Core.LocalizationService.Get("L.Remote.Audit.Failed"), exception.Message);
+            LogConnectionEvent(protocol, host, request.Port, request.UserName, Services.LocalizationConnectionAudit.ModeMcpConnect, Services.LocalizationConnectionAudit.ResultFailed, exception.Message);
             request.Succeeded = false;
             request.Message = Core.LocalizationService.Format("L.Remote.Mcp.ConnectFailed", protocol, exception.Message);
         }
@@ -675,7 +675,7 @@ public sealed class RemoteViewModel : ObservableObject
             SelectedSession = session;
             SelectedInnerTabIndex = 1; // 立即切到 RDP 会话页，否则用户看不到连接结果
             LogConnectionEvent(
-                ConnectionKinds.Rdp, host.IpAddress, port, window.UserName, Core.LocalizationService.Get("L.Remote.Audit.RdpBuiltIn"), Core.LocalizationService.Get("L.Remote.Audit.Created"));
+                ConnectionKinds.Rdp, host.IpAddress, port, window.UserName, Services.LocalizationConnectionAudit.ModeRdpBuiltIn, Services.LocalizationConnectionAudit.ResultCreated);
             StatusMessage = Core.LocalizationService.Format("L.Remote.Status.RdpCreated", session.DisplayName);
         }
         catch (Exception exception)
@@ -709,7 +709,7 @@ public sealed class RemoteViewModel : ObservableObject
         SelectedInnerTabIndex = 1;
         session.Reconnect();
         LogConnectionEvent(
-            ConnectionKinds.Rdp, session.Host, session.Port, session.UserName, Core.LocalizationService.Get("L.Remote.Audit.RdpBuiltIn"), Core.LocalizationService.Get("L.Remote.Audit.Reconnect"));
+            ConnectionKinds.Rdp, session.Host, session.Port, session.UserName, Services.LocalizationConnectionAudit.ModeRdpBuiltIn, Services.LocalizationConnectionAudit.ResultReconnect);
         StatusMessage = Core.LocalizationService.Format("L.Remote.Status.Reconnecting", session.DisplayName);
         RefreshSessionGroups();
     }
@@ -726,7 +726,7 @@ public sealed class RemoteViewModel : ObservableObject
         SelectedInnerTabIndex = 2;
         session.Reconnect();
         LogConnectionEvent(
-            ConnectionKinds.Ssh, session.Host, session.Port, session.UserName, Core.LocalizationService.Get("L.Remote.Audit.SshBuiltIn"), Core.LocalizationService.Get("L.Remote.Audit.Reconnect"));
+            ConnectionKinds.Ssh, session.Host, session.Port, session.UserName, Services.LocalizationConnectionAudit.ModeSshBuiltIn, Services.LocalizationConnectionAudit.ResultReconnect);
         StatusMessage = Core.LocalizationService.Format("L.Remote.Status.Reconnecting", session.DisplayName);
         RefreshSessionGroups();
     }
@@ -856,7 +856,7 @@ public sealed class RemoteViewModel : ObservableObject
             SelectedSshSession = session;
             SelectedInnerTabIndex = 2; // 立即切到 SSH 会话页
             LogConnectionEvent(
-                ConnectionKinds.Ssh, host.IpAddress, window.Port, window.UserName, Core.LocalizationService.Get("L.Remote.Audit.SshBuiltIn"), Core.LocalizationService.Get("L.Remote.Audit.Created"));
+                ConnectionKinds.Ssh, host.IpAddress, window.Port, window.UserName, Services.LocalizationConnectionAudit.ModeSshBuiltIn, Services.LocalizationConnectionAudit.ResultCreated);
             StatusMessage = Core.LocalizationService.Format("L.Remote.Status.SshCreated", session.DisplayName);
         }
         catch (Exception exception)

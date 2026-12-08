@@ -29,7 +29,7 @@ public sealed partial class DatabaseService
         string userName,
         string operatorName,
         string mode,
-        string result = "已发起",
+        string result = Services.LocalizationConnectionAudit.ResultStarted,
         string note = "")
     {
         using LockedConnection writeLock = OpenWriteConnection();
@@ -48,7 +48,8 @@ public sealed partial class DatabaseService
         command.Parameters.AddWithValue("@user", userName ?? string.Empty);
         command.Parameters.AddWithValue("@operator", operatorName ?? string.Empty);
         command.Parameters.AddWithValue("@mode", mode ?? string.Empty);
-        command.Parameters.AddWithValue("@result", result ?? "已发起");
+        command.Parameters.AddWithValue(
+            "@result", result ?? Services.LocalizationConnectionAudit.ResultStarted);
         command.Parameters.AddWithValue("@note", note ?? string.Empty);
         command.ExecuteNonQuery();
     }

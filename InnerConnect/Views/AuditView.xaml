@@ -102,8 +102,9 @@
                             <DataGridTextColumn Header="{DynamicResource L.Audit.ColTarget}" Binding="{Binding TargetText}" Width="175"/>
                             <DataGridTextColumn Header="{DynamicResource L.Audit.ColOperator}" Binding="{Binding Operator}" Width="160"/>
                             <DataGridTextColumn Header="{DynamicResource L.Audit.ColTargetAccount}" Binding="{Binding UserName}" Width="130"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColMode}" Binding="{Binding Mode}" Width="110"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColResult}" Binding="{Binding Result}" Width="100"/>
+                            <!-- 方式与结果是落库原值，显示走映射。 -->
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColMode}" Binding="{Binding ModeText}" Width="110"/>
+                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColResult}" Binding="{Binding ResultText}" Width="100"/>
                             <DataGridTextColumn Header="{DynamicResource L.Audit.ColNote}" Binding="{Binding Note}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>

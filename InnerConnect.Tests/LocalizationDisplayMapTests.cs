@@ -255,6 +255,65 @@ public sealed class LocalizationDisplayMapTests
         Assert.DoesNotContain("Source = \"NVD\"", service, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// 连接审计的「方式」与「结果」：写入稳定原值，显示走映射。
+    ///
+    /// 这两个字段会落库。更早一版曾按当时语言直接写库，
+    /// 所以库里可能已有英文行——它们也要能按当前语言显示。
+    /// </summary>
+    [Fact]
+    public void 连接审计方式与结果原值稳定显示走映射()
+    {
+        // 稳定原值必须全部登记。
+        foreach (string mode in new[]
+                 {
+                     LocalizationConnectionAudit.ModeExternal,
+                     LocalizationConnectionAudit.ModeRdpBuiltIn,
+                     LocalizationConnectionAudit.ModeSshBuiltIn,
+                     LocalizationConnectionAudit.ModeMcpRdp,
+                     LocalizationConnectionAudit.ModeMcpSsh,
+                     LocalizationConnectionAudit.ModeMcpExternal,
+                     LocalizationConnectionAudit.ModeMcpConnect
+                 })
+        {
+            Assert.Contains(mode, LocalizationConnectionAudit.KnownModes);
+        }
+
+        foreach (string result in new[]
+                 {
+                     LocalizationConnectionAudit.ResultStarted,
+                     LocalizationConnectionAudit.ResultFailed,
+                     LocalizationConnectionAudit.ResultCreated,
+                     LocalizationConnectionAudit.ResultReconnect
+                 })
+        {
+            Assert.Contains(result, LocalizationConnectionAudit.KnownResults);
+        }
+
+        // 历史遗留的英文行也要能映射回当前语言。
+        Assert.Equal("外部连接", LocalizationConnectionAudit.DisplayMode("External"));
+        Assert.Equal("已发起", LocalizationConnectionAudit.DisplayResult("Started"));
+
+        // 未登记的原样返回。
+        Assert.Equal("别的方式", LocalizationConnectionAudit.DisplayMode("别的方式"));
+        Assert.Equal(string.Empty, LocalizationConnectionAudit.DisplayResult(null));
+
+        // 界面与导出都绑显示文本。
+        string view = ReadSource(Path.Combine("InnerConnect", "Views", "AuditView.xaml"));
+        string viewModel = ReadSource(
+            Path.Combine("InnerConnect", "ViewModels", "AuditViewModel.cs"));
+
+        Assert.Contains("Binding=\"{Binding ModeText}\"", view, StringComparison.Ordinal);
+        Assert.Contains("Binding=\"{Binding ResultText}\"", view, StringComparison.Ordinal);
+        Assert.Contains("Escape(log.ModeText)", viewModel, StringComparison.Ordinal);
+        Assert.Contains("Escape(log.ResultText)", viewModel, StringComparison.Ordinal);
+
+        // 写入方不得再按当前语言取文案写库。
+        string remote = ReadSource(
+            Path.Combine("InnerConnect", "ViewModels", "RemoteViewModel.cs"));
+        Assert.DoesNotContain("L.Remote.Audit.", remote, StringComparison.Ordinal);
+    }
+
     private static string ReadSource(string relativePath)
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

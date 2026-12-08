@@ -269,8 +269,8 @@ public sealed class AuditViewModel : ObservableObject
                     log.Port.ToString(CultureInfo.InvariantCulture),
                     Escape(log.Operator),
                     Escape(log.UserName),
-                    Escape(log.Mode),
-                    Escape(log.Result),
+                    Escape(log.ModeText),
+                    Escape(log.ResultText),
                     Escape(log.Note)));
             }
 
