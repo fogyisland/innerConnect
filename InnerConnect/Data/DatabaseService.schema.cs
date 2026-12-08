@@ -74,11 +74,12 @@ public sealed partial class DatabaseService
                 Note TEXT NOT NULL DEFAULT '',
                 ParentId INTEGER NULL
             );
-            -- 主机自己的 RDP 网关。单独一张表：网关是可选数据，
-            -- 绝大多数主机不需要，没必要在 Hosts 主表里多出几列空列。
-            CREATE TABLE IF NOT EXISTS HostGateways (
-                HostId INTEGER PRIMARY KEY,
-                Mode TEXT NOT NULL DEFAULT 'None',
+            -- RDP 网关库。网关是共享资源：同一个网关后面可能挂着几十台机器，
+            -- 做成可复用的命名条目，连接时按需选一个。
+            CREATE TABLE IF NOT EXISTS RdpGateways (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Name TEXT NOT NULL UNIQUE,
+                Mode TEXT NOT NULL DEFAULT 'Always',
                 Hostname TEXT NOT NULL DEFAULT '',
                 UseSameCredential INTEGER NOT NULL DEFAULT 1,
                 UserName TEXT NOT NULL DEFAULT '',

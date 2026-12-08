@@ -36,11 +36,18 @@ public static class ConfigMigration
     /// <summary>漏洞库策略的旧键前缀 → 新节名。</summary>
     private const string LegacyPolicyPrefix = "VulnPolicy.";
 
+    /// <summary>旧版 ini 里的网关节名（现在网关由网关库管，这个节要被清掉）。</summary>
+    private const string LegacyGatewaySection = "Gateway";
+
     /// <summary>
     /// 执行迁移。已经迁移过（配置文件里有 [General] 节）就直接返回。
     /// </summary>
     public static void Run(IniSettingsStore config, DatabaseService database)
     {
+        // 网关的迁移与其它设置分开：旧设置里那个全局网关要搬进**网关库**，
+        // 而且每次启动都要看一眼（用户可能是在 ini 版本里配的）。
+        ExtractLegacyGateway(config, database);
+
         if (config.HasSection(SettingsService.GeneralSection))
         {
             return;
@@ -114,6 +121,109 @@ public static class ConfigMigration
         {
             // 迁移失败不该阻断启动：继续用默认值即可，用户重新设置一次就好。
             System.Diagnostics.Debug.WriteLine("迁移旧设置失败：" + exception.Message);
+        }
+    }
+
+    /// <summary>
+    /// 把旧设置里的那个全局网关搬进**网关库**。
+    ///
+    /// 网关现在是可复用的命名条目（多个主机可能走同一台网关），
+    /// 设置里的全局项已经取消。所以旧配置里的地址不能丢——
+    /// 搬成网关库里的一个条目，之后连接时能选它。
+    ///
+    /// 两个来源都看：ini 的 [Gateway] 节（旧版 ini 设置）与数据库 General JSON（更早的版本）。
+    /// </summary>
+    private static void ExtractLegacyGateway(IniSettingsStore config, DatabaseService database)
+    {
+        try
+        {
+            // 来源一：ini 的 [Gateway] 节。
+            IReadOnlyDictionary<string, string> section = config.GetSection(LegacyGatewaySection);
+            string hostname = section.TryGetValue("RdpGatewayHostname", out string? fromIni) ? fromIni : string.Empty;
+
+            RdpGatewayMode mode = RdpGatewayMode.Always;
+            if (section.TryGetValue("RdpGatewayMode", out string? modeText))
+            {
+                mode = RdpGatewayModeText.Parse(modeText);
+            }
+
+            bool sameCredential = !section.TryGetValue("RdpGatewayUseSameCredential", out string? sameText)
+                || sameText.Equals("true", StringComparison.OrdinalIgnoreCase);
+
+            string user = section.TryGetValue("RdpGatewayUserName", out string? userName) ? userName : string.Empty;
+            string domain = section.TryGetValue("RdpGatewayDomain", out string? domainName) ? domainName : string.Empty;
+
+            // 来源二：数据库里的 General JSON（更早的版本）。
+            if (hostname.Length == 0)
+            {
+                // 注意要读**原始 JSON**：旧版的 AppSettings 里还有网关字段，
+                // 而现在的模型已经没有它们了——反序列化会把这些字段直接丢掉。
+                string? legacyJson = database.GetSetting("General");
+                if (!string.IsNullOrWhiteSpace(legacyJson))
+                {
+                    hostname = ReadJsonString(legacyJson, "RdpGatewayHostname");
+                    user = ReadJsonString(legacyJson, "RdpGatewayUserName");
+                    domain = ReadJsonString(legacyJson, "RdpGatewayDomain");
+                    sameCredential = !ReadJsonString(legacyJson, "RdpGatewayUseSameCredential")
+                        .Equals("false", StringComparison.OrdinalIgnoreCase);
+                    mode = RdpGatewayModeText.Parse(ReadJsonString(legacyJson, "RdpGatewayMode"));
+                }
+            }
+
+            if (hostname.Length > 0)
+            {
+                // 已经搬过就别重复建（每次启动都会走这里）。
+                bool exists = database.GetRdpGateways()
+                    .Any(gateway => string.Equals(gateway.Hostname, hostname, StringComparison.OrdinalIgnoreCase));
+
+                if (!exists)
+                {
+                    database.InsertGateway(new Models.RdpGatewayProfile
+                    {
+                        Name = Core.LocalizationService.Get("L.Gateway.ImportedName"),
+                        Mode = mode,
+                        Hostname = hostname,
+                        UseSameCredential = sameCredential,
+                        UserName = user,
+                        Domain = domain
+                    });
+                }
+            }
+
+            // 旧节清掉：网关不再由设置页管，留着会让人以为它还生效。
+            config.RemoveSection(LegacyGatewaySection);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // 迁移失败不该阻断启动：用户手动建一个网关即可。
+            System.Diagnostics.Debug.WriteLine("迁移旧网关设置失败：" + exception.Message);
+        }
+    }
+
+    /// <summary>从旧版 JSON 里读一个可能已经不存在的字段（读不到返回空串）。</summary>
+    private static string ReadJsonString(string json, string propertyName)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+
+            if (!document.RootElement.TryGetProperty(propertyName, out JsonElement element))
+            {
+                return string.Empty;
+            }
+
+            return element.ValueKind switch
+            {
+                JsonValueKind.String => element.GetString() ?? string.Empty,
+                JsonValueKind.True => "true",
+                JsonValueKind.False => "false",
+                JsonValueKind.Number => element.GetRawText(),
+                _ => string.Empty
+            };
+        }
+        catch (JsonException)
+        {
+            return string.Empty;
         }
     }
 

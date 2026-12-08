@@ -466,12 +466,6 @@ public sealed class McpToolDispatcher
                 UseSameCredentialAsHost = true
             };
         }
-        else if (matchedHost?.Gateway.IsConfigured == true)
-        {
-            // 工具没显式指定网关时，用这台主机自己配的网关。
-            // 网关本来就分网段，MCP 也得遵守同一套规则，不能一律走默认网关。
-            gateway = matchedHost.Gateway.ToConnectionSettings();
-        }
 
         DirectConnectionRequest request = new()
         {

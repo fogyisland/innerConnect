@@ -1,141 +1,135 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using InnerConnect.Models;
 using Microsoft.Data.Sqlite;
 
 namespace InnerConnect.Data;
 
 /// <summary>
-/// DatabaseService 分片 —— 主机自己的 RDP 网关配置。
+/// DatabaseService 分片 —— RDP 网关库。
 ///
-/// ## 为什么单独一张表
-///
-/// 网关是**可选**数据：绝大多数主机不需要网关。放进 Hosts 主表会让每台主机
-/// 都多出 5 个空列；单独一张表则是「没配过就没有行」。
-///
-/// 全局网关（设置页里的那个）继续存在，角色变成**默认网关**：
-/// 没有单独配过的主机用它。
+/// 网关是**共享资源**：同一个网关后面可能挂着几十台机器。
+/// 所以做成可复用的命名条目，连接时按需选一个；主机本身不绑定网关。
 /// </summary>
 public sealed partial class DatabaseService
 {
-    /// <summary>读取某台主机的网关配置。没配过返回 null。</summary>
-    public HostGatewayProfile? GetHostGateway(int hostId)
+    /// <summary>读取全部网关，按名称排序。</summary>
+    public List<RdpGatewayProfile> GetRdpGateways()
     {
-        if (hostId <= 0)
+        List<RdpGatewayProfile> gateways = new();
+
+        using SqliteConnection connection = OpenConnection();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT Id, Name, Mode, Hostname, UseSameCredential, UserName, Domain FROM RdpGateways ORDER BY Name COLLATE NOCASE;";
+
+        using SqliteDataReader reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            gateways.Add(ReadGateway(reader));
+        }
+
+        return gateways;
+    }
+
+    /// <summary>按 Id 取一个网关。</summary>
+    public RdpGatewayProfile? GetRdpGateway(int id)
+    {
+        if (id <= 0)
         {
             return null;
         }
 
         using SqliteConnection connection = OpenConnection();
         using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT Mode, Hostname, UseSameCredential, UserName, Domain
-            FROM HostGateways WHERE HostId = @id;
-            """;
-        command.Parameters.AddWithValue("@id", hostId);
+        command.CommandText = "SELECT Id, Name, Mode, Hostname, UseSameCredential, UserName, Domain FROM RdpGateways WHERE Id = @id;";
+        command.Parameters.AddWithValue("@id", id);
 
         using SqliteDataReader reader = command.ExecuteReader();
-        return reader.Read() ? ReadHostGateway(reader) : null;
+        return reader.Read() ? ReadGateway(reader) : null;
     }
 
-    /// <summary>
-    /// 批量读取网关配置，按主机 Id 归并到主机列表。
-    ///
-    /// 一次查完再合并：逐台查会在几百台主机时变成几百次查询。
-    /// </summary>
-    public void AttachHostGateways(IReadOnlyList<HostInfo> hosts)
+    /// <summary>新增一个网关，返回新 Id。</summary>
+    public int InsertGateway(RdpGatewayProfile gateway)
     {
-        if (hosts.Count == 0)
-        {
-            return;
-        }
+        using LockedConnection writeLock = OpenWriteConnection();
+        SqliteConnection connection = writeLock.Connection;
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO RdpGateways (Name, Mode, Hostname, UseSameCredential, UserName, Domain)
+            VALUES (@name, @mode, @host, @same, @user, @domain);
+            SELECT last_insert_rowid();
+            """;
 
-        Dictionary<int, HostGatewayProfile> profiles = new();
-
-        using (SqliteConnection connection = OpenConnection())
-        using (SqliteCommand command = connection.CreateCommand())
-        {
-            command.CommandText = """
-                SELECT HostId, Mode, Hostname, UseSameCredential, UserName, Domain
-                FROM HostGateways;
-                """;
-
-            using SqliteDataReader reader = command.ExecuteReader();
-            while (reader.Read())
-            {
-                HostGatewayProfile profile = new()
-                {
-                    Mode = RdpGatewayModeText.Parse(reader.GetString(1)),
-                    Hostname = reader.GetString(2),
-                    UseSameCredential = reader.GetInt32(3) == 1,
-                    UserName = reader.GetString(4),
-                    Domain = reader.GetString(5)
-                };
-
-                profiles[reader.GetInt32(0)] = profile;
-            }
-        }
-
-        foreach (HostInfo host in hosts)
-        {
-            if (profiles.TryGetValue(host.Id, out HostGatewayProfile? profile))
-            {
-                host.Gateway = profile;
-            }
-        }
+        AddGatewayParameters(command, gateway);
+        return (int)(long)(command.ExecuteScalar() ?? 0L);
     }
 
-    /// <summary>保存某台主机的网关配置。没配（Mode 为不使用）时删掉那一行。</summary>
-    public void SaveHostGateway(int hostId, HostGatewayProfile? profile)
+    /// <summary>更新一个网关。</summary>
+    public void UpdateGateway(RdpGatewayProfile gateway)
     {
-        if (hostId <= 0)
+        if (gateway.Id <= 0)
         {
             return;
         }
 
         using LockedConnection writeLock = OpenWriteConnection();
         SqliteConnection connection = writeLock.Connection;
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE RdpGateways SET
+                Name = @name,
+                Mode = @mode,
+                Hostname = @host,
+                UseSameCredential = @same,
+                UserName = @user,
+                Domain = @domain
+            WHERE Id = @id;
+            """;
 
-        if (profile is null || profile.Mode == RdpGatewayMode.None)
+        AddGatewayParameters(command, gateway);
+        command.Parameters.AddWithValue("@id", gateway.Id);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>删除一个网关。</summary>
+    public void DeleteGateway(int id)
+    {
+        if (id <= 0)
         {
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "DELETE FROM HostGateways WHERE HostId = @id";
-            command.Parameters.AddWithValue("@id", hostId);
-            command.ExecuteNonQuery();
             return;
         }
 
-        using SqliteCommand upsert = connection.CreateCommand();
-        upsert.CommandText = """
-            INSERT INTO HostGateways (HostId, Mode, Hostname, UseSameCredential, UserName, Domain)
-            VALUES (@id, @mode, @host, @same, @user, @domain)
-            ON CONFLICT(HostId) DO UPDATE SET
-                Mode = excluded.Mode,
-                Hostname = excluded.Hostname,
-                UseSameCredential = excluded.UseSameCredential,
-                UserName = excluded.UserName,
-                Domain = excluded.Domain;
-            """;
-        upsert.Parameters.AddWithValue("@id", hostId);
-        upsert.Parameters.AddWithValue("@mode", RdpGatewayModeText.ToStorageText(profile.Mode));
-        upsert.Parameters.AddWithValue("@host", profile.Hostname ?? string.Empty);
-        upsert.Parameters.AddWithValue("@same", profile.UseSameCredential ? 1 : 0);
-        upsert.Parameters.AddWithValue("@user", profile.UserName ?? string.Empty);
-        upsert.Parameters.AddWithValue("@domain", profile.Domain ?? string.Empty);
-        upsert.ExecuteNonQuery();
+        using LockedConnection writeLock = OpenWriteConnection();
+        SqliteConnection connection = writeLock.Connection;
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM RdpGateways WHERE Id = @id";
+        command.Parameters.AddWithValue("@id", id);
+        command.ExecuteNonQuery();
     }
 
-    private static HostGatewayProfile ReadHostGateway(SqliteDataReader reader)
+    private static void AddGatewayParameters(SqliteCommand command, RdpGatewayProfile gateway)
     {
-        return new HostGatewayProfile
+        command.Parameters.AddWithValue("@name", gateway.Name ?? string.Empty);
+        command.Parameters.AddWithValue("@mode", RdpGatewayModeText.ToStorageText(gateway.Mode));
+        command.Parameters.AddWithValue("@host", gateway.Hostname ?? string.Empty);
+        command.Parameters.AddWithValue("@same", gateway.UseSameCredential ? 1 : 0);
+        command.Parameters.AddWithValue("@user", gateway.UserName ?? string.Empty);
+        command.Parameters.AddWithValue("@domain", gateway.Domain ?? string.Empty);
+    }
+
+    private static RdpGatewayProfile ReadGateway(SqliteDataReader reader)
+    {
+        // 列顺序与 SELECT 一致：Id, Name, Mode, Hostname, UseSameCredential, UserName, Domain。
+        return new RdpGatewayProfile
         {
-            Mode = RdpGatewayModeText.Parse(reader.GetString(0)),
-            Hostname = reader.GetString(1),
-            UseSameCredential = reader.GetInt32(2) == 1,
-            UserName = reader.GetString(3),
-            Domain = reader.GetString(4)
+            Id = reader.GetInt32(0),
+            Name = reader.GetString(1),
+            Mode = RdpGatewayModeText.Parse(reader.GetString(2)),
+            Hostname = reader.GetString(3),
+            UseSameCredential = reader.GetInt32(4) == 1,
+            UserName = reader.GetString(5),
+            Domain = reader.GetString(6)
         };
     }
 }

@@ -207,16 +207,8 @@ public sealed class SettingsService
             McpAllowRemoteControl = GetBool(GeneralSection, nameof(AppSettings.McpAllowRemoteControl), defaults.McpAllowRemoteControl)
         };
 
-        settings.RdpGatewayMode = RdpGatewayModeText.Parse(
-            GetString(GatewaySection, nameof(AppSettings.RdpGatewayMode), RdpGatewayModeText.ToStorageText(settings.RdpGatewayMode)));
-
-        settings.RdpGatewayHostname = GetString(GatewaySection, nameof(AppSettings.RdpGatewayHostname), string.Empty);
-        settings.RdpGatewayUserName = GetString(GatewaySection, nameof(AppSettings.RdpGatewayUserName), string.Empty);
-        settings.RdpGatewayDomain = GetString(GatewaySection, nameof(AppSettings.RdpGatewayDomain), string.Empty);
-        settings.RdpGatewayUseSameCredential = GetBool(
-            GatewaySection,
-            nameof(AppSettings.RdpGatewayUseSameCredential),
-            settings.RdpGatewayUseSameCredential);
+        // 网关不在这里：网关是**共享资源**，由「工具 → 网关设置」的网关库管理，
+        // 连接时再挑一个（旧设置里的那一个由 ConfigMigration 迁进网关库）。
 
         return settings;
     }
@@ -270,15 +262,6 @@ public sealed class SettingsService
             [nameof(AppSettings.McpHost)] = settings.McpHost ?? string.Empty,
             [nameof(AppSettings.McpPort)] = settings.McpPort.ToString(CultureInfo.InvariantCulture),
             [nameof(AppSettings.McpAllowRemoteControl)] = settings.McpAllowRemoteControl ? "true" : "false"
-        });
-
-        _store.SetSection(GatewaySection, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            [nameof(AppSettings.RdpGatewayMode)] = RdpGatewayModeText.ToStorageText(settings.RdpGatewayMode),
-            [nameof(AppSettings.RdpGatewayHostname)] = settings.RdpGatewayHostname ?? string.Empty,
-            [nameof(AppSettings.RdpGatewayUseSameCredential)] = settings.RdpGatewayUseSameCredential ? "true" : "false",
-            [nameof(AppSettings.RdpGatewayUserName)] = settings.RdpGatewayUserName ?? string.Empty,
-            [nameof(AppSettings.RdpGatewayDomain)] = settings.RdpGatewayDomain ?? string.Empty
         });
     }
 
@@ -350,13 +333,6 @@ public sealed class SettingsService
     {
         foreach (System.Reflection.PropertyInfo property in typeof(AppSettings).GetProperties())
         {
-            // 明确只存布尔开关（不含任何凭据内容）的安全键名白名单。
-            if (AllowedBooleanKeys.Contains(property.Name)
-                && property.PropertyType == typeof(bool))
-            {
-                continue;
-            }
-
             if (SensitiveKeywords.Any(keyword =>
                 property.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
             {
@@ -366,12 +342,6 @@ public sealed class SettingsService
 
         return null;
     }
-
-    /// <summary>只存布尔开关、不含任何凭据内容的安全键名白名单。</summary>
-    private static readonly HashSet<string> AllowedBooleanKeys = new(StringComparer.OrdinalIgnoreCase)
-    {
-        nameof(AppSettings.RdpGatewayUseSameCredential)
-    };
 
     /// <summary>
     /// 把越界值夹紧到合法区间（越界则回落到默认值）。

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -360,68 +360,6 @@ public sealed class SettingsViewModel : ObservableObject
 
     public AppSettings Editing { get; }
 
-    /// <summary>网关使用方式的可选项（下拉框绑定）。</summary>
-    public IReadOnlyList<string> GatewayModes => RdpGatewayModeText.All;
-
-    /// <summary>
-    /// 当前选中的网关模式。
-    ///
-    /// 用字符串中转而不是直接绑枚举：ComboBox 直接绑枚举会显示英文名，
-    /// 而界面需要中文，转换器又比这层薄包装更绕。
-    /// </summary>
-    public string SelectedGatewayMode
-    {
-        get => RdpGatewayModeText.Format(Editing.RdpGatewayMode);
-        set
-        {
-            if (value is null)
-            {
-                return;
-            }
-
-            RdpGatewayMode mode = RdpGatewayModeText.Parse(value);
-            if (Editing.RdpGatewayMode == mode)
-            {
-                return;
-            }
-
-            Editing.RdpGatewayMode = mode;
-            OnPropertyChanged(nameof(SelectedGatewayMode));
-            OnPropertyChanged(nameof(IsGatewayEnabled));
-            OnPropertyChanged(nameof(IsGatewayCredentialIndependent));
-        }
-    }
-
-    /// <summary>
-    /// 网关是否与目标机共用凭据。
-    ///
-    /// 包装 <see cref="AppSettings.RdpGatewayUseSameCredential"/> 的原因：
-    /// 勾选变化要联动「网关账号 / 网关域」的可用性，
-    /// 直接绑 Editing 上的字段收不到 ViewModel 的通知。
-    /// </summary>
-    public bool GatewayUseSameCredential
-    {
-        get => Editing.RdpGatewayUseSameCredential;
-        set
-        {
-            if (Editing.RdpGatewayUseSameCredential == value)
-            {
-                return;
-            }
-
-            Editing.RdpGatewayUseSameCredential = value;
-            OnPropertyChanged(nameof(GatewayUseSameCredential));
-            OnPropertyChanged(nameof(IsGatewayCredentialIndependent));
-        }
-    }
-
-    /// <summary>是否启用了网关（选中「无」时网关字段全部禁用）。</summary>
-    public bool IsGatewayEnabled => Editing.RdpGatewayMode != RdpGatewayMode.None;
-
-    /// <summary>网关凭据是否独立于目标机（共用时不需要填网关账号）。</summary>
-    public bool IsGatewayCredentialIndependent =>
-        IsGatewayEnabled && !Editing.RdpGatewayUseSameCredential;
-
     public ObservableCollection<CustomTool> Tools => _tools;
 
     public CustomTool? SelectedTool
@@ -498,16 +436,6 @@ public sealed class SettingsViewModel : ObservableObject
 
         // 选了网关却没填地址时必须拦下：否则连接时会静默回退直连，
         // 用户以为走了网关、实际没有，安全边界被绕过。
-        if (Editing.RdpGatewayMode != RdpGatewayMode.None
-            && string.IsNullOrWhiteSpace(Editing.RdpGatewayHostname))
-        {
-            MessageBox.Show(
-                Core.LocalizationService.Get("L.Settings.Save.GatewayHostnameEmpty"),
-                Core.LocalizationService.Get("L.Settings.Save.InvalidTitle"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
         try
         {
             AppServices.Settings.Apply(Editing, _tools);
@@ -534,24 +462,5 @@ public sealed class SettingsViewModel : ObservableObject
                 Core.LocalizationService.Get("L.Settings.Save.FailedTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
-    }
-
-    /// <summary>把设置里的网关配置转换成连接时使用的对象。</summary>
-    public static RdpGatewaySettings ToGatewaySettings(AppSettings settings)
-    {
-        return new RdpGatewaySettings
-        {
-            IsEnabled = settings.RdpGatewayMode != RdpGatewayMode.None,
-            Hostname = settings.RdpGatewayHostname ?? string.Empty,
-            UseSameCredentialAsHost = settings.RdpGatewayUseSameCredential,
-            UserName = settings.RdpGatewayUserName ?? string.Empty,
-            Domain = settings.RdpGatewayDomain ?? string.Empty,
-
-            // 「按服务器设置自动判断」与「始终使用」在实际写入控件时不同。
-            UseDetectMode = settings.RdpGatewayMode == RdpGatewayMode.Detect,
-
-            // 密码不落盘，这里必然为空，由连接窗口补填。
-            Password = string.Empty
-        };
     }
 }

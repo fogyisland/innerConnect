@@ -27,6 +27,9 @@ public partial class RdpCredentialWindow : Window
                 || item.Protocol.Equals("ALL", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
+        // 网关库：本次连接可以挑一个，默认不用网关。
+        LoadGateways(AppServices.Database.GetRdpGateways());
+
         // 「自定义输入」是下拉框的第 0 项，判断一律用 SelectedIndex，不比文本。
         CmbSavedCredential.Items.Add(
             Core.LocalizationService.Get("L.RdpCredential.CustomOption"));
@@ -258,6 +261,37 @@ public partial class RdpCredentialWindow : Window
 
         // 密码需要用户输入：定位到密码框，减少手动点击。
         PbGatewayPassword.Focus();
+    }
+
+    /// <summary>
+    /// 载入网关库，供本次连接挑选。
+    ///
+    /// 第一项是「不使用网关」——**默认不走网关**：
+    /// 主机不绑定网关，需要走哪个网关是连接时的选择。
+    /// </summary>
+    public void LoadGateways(IReadOnlyList<RdpGatewayProfile> gateways)
+    {
+        CmbGateway.ItemsSource = gateways;
+        CmbGateway.SelectedIndex = 0;
+    }
+
+    /// <summary>
+    /// 选中网关后把地址与账号带进下方输入框。
+    ///
+    /// 选的是库里的条目，字段仍然可以临时改（同一个网关有时要换个端口试）。
+    /// </summary>
+    private void CmbGateway_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (CmbGateway.SelectedItem is not RdpGatewayProfile gateway)
+        {
+            return;
+        }
+
+        ChkGateway.IsChecked = true;
+        TbGatewayHost.Text = gateway.Hostname;
+        ChkGatewaySameCreds.IsChecked = gateway.UseSameCredential;
+        TbGatewayUser.Text = gateway.UserName;
+        TbGatewayDomain.Text = gateway.Domain;
     }
 
     /// <summary>

@@ -3068,14 +3068,30 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Settings.Section.DataUsage">数据占用</s:String>
     <s:String x:Key="L.Settings.DataUsage.Value">当前占用 {0}（资产库、凭据、审计记录与漏洞库都在这一个文件里）。</s:String>
     <s:String x:Key="L.Settings.DataUsage.Path">位置：{0}</s:String>
-    <!-- 主机自己的 RDP 网关 -->
-    <s:String x:Key="L.HostEditor.Gateway.Section">这台主机的 RDP 网关</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.Hint">网关不一定全局一个：有的网段走 A 网关、有的走 B 网段。单独配在这里，连接这台主机时自动带上；没有单独配过的才用「设置」里的默认网关。</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.Mode">使用方式</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.Hostname">网关地址</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.SameCredential">与目标机共用账号</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.Account">网关账号 / 域</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.NeedHostname">使用网关时必须填写网关地址，否则连接会走直连。</s:String>
+    <!-- RDP 网关库（工具 → 网关设置） -->
+    <s:String x:Key="L.Menu.GatewaySettings">RDP 网关设置</s:String>
+    <s:String x:Key="L.Gateway.Title">RDP 网关设置</s:String>
+    <s:String x:Key="L.Gateway.Hint">网关是共享资源：同一个网关后面可能挂着几十台机器。这里建一次，之后连接哪台机器都能选它。主机本身不绑定网关，连接时再挑，默认不走网关。</s:String>
+    <s:String x:Key="L.Gateway.ListTitle">已保存的网关</s:String>
+    <s:String x:Key="L.Gateway.Name">名称</s:String>
+    <s:String x:Key="L.Gateway.Mode">使用方式</s:String>
+    <s:String x:Key="L.Gateway.Hostname">网关地址</s:String>
+    <s:String x:Key="L.Gateway.SameCredential">与目标机共用账号</s:String>
+    <s:String x:Key="L.Gateway.Account">网关账号</s:String>
+    <s:String x:Key="L.Gateway.Domain">网关域</s:String>
+    <s:String x:Key="L.Gateway.PasswordHint">网关密码不保存：连接时在连接窗口里输入。</s:String>
+    <s:String x:Key="L.Gateway.New">新增</s:String>
+    <s:String x:Key="L.Gateway.Delete">删除</s:String>
+    <s:String x:Key="L.Gateway.Save">保存</s:String>
+    <s:String x:Key="L.Gateway.NeedName">请填写网关名称。</s:String>
+    <s:String x:Key="L.Gateway.NeedHostname">请填写网关地址。</s:String>
+    <s:String x:Key="L.Gateway.DuplicateName">已有同名网关，请换一个名字。</s:String>
+    <s:String x:Key="L.Gateway.SaveFailed">保存网关失败</s:String>
+    <s:String x:Key="L.Gateway.DeleteFailed">删除网关失败</s:String>
+    <s:String x:Key="L.Gateway.DeleteConfirm">确定删除网关「{0}」吗？</s:String>
+    <s:String x:Key="L.Gateway.DeleteTitle">删除网关</s:String>
+    <s:String x:Key="L.Gateway.ImportedName">原设置里的网关</s:String>
+    <s:String x:Key="L.RdpCredential.GatewaySelect">网关</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

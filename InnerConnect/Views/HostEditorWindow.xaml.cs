@@ -21,10 +21,6 @@ public partial class HostEditorWindow : Window
         CmbSystem.ItemsSource = SystemTypes.All;
         CmbGroup.ItemsSource = groups;
 
-        // 网关模式是枚举：存稳定的枚举名，显示走本地化。
-        CmbGatewayMode.ItemsSource = RdpGatewayModeText.All;
-        CmbGatewayMode.SelectedIndex = 0;
-
         if (host is null)
         {
             TxtRdpPort.Text = "3389";
@@ -45,41 +41,10 @@ public partial class HostEditorWindow : Window
             DpExpiry.SelectedDate = host.ExpiryDate;
             ChkExpiry.IsChecked = host.ExpiryDate.HasValue;
             TxtNote.Text = host.Note;
-
-            // 这台主机自己的网关。
-            HostGatewayProfile gateway = host.Gateway;
-            CmbGatewayMode.SelectedIndex = Math.Clamp(
-                Array.IndexOf(RdpGatewayModeText.All, RdpGatewayModeText.Format(gateway.Mode)),
-                0,
-                RdpGatewayModeText.All.Length - 1);
-            TxtGatewayHost.Text = gateway.Hostname;
-            TxtGatewayUser.Text = gateway.UserName;
-            TxtGatewayDomain.Text = gateway.Domain;
-            ChkGatewaySameCreds.IsChecked = gateway.UseSameCredential;
         }
 
         DpExpiry.IsEnabled = ChkExpiry.IsChecked == true;
-        UpdateGatewayFieldsEnabled();
     }
-
-    /// <summary>
-    /// 网关地址与账号只在「使用网关」时才有意义。
-    ///
-    /// 不跟着模式走的话，用户会看到一堆填了却不起作用的框，
-    /// 以为配上了、实际连接时没走网关。
-    /// </summary>
-    private void UpdateGatewayFieldsEnabled()
-    {
-        bool enabled = CmbGatewayMode.SelectedIndex > 0;
-        TxtGatewayHost.IsEnabled = enabled;
-        ChkGatewaySameCreds.IsEnabled = enabled;
-
-        bool needAccount = enabled && ChkGatewaySameCreds.IsChecked != true;
-        TxtGatewayUser.IsEnabled = needAccount;
-        TxtGatewayDomain.IsEnabled = needAccount;
-    }
-
-    private void ChkGatewaySameCreds_Changed(object sender, RoutedEventArgs e) => UpdateGatewayFieldsEnabled();
 
     public HostInfo? Result { get; private set; }
 
@@ -145,33 +110,6 @@ public partial class HostEditorWindow : Window
         host.ExpiryDate = expiry;
         host.Note = TxtNote.Text.Trim();
         host.LastSeen ??= DateTime.Now;
-
-        // 网关：模式为「不使用」时清空，等同于没配。
-        RdpGatewayMode gatewayMode = CmbGatewayMode.SelectedIndex switch
-        {
-            1 => RdpGatewayMode.Always,
-            2 => RdpGatewayMode.Detect,
-            _ => RdpGatewayMode.None
-        };
-
-        if (gatewayMode != RdpGatewayMode.None && string.IsNullOrWhiteSpace(TxtGatewayHost.Text))
-        {
-            MessageBox.Show(
-                Core.LocalizationService.Get("L.HostEditor.Gateway.NeedHostname"),
-                Core.LocalizationService.Get("L.Common.InvalidInputTitle"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            TxtGatewayHost.Focus();
-            return;
-        }
-
-        host.Gateway = new HostGatewayProfile
-        {
-            Mode = gatewayMode,
-            Hostname = TxtGatewayHost.Text.Trim(),
-            UseSameCredential = ChkGatewaySameCreds.IsChecked == true,
-            UserName = TxtGatewayUser.Text.Trim(),
-            Domain = TxtGatewayDomain.Text.Trim()
-        };
 
         Result = host;
         DialogResult = true;

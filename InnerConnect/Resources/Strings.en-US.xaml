@@ -3069,14 +3069,30 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Settings.Section.DataUsage">Data usage</s:String>
     <s:String x:Key="L.Settings.DataUsage.Value">Currently {0} (the asset library, credentials, audit records and the vulnerability database all live in this one file).</s:String>
     <s:String x:Key="L.Settings.DataUsage.Path">Location: {0}</s:String>
-    <!-- The host's own RDP gateway -->
-    <s:String x:Key="L.HostEditor.Gateway.Section">RDP gateway for this host</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.Hint">A gateway is not always global: some subnets go through gateway A, others through gateway B. Configure it here and it is used automatically when connecting to this host; hosts without their own gateway fall back to the default gateway in Settings.</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.Mode">How it is used</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.Hostname">Gateway address</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.SameCredential">Use the same account as the target</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.Account">Gateway account / domain</s:String>
-    <s:String x:Key="L.HostEditor.Gateway.NeedHostname">A gateway address is required when a gateway is used, otherwise the connection goes straight through.</s:String>
+    <!-- RDP gateway library (Tools -> Gateway settings) -->
+    <s:String x:Key="L.Menu.GatewaySettings">RDP gateway settings</s:String>
+    <s:String x:Key="L.Gateway.Title">RDP gateway settings</s:String>
+    <s:String x:Key="L.Gateway.Hint">A gateway is a shared resource: the same gateway may sit in front of dozens of machines. Set it up once here and pick it whenever you connect. Hosts are not bound to a gateway — you choose one at connection time, and by default no gateway is used.</s:String>
+    <s:String x:Key="L.Gateway.ListTitle">Saved gateways</s:String>
+    <s:String x:Key="L.Gateway.Name">Name</s:String>
+    <s:String x:Key="L.Gateway.Mode">How it is used</s:String>
+    <s:String x:Key="L.Gateway.Hostname">Gateway address</s:String>
+    <s:String x:Key="L.Gateway.SameCredential">Use the same account as the target</s:String>
+    <s:String x:Key="L.Gateway.Account">Gateway account</s:String>
+    <s:String x:Key="L.Gateway.Domain">Gateway domain</s:String>
+    <s:String x:Key="L.Gateway.PasswordHint">The gateway password is not saved: type it in the connection window.</s:String>
+    <s:String x:Key="L.Gateway.New">Add</s:String>
+    <s:String x:Key="L.Gateway.Delete">Delete</s:String>
+    <s:String x:Key="L.Gateway.Save">Save</s:String>
+    <s:String x:Key="L.Gateway.NeedName">Enter a name for the gateway.</s:String>
+    <s:String x:Key="L.Gateway.NeedHostname">Enter the gateway address.</s:String>
+    <s:String x:Key="L.Gateway.DuplicateName">A gateway with that name already exists; pick another one.</s:String>
+    <s:String x:Key="L.Gateway.SaveFailed">Could not save the gateway</s:String>
+    <s:String x:Key="L.Gateway.DeleteFailed">Could not delete the gateway</s:String>
+    <s:String x:Key="L.Gateway.DeleteConfirm">Delete the gateway "{0}"?</s:String>
+    <s:String x:Key="L.Gateway.DeleteTitle">Delete gateway</s:String>
+    <s:String x:Key="L.Gateway.ImportedName">Gateway from the old settings</s:String>
+    <s:String x:Key="L.RdpCredential.GatewaySelect">Gateway</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

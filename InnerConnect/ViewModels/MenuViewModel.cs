@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -22,6 +22,7 @@ public sealed class MenuViewModel : ObservableObject
         OpenDatabaseFolderCommand = new RelayCommand(_ => OpenDatabaseFolder());
         ExitCommand = new RelayCommand(_ => Application.Current.Shutdown());
         OpenSettingsCommand = new RelayCommand(_ => OpenSettings());
+        OpenGatewaySettingsCommand = new RelayCommand(_ => OpenGatewaySettings());
         LockCommand = new RelayCommand(_ => RequestLock());
         RefreshAllCommand = new RelayCommand(_ => RefreshAll());
         ShowDashboardCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Dashboard));
@@ -238,6 +239,17 @@ public sealed class MenuViewModel : ObservableObject
             Core.LocalizationService.Get("L.Menu.Refreshed"),
             Core.LocalizationService.Get("L.Menu.RefreshTitle"),
             MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    public ICommand OpenGatewaySettingsCommand { get; }
+
+    /// <summary>
+    /// 打开 RDP 网关设置：管理可复用的命名网关。
+    /// </summary>
+    private static void OpenGatewaySettings()
+    {
+        GatewaySettingsWindow window = new() { Owner = Application.Current.MainWindow };
+        window.ShowDialog();
     }
 
     private static void OpenSettings()

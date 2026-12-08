@@ -134,8 +134,6 @@ public sealed class ConfigFileTests
         edited.RdpPort = 3390;
         edited.MaxConcurrency = 32;
         edited.McpEnabled = true;
-        edited.RdpGatewayMode = RdpGatewayMode.Detect;
-        edited.RdpGatewayHostname = "gateway.corp.local:443";
 
         settings.Apply(edited, new[]
         {
@@ -148,8 +146,6 @@ public sealed class ConfigFileTests
         Assert.Equal(3390, reloaded.Current.RdpPort);
         Assert.Equal(32, reloaded.Current.MaxConcurrency);
         Assert.True(reloaded.Current.McpEnabled);
-        Assert.Equal(RdpGatewayMode.Detect, reloaded.Current.RdpGatewayMode);
-        Assert.Equal("gateway.corp.local:443", reloaded.Current.RdpGatewayHostname);
 
         Assert.Single(reloaded.Tools);
         Assert.Equal("记事本", reloaded.Tools[0].Name);
@@ -157,11 +153,11 @@ public sealed class ConfigFileTests
     }
 
     /// <summary>
-    /// 网关模式必须以**枚举名**存储：存本地化显示文本的话，
-    /// 换个语言就解析不出来，用户的设置会「自己变回去」。
+    /// 设置里不再有网关：网关由网关库管（可复用的命名条目），
+    /// 连接时再挑一个。配置文件里也不该再有 [Gateway] 节。
     /// </summary>
     [Fact]
-    public void 网关模式存的是稳定枚举名()
+    public void 设置里不再有网关节()
     {
         using TempFolder folder = new();
 
@@ -169,14 +165,9 @@ public sealed class ConfigFileTests
         SettingsService settings = new(config);
         settings.Load();
 
-        AppSettings edited = settings.Current.Clone();
-        edited.RdpGatewayMode = RdpGatewayMode.Always;
-        settings.Apply(edited, settings.Tools);
+        settings.Apply(settings.Current, settings.Tools);
 
-        string stored = config.Get(SettingsService.GatewaySection, nameof(AppSettings.RdpGatewayMode));
-
-        Assert.Equal("Always", stored);
-        Assert.Equal(RdpGatewayMode.Always, RdpGatewayModeText.Parse(stored));
+        Assert.False(config.HasSection("Gateway"));
     }
 
     // ===== 旧数据库设置的迁移 =====

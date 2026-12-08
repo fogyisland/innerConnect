@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using InnerConnect.Core;
 using InnerConnect.Services;
@@ -253,17 +253,6 @@ public sealed class HostInfo : ObservableObject
     public string FingerprintText => Services.LocalizationFingerprints.DisplayText(Fingerprint);
 
     /// <summary>
-    /// 这台主机自己的 RDP 网关配置。
-    ///
-    /// 没配过就是空的（<see cref="HostGatewayProfile.Mode"/> 为不使用）。
-    /// 连接时优先用它，没有才回落到设置里的默认网关。
-    /// </summary>
-    public HostGatewayProfile Gateway { get; set; } = new();
-
-    /// <summary>这台主机是否单独配过网关。</summary>
-    public bool HasOwnGateway => Gateway.IsConfigured;
-
-    /// <summary>
     /// 列表勾选状态（界面专用，**不落库**）。
     ///
     /// 放在模型上而不是 ViewModel 里，是因为勾选框要绑到每一行；
@@ -309,7 +298,6 @@ public sealed class HostInfo : ObservableObject
         RdpPort = RdpPort,
         SshPort = SshPort,
         ExpiryDate = ExpiryDate,
-        LastSeen = LastSeen,
-        Gateway = Gateway.Clone()
+        LastSeen = LastSeen
     };
 }
