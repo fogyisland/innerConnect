@@ -1994,6 +1994,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificate">Import certificate…</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificateTooltip">When the gateway uses a self-signed or internal certificate, the system must be told to trust it first</s:String>
     <s:String x:Key="L.RdpCredential.GatewayDefaultsHint">Gateways are managed under Tools -> RDP gateway settings. No gateway is used by default; a gateway is only used when you pick one. The address and account can be adjusted for this connection only.</s:String>
+    <s:String x:Key="L.RdpCredential.GatewayModeHint">The mode is set in Tools -> RDP gateway settings; it only shows the mode used for this connection and cannot be changed here.</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHost">Gateway address</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHostTooltip">For example gateway.corp.local or gateway.corp.local:443</s:String>
     <s:String x:Key="L.RdpCredential.GatewaySameCreds">Use the same credentials for the gateway and the target</s:String>

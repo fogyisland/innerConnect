@@ -1993,6 +1993,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.RdpCredential.ImportCertificate">导入证书…</s:String>
     <s:String x:Key="L.RdpCredential.ImportCertificateTooltip">网关使用自签或内部证书时，需要先让系统信任它</s:String>
     <s:String x:Key="L.RdpCredential.GatewayDefaultsHint">网关在「工具 → RDP 网关设置」里维护。默认不使用网关；选了网关才会走网关，地址与账号可以临时改，只对本次连接生效。</s:String>
+    <s:String x:Key="L.RdpCredential.GatewayModeHint">使用方式在「工具 → RDP 网关设置」里设定，这里只显示本次用的方式，连接时不能改。</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHost">网关地址</s:String>
     <s:String x:Key="L.RdpCredential.GatewayHostTooltip">形如 gateway.corp.local 或 gateway.corp.local:443</s:String>
     <s:String x:Key="L.RdpCredential.GatewaySameCreds">网关与目标机使用同一套凭据</s:String>
