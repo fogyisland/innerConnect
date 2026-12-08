@@ -74,6 +74,16 @@ public sealed partial class DatabaseService
                 Note TEXT NOT NULL DEFAULT '',
                 ParentId INTEGER NULL
             );
+            -- 主机自己的 RDP 网关。单独一张表：网关是可选数据，
+            -- 绝大多数主机不需要，没必要在 Hosts 主表里多出几列空列。
+            CREATE TABLE IF NOT EXISTS HostGateways (
+                HostId INTEGER PRIMARY KEY,
+                Mode TEXT NOT NULL DEFAULT 'None',
+                Hostname TEXT NOT NULL DEFAULT '',
+                UseSameCredential INTEGER NOT NULL DEFAULT 1,
+                UserName TEXT NOT NULL DEFAULT '',
+                Domain TEXT NOT NULL DEFAULT ''
+            );
             CREATE TABLE IF NOT EXISTS AppSettings (
                 Key TEXT PRIMARY KEY,
                 Value TEXT NOT NULL

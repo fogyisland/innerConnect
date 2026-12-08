@@ -3068,6 +3068,14 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Settings.Section.DataUsage">数据占用</s:String>
     <s:String x:Key="L.Settings.DataUsage.Value">当前占用 {0}（资产库、凭据、审计记录与漏洞库都在这一个文件里）。</s:String>
     <s:String x:Key="L.Settings.DataUsage.Path">位置：{0}</s:String>
+    <!-- 主机自己的 RDP 网关 -->
+    <s:String x:Key="L.HostEditor.Gateway.Section">这台主机的 RDP 网关</s:String>
+    <s:String x:Key="L.HostEditor.Gateway.Hint">网关不一定全局一个：有的网段走 A 网关、有的走 B 网段。单独配在这里，连接这台主机时自动带上；没有单独配过的才用「设置」里的默认网关。</s:String>
+    <s:String x:Key="L.HostEditor.Gateway.Mode">使用方式</s:String>
+    <s:String x:Key="L.HostEditor.Gateway.Hostname">网关地址</s:String>
+    <s:String x:Key="L.HostEditor.Gateway.SameCredential">与目标机共用账号</s:String>
+    <s:String x:Key="L.HostEditor.Gateway.Account">网关账号 / 域</s:String>
+    <s:String x:Key="L.HostEditor.Gateway.NeedHostname">使用网关时必须填写网关地址，否则连接会走直连。</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

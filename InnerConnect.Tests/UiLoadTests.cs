@@ -154,6 +154,20 @@ public class UiLoadTests : IDisposable
                 ("程序锁密码（修改密码）", () => new LockPasswordWindow(requireCurrent: true)),
                 ("程序锁密码（关闭锁）", () => new LockPasswordWindow(confirmMode: true)),
                 ("解锁窗口（启动锁）", () => new UnlockWindow()),
+                // 主机编辑窗口：含 RDP 网关一节（模式下拉框 + 地址 + 账号），
+                // XAML 里少一个资源键就会在打开时抛异常，这里提前拦住。
+                ("主机编辑（新增）", () => new HostEditorWindow(null, Array.Empty<string>())),
+                ("主机编辑（带网关）", () => new HostEditorWindow(
+                    new InnerConnect.Models.HostInfo
+                    {
+                        IpAddress = "10.0.0.3",
+                        Gateway = new InnerConnect.Models.HostGatewayProfile
+                        {
+                            Mode = InnerConnect.Models.RdpGatewayMode.Always,
+                            Hostname = "gw.corp.local:443"
+                        }
+                    },
+                    new[] { "分组一" })),
                 // 主机详情窗口：包含多段 StaticResource 与指纹列表模板，
                 // XAML 里少一个资源键就会在打开时抛异常，这里提前拦住。
                 ("主机详情", () => new HostDetailWindow(

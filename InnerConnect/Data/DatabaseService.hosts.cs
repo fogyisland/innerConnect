@@ -33,6 +33,9 @@ public sealed partial class DatabaseService
             hosts.Add(ReadHost(reader));
         }
 
+        // 主机自己的网关一并读出来：连接时要按主机选网关。
+        AttachHostGateways(hosts);
+
         return hosts;
     }
 
@@ -94,6 +97,10 @@ public sealed partial class DatabaseService
         AddHostParameters(command, host);
         command.Parameters.AddWithValue("@exp", host.ExpiryDate.HasValue ? (object)host.ExpiryDate.Value.ToString("o", CultureInfo.InvariantCulture) : DBNull.Value);
         long id = (long)(command.ExecuteScalar() ?? 0L);
+
+        // 网关跟着主机走：新增主机时一并落库，避免"配了但没保存"。
+        SaveHostGateway((int)id, host.Gateway);
+
         return (int)id;
     }
 
@@ -128,6 +135,9 @@ public sealed partial class DatabaseService
         command.Parameters.AddWithValue("@exp", host.ExpiryDate.HasValue ? (object)host.ExpiryDate.Value.ToString("o", CultureInfo.InvariantCulture) : DBNull.Value);
         command.Parameters.AddWithValue("@id", host.Id);
         command.ExecuteNonQuery();
+
+        // 网关跟着主机走：编辑主机时一并落库，避免「填了但没保存」。
+        SaveHostGateway(host.Id, host.Gateway);
     }
 
     /// <summary>更新主机的单个可编辑属性（别名/系统类型/备注/过期日期）。</summary>

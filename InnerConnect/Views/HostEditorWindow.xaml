@@ -82,6 +82,47 @@
             </Grid>
         </Border>
 
+        <!--
+            这台主机自己的 RDP 网关。
+            网关不是全局一个：有的网段走 A 网关、有的走 B 网段。
+            单独配在主机上，连接时自动带上；没配过的才用设置里的默认网关。
+        -->
+        <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+            <StackPanel>
+                <TextBlock Text="{DynamicResource L.HostEditor.Gateway.Section}" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                <TextBlock Text="{DynamicResource L.HostEditor.Gateway.Hint}" Style="{StaticResource HintText}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="124"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="{DynamicResource L.HostEditor.Gateway.Mode}" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    <ComboBox x:Name="CmbGatewayMode" Grid.Column="1" Margin="0,0,0,8"/>
+
+                    <TextBlock Grid.Row="1" Text="{DynamicResource L.HostEditor.Gateway.Hostname}" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    <TextBox x:Name="TxtGatewayHost" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8"/>
+
+                    <CheckBox x:Name="ChkGatewaySameCreds" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8"
+                              Content="{DynamicResource L.HostEditor.Gateway.SameCredential}"
+                              Checked="ChkGatewaySameCreds_Changed" Unchecked="ChkGatewaySameCreds_Changed"/>
+
+                    <TextBlock Grid.Row="3" Text="{DynamicResource L.HostEditor.Gateway.Account}" VerticalAlignment="Center" Margin="0,0,0,4"/>
+                    <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
+                        <TextBox x:Name="TxtGatewayUser" Width="150" Margin="0,0,8,0"/>
+                        <TextBox x:Name="TxtGatewayDomain" Width="150"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button x:Name="BtnOk" Content="{DynamicResource L.Common.Ok}" Click="BtnOk_Click" Style="{StaticResource PrimaryButton}" MinWidth="92" IsDefault="True"/>
             <Button Content="{DynamicResource L.Common.Cancel}" Click="BtnCancel_Click" MinWidth="86" Margin="0" IsCancel="True" Style="{StaticResource GhostButton}"/>

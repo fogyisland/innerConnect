@@ -565,7 +565,7 @@ public sealed class RemoteViewModel : ObservableObject
                 RdpSessionView view = new();
                 RdpSession session = new(host, port, request.UserName, request.Domain, request.Password, view);
                 TrackSession(session);
-                RdpGatewaySettings gateway = request.Gateway ?? SettingsViewModel.ToGatewaySettings(AppServices.Settings.Current);
+                RdpGatewaySettings gateway = request.Gateway ?? ResolveGateway(null);
                 session.Connect(DefaultDesktopWidth, DefaultDesktopHeight, gateway, false);
                 _sessions.Add(session);
                 RefreshSessionGroups();
@@ -634,6 +634,25 @@ public sealed class RemoteViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// 解析连接某台主机该用的网关。
+    ///
+    /// 顺序：**主机自己配的网关** → 设置里的默认网关 → 直连。
+    /// 主机级优先，是因为网关本来就分网段；全局那份只是「没单独配过的那些主机」的默认值。
+    /// </summary>
+    private static RdpGatewaySettings ResolveGateway(HostInfo? host)
+    {
+        if (host is not null && host.Gateway.IsConfigured)
+        {
+            return host.Gateway.ToConnectionSettings();
+        }
+
+        RdpGatewaySettings fallback = SettingsViewModel.ToGatewaySettings(AppServices.Settings.Current);
+
+        // 全局也没配网关时就是直连：不要给一个「已启用但没地址」的半成品配置。
+        return fallback.IsValid ? fallback : new RdpGatewaySettings { IsEnabled = false };
+    }
+
     private void ConnectEmbedded(HostInfo? host)
     {
         if (host is null)
@@ -643,9 +662,10 @@ public sealed class RemoteViewModel : ObservableObject
 
         RdpCredentialWindow window = new() { Owner = Application.Current.MainWindow };
 
-        // 用设置里的默认网关预填：避免每个会话都重复勾选与填写。
-        // 密码不在这里预填（设置里本来就不存密码），由用户在窗口里输入。
-        RdpGatewaySettings defaultGateway = SettingsViewModel.ToGatewaySettings(AppServices.Settings.Current);
+        // 网关优先用**这台主机自己配的**；没配过才用设置里的默认网关。
+        // 真实环境里网关不是全局一个：有的网段走 A 网关、有的走 B 网关。
+        // 每次连接手工改一遍很容易漏改，于是「以为走了网关、实际直连」。
+        RdpGatewaySettings defaultGateway = ResolveGateway(host);
         window.ApplyDefaultGateway(defaultGateway);
 
         if (window.ShowDialog() != true)
