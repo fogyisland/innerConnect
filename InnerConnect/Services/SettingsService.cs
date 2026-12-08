@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using InnerConnect.Core;
 using InnerConnect.Data;
@@ -55,6 +56,8 @@ public sealed class SettingsService
 
     public void Load()
     {
+        bool fileExisted = File.Exists(_store.Path);
+
         if (!_store.HasSection(GeneralSection))
         {
             TryImportLegacy();
@@ -75,6 +78,14 @@ public sealed class SettingsService
         {
             System.Diagnostics.Debug.WriteLine("设置值超出合法范围，已自动修正为默认值。");
             WriteGeneral(Current);
+        }
+        else if (!fileExisted && !_store.HasSection(GeneralSection))
+        {
+            // 全新安装：把当前生效的默认值写成配置文件。
+            // 这样「配置在 config\settings.ini」是**看得见**的——用户打开就能看到
+            // 程序到底用了什么设置，也能直接改。配置文件里没有的东西按默认值走。
+            WriteGeneral(Current);
+            WriteTools(Tools);
         }
     }
 
