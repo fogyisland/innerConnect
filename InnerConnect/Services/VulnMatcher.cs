@@ -148,11 +148,48 @@ public sealed class VulnMatcher
             });
         }
 
-        return matches
+        List<VulnMatch> ordered = matches
             .OrderBy(match => VulnSeverity.Rank(match.Severity))
             .ThenByDescending(match => match.Entry.CvssScore)
             .ThenBy(match => match.CveId, StringComparer.Ordinal)
             .ToList();
+
+        // 描述在命中之后才取：候选可能有几万条，命中的通常只有几条。
+        // 比对时一并把描述拉进来，一次查询要分配近 80 MB（实测 linux_kernel 4 万条）。
+        FillDescriptions(ordered);
+
+        return ordered;
+    }
+
+    /// <summary>给命中的条目补上描述文字。</summary>
+    private static void FillDescriptions(IReadOnlyList<VulnMatch> matches)
+    {
+        if (matches.Count == 0)
+        {
+            return;
+        }
+
+        Dictionary<string, string> descriptions = AppServices.Database.GetVulnDescriptions(
+            matches.Select(match => match.CveId).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+
+        ApplyDescriptions(matches, descriptions);
+    }
+
+    /// <summary>
+    /// 把描述写回命中的条目。抽成可单测的纯函数：它保证「比对时不取描述、
+    /// 命中后一定有描述」这条约定不会被悄悄改掉。
+    /// </summary>
+    internal static void ApplyDescriptions(
+        IEnumerable<VulnMatch> matches,
+        IReadOnlyDictionary<string, string> descriptions)
+    {
+        foreach (VulnMatch match in matches)
+        {
+            if (descriptions.TryGetValue(match.CveId, out string? description))
+            {
+                match.Entry.Description = description;
+            }
+        }
     }
 
     /// <summary>

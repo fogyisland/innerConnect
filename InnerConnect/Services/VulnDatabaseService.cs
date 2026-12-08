@@ -363,6 +363,25 @@ public sealed class VulnDatabaseService
     }
 
     /// <summary>
+    /// 判断这条 CVE 是否已被 NVD 撤回（vulnStatus = "Rejected"）。
+    ///
+    /// 抽成纯函数便于单测：这条判断决定「9 万条不是漏洞的东西」要不要入库。
+    /// </summary>
+    internal static bool IsRejected(JsonElement cve)
+    {
+        if (!cve.TryGetProperty("vulnStatus", out JsonElement statusElement))
+        {
+            return false;
+        }
+
+        string? status = statusElement.ValueKind == JsonValueKind.String
+            ? statusElement.GetString()
+            : null;
+
+        return string.Equals(status, "Rejected", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// 把单条 CVE 展开成若干条漏洞记录（每个 CPE 版本区间一条）。
     /// </summary>
     private static void AppendEntries(JsonElement cve, List<VulnEntry> entries)
@@ -372,6 +391,22 @@ public sealed class VulnDatabaseService
             : null;
 
         if (string.IsNullOrWhiteSpace(cveId))
+        {
+            return;
+        }
+
+        // **已撤回（Rejected）的 CVE 不是漏洞**，整个跳过。
+        //
+        // NVD 把「这个 CVE 号从未被使用」「已被撤回」「非安全问题」这类条目
+        // 也放进 feed，状态就是 Rejected，描述是 "Rejected reason: ..."。
+        // 实测它们占了全部条目的两成多（9.1 万 / 41.9 万），却：
+        // - 比对时永远命中不了（没有 CPE，也就没有产品名）；
+        // - 占着数据库体积（描述文字是体积的大头）；
+        // - 被人按 CVE 号搜到时，看着像一条漏洞（其实是「这条不是漏洞」）。
+        //
+        // 没有 CPE 但状态正常的条目（尚在分析中的 CVE）仍然入库，
+        // 便于人工检索——那是原本的意图，不动。
+        if (IsRejected(cve))
         {
             return;
         }

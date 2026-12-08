@@ -75,6 +75,17 @@ public sealed partial class DatabaseService
     }
 
     /// <summary>按产品名查询（比对时用），只返回可能命中的条目。</summary>
+    ///
+    /// **不取 Description。**
+    ///
+    /// 比对只需要 CVE 号、严重级别、厂商、产品与版本区间；
+    /// 描述动辄几百字，而单个产品可能有几万条（实测 linux_kernel 4 万条）。
+    /// 连描述一起取，一次查询就要分配近 80 MB、耗时 400 ms 出头，
+    /// 而扫描里这是**每台主机每个产品一次**。
+    ///
+    /// 描述在命中之后按 CVE 号单独取（见 <see cref="GetVulnDescriptions"/>），
+    /// 命中的通常只有几条。
+    /// </summary>
     public List<VulnEntry> GetVulnEntriesByProduct(string product)
     {
         List<VulnEntry> entries = new();
@@ -86,7 +97,10 @@ public sealed partial class DatabaseService
         using SqliteConnection connection = OpenConnection();
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText = $"""
-            SELECT * FROM VulnEntries
+            SELECT Id, CveId, Severity, CvssScore, Vendor, Product,
+                   VersionStart, VersionEnd, StartInclusive, EndInclusive,
+                   PublishedAt, Source, CreatedAt
+            FROM VulnEntries
             WHERE Product = @product
             ORDER BY {VulnSeverityOrderSql};
             """;
@@ -95,10 +109,57 @@ public sealed partial class DatabaseService
         using SqliteDataReader reader = command.ExecuteReader();
         while (reader.Read())
         {
-            entries.Add(ReadVulnEntry(reader));
+            entries.Add(ReadVulnEntryLite(reader));
         }
 
         return entries;
+    }
+
+    /// <summary>
+    /// 按 CVE 号取描述文字（命中之后才用，条数很少）。
+    /// </summary>
+    public Dictionary<string, string> GetVulnDescriptions(IReadOnlyCollection<string> cveIds)
+    {
+        Dictionary<string, string> descriptions = new(StringComparer.OrdinalIgnoreCase);
+
+        List<string> ids = cveIds
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (ids.Count == 0)
+        {
+            return descriptions;
+        }
+
+        using SqliteConnection connection = OpenConnection();
+        using SqliteCommand command = connection.CreateCommand();
+
+        // IN 的参数数量有上限，分批查。
+        const int BatchSize = 400;
+
+        for (int offset = 0; offset < ids.Count; offset += BatchSize)
+        {
+            List<string> batch = ids.Skip(offset).Take(BatchSize).ToList();
+            List<string> names = batch.Select((_, index) => "@p" + index).ToList();
+
+            command.CommandText =
+                $"SELECT CveId, Description FROM VulnEntries WHERE CveId IN ({string.Join(",", names)});";
+
+            command.Parameters.Clear();
+            for (int index = 0; index < batch.Count; index++)
+            {
+                command.Parameters.AddWithValue(names[index], batch[index]);
+            }
+
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                descriptions[reader.GetString(0)] = reader.GetString(1);
+            }
+        }
+
+        return descriptions;
     }
 
     /// <summary>
@@ -343,6 +404,34 @@ public sealed partial class DatabaseService
             Severity = GetString(reader, "Severity"),
             CvssScore = GetDouble(reader, "CvssScore"),
             Description = GetString(reader, "Description"),
+            Vendor = GetString(reader, "Vendor"),
+            Product = GetString(reader, "Product"),
+            VersionStart = GetString(reader, "VersionStart"),
+            VersionEnd = GetString(reader, "VersionEnd"),
+            StartInclusive = GetInt(reader, "StartInclusive") == 1,
+            EndInclusive = GetInt(reader, "EndInclusive") == 1,
+            PublishedAt = ReadDate(reader, "PublishedAt"),
+            Source = GetString(reader, "Source"),
+            CreatedAt = ReadDate(reader, "CreatedAt") ?? DateTime.Now
+        };
+    }
+
+    /// <summary>
+    /// 读取**不含描述**的条目（比对候选用）。
+    ///
+    /// 描述动辄几百字，单个产品可能有几万条（实测 linux_kernel 4 万条），
+    /// 连描述一起取，一次查询要分配近 80 MB、耗时 400 ms 出头，
+    /// 而这是每台主机每个产品一次。命中之后再单独取描述。
+    /// </summary>
+    private static VulnEntry ReadVulnEntryLite(SqliteDataReader reader)
+    {
+        return new VulnEntry
+        {
+            Id = reader.GetInt32(reader.GetOrdinal("Id")),
+            CveId = GetString(reader, "CveId"),
+            Severity = GetString(reader, "Severity"),
+            CvssScore = GetDouble(reader, "CvssScore"),
+            Description = string.Empty,
             Vendor = GetString(reader, "Vendor"),
             Product = GetString(reader, "Product"),
             VersionStart = GetString(reader, "VersionStart"),
