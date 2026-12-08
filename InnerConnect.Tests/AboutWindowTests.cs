@@ -74,6 +74,27 @@ public sealed class AboutWindowTests
         return block!.Text;
     }
 
+    /// <summary>按文件名定位仓库里的源文件（测试运行在构建输出目录）。</summary>
+    private static string FindSource(string fileName)
+    {
+        System.IO.DirectoryInfo? directory = new(AppContext.BaseDirectory);
+
+        while (directory is not null)
+        {
+            string candidate = System.IO.Path.Combine(
+                directory.FullName, "InnerConnect", "Views", fileName);
+
+            if (System.IO.File.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException($"找不到源文件：{fileName}");
+    }
+
     // ===== 作者与联系方式 =====
 
     [Fact]
@@ -142,19 +163,41 @@ public sealed class AboutWindowTests
 
     // ===== 版本与产品信息 =====
 
+    /// <summary>
+    /// 产品名与说明必须走本地化资源，不能再读程序集元数据。
+    ///
+    /// 程序集元数据（csproj 的 Product / Description）是编译期常量，
+    /// 无法随界面语言变化——英文环境下关于窗口会整块露出中文。
+    /// </summary>
     [Fact]
-    public void 产品名来自程序集元数据()
+    public void 产品名与说明来自本地化资源而非程序集元数据()
+    {
+        Snapshot s = Read();
+
+        Assert.Equal(Core.ProductInfo.DisplayName, s.Product);
+        Assert.Equal(
+            Core.LocalizationService.Get("L.About.Description"),
+            s.Description);
+
+        // 源码层面也要钉住：防止以后"为了不写两份"又退回读元数据。
+        string source = System.IO.File.ReadAllText(FindSource("AboutWindow.xaml.cs"));
+        Assert.DoesNotContain("AssemblyProductAttribute", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("AssemblyDescriptionAttribute", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void 产品名非空且带产品标识()
     {
         Snapshot s = Read();
 
         Assert.False(string.IsNullOrWhiteSpace(s.Product));
-        Assert.Contains("InnerConnect", s.Product);
+        Assert.Contains("InnerConnect", s.Product, StringComparison.Ordinal);
     }
 
     [Fact]
     public void 产品名与ProductInfo一致()
     {
-        // 程序集元数据与代码常量必须同步，否则关于窗口和 PDF 报告会显示不同名字。
+        // 关于窗口与 PDF 报告必须显示同一个名字，否则用户会以为装了两个程序。
         Assert.Equal(Core.ProductInfo.DisplayName, Read().Product);
     }
 

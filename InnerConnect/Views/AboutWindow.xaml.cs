@@ -13,9 +13,16 @@ namespace InnerConnect.Views;
 /// <summary>
 /// 关于窗口。
 ///
-/// 版本号与产品名从程序集元数据读取（见 csproj 的 Version / Product / Description），
-/// 不在代码里另写一份——否则改了 csproj 忘了改代码，两处会不一致。
-/// 作者与联系方式统一取自 <see cref="Core.ProductInfo"/>。
+/// ## 产品名与说明为什么不再读程序集元数据
+///
+/// 以前这两项取自 csproj 的 <c>Product</c> / <c>Description</c>，理由是「不在代码里另写一份」。
+/// 但程序集元数据是**编译期常量**，无法随界面语言变化——英文环境下关于窗口会整块露出中文，
+/// 而且改起来要重新编译。
+///
+/// 现在：显示走 <see cref="Core.ProductInfo"/>（本地化资源），
+/// 程序集元数据只留给 Windows 文件属性（资源管理器 → 属性 → 详细信息），那本来就不能按语言切换。
+///
+/// 版本号仍从程序集读取：它不是文案，不存在翻译问题。
 /// </summary>
 public partial class AboutWindow : Window
 {
@@ -25,14 +32,12 @@ public partial class AboutWindow : Window
 
         Assembly assembly = typeof(AboutWindow).Assembly;
 
-        TbProduct.Text = ReadAttribute<AssemblyProductAttribute>(assembly)?.Product
-            ?? Core.ProductInfo.DisplayName;
+        TbProduct.Text = Core.ProductInfo.DisplayName;
 
         TbVersion.Text = Core.LocalizationService.Format(
             "L.About.Version", assembly.GetName().Version?.ToString(3) ?? "1.0.0");
 
-        TbDescription.Text = ReadAttribute<AssemblyDescriptionAttribute>(assembly)?.Description
-            ?? string.Empty;
+        TbDescription.Text = Core.LocalizationService.Get("L.About.Description");
 
         TbFeatures.Text = Core.LocalizationService.Get("L.About.Features");
         TbAuthor.Text = Core.ProductInfo.Author;
@@ -40,9 +45,6 @@ public partial class AboutWindow : Window
         TbEmail.Text = Core.ProductInfo.AuthorEmail;
         TbRepository.Text = Core.ProductInfo.RepositoryUrl;
     }
-
-    private static T? ReadAttribute<T>(Assembly assembly) where T : Attribute =>
-        assembly.GetCustomAttribute<T>();
 
     private void Link_Click(object sender, MouseButtonEventArgs e)
     {

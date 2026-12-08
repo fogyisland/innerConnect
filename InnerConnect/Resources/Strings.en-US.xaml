@@ -3056,6 +3056,8 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Fingerprint.Printer.Canon">Canon printer</s:String>
     <s:String x:Key="L.Fingerprint.Printer.Brother">Brother printer</s:String>
     <s:String x:Key="L.Fingerprint.Printer.Kyocera">Kyocera printer</s:String>
+    <!-- About window description (assembly metadata is a compile-time constant and cannot follow the language) -->
+    <s:String x:Key="L.About.Description">Intranet asset discovery, remote access, security checks and compliance reporting</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

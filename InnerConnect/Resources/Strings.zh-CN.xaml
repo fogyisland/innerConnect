@@ -3055,6 +3055,8 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Fingerprint.Printer.Canon">Canon 打印机</s:String>
     <s:String x:Key="L.Fingerprint.Printer.Brother">Brother 打印机</s:String>
     <s:String x:Key="L.Fingerprint.Printer.Kyocera">Kyocera 打印机</s:String>
+    <!-- 关于窗口的产品说明（程序集元数据是编译期常量，无法随语言变化） -->
+    <s:String x:Key="L.About.Description">内网资产发现、远程连接、安全体检与合规报告工具</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->
