@@ -8,4 +8,29 @@
       <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
     </application>
   </compatibility>
+
+  <!--
+    DPI 感知：每显示器（PerMonitorV2）。
+
+    ## 为什么需要
+    不声明时进程是「系统级」感知：Windows 会在缩放比不同的屏幕上
+    直接拉伸整个窗口位图，文字发虚、图标模糊。
+
+    ## 已确认不受影响的链路
+    - 远端桌面分辨率仍取 Screen.PrimaryScreen.Bounds（物理像素），与感知模式无关；
+      窗口大小变化继续交给 SmartSizing 等比缩放。
+    - 布局全部用 DIP（MinWidth / 列宽 / GridFill），WPF 在 PerMonitorV2 下会自动换算，
+      并在跨屏拖动时重排。
+    - 内嵌 SSH 终端与 PDF 预览走 WebView2，它自身就是 DPI 感知的。
+
+    ## 需要留意
+    远端桌面分辨率是**连接时定死**的：会话中途把窗口拖到缩放比不同的屏幕，
+    画面会由 SmartSizing 缩放（不会重设远端分辨率），需要精确像素时重连一次即可。
+  -->
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/PM</dpiAware>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2, PerMonitor</dpiAwareness>
+    </windowsSettings>
+  </application>
 </assembly>

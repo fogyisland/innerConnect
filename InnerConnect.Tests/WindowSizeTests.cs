@@ -84,6 +84,41 @@ public sealed class WindowSizeTests
         Assert.Contains("{DynamicResource L.Product.Tagline}", xaml, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// 必须声明每显示器 DPI 感知。
+    ///
+    /// 不声明时进程是「系统级」感知（实测值为 1），Windows 会在缩放比不同的屏幕上
+    /// 直接拉伸窗口位图，文字发虚。这条声明很容易在整理清单时被顺手删掉，
+    /// 而删掉之后不会有任何报错——只是画面变糊。
+    /// </summary>
+    [Fact]
+    public void 清单必须声明每显示器DPI感知()
+    {
+        string manifest = File.ReadAllText(FindProjectFile("app.manifest"));
+
+        Assert.Contains("PerMonitorV2", manifest, StringComparison.Ordinal);
+        Assert.Contains("dpiAwareness", manifest, StringComparison.Ordinal);
+        Assert.Contains("dpiAware", manifest, StringComparison.Ordinal);
+    }
+
+    private static string FindProjectFile(string fileName)
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+
+        while (directory is not null)
+        {
+            string candidate = Path.Combine(directory.FullName, "InnerConnect", fileName);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException($"找不到项目文件：{fileName}");
+    }
+
     private static string FindMainWindowXaml()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
