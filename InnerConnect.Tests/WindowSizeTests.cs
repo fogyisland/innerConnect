@@ -85,20 +85,21 @@ public sealed class WindowSizeTests
     }
 
     /// <summary>
-    /// 必须声明每显示器 DPI 感知。
+    /// DPI 感知必须保持系统级（清单里不声明）。
     ///
-    /// 不声明时进程是「系统级」感知（实测值为 1），Windows 会在缩放比不同的屏幕上
-    /// 直接拉伸窗口位图，文字发虚。这条声明很容易在整理清单时被顺手删掉，
-    /// 而删掉之后不会有任何报错——只是画面变糊。
+    /// 曾试过声明 PerMonitorV2，实测显示有问题后回退。
+    /// 这条断言的作用是**防止有人顺手把声明加回来**：
+    /// 加回来不会报错，只会让界面比例悄悄变样，而发现时往往已经发版。
+    ///
+    /// 只检查声明元素，不检查注释——注释里要如实记下试过又退回的原因。
     /// </summary>
     [Fact]
-    public void 清单必须声明每显示器DPI感知()
+    public void 清单不得声明每显示器DPI感知()
     {
         string manifest = File.ReadAllText(FindProjectFile("app.manifest"));
 
-        Assert.Contains("PerMonitorV2", manifest, StringComparison.Ordinal);
-        Assert.Contains("dpiAwareness", manifest, StringComparison.Ordinal);
-        Assert.Contains("dpiAware", manifest, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"<dpiAwareness\b", manifest);
+        Assert.DoesNotMatch(@"<dpiAware\b", manifest);
     }
 
     private static string FindProjectFile(string fileName)

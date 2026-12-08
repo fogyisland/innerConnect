@@ -10,27 +10,14 @@
   </compatibility>
 
   <!--
-    DPI 感知：每显示器（PerMonitorV2）。
+    DPI 感知：保持系统级（不声明即系统级）。
 
-    ## 为什么需要
-    不声明时进程是「系统级」感知：Windows 会在缩放比不同的屏幕上
-    直接拉伸整个窗口位图，文字发虚、图标模糊。
+    ## 为什么曾经试过每显示器（PerMonitorV2）又退回来
+    试过声明 PerMonitorV2：理论上跨不同缩放比的屏幕时文字更清晰，
+    但实测显示有问题（界面比例与预期不符），因此回退。
 
-    ## 已确认不受影响的链路
-    - 远端桌面分辨率仍取 Screen.PrimaryScreen.Bounds（物理像素），与感知模式无关；
-      窗口大小变化继续交给 SmartSizing 等比缩放。
-    - 布局全部用 DIP（MinWidth / 列宽 / GridFill），WPF 在 PerMonitorV2 下会自动换算，
-      并在跨屏拖动时重排。
-    - 内嵌 SSH 终端与 PDF 预览走 WebView2，它自身就是 DPI 感知的。
-
-    ## 需要留意
-    远端桌面分辨率是**连接时定死**的：会话中途把窗口拖到缩放比不同的屏幕，
-    画面会由 SmartSizing 缩放（不会重设远端分辨率），需要精确像素时重连一次即可。
+    改成 PerMonitorV2 会同时改变整套布局的缩放路径，
+    其中远端桌面最敏感（它按主屏物理像素在连接时定死分辨率）。
+    在没有条件逐屏实测之前，不再动这里。
   -->
-  <application xmlns="urn:schemas-microsoft-com:asm.v3">
-    <windowsSettings>
-      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/PM</dpiAware>
-      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2, PerMonitor</dpiAwareness>
-    </windowsSettings>
-  </application>
 </assembly>
