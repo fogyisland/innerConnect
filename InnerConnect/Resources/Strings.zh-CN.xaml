@@ -3057,6 +3057,9 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Fingerprint.Printer.Kyocera">Kyocera 打印机</s:String>
     <!-- 关于窗口的产品说明（程序集元数据是编译期常量，无法随语言变化） -->
     <s:String x:Key="L.About.Description">内网资产发现、远程连接、安全体检与合规报告工具</s:String>
+    <!-- 切换语言前的确认提示：说清哪些会立即刷新、哪些要重开或重跑 -->
+    <s:String x:Key="L.Settings.Language.ConfirmTitle">切换界面语言</s:String>
+    <s:String x:Key="L.Settings.Language.ConfirmBody" xml:space="preserve">切换后界面会立即换成所选语言，但有几处不会自动刷新：&#x0a;&#x0a;• 已打开的窗口（关于、主机详情、凭据编辑等）需要关闭后重开&#x0a;• 已生成的结果（网络查询、口令审计、安全检测）需要重新执行&#x0a;• 已保存的记录（审计日志、报告、漏洞条目）保持写入时的语言&#x0a;&#x0a;确定要切换吗？</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">审计完成：{0} 项发现（其中 {1} 项因权限不足无法判定）。</s:String>
 
     <!-- 策略显示值 -->

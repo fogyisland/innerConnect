@@ -3058,6 +3058,9 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Fingerprint.Printer.Kyocera">Kyocera printer</s:String>
     <!-- About window description (assembly metadata is a compile-time constant and cannot follow the language) -->
     <s:String x:Key="L.About.Description">Intranet asset discovery, remote access, security checks and compliance reporting</s:String>
+    <!-- Confirmation before switching language: spell out what refreshes immediately and what needs reopening or re-running -->
+    <s:String x:Key="L.Settings.Language.ConfirmTitle">Switch interface language</s:String>
+    <s:String x:Key="L.Settings.Language.ConfirmBody" xml:space="preserve">The interface switches immediately, but a few things do not refresh on their own:&#x0a;&#x0a;- Windows that are already open (About, host details, credential editor and so on) must be closed and reopened&#x0a;- Results that were already produced (network queries, password audit, security scan) must be run again&#x0a;- Saved records (audit logs, reports, vulnerability entries) keep the language they were written in&#x0a;&#x0a;Switch anyway?</s:String>
     <s:String x:Key="L.AdAudit.Status.UnknownCount">Audit complete: {0} findings ({1} of them undeterminable due to insufficient permissions).</s:String>
 
     <!-- Policy display values -->

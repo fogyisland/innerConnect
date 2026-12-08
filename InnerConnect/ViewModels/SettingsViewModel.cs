@@ -56,17 +56,46 @@ public sealed class SettingsViewModel : ObservableObject
     ///
     /// 立刻生效而不是等「保存设置」：语言是最容易试错的一项，
     /// 用户切过去发现不合适要能马上切回来。延迟生效会让这个探索变得难受。
+    ///
+    /// ## 切换前必须提示
+    ///
+    /// 切换后**不是所有东西都会自动刷新**：已打开的窗口要关掉重开，
+    /// 已生成的结果要重新执行，已落库的记录保持写入时的语言。
+    /// 不提示的话，用户会以为「切了没生效」——主窗口标题就曾因此被当成缺陷上报。
+    /// 所以先弹确认，取消时把选中项改回原值（直接写字段，避免再次进入本 setter）。
     /// </summary>
     public Core.LanguageOption SelectedLanguage
     {
         get => _selectedLanguage;
         set
         {
-            if (!Set(ref _selectedLanguage, value) || value is null)
+            if (value is null || ReferenceEquals(value, _selectedLanguage))
             {
                 return;
             }
 
+            if (value.Language == Core.LocalizationService.Current)
+            {
+                Set(ref _selectedLanguage, value);
+                return;
+            }
+
+            // 提示用**切换前**的语言：用户此刻读的是当前界面。
+            MessageBoxResult result = MessageBox.Show(
+                Core.LocalizationService.Get("L.Settings.Language.ConfirmBody"),
+                Core.LocalizationService.Get("L.Settings.Language.ConfirmTitle"),
+                MessageBoxButton.OKCancel,
+                MessageBoxImage.Information,
+                MessageBoxResult.OK);
+
+            if (result != MessageBoxResult.OK)
+            {
+                // 回滚到原选中项：写字段 + 通知界面，不走 setter（否则会再弹一次）。
+                OnPropertyChanged(nameof(SelectedLanguage));
+                return;
+            }
+
+            Set(ref _selectedLanguage, value);
             Core.LocalizationService.SetLanguage(value.Language);
         }
     }

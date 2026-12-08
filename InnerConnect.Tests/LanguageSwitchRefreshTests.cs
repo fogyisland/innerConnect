@@ -131,6 +131,68 @@ public sealed class LanguageSwitchRefreshTests
         Assert.Contains("_expiryFilterIndex = ResolveExpiryIndex(value)", hosts, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// 切换语言前必须弹确认，且取消时把选中项改回原值。
+    ///
+    /// 不提示的话，用户会以为「切了没生效」——已打开的窗口、已生成的结果都不会自动刷新。
+    /// 取消却留下一个没生效的选择更糟：下拉框显示新语言，界面还是旧语言。
+    /// </summary>
+    [Fact]
+    public void 切换语言前弹确认且取消时回滚()
+    {
+        string source = ReadViewModel(Path.Combine("ViewModels", "SettingsViewModel.cs"));
+
+        Assert.Contains("L.Settings.Language.ConfirmTitle", source, StringComparison.Ordinal);
+        Assert.Contains("L.Settings.Language.ConfirmBody", source, StringComparison.Ordinal);
+        Assert.Contains("MessageBoxButton.OKCancel", source, StringComparison.Ordinal);
+
+        // 取消分支必须回滚选中项。
+        Assert.Contains("if (result != MessageBoxResult.OK)", source, StringComparison.Ordinal);
+        Assert.Contains("OnPropertyChanged(nameof(SelectedLanguage))", source, StringComparison.Ordinal);
+
+        // 提示必须出现在真正切换之前，否则等于没提示。
+        int confirmIndex = source.IndexOf(
+            "L.Settings.Language.ConfirmBody", StringComparison.Ordinal);
+        int applyIndex = source.IndexOf(
+            "Core.LocalizationService.SetLanguage(value.Language)", StringComparison.Ordinal);
+
+        Assert.True(confirmIndex > 0, "找不到确认提示");
+        Assert.True(applyIndex > confirmIndex, "确认提示必须出现在切换语言之前");
+    }
+
+    /// <summary>确认提示的文案必须中英都有，否则英文界面会弹出空标题或空正文。</summary>
+    [Fact]
+    public void 确认提示文案中英齐备()
+    {
+        foreach (string fileName in new[] { "Strings.zh-CN.xaml", "Strings.en-US.xaml" })
+        {
+            string pack = ReadResource(fileName);
+
+            Assert.Contains("x:Key=\"L.Settings.Language.ConfirmTitle\"", pack, StringComparison.Ordinal);
+            Assert.Contains("x:Key=\"L.Settings.Language.ConfirmBody\"", pack, StringComparison.Ordinal);
+        }
+    }
+
+    private static string ReadResource(string fileName)
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+
+        while (directory is not null)
+        {
+            string candidate = Path.Combine(
+                directory.FullName, "InnerConnect", "Resources", fileName);
+
+            if (File.Exists(candidate))
+            {
+                return File.ReadAllText(candidate);
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException($"找不到资源文件：{fileName}");
+    }
+
     private static string ReadViewModel(string relative)
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
