@@ -77,6 +77,33 @@ public sealed partial class DatabaseService
     }
 
     /// <summary>
+    /// 旧版本数据库的位置（%LocalAppData%\InnerConnect）。
+    ///
+    /// 旧版本把库放在那里，新版本改放程序目录。**新位置没有库、旧位置有**时，
+    /// 说明这是一次「从旧版升级」——要不要把旧数据搬过来，交给用户决定
+    /// （见 <see cref="TryFindLegacyDatabase"/>）。
+    /// </summary>
+    public static string LegacyFolder => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "InnerConnect");
+
+    /// <summary>
+    /// 检查是否存在旧版本的数据库（纯文件检查，不需要打开数据库）。
+    ///
+    /// 存在的含义：用户可能从旧版升级而来。**本方法不做任何拷贝**——
+    /// 搬不搬由用户决定，否则新装的程序会莫名其妙多出几年前的资产。
+    ///
+    /// <paramref name="legacyFolder"/> 为空时用默认的旧位置；
+    /// 传参是为了让测试能指向临时目录，不去动用户真实的旧库。
+    /// </summary>
+    public static bool TryFindLegacyDatabase(out string legacyPath, string? legacyFolder = null)
+    {
+        string root = legacyFolder ?? LegacyFolder;
+        legacyPath = System.IO.Path.Combine(root, DatabaseFileName);
+        return System.IO.File.Exists(legacyPath);
+    }
+
+    /// <summary>
     /// 把旧版本放在 <c>%LocalAppData%\InnerConnect</c> 的数据库迁移到新位置。
     ///
     /// <paramref name="legacyFolder"/> 为空时用默认的旧位置；

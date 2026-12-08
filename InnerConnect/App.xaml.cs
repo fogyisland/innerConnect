@@ -17,6 +17,58 @@ public partial class App : Application
     /// <summary>忘记程序锁密码时的恢复参数。</summary>
     private const string ResetLockArgument = "--reset-lock";
 
+    /// <summary>用户选择「不导入旧数据」的标记文件名（放在数据目录里）。</summary>
+    private const string LegacyDeclinedFileName = "legacy-import-declined.txt";
+
+    /// <summary>
+    /// 检测到旧版本的数据时，问用户要不要导入。
+    ///
+    /// 默认是**不导入**：新装的程序应当是干净的。旧数据仍然留在原处
+    /// （%LocalAppData%\InnerConnect\innerconnect.db），需要的话可以自己拷过来，
+    /// 提示里会把这个路径写清楚。
+    ///
+    /// 用户选择「不导入」后记下一个标记文件，之后不再打扰。
+    /// </summary>
+    private static void OfferLegacyDataImport()
+    {
+        if (!InnerConnect.Data.DatabaseService.TryFindLegacyDatabase(out string legacyPath))
+        {
+            return;
+        }
+
+        string dataFolder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data");
+        string declinedMarker = System.IO.Path.Combine(dataFolder, LegacyDeclinedFileName);
+
+        if (System.IO.File.Exists(declinedMarker))
+        {
+            return;
+        }
+
+        string body = Core.LocalizationService.Format("L.LegacyData.AskBody", legacyPath);
+        MessageBoxResult answer = MessageBox.Show(
+            body,
+            Core.LocalizationService.Get("L.LegacyData.AskTitle"),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (answer == MessageBoxResult.Yes)
+        {
+            InnerConnect.Data.DatabaseService.MigrateFromLegacyLocation(dataFolder);
+            return;
+        }
+
+        try
+        {
+            System.IO.Directory.CreateDirectory(dataFolder);
+            System.IO.File.WriteAllText(declinedMarker, legacyPath);
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
+        {
+            // 写标记失败只会导致下次再问一次，不影响启动。
+            System.Diagnostics.Debug.WriteLine("写入「不导入旧数据」标记失败：" + exception.Message);
+        }
+    }
+
     public App()
     {
         // 未显式创建主窗口，改为在 OnStartup 中按需创建。
@@ -33,6 +85,13 @@ public partial class App : Application
         // 全局异常兜底必须在最前面注册好，否则初始化阶段的崩溃会没有任何提示。
         try
         {
+            // 旧版本的数据要不要搬过来，先问用户。
+            //
+            // 原先是无条件自动迁移，结果是：新装的程序里莫名其妙多出几年前的资产，
+            // 还会被旧版本设过的程序锁挡在门外（锁已不再迁移，但数据仍然会）。
+            // 默认应该是**空库**：工具装在哪就是哪，搬不搬旧数据是用户的事。
+            OfferLegacyDataImport();
+
             AppServices.Database.Initialize();
             AppServices.Settings.Load();
 

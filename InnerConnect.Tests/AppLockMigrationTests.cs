@@ -84,6 +84,50 @@ public sealed class AppLockMigrationTests
     }
 
     /// <summary>
+    /// 只检测、不搬：没点「导入」之前，新位置必须没有数据库。
+    ///
+    /// 这是「新装的程序应该是空的」这条约定的守卫——原先是无条件自动迁移，
+    /// 结果新副本里莫名多出几年前的资产，还被旧版设过的程序锁挡在门外。
+    /// </summary>
+    [Fact]
+    public void 未导入时新位置不得出现数据库()
+    {
+        using TempWorkspace workspace = new();
+
+        string legacyFolder = Path.Combine(workspace.Root, "legacy");
+        Directory.CreateDirectory(legacyFolder);
+        string legacyPath = Path.Combine(legacyFolder, "innerconnect.db");
+
+        CreateLegacyDatabase(legacyPath, lockEnabled: true, generalValue: "{}");
+
+        string newFolder = Path.Combine(workspace.Root, "new");
+        Directory.CreateDirectory(newFolder);
+
+        // 只做检测：这一步不碰文件系统里的库。
+        Assert.True(
+            DatabaseService.TryFindLegacyDatabase(out string found, legacyFolder),
+            "应当检测到旧库");
+        Assert.Equal(legacyPath, found);
+
+        // 没有调用迁移，新位置就该是空的。
+        Assert.False(File.Exists(Path.Combine(newFolder, "innerconnect.db")));
+    }
+
+    /// <summary>
+    /// 旧库检测必须指向真实存在的旧位置，而不是随便一个路径。
+    /// </summary>
+    [Fact]
+    public void 旧库位置固定在用户数据目录()
+    {
+        string expected = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "InnerConnect",
+            "innerconnect.db");
+
+        Assert.Equal(expected, Path.Combine(DatabaseService.LegacyFolder, "innerconnect.db"));
+    }
+
+    /// <summary>
     /// 恢复路径必须只清锁，不动其它数据。
     /// </summary>
     [Fact]
