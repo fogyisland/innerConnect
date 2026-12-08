@@ -49,11 +49,28 @@ dotnet run --project InnerConnect/InnerConnect.csproj
 dotnet test InnerConnect.Tests/InnerConnect.Tests.csproj
 ```
 
-发布单文件版本示例：
+发布请用仓库自带的脚本，不要手工打包 bin 目录：
 
 ```powershell
-dotnet publish InnerConnect/InnerConnect.csproj -c Release -r win-x64 --self-contained false
+powershell -ExecutionPolicy Bypass -File .\publish-release.ps1
 ```
+
+脚本会依次做三件事：先跑质量门禁（构建 + 单元测试），再把程序发布到全新的
+`artifacts\publish\<版本>-<运行时>\` 目录，最后检查产物内容并打包成
+`artifacts\InnerConnect-<版本>-<运行时>.zip`。
+
+也可以只审计一份已有的产物（不构建、不打包）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\publish-release.ps1 -VerifyOnly .\artifacts\publish\1.0.0-win-x64
+```
+
+> **发布包里不能有当前的数据。**
+>
+> 程序运行后会在程序目录留下资产库数据库、审计日志、正式 PDF 报告、口令字典、
+> 浏览器用户数据等文件——直接打包 bin 目录等于把内网资产清单和评估报告一起发出去。
+> 脚本会在打包前逐项检查，发现任何一项就**中止发布、不产出压缩包**。
+> 源码可以推到 GitHub，但发布产物必须干净。
 
 ### 发布依赖清单
 

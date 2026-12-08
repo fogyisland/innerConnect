@@ -798,3 +798,44 @@ dotnet test InnerConnect.Tests/InnerConnect.Tests.csproj    # 必须全部通过
 ```
 
 启动程序，确认十页均可正常切换、无启动异常。
+
+## 发布（产物不得含当前数据）
+
+**发布一律走脚本，不要手工打包 bin 目录**：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\publish-release.ps1
+```
+
+脚本按顺序做三件事，任何一步不过就中止、**不产出压缩包**：
+
+1. **质量门禁**：构建 + 全部单元测试（对应上面那份验证清单）
+2. **发布到全新目录**：`artifacts\publish\<版本>-<运行时>\`——
+   绝不复用跑过程序的 `bin` 目录，那里可能有正在使用的数据
+3. **内容检查 + 打包**：检查通过才生成 `artifacts\*.zip`
+
+### 为什么第 3 步不能省
+
+程序运行后会在**程序目录**留下这些（都相对 `AppDomain.CurrentDomain.BaseDirectory`）：
+
+| 路径 | 内容 | 敏感性 |
+|---|---|---|
+| `data\` | 资产库数据库（IP、主机名、备注）+ 审计日志 + 报告快照 | **极高** |
+| `reports\` | 安全检测 / 漏洞扫描的正式 PDF 报告、整改台账 | **极高** |
+| `InnerConnect.exe.WebView2\` | 内嵌浏览器用户数据 | 中 |
+| `dictionaries\` | 运行时下载的口令字典 | 低 |
+| `help\` | 由 `docs\*.md` 生成的 HTML 帮助页 | 低（可再生） |
+
+直接打包 `bin` 目录，等于把内网资产清单和安全评估报告一起发出去。
+实测 `data\innerconnect.db` 单文件就有 260 MB 量级。
+
+### 约定
+
+- **源码可以推到 GitHub，发布产物必须干净**。`.gitignore` 已挡住 `*.db`、
+  `**/bin/**/data/`、`artifacts/`，这些规则不许放松。
+- 发布脚本里的禁止项清单（目录名 + 文件通配符）是**硬门禁**，
+  `ReleasePackagingTests` 会检查它没有被删掉。
+- 脚本必须存成 **UTF-8 带 BOM**：Windows PowerShell 5.1 读无 BOM 的 .ps1 会按
+  ANSI 解码，中文注释里的字节会被当成语法，报出一堆莫名其妙的 `)` 错误。
+- 调试符号（`*.pdb`）会嵌构建机源码路径，公开发布前由脚本移除。
+- 审计一份已有产物用 `-VerifyOnly <目录>`：只检查、不构建不打包。
