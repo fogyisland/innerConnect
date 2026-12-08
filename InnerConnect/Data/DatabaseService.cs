@@ -60,13 +60,15 @@ public sealed partial class DatabaseService
 
         _databasePath = explicitDatabasePath ?? System.IO.Path.Combine(folder, DatabaseFileName);
 
-        // 一次性迁移：旧版本把数据库放在 %LocalAppData%\InnerConnect，
-        // 若新位置还没有数据库而旧位置有，则先拷贝过来，避免用户数据丢失。
-        // 显式指定路径时不迁移——那个库不属于程序目录，迁移语义不成立。
-        if (explicitDatabasePath is null)
-        {
-            MigrateFromLegacyLocation(folder);
-        }
+        // **这里不做旧库迁移。**
+        //
+        // 旧版本把库放在 %LocalAppData%\InnerConnect，升级时要不要把旧数据搬过来，
+        // 必须由用户决定（见 App.OfferLegacyDataImport）——搬与不搬是两种完全不同
+        // 的结果：新装的程序理应是空的。
+        //
+        // 早先这里是无条件迁移，于是「先弹窗问、用户点了否、构造函数照样搬」，
+        // 询问框形同虚设：库里照样凭空多出几年前的资产。
+        // 现在只有用户明确同意时，App 才会调用 MigrateFromLegacyLocation。
 
         // Default Timeout 让并发写入等待而不是立刻抛 “database is locked”。
         _connectionString = $"Data Source={_databasePath};Default Timeout=15";
