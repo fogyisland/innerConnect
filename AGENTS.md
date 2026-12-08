@@ -811,6 +811,23 @@ if (!match.IsReliable && severity > SecuritySeverity.Low)
 **所有 RDP 入口走同一条路**：分组页「RDP 连接」、远程连接页表格「RDP」、
 双击主机后详情窗口里的「RDP」，都弹同一个凭据窗口。
 （详情窗口里的 RDP 原来走的是外部 mstsc，与分组页不一致，已统一。）
+SSH 同理：三处都走内置（凭据窗口 + 内嵌终端），外部 ssh 只剩远程连接页的「外部」按钮。
+
+**连接入口按系统类型显示**（用户明确要求）：
+
+- 选中的主机是 **Windows** → 不显示 SSH；
+- 选中的主机是 **Linux** → 不显示 RDP；
+- 端口没开的同样不显示（系统类型只是第二道筛子）；
+- 系统类型「未知」时两个都显示——猜不出来就都留着。
+
+三处入口都要照这个规则来：分组页工具栏（按 `SelectedHost`）、
+远程连接页表格（按行的 `HostInfo`）、主机详情窗口（按该主机）。
+`HostInfo.IsWindowsSystem` / `IsLinuxSystem` 是唯一判据，
+`SystemType` 变化时要发通知，否则按钮显示会停在旧值上。
+
+> **测绑定要真的挂到窗口上**：离屏的 `UserControl` 里绑定不会生效
+> （`BindingExpression.Status` 是 `Unattached`），
+> 断言 Visibility 会假失败。做法是塞一个 `Left = -4000` 的离屏 `Window` 里 `Show()`。
 
 网关属性在 `IMsRdpClientTransportSettings*`（2/3/4 逐版增加凭据与预认证），
 **不在 `IMsRdpClientAdvancedSettings`**。取值方式与第 4 条同源：

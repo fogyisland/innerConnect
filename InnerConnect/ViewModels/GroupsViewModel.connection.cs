@@ -53,6 +53,28 @@ public sealed partial class GroupsViewModel : ObservableObject
         AppEvents.RaiseEmbeddedRdpRequested(host);
     }
 
+    /// <summary>
+    /// 内置 SSH 连接（凭据窗口 + 程序内嵌终端）。
+    ///
+    /// 与 RDP 同理：分组页、主机详情窗口、远程连接页三处走同一条路。
+    /// </summary>
+    public void ConnectEmbeddedSshTo(HostInfo host)
+    {
+        AppEvents.RaiseEmbeddedSshRequested(host);
+    }
+
+    private void ConnectEmbeddedSsh()
+    {
+        if (SelectedHost is null)
+        {
+            MessageBox.Show(Core.LocalizationService.Get("L.Groups.SelectHostFirstShort"), Core.LocalizationService.Get("L.Groups.Tip.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        ConnectEmbeddedSshTo(SelectedHost);
+        StatusMessage = Core.LocalizationService.Format("L.Groups.Status.OpeningEmbeddedSsh", SelectedHost.DisplayName);
+    }
+
     private void Connect(string kind)
     {
         if (SelectedHost is null)

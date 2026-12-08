@@ -65,6 +65,7 @@ public sealed class RemoteViewModel : ObservableObject
         AppEvents.HostsChanged += OnHostsChanged;
         AppEvents.SettingsChanged += OnSettingsChanged;
         AppEvents.EmbeddedRdpRequested += OnEmbeddedRdpRequested;
+        AppEvents.EmbeddedSshRequested += OnEmbeddedSshRequested;
         AppEvents.DirectConnectionRequested += OnDirectConnectionRequested;
 
         // 会话标题、主机计数、状态栏都是现拼的，切语言要重算。
@@ -540,6 +541,14 @@ public sealed class RemoteViewModel : ObservableObject
     }
 
     private void OnEmbeddedRdpRequested(HostInfo host) => ConnectEmbedded(host);
+
+    /// <summary>
+    /// 响应别处发起的内置 SSH 请求（分组页、主机详情窗口）。
+    ///
+    /// 走的是同一个 ConnectEmbeddedSsh：凭据窗口 + 内嵌终端，
+    /// 不再另起一个外部 ssh 客户端窗口。
+    /// </summary>
+    private void OnEmbeddedSshRequested(HostInfo host) => ConnectEmbeddedSsh(host);
 
     /// <summary>
     /// 响应 MCP 等编程接口发来的直连请求：按协议直接建立内置 RDP/SSH 会话或外部连接，

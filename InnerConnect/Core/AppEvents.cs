@@ -15,6 +15,9 @@ public static class AppEvents
     /// <summary>请求以嵌入方式打开 RDP 会话（参数为主机信息）。</summary>
     public static event Action<HostInfo>? EmbeddedRdpRequested;
 
+    /// <summary>请求以嵌入方式打开 SSH 会话（参数为主机信息）。</summary>
+    public static event Action<HostInfo>? EmbeddedSshRequested;
+
     /// <summary>请求通过编程接口（如 MCP）免弹窗直连远程协议（RDP/SSH/Telnet）。</summary>
     public static event Action<DirectConnectionRequest>? DirectConnectionRequested;
 
@@ -38,6 +41,8 @@ public static class AppEvents
     public static void RaiseSettingsChanged() => SettingsChanged?.Invoke();
 
     public static void RaiseEmbeddedRdpRequested(HostInfo host) => EmbeddedRdpRequested?.Invoke(host);
+
+    public static void RaiseEmbeddedSshRequested(HostInfo host) => EmbeddedSshRequested?.Invoke(host);
 
     public static void RaiseDirectConnectionRequested(DirectConnectionRequest request) =>
         DirectConnectionRequested?.Invoke(request);

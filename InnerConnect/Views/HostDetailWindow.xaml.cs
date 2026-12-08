@@ -278,8 +278,13 @@ public partial class HostDetailWindow : Window
             : remoteHint;
 
         // 只有对应端口开放才给连接按钮：否则点开只会是一个连不上的窗口。
-        BtnConnectRdp.Visibility = _host.IsPort3389Open ? Visibility.Visible : Visibility.Collapsed;
-        BtnConnectSsh.Visibility = _host.IsPort22Open ? Visibility.Visible : Visibility.Collapsed;
+        // 再按系统类型筛一遍：Windows 机器不给 SSH 入口，Linux 机器不给 RDP 入口。
+        BtnConnectRdp.Visibility = _host.IsPort3389Open && !_host.IsLinuxSystem
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        BtnConnectSsh.Visibility = _host.IsPort22Open && !_host.IsWindowsSystem
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
         // SSH 按钮在没有 22 但 RDP 可用时不需要占位；两者都不可用时整排连接按钮隐藏。
         if (BtnConnectRdp.Visibility == Visibility.Collapsed

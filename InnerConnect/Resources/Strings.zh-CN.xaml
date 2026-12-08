@@ -560,6 +560,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <!-- 连接 -->
     <s:String x:Key="L.Groups.SelectHostFirstShort">请先选中一台服务器。</s:String>
     <s:String x:Key="L.Groups.Status.OpeningEmbeddedRdp">正在打开嵌入式 RDP：{0}</s:String>
+    <s:String x:Key="L.Groups.Status.OpeningEmbeddedSsh">正在打开嵌入式 SSH：{0}</s:String>
     <s:String x:Key="L.Groups.Status.ConnectionStarted">已发起连接：{0} {1}</s:String>
     <s:String x:Key="L.Groups.ConnectFailed.Title">连接失败</s:String>
     <s:String x:Key="L.Groups.NoCustomTool">请先在“设置”中添加自定义工具。</s:String>

@@ -187,13 +187,17 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">
+                                                    <!-- Linux 机器不显示 RDP，Windows 机器不显示 SSH：
+                                                         按系统类型给出用户真正用得上的入口。 -->
                                                     <Button Content="RDP" Style="{StaticResource RowPrimaryButton}"
                                                             Command="{Binding DataContext.ConnectEmbeddedHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}"
+                                                            Visibility="{Binding IsLinuxSystem, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"
                                                             ToolTip="{DynamicResource L.Remote.RowRdpTip}"/>
                                                     <Button Content="SSH" Style="{StaticResource RowButton}"
                                                             Command="{Binding DataContext.ConnectEmbeddedSshHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}"
+                                                            Visibility="{Binding IsWindowsSystem, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"
                                                             ToolTip="{DynamicResource L.Remote.RowSshTip}"/>
                                                     <Button Content="{DynamicResource L.Remote.Btn.ExternalShort}" Style="{StaticResource RowButton}"
                                                             Command="{Binding DataContext.ConnectHostCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"

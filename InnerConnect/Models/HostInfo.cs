@@ -59,8 +59,29 @@ public sealed class HostInfo : ObservableObject
     public string SystemType
     {
         get => _systemType;
-        set => Set(ref _systemType, value);
+        set
+        {
+            if (Set(ref _systemType, value))
+            {
+                OnPropertyChanged(nameof(IsWindowsSystem));
+                OnPropertyChanged(nameof(IsLinuxSystem));
+            }
+        }
     }
+
+    /// <summary>
+    /// 是否是 Windows 系统。
+    ///
+    /// 用来决定要不要显示 SSH 入口：Windows 机器基本不用 SSH。
+    /// </summary>
+    public bool IsWindowsSystem => SystemType == SystemTypes.Windows;
+
+    /// <summary>
+    /// 是否是 Linux 系统。
+    ///
+    /// 用来决定要不要显示 RDP 入口：Linux 机器基本不用远程桌面。
+    /// </summary>
+    public bool IsLinuxSystem => SystemType == SystemTypes.Linux;
 
     public string GroupName
     {

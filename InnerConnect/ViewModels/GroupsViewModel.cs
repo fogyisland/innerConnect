@@ -132,7 +132,7 @@ public sealed partial class GroupsViewModel : ObservableObject
         EditHostCommand = new RelayCommand(_ => EditHost(), _ => SelectedHost is not null);
         DeleteHostCommand = new RelayCommand(_ => DeleteHost(), _ => SelectedHost is not null);
         ConnectRdpCommand = new RelayCommand(_ => ConnectEmbeddedRdp());
-        ConnectSshCommand = new RelayCommand(_ => Connect(ConnectionKinds.Ssh));
+        ConnectSshCommand = new RelayCommand(_ => ConnectEmbeddedSsh());
         ConnectTelnetCommand = new RelayCommand(_ => Connect(ConnectionKinds.Telnet));
         ConnectCustomCommand = new RelayCommand(_ => ConnectCustom());
         FirstPageCommand = new RelayCommand(_ => GoToPage(1));

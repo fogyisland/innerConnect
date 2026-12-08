@@ -87,8 +87,10 @@
                     <Button Content="{DynamicResource L.Groups.Btn.Edit}" Command="{Binding EditHostCommand}"/>
                     <Button Content="{DynamicResource L.Groups.Btn.Delete}" Command="{Binding DeleteHostCommand}" Style="{StaticResource DangerButton}"/>
                     <Border Width="1" Background="{StaticResource BrushBorder}" Margin="6,4,10,4"/>
-                    <Button Content="{DynamicResource L.Groups.Btn.Rdp}" Command="{Binding ConnectRdpCommand}" Style="{StaticResource SuccessButton}"/>
-                    <Button Content="{DynamicResource L.Groups.Btn.Ssh}" Command="{Binding ConnectSshCommand}" Style="{StaticResource SuccessButton}"/>
+                    <Button x:Name="BtnConnectRdp" Content="{DynamicResource L.Groups.Btn.Rdp}" Command="{Binding ConnectRdpCommand}" Style="{StaticResource SuccessButton}"
+                            Visibility="{Binding IsSelectedHostLinux, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"/>
+                    <Button x:Name="BtnConnectSsh" Content="{DynamicResource L.Groups.Btn.Ssh}" Command="{Binding ConnectSshCommand}" Style="{StaticResource SuccessButton}"
+                            Visibility="{Binding IsSelectedHostWindows, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"/>
                     <Button Content="Telnet" Command="{Binding ConnectTelnetCommand}" Style="{StaticResource SuccessButton}"/>
                     <ComboBox ItemsSource="{Binding CustomTools}" SelectedItem="{Binding SelectedCustomTool}"
                               DisplayMemberPath="Name" Width="132" Height="30" Margin="4,0,8,0"/>

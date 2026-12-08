@@ -47,9 +47,27 @@ public sealed partial class GroupsViewModel : ObservableObject
                 PowerOffCommand.RaiseCanExecuteChanged();
                 RebootCommand.RaiseCanExecuteChanged();
                 HibernateCommand.RaiseCanExecuteChanged();
+
+                // 连接入口按系统类型显示与否，取决于当前选中的是哪台机器。
+                OnPropertyChanged(nameof(IsSelectedHostWindows));
+                OnPropertyChanged(nameof(IsSelectedHostLinux));
             }
         }
     }
+
+    /// <summary>
+    /// 选中的主机是 Windows —— 不显示 SSH 入口。
+    ///
+    /// Windows 机器基本不用 SSH，摆一个入口只会让人白点一次。
+    /// </summary>
+    public bool IsSelectedHostWindows => SelectedHost?.IsWindowsSystem == true;
+
+    /// <summary>
+    /// 选中的主机是 Linux —— 不显示 RDP 入口。
+    ///
+    /// Linux 机器基本不用远程桌面（除非自己装了 xrdp 之类）。
+    /// </summary>
+    public bool IsSelectedHostLinux => SelectedHost?.IsLinuxSystem == true;
 
     public ObservableCollection<HostInfo> CurrentPageHosts
     {
@@ -277,12 +295,19 @@ public sealed partial class GroupsViewModel : ObservableObject
 
         if (window.ConnectKind is not null)
         {
-            // RDP 走内置连接（与分组页、远程连接页的 RDP 按钮完全一致）：
-            // 同一个凭据窗口、同一个网关选择，不因为从哪个入口点进来就换一套流程。
+            // RDP / SSH 都走内置连接（与分组页、远程连接页完全一致）：
+            // 同一个凭据窗口、同一个会话流程，不因为从哪个入口点进来就换一套。
             if (window.ConnectKind == ConnectionKinds.Rdp)
             {
                 ConnectEmbeddedRdpTo(host);
                 StatusMessage = Core.LocalizationService.Format("L.Groups.Status.OpeningEmbeddedRdp", host.DisplayName);
+                return;
+            }
+
+            if (window.ConnectKind == ConnectionKinds.Ssh)
+            {
+                ConnectEmbeddedSshTo(host);
+                StatusMessage = Core.LocalizationService.Format("L.Groups.Status.OpeningEmbeddedSsh", host.DisplayName);
                 return;
             }
 

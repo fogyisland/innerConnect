@@ -27,6 +27,7 @@ public sealed class MainViewModel : ObservableObject
         PasswordAudit = new PasswordAuditViewModel();
         Menu = new MenuViewModel();
         AppEvents.EmbeddedRdpRequested += OnEmbeddedRdpRequested;
+        AppEvents.EmbeddedSshRequested += OnEmbeddedSshRequested;
         AppEvents.TabRequested += OnTabRequested;
         AppEvents.ScanHistoryRequested += OnScanHistoryRequested;
 
@@ -78,6 +79,7 @@ public sealed class MainViewModel : ObservableObject
     {
         // 用方法组退订，而不是 lambda：lambda 每次求值都是新委托，-= 无法移除。
         AppEvents.EmbeddedRdpRequested -= OnEmbeddedRdpRequested;
+        AppEvents.EmbeddedSshRequested -= OnEmbeddedSshRequested;
         AppEvents.TabRequested -= OnTabRequested;
         AppEvents.ScanHistoryRequested -= OnScanHistoryRequested;
         Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
@@ -95,6 +97,9 @@ public sealed class MainViewModel : ObservableObject
     private void OnLanguageChanged() => OnPropertyChanged(nameof(Title));
 
     private void OnEmbeddedRdpRequested(HostInfo host) => SelectedTabIndex = TabIndexes.Remote;
+
+    /// <summary>内置 SSH 会话建好后要切到「远程连接」页，否则用户看不到会话。</summary>
+    private void OnEmbeddedSshRequested(HostInfo host) => SelectedTabIndex = TabIndexes.Remote;
 
     private void OnTabRequested(int index) => SelectedTabIndex = index;
 

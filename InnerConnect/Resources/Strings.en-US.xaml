@@ -561,6 +561,7 @@ Notes:
     <!-- Connections -->
     <s:String x:Key="L.Groups.SelectHostFirstShort">Select a server first.</s:String>
     <s:String x:Key="L.Groups.Status.OpeningEmbeddedRdp">Opening embedded RDP: {0}</s:String>
+    <s:String x:Key="L.Groups.Status.OpeningEmbeddedSsh">Opening embedded SSH: {0}</s:String>
     <s:String x:Key="L.Groups.Status.ConnectionStarted">Connection started: {0} {1}</s:String>
     <s:String x:Key="L.Groups.ConnectFailed.Title">Connection failed</s:String>
     <s:String x:Key="L.Groups.NoCustomTool">Add a custom tool in Settings first.</s:String>
