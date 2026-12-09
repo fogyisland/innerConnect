@@ -501,14 +501,10 @@ public sealed class RemoteViewModel : ObservableObject
             return;
         }
 
-        // 外部客户端要跟机器类型对上：Windows 用远程桌面，Linux 用 ssh。
+        // 外部客户端只走 IP 地址（端口由客户端自己按协议默认来），
+        // 所以审计里记的也是那个默认端口——写主机记录里的端口会和实际连的对不上。
         string kind = ResolveExternalKind(host, SelectedKind);
-        int port = kind switch
-        {
-            ConnectionKinds.Ssh => host.SshPort,
-            ConnectionKinds.Telnet => AppServices.Settings.Current.TelnetPort,
-            _ => host.RdpPort
-        };
+        int port = Services.RemoteConnectionService.ExternalDefaultPort(kind);
 
         try
         {

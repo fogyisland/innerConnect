@@ -1,4 +1,5 @@
 using System;
+using InnerConnect.Models;
 using InnerConnect.Services;
 using Xunit;
 
@@ -29,6 +30,34 @@ public sealed class RemoteConnectionSshCommandTests
         Assert.Contains("-o HostKeyAlgorithms=+ssh-rsa", command, StringComparison.Ordinal);
         Assert.Contains("-p 22", command, StringComparison.Ordinal);
         Assert.Contains("192.168.31.1", command, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 点主机那行的「外部」时**只传 IP 地址**：端口交给客户端自己用协议默认端口。
+    /// </summary>
+    [Fact]
+    public void 不给端口时只传IP地址()
+    {
+        string ssh = RemoteConnectionService.BuildSshCommand("ssh", null, "192.168.31.1");
+        Assert.DoesNotContain("-p ", ssh, StringComparison.Ordinal);
+        Assert.Contains("192.168.31.1", ssh, StringComparison.Ordinal);
+
+        string rdp = RemoteConnectionService.BuildRdpTarget("192.168.31.1", null);
+        Assert.Equal("192.168.31.1", rdp);
+
+        string rdpWithPort = RemoteConnectionService.BuildRdpTarget("192.168.31.1", 3389);
+        Assert.Equal("192.168.31.1:3389", rdpWithPort);
+    }
+
+    /// <summary>
+    /// 审计里记的端口要和外部客户端真正连的那个一致（只传 IP 时是协议默认端口）。
+    /// </summary>
+    [Fact]
+    public void 只传IP时记录的端口用协议默认值()
+    {
+        Assert.Equal(22, RemoteConnectionService.ExternalDefaultPort(ConnectionKinds.Ssh));
+        Assert.Equal(23, RemoteConnectionService.ExternalDefaultPort(ConnectionKinds.Telnet));
+        Assert.Equal(3389, RemoteConnectionService.ExternalDefaultPort(ConnectionKinds.Rdp));
     }
 
     [Fact]

@@ -22,16 +22,18 @@ public sealed class RemoteConnectionService
 
     public void Connect(HostInfo host, string kind)
     {
+        // 主机记录里的端口只是「扫出来/填进去的」一个值，
+        // 外部客户端按协议默认端口连更稳妥，所以这里**只传 IP 地址**。
         switch (kind)
         {
             case ConnectionKinds.Rdp:
-                LaunchRdp(host.IpAddress, host.RdpPort);
+                LaunchRdp(host.IpAddress, port: null);
                 break;
             case ConnectionKinds.Ssh:
-                LaunchSsh(host.IpAddress, host.SshPort);
+                LaunchSsh(host.IpAddress, port: null);
                 break;
             case ConnectionKinds.Telnet:
-                LaunchTelnet(host.IpAddress, _settings.Current.TelnetPort);
+                LaunchTelnet(host.IpAddress, port: null);
                 break;
             default:
                 CustomTool tool = _settings.Tools.FirstOrDefault(item => item.Name == kind)
@@ -76,13 +78,36 @@ public sealed class RemoteConnectionService
         }
     }
 
-    private void LaunchRdp(string address, int port)
+    /// <summary>
+    /// 外部客户端只传 IP 时实际会连的端口（各协议的默认端口）。
+    ///
+    /// 审计记录要写这个，而不是主机记录里的端口——
+    /// 否则日志里写的端口和真正连的端口对不上。
+    /// </summary>
+    public static int ExternalDefaultPort(string kind) => kind switch
+    {
+        ConnectionKinds.Ssh => 22,
+        ConnectionKinds.Telnet => 23,
+        _ => 3389
+    };
+
+    private void LaunchRdp(string address, int? port)
     {
         string tool = ResolveTool(_settings.Current.MsMscPath, "mstsc");
-        StartProcess(tool, $"/v:{address}:{port}");
+        StartProcess(tool, $"/v:{BuildRdpTarget(address, port)}");
     }
 
-    private void LaunchSsh(string address, int port)
+    /// <summary>
+    /// 拼出 mstsc 的目标。
+    ///
+    /// 端口为 null 时**只传 IP 地址**，让 mstsc 自己用默认端口 3389。
+    /// </summary>
+    internal static string BuildRdpTarget(string address, int? port) =>
+        port is >= 1 and <= 65535
+            ? $"{address}:{port.Value.ToString(CultureInfo.InvariantCulture)}"
+            : address;
+
+    private void LaunchSsh(string address, int? port)
     {
         string ssh = ResolveTool(_settings.Current.SshPath, "ssh");
         string command = ResolveTool(_settings.Current.CmdPath, "cmd.exe");
@@ -100,11 +125,19 @@ public sealed class RemoteConnectionService
     ///
     /// 这里的 <c>+</c> 是「追加」不是「替换」：新设备的算法照旧优先，
     /// 只是不再把老设备挡在门外。
+    ///
+    /// 端口为 null 时**只传 IP 地址**，由客户端自己用协议默认端口。
     /// </summary>
-    internal static string BuildSshCommand(string sshPath, int port, string address) =>
-        $"{Quote(sshPath)} -o HostKeyAlgorithms=+ssh-rsa -p {port.ToString(CultureInfo.InvariantCulture)} {address}";
+    internal static string BuildSshCommand(string sshPath, int? port, string address)
+    {
+        string portArgument = port is >= 1 and <= 65535
+            ? $" -p {port.Value.ToString(CultureInfo.InvariantCulture)}"
+            : string.Empty;
 
-    private void LaunchTelnet(string address, int port)
+        return $"{Quote(sshPath)} -o HostKeyAlgorithms=+ssh-rsa{portArgument} {address}";
+    }
+
+    private void LaunchTelnet(string address, int? port)
     {
         string configured = _settings.Current.TelnetPath;
         if (string.IsNullOrWhiteSpace(configured) || (Path.IsPathRooted(configured) && !File.Exists(configured)))
@@ -115,7 +148,9 @@ public sealed class RemoteConnectionService
 
         string telnet = ResolveTool(configured, "telnet");
         string command = ResolveTool(_settings.Current.CmdPath, "cmd.exe");
-        string innerCommand = $"{Quote(telnet)} {address} {port.ToString(CultureInfo.InvariantCulture)}";
+        string innerCommand = port is >= 1 and <= 65535
+            ? $"{Quote(telnet)} {address} {port.Value.ToString(CultureInfo.InvariantCulture)}"
+            : $"{Quote(telnet)} {address}";
         StartProcess(command, $"/k \"{innerCommand}\"");
     }
 

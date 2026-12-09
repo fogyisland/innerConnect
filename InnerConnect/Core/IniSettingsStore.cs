@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -221,7 +221,7 @@ public sealed class IniSettingsStore
             catch (Exception exception) when (IsTransient(exception) && attempt < MaxAttempts)
             {
                 // 文件被临时占用：等一下再试。
-                System.Threading.Thread.Sleep(RetryDelayMs * attempt);
+                System.Threading.Thread.Sleep(RetryDelayMs);
             }
         }
     }
@@ -230,11 +230,11 @@ public sealed class IniSettingsStore
     private static bool IsTransient(Exception exception) =>
         exception is IOException or UnauthorizedAccessException;
 
-    /// <summary>读写重试次数。</summary>
-    private const int MaxAttempts = 5;
+    /// <summary>读写重试次数（每次等 100 毫秒，最多等 3 秒）。</summary>
+    private const int MaxAttempts = 30;
 
-    /// <summary>每次重试之间的等待毫秒数（逐次加长）。</summary>
-    private const int RetryDelayMs = 60;
+    /// <summary>每次重试之间的等待毫秒数。</summary>
+    private const int RetryDelayMs = 100;
 
     /// <summary>
     /// 从文件读取内容。文件不存在或读不了时保持空配置（调用方回落默认值）。
@@ -258,7 +258,7 @@ public sealed class IniSettingsStore
             catch (Exception exception) when (IsTransient(exception) && attempt < MaxAttempts)
             {
                 // 文件正被扫描或占用：等一下再读。
-                System.Threading.Thread.Sleep(RetryDelayMs * attempt);
+                System.Threading.Thread.Sleep(RetryDelayMs);
             }
             catch (IOException)
             {

@@ -832,7 +832,14 @@ SSH 同理：三处都走内置（凭据窗口 + 内嵌终端），外部 ssh �
 **「外部」按钮按机器类型选客户端**：`RemoteViewModel.ResolveExternalKind`——
 Windows 起 mstsc（RDP），Linux 起 ssh，系统类型认不出来时才沿用快速连接面板里选的类型。
 之前一律用面板里选的类型（默认 RDP），于是 Linux 机器点「外部」会起 mstsc——
-连不上，用户只会以为机器有问题。端口也跟着 `kind` 走（SSH 用 SshPort）。
+连不上，用户只会以为机器有问题。
+
+**点主机那行的「外部」只传 IP 地址**（用户明确要求）：端口由客户端自己按协议默认来
+（`RemoteConnectionService.ExternalDefaultPort`：RDP 3389 / SSH 22 / Telnet 23）。
+主机记录里的端口只是「扫出来/填进去的」一个值，照抄给外部客户端反而可能连错。
+快速连接面板里**用户自己填的端口仍然照用**（`Connect(address, kind, port)`）。
+审计里记的端口要和外部客户端真正连的那个一致：只传 IP 时记默认端口，
+否则日志里的端口和实际连的端口对不上。
 
 **外部 ssh 必须显式放开 ssh-rsa**：`RemoteConnectionService.BuildSshCommand` 里带
 `-o HostKeyAlgorithms=+ssh-rsa`。老设备（路由器、交换机、旧版 Linux）只提供
