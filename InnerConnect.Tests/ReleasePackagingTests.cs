@@ -125,6 +125,48 @@ public sealed class ReleasePackagingTests
     }
 
     /// <summary>
+    /// 漏洞库种子是**程序内容**，明确放行；但放行范围必须只有一个文件。
+    ///
+    /// 放行清单一旦被放宽，运行数据就会跟着进包——
+    /// 所以这里把「只允许一个文件」钉死。
+    /// </summary>
+    [Fact]
+    public void 放行清单只允许漏洞库种子一个文件()
+    {
+        string script = ReadRepoFile("publish-release.ps1");
+
+        Assert.Contains("$allowedFiles", script, StringComparison.Ordinal);
+        Assert.Contains("Assets\\seeds\\vuln-seed.sqlite.gz", script, StringComparison.Ordinal);
+
+        // 放行清单里只能有这一个条目：多一个就多一份风险。
+        int start = script.IndexOf("$allowedFiles", StringComparison.Ordinal);
+        Assert.True(start > 0, "发布脚本里找不到放行清单");
+
+        int end = script.IndexOf(']', start);
+        Assert.True(end > start, "放行清单没有正常结束");
+
+        string section = script[start..end];
+
+        int entries = section
+            .Split('\n')
+            .Count(line => line.Contains("Assets\\seeds\\", StringComparison.Ordinal));
+
+        Assert.Equal(1, entries);
+    }
+
+    /// <summary>
+    /// 种子必须在包里：缺了它用户就得自己下 2 GB 的库，
+    /// 漏洞扫描这一半功能等于没有。
+    /// </summary>
+    [Fact]
+    public void 发布包必须带上漏洞库种子()
+    {
+        string script = ReadRepoFile("publish-release.ps1");
+
+        Assert.Contains("vuln-seed.sqlite.gz", script, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// 发布脚本必须是 UTF-8 带 BOM。
     ///
     /// Windows PowerShell 5.1 读无 BOM 的 .ps1 时按 ANSI 解码，

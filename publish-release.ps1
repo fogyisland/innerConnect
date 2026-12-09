@@ -93,6 +93,18 @@ $forbiddenFilePatterns = @(
 # WebView2 用户数据目录名带版本号（InnerConnect.exe.WebView2），用通配符处理。
 $forbiddenDirectoryPatterns = @('*.WebView2*')
 
+# ===== 明确放行的文件 =====
+#
+# 漏洞库种子（seeds）是**程序内容**，不是运行数据：
+# 它是漏洞库那个 SQLite 库，但里面只留漏洞表——
+# 资产、设置、凭据、审计日志、报告一概没有。
+# 用户装好就有漏洞数据可用，不用自己从 NVD 下载。
+#
+# 只放行这一个文件，其它一律照旧禁止。
+$allowedFiles = @(
+    'Assets\seeds\vuln-seed.sqlite.gz'
+)
+
 # ===== 发布包里必须有的东西 =====
 #
 # 缺任何一个都要失败：这些是目标机器上真正跑起来的前提。
@@ -104,10 +116,11 @@ $requiredItems = @(
     'LatoFont'
 )
 
-# RDP 的 COM 互操作程序集：文件名固定，但目录名在不同机器上可能是根目录也可能是 Interop\。
+# 漏洞库种子：缺了它用户就得自己下 2 GB 的库，用途少了一半。
 $requiredFilePatterns = @(
     'MSTSCLib.dll',
-    'AxInterop.MsTscAx.dll'
+    'AxInterop.MsTscAx.dll',
+    'vuln-seed.sqlite.gz'
 )
 
 function Write-Step([string]$message) {
@@ -206,9 +219,15 @@ foreach ($dir in Get-ChildItem $publishDir -Directory -Recurse -Force) {
 }
 
 foreach ($file in Get-ChildItem $publishDir -File -Recurse -Force) {
+    # 明确放行的种子文件跳过（它是程序内容，不是运行数据）。
+    $relative = $file.FullName.Substring($publishDir.Length + 1)
+    if ($allowedFiles -contains $relative) {
+        continue
+    }
+
     foreach ($pattern in $forbiddenFilePatterns) {
         if ($file.Name -like $pattern) {
-            $problems.Add("文件 $($file.FullName.Substring($publishDir.Length + 1))")
+            $problems.Add("文件 $relative")
         }
     }
 }
@@ -222,7 +241,7 @@ if ($problems.Count -gt 0) {
     Fail '发布包包含运行数据，未生成压缩包。'
 }
 
-Write-Host '  运行数据检查通过（无 data / reports / help / dictionaries / WebView2 数据 / 数据库 / 报告）' -ForegroundColor Green
+Write-Host '  运行数据检查通过（无 data / reports / help / dictionaries / WebView2 数据 / 数据库 / 报告；漏洞库种子为明确放行的程序内容）' -ForegroundColor Green
 
 # 必需文件检查
 $missing = New-Object System.Collections.Generic.List[string]

@@ -876,6 +876,26 @@ PowerShell 的 `Get-CimInstance -ComputerName` 会自己挑协议（DCOM 不行�
 - `EnumKey` 一次返回**全部**子键名（输出参数 `sNames` 是字符串数组，
   不是文档里说的「第一个」），之后逐个读 `DisplayName`/`DisplayVersion`。
 
+**漏洞库种子（seeds）**：发布包里带一份漏洞库数据（`Assets\seeds\vuln-seed.sqlite.gz`，约 19 MB），
+用户装好就有数据可用，不用自己下 2 GB 的库。
+
+- **种子就是漏洞库那个 SQLite 库，但只留漏洞表**：资产、设置、凭据、日志、报告一概没有——
+  那些是运行数据，属于使用者自己的东西。
+- 种子与同步写进同一张表，复合唯一键（CveId + 厂商 + 产品 + 版本区间）保证不重复。
+- 导出只留**能参与比对**的条目（厂商或产品非空）：被 NVD 撤回的 CVE 永远匹配不上主机。
+- 首次启动时后台导入（库里空着才导），导入失败不影响启动——漏洞库可以从 NVD 同步。
+- 生成方式：`InnerConnect.exe --export-vuln-seed [输出路径]`。
+
+**两个必须记住的坑**：
+
+1. **导出/导入的 SQLite 连接要 `Pooling = false`**：Microsoft.Data.Sqlite 默认 pooling，
+   连接 Dispose 之后文件句柄还留在池里，后面压缩/删除这个文件就报「被另一个进程占用」。
+2. **`StreamVulnEntries` 的 SELECT 必须带上 `Id` 列**：`ReadVulnEntry` 按列名取 Id，
+   少一列直接抛 `ArgumentOutOfRangeException`。
+
+发布脚本里，种子是**明确放行**的唯一文件（`$allowedFiles`），
+其余运行数据照旧禁止——`ReleasePackagingTests` 把「只允许一个文件」钉死了。
+
 **「外部」按钮按机器类型选客户端**：`RemoteViewModel.ResolveExternalKind`——
 Windows 起 mstsc（RDP），Linux 起 ssh，系统类型认不出来时才沿用快速连接面板里选的类型。
 之前一律用面板里选的类型（默认 RDP），于是 Linux 机器点「外部」会起 mstsc——

@@ -62,6 +62,11 @@
     <None Update="Assets\terminal\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- 漏洞库种子：随程序一起发布，用户装好就有漏洞数据可用。
+         种子里只有漏洞表，不含任何运行数据（资产、设置、凭据、日志一概没有）。 -->
+    <None Update="Assets\seeds\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Update="docs\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

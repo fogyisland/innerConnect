@@ -275,6 +275,137 @@ public sealed partial class DatabaseService
     }
 
     /// <summary>
+    /// 把种子库里的漏洞表整表并进本地库。返回导入的条数。
+    ///
+    /// 做法是 ATTACH 种子库再整表拷贝：比一行行读、一行行插快一个数量级
+    /// （三十多万条差得很明显）。
+    ///
+    /// 必须走写锁：整个拷贝是一个大事务，中途让别人插进来会撞上
+    /// 「database is locked」。
+    /// </summary>
+    public int ImportVulnSeed(string seedDatabasePath)
+    {
+        using LockedConnection writeLock = OpenWriteConnection();
+        SqliteConnection connection = writeLock.Connection;
+
+        Execute(connection, $"ATTACH DATABASE '{EscapeSqlLiteral(seedDatabasePath)}' AS seed;");
+
+        try
+        {
+            Execute(connection, """
+                INSERT INTO main.VulnEntries (CveId, Severity, CvssScore, Description, Vendor, Product,
+                                              VersionStart, VersionEnd, StartInclusive, EndInclusive,
+                                              PublishedAt, Source, CreatedAt)
+                SELECT CveId, Severity, CvssScore, Description, Vendor, Product,
+                       VersionStart, VersionEnd, StartInclusive, EndInclusive,
+                       PublishedAt, Source, CreatedAt
+                FROM seed.VulnEntries
+                WHERE Vendor <> '' OR Product <> ''
+                ON CONFLICT(CveId, Vendor, Product, VersionStart, VersionEnd) DO UPDATE SET
+                    Severity = excluded.Severity,
+                    CvssScore = excluded.CvssScore,
+                    Description = excluded.Description,
+                    StartInclusive = excluded.StartInclusive,
+                    EndInclusive = excluded.EndInclusive,
+                    PublishedAt = excluded.PublishedAt,
+                    Source = excluded.Source;
+                """);
+
+            using SqliteCommand count = connection.CreateCommand();
+            count.CommandText = "SELECT changes();";
+            return Convert.ToInt32(count.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            Execute(connection, "DETACH DATABASE seed;");
+        }
+    }
+
+    private static void Execute(SqliteConnection connection, string sql)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>路径里的单引号要转义，否则 ATTACH 的 SQL 会断。</summary>
+    private static string EscapeSqlLiteral(string value) => value.Replace("'", "''");
+
+    /// <summary>
+    /// 流式读出全部漏洞库条目（导出种子数据用）。
+    ///
+    /// **不能一次读进内存**：四十多万条、每条还带描述，全读进来内存直接爆。
+    /// 这里用迭代器逐条吐，调用方写文件时内存占用与库的大小无关。
+    /// </summary>
+    public IEnumerable<VulnEntry> StreamVulnEntries()
+    {
+        using SqliteConnection connection = OpenConnection();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT Id, CveId, Severity, CvssScore, Description, Vendor, Product,
+                   VersionStart, VersionEnd, StartInclusive, EndInclusive,
+                   PublishedAt, Source, CreatedAt
+            FROM VulnEntries;
+            """;
+
+        using SqliteDataReader reader = command.ExecuteReader();
+
+        while (reader.Read())
+        {
+            yield return ReadVulnEntry(reader);
+        }
+    }
+
+    /// <summary>
+    /// 批量导入漏洞库条目（种子数据用）。
+    ///
+    /// 与 <see cref="SaveVulnEntries"/> 的区别：**复用同一个命令**。
+    /// 逐条 new 一个 SqliteCommand，在几十万行上慢到不可接受
+    /// （实测差一个数量级）。
+    /// </summary>
+    public int ImportVulnEntries(IEnumerable<VulnEntry> entries)
+    {
+        int count = 0;
+
+        using LockedConnection writeLock = OpenWriteConnection();
+        SqliteConnection connection = writeLock.Connection;
+        using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
+
+        using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO VulnEntries (CveId, Severity, CvssScore, Description, Vendor, Product,
+                                    VersionStart, VersionEnd, StartInclusive, EndInclusive,
+                                    PublishedAt, Source, CreatedAt)
+            VALUES (@cve, @sev, @score, @desc, @vendor, @product,
+                    @vstart, @vend, @sinc, @einc, @pub, @source, @created)
+            ON CONFLICT(CveId, Vendor, Product, VersionStart, VersionEnd) DO UPDATE SET
+                Severity = excluded.Severity,
+                CvssScore = excluded.CvssScore,
+                Description = excluded.Description,
+                StartInclusive = excluded.StartInclusive,
+                EndInclusive = excluded.EndInclusive,
+                PublishedAt = excluded.PublishedAt,
+                Source = excluded.Source;
+            """;
+
+        foreach (VulnEntry entry in entries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.CveId))
+            {
+                continue;
+            }
+
+            AddVulnParameters(command, entry);
+            command.ExecuteNonQuery();
+            count++;
+        }
+
+        transaction.Commit();
+        return count;
+    }
+
+    /// <summary>
     /// 数据库文件当前占用的字节数（供界面显示「数据占多大」）。
     /// </summary>
     public long GetDatabaseSizeBytes()

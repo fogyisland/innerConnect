@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Diagnostics;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using InnerConnect.Core;
@@ -16,6 +18,14 @@ public partial class App : Application
 
     /// <summary>忘记程序锁密码时的恢复参数。</summary>
     private const string ResetLockArgument = "--reset-lock";
+
+    /// <summary>
+    /// 导出漏洞库种子数据的参数：<c>--export-vuln-seed [输出路径]</c>。
+    ///
+    /// 种子文件要随程序一起发布，得有个能重复生成它的入口——
+    /// 用 PowerShell 直接读 SQLite 在这台机器上不可行（没有 provider）。
+    /// </summary>
+    private const string ExportVulnSeedArgument = "--export-vuln-seed";
 
     public App()
     {
@@ -58,6 +68,36 @@ public partial class App : Application
             return;
         }
 
+        // --export-vuln-seed：把当前漏洞库导出成随程序发布的种子数据。
+        // 导出完就退出，不进主界面。
+        int seedArgumentIndex = Array.FindIndex(
+            e.Args,
+            arg => string.Equals(arg, ExportVulnSeedArgument, StringComparison.OrdinalIgnoreCase));
+
+        if (seedArgumentIndex >= 0)
+        {
+            string output = seedArgumentIndex + 1 < e.Args.Length
+                ? e.Args[seedArgumentIndex + 1]
+                : Services.VulnSeedService.DefaultSeedPath;
+
+            try
+            {
+                int exported = Services.VulnSeedService.Export(AppServices.Database, output);
+                MessageBox.Show(
+                    $"已导出 {exported} 条漏洞记录：\r\n{output}",
+                    "InnerConnect", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show(
+                    $"导出失败：{exception.Message}",
+                    "InnerConnect", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+
+            Shutdown();
+            return;
+        }
+
         // --reset-lock：忘记密码时的恢复路径。
         //
         // 只清掉程序锁本身，资产库、审计日志、报告一概不动。
@@ -89,10 +129,52 @@ public partial class App : Application
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         window.Show();
 
+        // 漏洞库种子：库里空着且随程序带了种子文件时，后台导入一次。
+        //
+        // 放后台是必须的：几十万条要导入十几秒，卡住界面等于程序假死。
+        // 失败不影响使用——漏洞库本来就是可选的，用户还能自己从 NVD 同步。
+        _ = ImportVulnSeedInBackground();
+
         // 若用户在设置里启用了 HTTP MCP 服务，启动时自动拉起监听（失败不阻断主界面）。
         if (AppServices.Settings.Current.McpEnabled)
         {
             AppServices.McpServer.ApplySettings(AppServices.Settings.Current, out _);
+        }
+    }
+
+    /// <summary>
+    /// 后台导入漏洞库种子数据。
+    ///
+    /// 只在「库里一条都没有」且「程序目录里有种子文件」时才导入：
+    /// 已经有数据说明用户同步过或导入过种子，再导一遍是白费时间。
+    /// </summary>
+    private static async Task ImportVulnSeedInBackground()
+    {
+        try
+        {
+            if (AppServices.Database.GetVulnEntryCount() > 0)
+            {
+                return;
+            }
+
+            string seedPath = Services.VulnSeedService.DefaultSeedPath;
+            if (!Services.VulnSeedService.SeedExists(seedPath))
+            {
+                return;
+            }
+
+            int imported = await Task.Run(
+                () => Services.VulnSeedService.Import(AppServices.Database, seedPath)).ConfigureAwait(false);
+
+            if (imported > 0)
+            {
+                AppEvents.RaiseHostsChanged();
+            }
+        }
+        catch (Exception exception)
+        {
+            // 种子导入失败不该影响程序启动：漏洞库可以之后从 NVD 同步。
+            Debug.WriteLine($"漏洞库种子导入失败：{exception.Message}");
         }
     }
 
