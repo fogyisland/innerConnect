@@ -256,7 +256,25 @@ Write-Step "打包：$zipPath"
 if (Test-Path $zipPath) {
     Remove-Item $zipPath -Force
 }
-Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
+
+# 压缩要重试：杀毒软件、网盘同步客户端会短暂占住刚发布出来的文件，
+# Compress-Archive 遇到被占用的文件会直接抛 PermissionDenied，
+# 整个发布就卡在这里。文件被占住是暂时的，隔几秒再压就行。
+$compressAttempts = 12
+for ($attempt = 1; $attempt -le $compressAttempts; $attempt++) {
+    try {
+        Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $zipPath -CompressionLevel Optimal -ErrorAction Stop
+        break
+    }
+    catch {
+        if ($attempt -ge $compressAttempts) {
+            throw
+        }
+
+        Write-Host "  打包时文件被占用，几秒后重试（第 $attempt/$compressAttempts 次）" -ForegroundColor Yellow
+        Start-Sleep -Seconds 5
+    }
+}
 
 $fileCount = (Get-ChildItem $publishDir -File -Recurse).Count
 $sizeMb = [math]::Round(((Get-ChildItem $publishDir -File -Recurse | Measure-Object Length -Sum).Sum / 1MB), 1)
