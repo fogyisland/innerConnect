@@ -117,6 +117,35 @@ public sealed class ConnectionEntryVisibilityTests
     }
 
     /// <summary>
+    /// 主机列表某一行点「外部」时，起的客户端要跟机器类型对上：
+    /// Windows 用远程桌面，Linux 用 ssh。
+    ///
+    /// 之前一律用快速连接面板里选的类型（默认 RDP），
+    /// 于是 Linux 机器点「外部」会起 mstsc——连不上。
+    /// </summary>
+    [Fact]
+    public void 外部连接按系统类型选客户端()
+    {
+        Assert.Equal(
+            ConnectionKinds.Ssh,
+            ViewModels.RemoteViewModel.ResolveExternalKind(MakeHost(SystemTypes.Linux), ConnectionKinds.Rdp));
+
+        Assert.Equal(
+            ConnectionKinds.Rdp,
+            ViewModels.RemoteViewModel.ResolveExternalKind(MakeHost(SystemTypes.Windows), ConnectionKinds.Ssh));
+
+        // 认不出系统类型时沿用用户在快速连接面板里选的类型。
+        Assert.Equal(
+            ConnectionKinds.Ssh,
+            ViewModels.RemoteViewModel.ResolveExternalKind(MakeHost(SystemTypes.Unknown), ConnectionKinds.Ssh));
+
+        // 面板里也没选过时，默认远程桌面。
+        Assert.Equal(
+            ConnectionKinds.Rdp,
+            ViewModels.RemoteViewModel.ResolveExternalKind(MakeHost(SystemTypes.Unknown), null));
+    }
+
+    /// <summary>
     /// 分组页工具栏：选中 Windows 机器时没有 SSH 入口，选中 Linux 机器时没有 RDP 入口。
     ///
     /// 这条走的是 XAML 绑定（属性名写错不会报错，只是按钮该藏没藏），

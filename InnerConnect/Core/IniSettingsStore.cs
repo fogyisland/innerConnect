@@ -172,6 +172,14 @@ public sealed class IniSettingsStore
     ///
     /// 写临时文件再替换：直接写目标文件，中途崩溃会留下半截文件，
     /// 配置全丢而用户毫无察觉。
+    ///
+    /// ## 为什么要有重试
+    ///
+    /// 杀毒软件与索引服务会**短暂**占住刚写过的文件，
+    /// 这时 <see cref="File.Replace"/> / <see cref="File.ReadAllLines"/> 会抛
+    /// IOException 或 UnauthorizedAccessException。
+    /// 不重试的话，用户改一次设置可能弹异常，重启后设置还"自己变回去"——
+    /// 读的时候同样可能读不到，读到空配置比写失败更糟。
     /// </summary>
     public void Save()
     {
@@ -193,17 +201,40 @@ public sealed class IniSettingsStore
 
         string temp = _path + ".tmp";
 
-        File.WriteAllText(temp, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.WriteAllText(temp, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
-        if (File.Exists(_path))
-        {
-            File.Replace(temp, _path, destinationBackupFileName: null, ignoreMetadataErrors: true);
-        }
-        else
-        {
-            File.Move(temp, _path);
+                if (File.Exists(_path))
+                {
+                    File.Replace(temp, _path, destinationBackupFileName: null, ignoreMetadataErrors: true);
+                }
+                else
+                {
+                    File.Move(temp, _path);
+                }
+
+                return;
+            }
+            catch (Exception exception) when (IsTransient(exception) && attempt < MaxAttempts)
+            {
+                // 文件被临时占用：等一下再试。
+                System.Threading.Thread.Sleep(RetryDelayMs * attempt);
+            }
         }
     }
+
+    /// <summary>文件被临时占用时可以重试的情况。</summary>
+    private static bool IsTransient(Exception exception) =>
+        exception is IOException or UnauthorizedAccessException;
+
+    /// <summary>读写重试次数。</summary>
+    private const int MaxAttempts = 5;
+
+    /// <summary>每次重试之间的等待毫秒数（逐次加长）。</summary>
+    private const int RetryDelayMs = 60;
 
     /// <summary>
     /// 从文件读取内容。文件不存在或读不了时保持空配置（调用方回落默认值）。
@@ -217,17 +248,26 @@ public sealed class IniSettingsStore
 
         string[] lines;
 
-        try
+        for (int attempt = 1; ; attempt++)
         {
-            lines = File.ReadAllLines(_path, Encoding.UTF8);
-        }
-        catch (IOException)
-        {
-            return;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return;
+            try
+            {
+                lines = File.ReadAllLines(_path, Encoding.UTF8);
+                break;
+            }
+            catch (Exception exception) when (IsTransient(exception) && attempt < MaxAttempts)
+            {
+                // 文件正被扫描或占用：等一下再读。
+                System.Threading.Thread.Sleep(RetryDelayMs * attempt);
+            }
+            catch (IOException)
+            {
+                return;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return;
+            }
         }
 
         lock (_gate)

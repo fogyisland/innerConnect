@@ -829,6 +829,11 @@ SSH 同理：三处都走内置（凭据窗口 + 内嵌终端），外部 ssh �
 > （`BindingExpression.Status` 是 `Unattached`），
 > 断言 Visibility 会假失败。做法是塞一个 `Left = -4000` 的离屏 `Window` 里 `Show()`。
 
+**「外部」按钮按机器类型选客户端**：`RemoteViewModel.ResolveExternalKind`——
+Windows 起 mstsc（RDP），Linux 起 ssh，系统类型认不出来时才沿用快速连接面板里选的类型。
+之前一律用面板里选的类型（默认 RDP），于是 Linux 机器点「外部」会起 mstsc——
+连不上，用户只会以为机器有问题。端口也跟着 `kind` 走（SSH 用 SshPort）。
+
 网关属性在 `IMsRdpClientTransportSettings*`（2/3/4 逐版增加凭据与预认证），
 **不在 `IMsRdpClientAdvancedSettings`**。取值方式与第 4 条同源：
 `client.TransportSettings` 返回旧接口，需按版本逐个尝试转型，不能 `ocx as ...`。

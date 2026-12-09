@@ -501,7 +501,8 @@ public sealed class RemoteViewModel : ObservableObject
             return;
         }
 
-        string kind = SelectedKind ?? ConnectionKinds.Rdp;
+        // 外部客户端要跟机器类型对上：Windows 用远程桌面，Linux 用 ssh。
+        string kind = ResolveExternalKind(host, SelectedKind);
         int port = kind switch
         {
             ConnectionKinds.Ssh => host.SshPort,
@@ -521,6 +522,32 @@ public sealed class RemoteViewModel : ObservableObject
             StatusMessage = exception.Message;
             MessageBox.Show(exception.Message, Core.LocalizationService.Get("L.Remote.ConnectFailed.Title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    /// <summary>
+    /// 主机列表某一行点「外部」时，该起哪个外部客户端。
+    ///
+    /// ## 为什么要看机器类型
+    ///
+    /// 外部客户端要跟机器类型对上：Windows 用远程桌面（mstsc），Linux 用 ssh。
+    /// 之前一律用快速连接面板里选的类型（默认 RDP），于是 Linux 机器点「外部」
+    /// 会起 mstsc——连不上，用户只会以为机器有问题。
+    ///
+    /// 系统类型认不出来时沿用用户在面板里选的类型。
+    /// </summary>
+    internal static string ResolveExternalKind(HostInfo host, string? fallbackKind)
+    {
+        if (host.IsLinuxSystem)
+        {
+            return ConnectionKinds.Ssh;
+        }
+
+        if (host.IsWindowsSystem)
+        {
+            return ConnectionKinds.Rdp;
+        }
+
+        return string.IsNullOrWhiteSpace(fallbackKind) ? ConnectionKinds.Rdp : fallbackKind;
     }
 
     private void ConnectEmbeddedQuick()
