@@ -49,13 +49,54 @@ public partial class HostDetailWindow : Window
         Hibernate
     }
 
-    public HostDetailWindow(HostInfo host, IReadOnlyList<ServiceFingerprint> fingerprints)
+    public HostDetailWindow(
+        HostInfo host,
+        IReadOnlyList<ServiceFingerprint> fingerprints,
+        HostAssetProfile? assets = null)
     {
         InitializeComponent();
         _host = host;
         _fingerprints = fingerprints;
         Fill();
+
+        // 详细资产是扫出来的，扫之前没有内容——传 null 就显示「还没扫过」。
+        FillAssets(assets);
     }
+
+    /// <summary>把资产条目摊平成可绑定的行（标签走本地化映射，值原样显示）。</summary>
+    private void FillAssets(HostAssetProfile? assets)
+    {
+        if (assets is null || !assets.HasContent)
+        {
+            BdNoAsset.Visibility = Visibility.Visible;
+            TcAssets.Visibility = Visibility.Collapsed;
+            TbAssetTime.Text = string.Empty;
+            IcAssetWarnings.ItemsSource = null;
+            return;
+        }
+
+        BdNoAsset.Visibility = Visibility.Collapsed;
+        TcAssets.Visibility = Visibility.Visible;
+        TbAssetTime.Text = Core.LocalizationService.Format(
+            "L.HostDetail.AssetScannedAt",
+            assets.ScannedAt.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+
+        IcAssetHardware.ItemsSource = BuildRows(assets.Hardware);
+        IcAssetSystem.ItemsSource = BuildRows(assets.System);
+        IcAssetSoftware.ItemsSource = BuildRows(assets.Software);
+        IcAssetWarnings.ItemsSource = assets.Warnings;
+    }
+
+    private static List<AssetRow> BuildRows(List<HostAssetItem> items) =>
+        items
+            .Where(item => !string.IsNullOrEmpty(item.Value))
+            .Select(item => new AssetRow
+            {
+                Label = LocalizationAssets.Label(item.Key),
+                Value = item.Value,
+                Detail = item.Detail
+            })
+            .ToList();
 
     private void Fill()
     {
@@ -372,5 +413,19 @@ public partial class HostDetailWindow : Window
         public string Detail { get; init; } = string.Empty;
 
         public string RawBanner { get; init; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 资产条目的展示行。
+    ///
+    /// 标签是本地化的（随语言变），值是原样读到的事实（不翻译）。
+    /// </summary>
+    private sealed class AssetRow
+    {
+        public string Label { get; init; } = string.Empty;
+
+        public string Value { get; init; } = string.Empty;
+
+        public string? Detail { get; init; }
     }
 }

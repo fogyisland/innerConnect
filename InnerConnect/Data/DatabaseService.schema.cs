@@ -89,6 +89,17 @@ public sealed partial class DatabaseService
                 Key TEXT PRIMARY KEY,
                 Value TEXT NOT NULL
             );
+            -- 详细资产：登录目标机器扫出来的硬件 / 系统 / 软件。
+            -- 一台主机一份，扫描一次覆盖上一次；三段分别存 JSON。
+            CREATE TABLE IF NOT EXISTS HostAssets (
+                HostId INTEGER PRIMARY KEY,
+                ScannedAt TEXT NOT NULL DEFAULT '',
+                Scanner TEXT NOT NULL DEFAULT '',
+                Hardware TEXT NOT NULL DEFAULT '[]',
+                SystemInfo TEXT NOT NULL DEFAULT '[]',
+                Software TEXT NOT NULL DEFAULT '[]',
+                Warnings TEXT NOT NULL DEFAULT '[]'
+            );
             CREATE TABLE IF NOT EXISTS CommandLogs (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Host TEXT NOT NULL,

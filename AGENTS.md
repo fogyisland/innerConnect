@@ -829,6 +829,53 @@ SSH 同理：三处都走内置（凭据窗口 + 内嵌终端），外部 ssh �
 > （`BindingExpression.Status` 是 `Unattached`），
 > 断言 Visibility 会假失败。做法是塞一个 `Left = -4000` 的离屏 `Window` 里 `Show()`。
 
+### 13.29 详细资产扫描：走 PowerShell，不要直接调 WMI
+
+分组页右键「资产详细扫描」→ 登录目标机器读硬件 / 系统 / 软件，结果存库并显示在详情窗口。
+
+**为什么不用 WMI 直连**：WMI 直连走的是 DCOM/RPC，很多机器的防火墙默认挡着，
+表现是「RPC 服务器不可用」——连接在读到任何数据之前就断了。
+PowerShell 的 `Get-CimInstance -ComputerName` 会自己挑协议（DCOM 不行就试 WinRM），
+而且两条路都不通时，它的报错比裸 WMI 清楚得多。
+脚本内嵌在 `Services/AssetScanScript.cs`（不落成外部文件，发布时不会缺）。
+
+**四个必须记住的坑**（都是实测踩出来的）：
+
+1. **`return` 后面跟命令要加括号**：写成 `return Get-CimInstance -ClassName $x`
+   会被当成返回字符串，脚本直接解析报错。
+2. **没给账号时不能传 `-Credential`**：传空值会让 PowerShell 转去交互式询问账号密码，
+   后台跑就**永远等下去**（表现为「扫描卡住不动」）。
+   同理，脚本文件必须存成 **UTF-8 带 BOM**——Windows PowerShell 5.1 按 ANSI 读无 BOM 的文件，
+   中文注释变乱码，解析失败。
+3. **超时必须显式收紧**：`Invoke-Command` 连不上时默认会等很久，
+   要配 `-SessionOption (New-PSSessionOption -OpenTimeout 10000 -OperationTimeout 20000)`，
+   C# 侧还要再加一道硬超时并杀掉进程。
+4. **凭据走环境变量，不走命令行**：命令行是本机任何进程都能读到的
+   （进程列表会显示完整命令行）。
+
+另外两条约定：
+
+- **读不到 ≠ 没有**：某一段读失败要写进 `HostAssetProfile.Warnings`，
+  不能静默丢弃——否则用户会以为这台机器没装软件。
+- **值不翻译、标签才翻译**：库里存稳定的 Key + 原样读到的事实，
+  显示时用 `LocalizationAssets.Label(key)` 映射成中文/英文标签。
+
+两条路径的分工：
+
+| 路径 | 硬件 / 系统 | 已安装程序 |
+|---|---|---|
+| WinRM（脚本跑在目标机上） | 读到 | 读到（读的是目标机自己的注册表，身份天然正确） |
+| DCOM（脚本跑在本机） | 读到 | 读不到 → 由 C# 用 `StdRegProv` 补 |
+
+补软件清单用的 `StdRegProv` 有两个细节：
+
+- 带凭据取远程 `StdRegProv` 只有一种写法（`ManagementClass` 的构造函数里
+  只有「scope + 相对路径」能带 `ConnectionOptions`）：
+  `new ManagementClass(scope, new ManagementPath("StdRegProv"), null!)`。
+  用 `ManagementObject`（对象路径）会抛 `ArgumentOutOfRangeException`。
+- `EnumKey` 一次返回**全部**子键名（输出参数 `sNames` 是字符串数组，
+  不是文档里说的「第一个」），之后逐个读 `DisplayName`/`DisplayVersion`。
+
 **「外部」按钮按机器类型选客户端**：`RemoteViewModel.ResolveExternalKind`——
 Windows 起 mstsc（RDP），Linux 起 ssh，系统类型认不出来时才沿用快速连接面板里选的类型。
 之前一律用面板里选的类型（默认 RDP），于是 Linux 机器点「外部」会起 mstsc——

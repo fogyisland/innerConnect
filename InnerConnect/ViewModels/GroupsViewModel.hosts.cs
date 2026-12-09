@@ -255,7 +255,7 @@ public sealed partial class GroupsViewModel : ObservableObject
         // 顺手同步选中项：后续「编辑」「唤醒」等动作都基于 SelectedHost。
         SelectedHost = host;
 
-        HostDetailWindow window = new(host, host.Fingerprints)
+        HostDetailWindow window = new(host, host.Fingerprints, AppServices.Database.GetHostAsset(host.Id))
         {
             Owner = Application.Current?.MainWindow
         };

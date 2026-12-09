@@ -159,6 +159,8 @@ public class UiLoadTests : IDisposable
                 ("解锁窗口（启动锁）", () => new UnlockWindow()),
                 // 网关设置窗口：新增的对话框，XAML 里少一个资源键就会在打开时抛异常。
                 ("网关设置", () => new GatewaySettingsWindow()),
+                // 资产扫描的凭据窗口：同上。
+                ("资产扫描凭据", () => new HostAssetCredentialWindow("10.0.0.1")),
                 // 主机详情窗口：包含多段 StaticResource 与指纹列表模板，
                 // XAML 里少一个资源键就会在打开时抛异常，这里提前拦住。
                 ("主机详情", () => new HostDetailWindow(

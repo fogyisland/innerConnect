@@ -156,6 +156,7 @@ public sealed partial class GroupsViewModel : ObservableObject
         DeleteCredentialCommand = new RelayCommand(_ => DeleteCredential(), _ => SelectedCredential is not null);
         ShowCredentialPanelCommand = new RelayCommand(_ => IsCredentialPanelVisible = true);
         HideCredentialPanelCommand = new RelayCommand(_ => IsCredentialPanelVisible = false);
+        InitializeAssetCommands();
         InitializeVulnCommands();
         InitializePowerCommands();
         LoadCredentials();

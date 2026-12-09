@@ -212,6 +212,9 @@
                         </MenuItem>
                         <Separator/>
                         <MenuItem Header="{DynamicResource L.Groups.Menu.Details}" Command="{Binding PlacementTarget.DataContext.ShowHostDetailCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                        <!-- 详细资产扫描：登录目标机器读硬件 / 系统 / 软件，结果进详情窗口。 -->
+                        <MenuItem Header="{DynamicResource L.Groups.Menu.ScanHostAssets}" Command="{Binding PlacementTarget.DataContext.ScanHostAssetsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="{DynamicResource L.Groups.ScanHostAssetsTip}"/>
                         <MenuItem Header="{DynamicResource L.Groups.Menu.Wol}" Command="{Binding PlacementTarget.DataContext.WakeOnLanCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   ToolTip="{DynamicResource L.Groups.WolTip}"/>
                         <MenuItem Header="{DynamicResource L.Groups.Menu.ScanHostVulns}" Command="{Binding PlacementTarget.DataContext.ScanHostVulnsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
