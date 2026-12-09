@@ -834,6 +834,14 @@ Windows 起 mstsc（RDP），Linux 起 ssh，系统类型认不出来时才沿�
 之前一律用面板里选的类型（默认 RDP），于是 Linux 机器点「外部」会起 mstsc——
 连不上，用户只会以为机器有问题。端口也跟着 `kind` 走（SSH 用 SshPort）。
 
+**外部 ssh 必须显式放开 ssh-rsa**：`RemoteConnectionService.BuildSshCommand` 里带
+`-o HostKeyAlgorithms=+ssh-rsa`。老设备（路由器、交换机、旧版 Linux）只提供
+ssh-rsa（SHA-1）主机密钥，OpenSSH 8.8 之后默认不再接受，直接报
+`no matching host key type found. Their offer: ssh-rsa`——连都连不上，谈不上认证。
+`+` 是追加不是替换，新设备的算法照旧优先。
+内置连接（SSH.NET）实测不受影响：它与只提供 ssh-rsa 的设备能正常握手，
+失败会停在认证阶段而不是密钥协商阶段。
+
 网关属性在 `IMsRdpClientTransportSettings*`（2/3/4 逐版增加凭据与预认证），
 **不在 `IMsRdpClientAdvancedSettings`**。取值方式与第 4 条同源：
 `client.TransportSettings` 返回旧接口，需按版本逐个尝试转型，不能 `ocx as ...`。

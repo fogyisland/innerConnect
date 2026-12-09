@@ -86,9 +86,23 @@ public sealed class RemoteConnectionService
     {
         string ssh = ResolveTool(_settings.Current.SshPath, "ssh");
         string command = ResolveTool(_settings.Current.CmdPath, "cmd.exe");
-        string innerCommand = $"{Quote(ssh)} -p {port.ToString(CultureInfo.InvariantCulture)} {address}";
-        StartProcess(command, $"/k \"{innerCommand}\"");
+        StartProcess(command, $"/k \"{BuildSshCommand(ssh, port, address)}\"");
     }
+
+    /// <summary>
+    /// 拼出外部 ssh 客户端的命令行。
+    ///
+    /// ## 为什么必须显式放开 ssh-rsa
+    ///
+    /// 老设备（路由器、交换机、旧版 Linux）只提供 <c>ssh-rsa</c>（SHA-1）主机密钥，
+    /// 而 OpenSSH 8.8 之后默认不再接受，直接就断了：
+    /// <c>Unable to negotiate with ... no matching host key type found. Their offer: ssh-rsa</c>。
+    ///
+    /// 这里的 <c>+</c> 是「追加」不是「替换」：新设备的算法照旧优先，
+    /// 只是不再把老设备挡在门外。
+    /// </summary>
+    internal static string BuildSshCommand(string sshPath, int port, string address) =>
+        $"{Quote(sshPath)} -o HostKeyAlgorithms=+ssh-rsa -p {port.ToString(CultureInfo.InvariantCulture)} {address}";
 
     private void LaunchTelnet(string address, int port)
     {
