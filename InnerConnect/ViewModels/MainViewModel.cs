@@ -92,6 +92,8 @@ public sealed class MainViewModel : ObservableObject
         Audit.Detach();
         SecurityScan.Detach();
         VulnDatabase.Detach();
+        Report.Detach();
+        SecurityAudit.Detach();
     }
 
     private void OnLanguageChanged() => OnPropertyChanged(nameof(Title));

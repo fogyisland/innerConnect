@@ -156,6 +156,14 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
             .ToArray();
 
     /// <summary>
+    /// 解除静态事件订阅。主窗口关闭时调用。
+    /// </summary>
+    public void Detach()
+    {
+        Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
+    }
+
+    /// <summary>
     /// 语言切换后重算「还没跑过任何审计」时的占位文案与筛选下拉。
     ///
     /// 只覆盖**初始**文案：已经跑出结果的状态文本是历史结论的一部分，

@@ -28,7 +28,7 @@ public sealed class SecurityScanRunner
         if (options.CheckExposure)
         {
             await RunModuleAsync(
-                Core.LocalizationService.Get("L.ScanPhase.Exposure"),
+                "暴露面",
                 ct => new ExposureScanner(options).ScanAsync(targets, progress, ct),
                 targets, all, cancellationToken).ConfigureAwait(false);
         }
@@ -36,7 +36,7 @@ public sealed class SecurityScanRunner
         if (options.CheckCertificates)
         {
             await RunModuleAsync(
-                Core.LocalizationService.Get("L.ScanPhase.Certificates"),
+                "证书",
                 ct => new CertificateScanner(options).ScanAsync(targets, progress, ct),
                 targets, all, cancellationToken).ConfigureAwait(false);
         }
@@ -44,7 +44,7 @@ public sealed class SecurityScanRunner
         if (options.CheckBaseline)
         {
             await RunModuleAsync(
-                Core.LocalizationService.Get("L.ScanPhase.Baseline"),
+                "基线",
                 ct => new BaselineScanner(options).ScanAsync(targets, progress, ct),
                 targets, all, cancellationToken).ConfigureAwait(false);
         }
@@ -52,7 +52,7 @@ public sealed class SecurityScanRunner
         if (options.CheckLogonAudit)
         {
             await RunModuleAsync(
-                Core.LocalizationService.Get("L.ScanPhase.LogonAudit"),
+                "登录审计",
                 ct => new LogonAuditScanner(options).ScanAsync(targets, progress, ct),
                 targets, all, cancellationToken).ConfigureAwait(false);
         }
@@ -60,7 +60,7 @@ public sealed class SecurityScanRunner
         if (options.CheckFingerprint)
         {
             await RunModuleAsync(
-                Core.LocalizationService.Get("L.ScanPhase.Fingerprint"),
+                "资产指纹",
                 ct => new FingerprintScanner(options).ScanAsync(targets, progress, ct),
                 targets, all, cancellationToken).ConfigureAwait(false);
         }
@@ -85,7 +85,7 @@ public sealed class SecurityScanRunner
     ///
     /// 取消例外：用户主动停止必须向上传播，不能被当成"模块失败"。
     /// </summary>
-    private static async Task RunModuleAsync(
+    internal static async Task RunModuleAsync(
         string moduleName,
         Func<CancellationToken, Task<List<SecurityFinding>>> run,
         IReadOnlyList<string> targets,
@@ -106,12 +106,15 @@ public sealed class SecurityScanRunner
             Debug.WriteLine($"{moduleName} 模块失败: {exception.Message}");
             all.Add(new SecurityFinding
             {
+                // Module 必须是稳定原值（与各扫描器、界面筛选一致），显示时才本地化；
+                // 之前传本地化后的阶段名会让失败项在模块筛选里匹配不到。
                 Module = moduleName,
                 Target = targets.Count == 1
                     ? targets[0]
                     : Core.LocalizationService.Format("L.ScanRunner.MultiTarget", targets.Count),
                 Item = Core.LocalizationService.Format(
-                    "L.ScanRunner.ModuleIncomplete.Item", moduleName),
+                    "L.ScanRunner.ModuleIncomplete.Item",
+                    Core.LocalizationService.GetModuleDisplayText(moduleName)),
                 Severity = SecuritySeverity.Info,
                 Evidence = exception.Message,
                 Recommendation = Core.LocalizationService.Get(

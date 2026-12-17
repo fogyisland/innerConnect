@@ -366,6 +366,13 @@ public sealed class SettingsService
             settings.McpHost = defaults.McpHost;
             changed = true;
         }
+        else if (!Services.McpServerService.IsLoopbackBindHost(settings.McpHost))
+        {
+            // 明文 HTTP 服务只能绑回环：手工改坏的配置在加载时拉回默认值，
+            // 避免启动时静默监听在局域网地址上。
+            settings.McpHost = defaults.McpHost;
+            changed = true;
+        }
 
         return changed;
     }
@@ -380,6 +387,9 @@ public sealed class SettingsService
         assign(fallback);
         return true;
     }
+
+    /// <summary>校验设置并抛错，供测试与保存路径共用同一套规则。</summary>
+    internal static void ValidateForTest(AppSettings settings) => Validate(settings);
 
     private static void Validate(AppSettings settings)
     {
@@ -428,6 +438,13 @@ public sealed class SettingsService
             throw new ArgumentOutOfRangeException(
                 nameof(settings.AutoLockMinutes),
                 Core.LocalizationService.Get("L.Settings.Validate.AutoLockMinutes"));
+        }
+
+        if (!Services.McpServerService.IsLoopbackBindHost(settings.McpHost))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.McpHost),
+                Core.LocalizationService.Format("L.Mcp.LoopbackOnly", settings.McpHost ?? string.Empty));
         }
     }
 

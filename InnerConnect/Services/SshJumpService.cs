@@ -234,6 +234,7 @@ public sealed class SshJumpService
             {
                 error = Core.LocalizationService.Format(
                     "L.SshJump.CannotConnectJump", jump.Host, jump.Port);
+                DisposeQuietly(forwarded, jumpClient);
                 return null;
             }
 
@@ -265,6 +266,9 @@ public sealed class SshJumpService
                 targetClient.Dispose();
                 error = Core.LocalizationService.Format(
                     "L.SshJump.ConnectTargetFailed", targetHost, targetPort);
+                // 目标连不上时也必须释放跳板连接与转发端口，否则每次重试都会在
+                // 跳板机上留下一份悬挂连接，最终把跳板机的会话数打满。
+                DisposeQuietly(forwarded, jumpClient);
                 return null;
             }
 
@@ -275,30 +279,36 @@ public sealed class SshJumpService
             error = DescribeException(exception, jump.Host, targetHost);
 
             // 清理已创建的资源：任一步失败都不能留下悬挂的连接。
-            try
-            {
-                forwarded?.Dispose();
-            }
-            catch (Exception)
-            {
-                // 初始化阶段失败，转发端口可能未真正启动。
-            }
-
-            try
-            {
-                if (jumpClient is not null && jumpClient.IsConnected)
-                {
-                    jumpClient.Disconnect();
-                }
-            }
-            catch (Exception)
-            {
-                // 同上。
-            }
-
-            jumpClient?.Dispose();
+            DisposeQuietly(forwarded, jumpClient);
             return null;
         }
+    }
+
+    /// <summary>失败路径统一释放转发端口与跳板连接，任何清理异常都不覆盖原始错误。</summary>
+    private static void DisposeQuietly(ForwardedPortLocal? forwarded, SshClient? jumpClient)
+    {
+        try
+        {
+            forwarded?.Dispose();
+        }
+        catch (Exception)
+        {
+            // 初始化阶段失败，转发端口可能未真正启动。
+        }
+
+        try
+        {
+            if (jumpClient is not null && jumpClient.IsConnected)
+            {
+                jumpClient.Disconnect();
+            }
+        }
+        catch (Exception)
+        {
+            // 同上。
+        }
+
+        jumpClient?.Dispose();
     }
 
     /// <summary>

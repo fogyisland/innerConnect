@@ -112,8 +112,9 @@ public sealed class VulnDatabaseService
 
             try
             {
-                List<VulnEntry> entries = await DownloadYearAsync(
+                (List<VulnEntry> entries, int yearSkipped) = await DownloadYearAsync(
                     url, year, filters, cancellationToken).ConfigureAwait(false);
+                skipped += yearSkipped;
 
                 all.AddRange(entries);
 
@@ -257,7 +258,7 @@ public sealed class VulnDatabaseService
         return uri.Host.Equals("nvd.nist.gov", StringComparison.OrdinalIgnoreCase);
     }
 
-    private async Task<List<VulnEntry>> DownloadYearAsync(
+    private async Task<(List<VulnEntry> Entries, int Skipped)> DownloadYearAsync(
         string url, int year, IReadOnlyList<string> filters, CancellationToken cancellationToken)
     {
         using HttpRequestMessage request = new(HttpMethod.Get, url);
@@ -292,7 +293,9 @@ public sealed class VulnDatabaseService
         // 流式提取 vulnerabilities 数组的每个元素。
         // 不能整体 JsonDocument.ParseAsync：2026 年 feed 解压后实测 591 MB，
         // 整体载入会让 DOM 占用 2~4 GB 内存，扫描期间足以让机器卡死。
-        return ParseFeedStream(gzip, year, filters, cancellationToken);
+        List<VulnEntry> entries = ParseFeedStream(
+            gzip, year, filters, cancellationToken, out int skipped);
+        return (entries, skipped);
     }
 
     /// <summary>
@@ -303,9 +306,11 @@ public sealed class VulnDatabaseService
     /// 筛选也在这一步做：不符合条件的条目直接丢弃，不进内存列表。
     /// </summary>
     private static List<VulnEntry> ParseFeedStream(
-        Stream stream, int year, IReadOnlyList<string> filters, CancellationToken cancellationToken)
+        Stream stream, int year, IReadOnlyList<string> filters, CancellationToken cancellationToken,
+        out int skipped)
     {
         List<VulnEntry> entries = new();
+        int skippedCount = 0;
         using JsonArrayElementSplitter splitter = new(stream, "vulnerabilities");
 
         while (true)
@@ -355,10 +360,15 @@ public sealed class VulnDatabaseService
                     {
                         entries.Add(entry);
                     }
+                    else
+                    {
+                        skippedCount++;
+                    }
                 }
             }
         }
 
+        skipped = skippedCount;
         return entries;
     }
 

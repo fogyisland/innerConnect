@@ -152,6 +152,14 @@ public sealed class ReportViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 解除静态事件订阅。主窗口关闭时调用。
+    /// </summary>
+    public void Detach()
+    {
+        Core.LocalizationService.LanguageChanged -= OnLanguageChanged;
+    }
+
+    /// <summary>
     /// 语言切换后重算现拼的界面状态。
     ///
     /// 字段初始值在构造时给定（那时语言包可能还没装上，只能给中文兜底），

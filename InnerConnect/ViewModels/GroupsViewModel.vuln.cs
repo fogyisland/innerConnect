@@ -226,6 +226,7 @@ public sealed partial class GroupsViewModel
 
         _vulnCancellation?.Dispose();
         _vulnCancellation = new CancellationTokenSource();
+        CancellationToken token = _vulnCancellation.Token;
         IsVulnScanning = true;
         VulnScanPercent = 0;
         VulnScanMessage = Core.LocalizationService.Get("L.Groups.Vuln.Preparing");
@@ -245,7 +246,7 @@ public sealed partial class GroupsViewModel
             {
                 foreach (HostInfo host in targets)
                 {
-                    _vulnCancellation.Token.ThrowIfCancellationRequested();
+                    token.ThrowIfCancellationRequested();
 
                     List<SoftwareIdentity> identities = VulnMatcher.ExtractIdentities(host);
                     if (identities.Count == 0)
@@ -280,10 +281,17 @@ public sealed partial class GroupsViewModel
                     }
 
                     int done = Interlocked.Increment(ref completed);
-                    VulnScanPercent = targets.Count == 0 ? 100 : done * 100.0 / targets.Count;
-                    VulnScanMessage = Core.LocalizationService.Format("L.Groups.Vuln.Comparing", done, targets.Count, host.DisplayName);
+
+                    // 进度回调切回 UI 线程：直接改绑定属性在后台线程会抛
+                    // NotSupportedException，或在绑定尚未挂上时静默不刷新。
+                    Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        VulnScanPercent = targets.Count == 0 ? 100 : done * 100.0 / targets.Count;
+                        VulnScanMessage = Core.LocalizationService.Format(
+                            "L.Groups.Vuln.Comparing", done, targets.Count, host.DisplayName);
+                    }));
                 }
-            }, _vulnCancellation.Token).ConfigureAwait(true);
+            }, token).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {

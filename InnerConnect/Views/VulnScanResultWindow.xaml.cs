@@ -62,12 +62,17 @@ public partial class VulnScanResultWindow : Window
         IReadOnlyDictionary<string, HostInfo>? hosts = null)
     {
         InitializeComponent();
-
         _all = matches;
         _scopeDescription = scopeDescription;
         _hosts = hosts is null
             ? new Dictionary<string, HostInfo>(StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, HostInfo>(hosts, StringComparer.OrdinalIgnoreCase);
+
+        // 和本页其它表格一样在加载后把末列设为星号宽度：
+        // XAML 里的 Width="*" 会被解析成 Auto，列不会伸展剩余空间。
+        Loaded += (_, _) => Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.ContextIdle,
+            new System.Action(() => Core.GridFill.ApplyTo(this)));
 
         // 第 0 项是「全部」，其后按 SeverityOptions 的顺序。
         CmbSeverity.ItemsSource = new[] { Core.LocalizationService.Get("L.Vuln.Severity.All") }
@@ -87,7 +92,10 @@ public partial class VulnScanResultWindow : Window
     {
         int total = _all.Count;
         int uncertain = _all.Count(match => !match.IsReliable);
-        int hosts = _all.Select(match => match.Identity.Evidence).Distinct().Count();
+        int hosts = _all.Select(match => ResolveHostName(match))
+            .Where(name => name.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
 
         Title = Core.LocalizationService.Format("L.VulnScan.TitleWithCount", total);
 
@@ -171,20 +179,28 @@ public partial class VulnScanResultWindow : Window
     /// 命中项本身只带软件标识（vendor/product/version），
     /// 主机名要靠扫描时传入的映射表补上，否则用户看不出是哪台机器。
     /// </summary>
-    private string ResolveHostName(VulnMatch match)
+    private string ResolveHostName(VulnMatch match) =>
+        ResolveHostNameForTest(match, _hosts);
+
+    /// <summary>主机名反查：抽成 internal 便于单测驱动，不依赖窗口实例。</summary>
+    internal static string ResolveHostNameForTest(
+        VulnMatch match, IReadOnlyDictionary<string, HostInfo> hosts)
     {
-        // 优先按 IP 精确匹配；指纹里没有 IP 时回退到证据文本。
-        foreach ((string address, HostInfo host) in _hosts)
+        // 扫描结果把主机地址以「IP｜原始证据」写进 Evidence（见 GroupsViewModel.vuln.cs）。
+        // 必须先按分隔符取出 IP 再**精确匹配**：拿 IP 在整段证据里做 Contains，
+        // 10.0.0.1 会命中 10.0.0.10 / 10.0.0.11 等一切同前缀地址，主机名直接张冠李戴。
+        string evidence = match.Identity.Evidence ?? string.Empty;
+        int separator = evidence.IndexOf('｜');
+        string hostPart = separator > 0 ? evidence[..separator].Trim() : string.Empty;
+
+        if (hostPart.Length > 0 && hosts.TryGetValue(hostPart, out HostInfo? host))
         {
-            if (match.Identity.Evidence.Contains(address, StringComparison.OrdinalIgnoreCase))
-            {
-                return host.DisplayName;
-            }
+            return host.DisplayName;
         }
 
-        return string.IsNullOrWhiteSpace(match.Identity.Evidence)
+        return string.IsNullOrWhiteSpace(evidence)
             ? Core.LocalizationService.Get("L.VulnScan.UnknownHost")
-            : match.Identity.Evidence;
+            : (hostPart.Length > 0 ? hostPart : evidence);
     }
 
     private void OnFilterChanged(object sender, RoutedEventArgs e)

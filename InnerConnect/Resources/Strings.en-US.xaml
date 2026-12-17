@@ -2887,6 +2887,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.CommandLog.McpExitCode">MCP exit code {0}</s:String>
     <!-- MCP service -->
     <s:String x:Key="L.Mcp.PortRange">The MCP port must be between 1024 and 65535.</s:String>
+    <s:String x:Key="L.Mcp.LoopbackOnly">The plaintext MCP service may only bind to a loopback address (127.0.0.1 / ::1 / localhost); current value is {0}.</s:String>
     <s:String x:Key="L.Mcp.StartFailed">Could not start the MCP HTTP service at {0}: {1}</s:String>
     <s:String x:Key="L.Mcp.Instructions">InnerConnect intranet asset and security tool MCP interface: query host, group and credential metadata (never password plaintext), start RDP/SSH/Telnet remote sessions, run controlled SSH commands, scan ports, run security checks and AD domain audits, and generate the formal PDF report.</s:String>
     <s:String x:Key="L.Mcp.Usage.HealthCheck" xml:space="preserve"># Health check&#x0a;GET http://{0}:{1}/health&#x0a;&#x0a;</s:String>

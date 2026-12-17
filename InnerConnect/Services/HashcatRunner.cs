@@ -262,6 +262,18 @@ public sealed class HashcatRunner
         RegexOptions.Compiled | RegexOptions.Multiline);
 
     /// <summary>
+    /// 取全部匹配中的最后一条。
+    ///
+    /// hashcat 运行时不断追加状态块，调用方每秒拿**累积输出**来解析：
+    /// 用 <c>Regex.Match</c> 只会拿到最早的快照，进度永远停在初始值。
+    /// </summary>
+    private static Match LastMatch(Regex regex, string output)
+    {
+        MatchCollection matches = regex.Matches(output);
+        return matches.Count == 0 ? Match.Empty : matches[matches.Count - 1];
+    }
+
+    /// <summary>
     /// 解析一份完整的 hashcat 状态输出片段。
     ///
     /// 拿不到的字段保持默认值而不是猜一个数字——
@@ -283,7 +295,7 @@ public sealed class HashcatRunner
         string elapsed = string.Empty;
         int statusNumber = 0;
 
-        Match recoveredMatch = RecoveredLine.Match(output);
+        Match recoveredMatch = LastMatch(RecoveredLine, output);
         if (recoveredMatch.Success)
         {
             long.TryParse(recoveredMatch.Groups["done"].Value,
@@ -292,7 +304,7 @@ public sealed class HashcatRunner
                 NumberStyles.None, CultureInfo.InvariantCulture, out total);
         }
 
-        Match progressMatch = ProgressLine.Match(output);
+        Match progressMatch = LastMatch(ProgressLine, output);
         if (progressMatch.Success)
         {
             long.TryParse(progressMatch.Groups["done"].Value,
@@ -301,13 +313,13 @@ public sealed class HashcatRunner
                 NumberStyles.None, CultureInfo.InvariantCulture, out triedTotal);
         }
 
-        Match speedMatch = SpeedLine.Match(output);
+        Match speedMatch = LastMatch(SpeedLine, output);
         if (speedMatch.Success)
         {
             speed = speedMatch.Groups["value"].Value.Trim();
         }
 
-        Match statusMatch = StatusLine.Match(output);
+        Match statusMatch = LastMatch(StatusLine, output);
         if (statusMatch.Success)
         {
             int.TryParse(statusMatch.Groups["value"].Value.Trim(),

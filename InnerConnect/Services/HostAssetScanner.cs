@@ -104,6 +104,7 @@ public sealed class HostAssetScanner
             $"innerconnect-asset-scan-{Guid.NewGuid():N}.ps1");
 
         string outputPath = scriptPath + ".json";
+        DateTime startedAt = DateTime.UtcNow;
 
         try
         {
@@ -136,17 +137,28 @@ public sealed class HostAssetScanner
 
             using Process process = new() { StartInfo = startInfo };
 
-            StringBuilder errors = new();
             process.Start();
+            cancellationToken.ThrowIfCancellationRequested();
 
             Task<string> errorTask = process.StandardError.ReadToEndAsync();
             Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
 
-            if (!process.WaitForExit((int)ScanTimeout.TotalMilliseconds))
+            // 等待期间必须响应取消令牌：原先只有整体超时等待，
+            // 用户关闭窗口/断开时扫描会一直跑到 3 分钟上限。
+            while (!process.WaitForExit(100))
             {
-                TryKill(process);
-                throw new TimeoutException(Core.LocalizationService.Format(
-                    "L.AssetScan.Timeout", (int)ScanTimeout.TotalSeconds));
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    TryKill(process);
+                    throw new OperationCanceledException(cancellationToken);
+                }
+
+                if (DateTime.UtcNow - startedAt > ScanTimeout)
+                {
+                    TryKill(process);
+                    throw new TimeoutException(Core.LocalizationService.Format(
+                        "L.AssetScan.Timeout", (int)ScanTimeout.TotalSeconds));
+                }
             }
 
             string standardError = errorTask.GetAwaiter().GetResult();

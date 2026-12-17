@@ -462,8 +462,7 @@ public sealed class NetworkScannerService
             // 用户点了「停止」：让上层按"扫描被取消"处理，不吞掉。
             throw;
         }
-        catch (Exception exception) when (exception is OperationCanceledException
-                                              or SocketException
+        catch (Exception exception) when (exception is SocketException
                                               or System.IO.IOException)
         {
             // 本目标的探测超时或连接异常：指纹只是补充信息，
@@ -595,6 +594,11 @@ public sealed class NetworkScannerService
             using TcpClient client = new();
             await client.ConnectAsync(target, port, timeoutSource.Token).ConfigureAwait(false);
             return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // 用户点停止：必须向上传播，不能被记成「端口未开放」。
+            throw;
         }
         catch (OperationCanceledException)
         {

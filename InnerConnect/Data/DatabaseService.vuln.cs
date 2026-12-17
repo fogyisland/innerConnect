@@ -179,6 +179,26 @@ public sealed partial class DatabaseService
         SqliteConnection connection = writeLock.Connection;
         using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
 
+        // 复用同一个命令：一次同步可能写入几十万条，
+        // 每条都 new SqliteCommand 会让解析后的入库耗时高出一个数量级。
+        using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO VulnEntries (CveId, Severity, CvssScore, Description, Vendor, Product,
+                                    VersionStart, VersionEnd, StartInclusive, EndInclusive,
+                                    PublishedAt, Source, CreatedAt)
+            VALUES (@cve, @sev, @score, @desc, @vendor, @product,
+                    @vstart, @vend, @sinc, @einc, @pub, @source, @created)
+            ON CONFLICT(CveId, Vendor, Product, VersionStart, VersionEnd) DO UPDATE SET
+                Severity = excluded.Severity,
+                CvssScore = excluded.CvssScore,
+                Description = excluded.Description,
+                StartInclusive = excluded.StartInclusive,
+                EndInclusive = excluded.EndInclusive,
+                PublishedAt = excluded.PublishedAt,
+                Source = excluded.Source;
+            """;
+
         foreach (VulnEntry entry in entries)
         {
             if (string.IsNullOrWhiteSpace(entry.CveId))
@@ -186,23 +206,7 @@ public sealed partial class DatabaseService
                 continue;
             }
 
-            using SqliteCommand command = connection.CreateCommand();
-            command.Transaction = transaction;
-            command.CommandText = """
-                INSERT INTO VulnEntries (CveId, Severity, CvssScore, Description, Vendor, Product,
-                                        VersionStart, VersionEnd, StartInclusive, EndInclusive,
-                                        PublishedAt, Source, CreatedAt)
-                VALUES (@cve, @sev, @score, @desc, @vendor, @product,
-                        @vstart, @vend, @sinc, @einc, @pub, @source, @created)
-                ON CONFLICT(CveId, Vendor, Product, VersionStart, VersionEnd) DO UPDATE SET
-                    Severity = excluded.Severity,
-                    CvssScore = excluded.CvssScore,
-                    Description = excluded.Description,
-                    StartInclusive = excluded.StartInclusive,
-                    EndInclusive = excluded.EndInclusive,
-                    PublishedAt = excluded.PublishedAt,
-                    Source = excluded.Source;
-                """;
+            command.Parameters.Clear();
             AddVulnParameters(command, entry);
             command.ExecuteNonQuery();
             count++;
@@ -396,6 +400,7 @@ public sealed partial class DatabaseService
                 continue;
             }
 
+            command.Parameters.Clear();
             AddVulnParameters(command, entry);
             command.ExecuteNonQuery();
             count++;

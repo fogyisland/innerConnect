@@ -285,6 +285,20 @@ public sealed class ServiceFingerprintService
             return null;
         }
 
+        return BuildHttpFingerprint(port, response);
+    }
+
+    /// <summary>
+    /// 把一次 HTTP 响应解析成服务指纹。
+    ///
+    /// Product 必须优先保留原始 Server 头（如 <c>nginx/1.24.0</c>）：
+    /// <see cref="VulnMatcher.ExtractIdentities"/> 会用 <c>FromHttpServerHeader(Product)</c>
+    /// 提取厂商/产品/版本用于漏洞比对。如果这里写成品类名（如 <c>Nginx</c>），
+    /// 版本号会丢失，HTTP 类漏洞的版本区间永远匹配不上。
+    /// 品类名放在 Detail 里供界面展示。
+    /// </summary>
+    internal static ServiceFingerprint? BuildHttpFingerprint(int port, string response)
+    {
         // 必须是 HTTP 响应才认定
         if (!response.StartsWith("HTTP/", StringComparison.OrdinalIgnoreCase))
         {
@@ -328,7 +342,9 @@ public sealed class ServiceFingerprintService
             // 否则分组页的「系统」筛选会多出一堆只出现一次的选项。
             // Web 服务本身判断不出操作系统，统一归到「其他」，具体产品写进 Detail。
             SystemType = SystemTypes.Other,
-            Product = product.Length > 0 ? product : server,
+            // 保留原始 Server 头（含版本号），漏洞比对的 FromHttpServerHeader 依赖它；
+            // Server 为空时才退回品类名（没有版本，只用于展示）。
+            Product = server.Length > 0 ? server : product,
             Version = string.Empty,
             Detail = detail,
             RawBanner = Truncate(response.Replace("\r\n", " | "), 200)

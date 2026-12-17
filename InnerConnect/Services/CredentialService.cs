@@ -71,7 +71,10 @@ public sealed class CredentialService
                 }
             }
         }
-        catch (ManagementException exception)
+        catch (Exception exception) when (exception is ManagementException
+            or UnauthorizedAccessException
+            or System.Runtime.InteropServices.COMException
+            or PlatformNotSupportedException)
         {
             System.Diagnostics.Debug.WriteLine($"WMI 查询失败（{query}）：{exception.Message}");
         }

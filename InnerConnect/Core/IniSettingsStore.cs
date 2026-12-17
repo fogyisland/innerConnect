@@ -70,6 +70,7 @@ public sealed class IniSettingsStore
     /// <summary>写一个值（value 为 null 等同删除）。</summary>
     public void Set(string section, string key, string? value)
     {
+        bool changed = false;
         lock (_gate)
         {
             if (!_sections.TryGetValue(section, out Dictionary<string, string>? values))
@@ -80,14 +81,24 @@ public sealed class IniSettingsStore
 
             if (value is null)
             {
-                values.Remove(key);
-                return;
+                changed = values.Remove(key);
+                if (values.Count == 0 && _sections.Remove(section))
+                {
+                    changed = true;
+                }
             }
-
-            values[key] = value;
+            else
+            {
+                changed = !values.TryGetValue(key, out string? existing)
+                    || !string.Equals(existing, value, StringComparison.Ordinal);
+                values[key] = value;
+            }
         }
 
-        Save();
+        if (changed)
+        {
+            Save();
+        }
     }
 
     /// <summary>删除整个节。</summary>
@@ -146,7 +157,8 @@ public sealed class IniSettingsStore
     {
         string? raw = Get(section, key);
 
-        return int.TryParse(raw, out int value) ? value : null;
+        return int.TryParse(raw, System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture, out int value) ? value : null;
     }
 
     /// <summary>读一个布尔值。认得 1/0、true/false、yes/no（大小写不敏感）。</summary>

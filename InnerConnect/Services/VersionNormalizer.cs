@@ -246,6 +246,50 @@ public static class VersionNormalizer
     }
 
     /// <summary>
+    /// 从落库的 HTTP 指纹摘要提取软件标识。
+    ///
+    /// 摘要是 <see cref="ServiceFingerprintService"/> 用 <c>" / "</c> 拼接的，
+    /// 形如 <c>Nginx / HTTP / nginx/1.24.0 / 标题「...」</c>。
+    /// 直接拿整串喂 <see cref="FromHttpServerHeader"/> 只会取到首段品类名（没有版本），
+    /// 版本区间比对就永远命中不了；这里逐段尝试并优先取带版本号的那一段。
+    /// </summary>
+    public static SoftwareIdentity? FromHttpSummary(string summary)
+    {
+        if (string.IsNullOrWhiteSpace(summary))
+        {
+            return null;
+        }
+
+        SoftwareIdentity? fallback = null;
+        foreach (string segment in summary.Split(" / ", StringSplitOptions.RemoveEmptyEntries))
+        {
+            // 摘要形如「Nginx / HTTP / nginx/1.24.0 / 标题「...」」：
+            // 逐段尝试，优先选带版本号的那段；都无版本时保留首个可识别的。
+            string trimmed = segment.Trim();
+            if (trimmed.StartsWith("标题", StringComparison.Ordinal)
+                || trimmed.Equals("HTTP 服务", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            SoftwareIdentity? identity = FromHttpServerHeader(trimmed);
+            if (identity is null)
+            {
+                continue;
+            }
+
+            if (identity.HasReliableVersion && identity.Version.Length > 0)
+            {
+                return identity;
+            }
+
+            fallback ??= identity;
+        }
+
+        return fallback;
+    }
+
+    /// <summary>
     /// 解析形如 `名字/版本` 或 `名字_版本` 的软件 token。
     /// </summary>
     private static SoftwareIdentity? FromSoftwareToken(

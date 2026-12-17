@@ -1,5 +1,7 @@
 using System.Windows.Controls;
 
+using InnerConnect.Core;
+
 namespace InnerConnect.Views;
 
 /// <summary>
@@ -12,6 +14,11 @@ public partial class VulnDatabaseView : UserControl
 {
     public VulnDatabaseView()
     {
+        // 与其它表格页一致：XAML 里的 Width="*" 会被解析成 Auto，
+        // 加载后等布局完成再把末列设为星号宽度。
+        Loaded += (_, _) => this.Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.ContextIdle,
+            new System.Action(() => GridFill.ApplyTo(this)));
         InitializeComponent();
     }
 }

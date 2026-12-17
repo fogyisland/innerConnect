@@ -107,6 +107,16 @@ public sealed class McpServerService : IDisposable
 
         string host = NormalizeBindHost(settings.McpHost);
         int port = settings.McpPort is >= 1024 and <= 65535 ? settings.McpPort : 18920;
+
+        // 明文 HTTP 绑定到非回环地址会把资产信息、控制接口暴露到局域网。
+        // 仅允许回环绑定；若确实需要远程访问，必须经过可信反向代理并自行承担风险。
+        if (!IsLoopbackBindHost(host))
+        {
+            error = Core.LocalizationService.Format("L.Mcp.LoopbackOnly", host);
+            LastError = error;
+            return false;
+        }
+
         return Start(host, port, settings.McpAllowRemoteControl, out error);
     }
 
@@ -117,6 +127,13 @@ public sealed class McpServerService : IDisposable
         if (port is < 1024 or > 65535)
         {
             error = Core.LocalizationService.Get("L.Mcp.PortRange");
+            LastError = error;
+            return false;
+        }
+
+        if (!IsLoopbackBindHost(host))
+        {
+            error = Core.LocalizationService.Format("L.Mcp.LoopbackOnly", host);
             LastError = error;
             return false;
         }
@@ -431,6 +448,17 @@ public sealed class McpServerService : IDisposable
             response.Headers["Mcp-Session-Id"] = "innerconnect-stateless";
             await WriteJsonResponseAsync(response, 200, rpcResponse).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // 服务停止时中断请求：不算错误，直接关闭连接。
+            try
+            {
+                response.Close();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
         catch (Exception exception)
         {
             System.Diagnostics.Debug.WriteLine("MCP 请求处理异常：" + exception.Message);
@@ -595,6 +623,20 @@ public sealed class McpServerService : IDisposable
         }
 
         return value;
+    }
+
+    /// <summary>是否为本机回环绑定地址：MCP 明文服务只能监听在回环接口上。</summary>
+    internal static bool IsLoopbackBindHost(string? host)
+    {
+        string value = NormalizeBindHost(host);
+        if (string.Equals(value, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(value, "::1", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return System.Net.IPAddress.TryParse(value, out System.Net.IPAddress? address)
+            && System.Net.IPAddress.IsLoopback(address);
     }
 
     private static string BuildJsonRpcResult(JsonNode? idNode, JsonNode result)

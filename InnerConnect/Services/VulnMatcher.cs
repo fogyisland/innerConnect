@@ -68,12 +68,9 @@ public sealed class VulnMatcher
             return matches;
         }
 
-        // 库为空时直接返回：避免"没同步漏洞库"被显示成"没有漏洞"。
-        if (AppServices.Database.GetVulnEntryCount() == 0)
-        {
-            return matches;
-        }
-
+        // 不再每次调用都 COUNT(*) 全表：400k 条的表上 count(*) 代价不低，
+        // 而扫描时每台主机每个产品都会走这里。库为空时下面的按产品查询
+        // 本身就会返回空列表，行为不变。
         List<VulnEntry> candidates = AppServices.Database.GetVulnEntriesByProduct(identity.Product);
         if (candidates.Count == 0)
         {
@@ -213,13 +210,7 @@ public sealed class VulnMatcher
         {
             foreach (ServiceFingerprint fingerprint in host.Fingerprints)
             {
-                SoftwareIdentity? identity = fingerprint.Protocol switch
-                {
-                    "SSH" => VersionNormalizer.FromSshBanner(fingerprint.RawBanner),
-                    "HTTP" => VersionNormalizer.FromHttpServerHeader(fingerprint.Product),
-                    _ => null
-                };
-
+                SoftwareIdentity? identity = ExtractIdentity(fingerprint);
                 if (identity is not null)
                 {
                     identities.Add(identity);
@@ -235,7 +226,7 @@ public sealed class VulnMatcher
                 // 拿摘要去套 banner 的正则会一个标识都提取不出来（实测为 0）。
                 SoftwareIdentity? identity = part.StartsWith("SSH", StringComparison.OrdinalIgnoreCase)
                     ? VersionNormalizer.FromSshSummary(part)
-                    : VersionNormalizer.FromHttpServerHeader(part);
+                    : VersionNormalizer.FromHttpSummary(part);
 
                 if (identity is not null)
                 {
@@ -249,5 +240,25 @@ public sealed class VulnMatcher
             .GroupBy(item => $"{item.Vendor}|{item.Product}|{item.Version}", StringComparer.OrdinalIgnoreCase)
             .Select(group => group.First())
             .ToList();
+    }
+
+    /// <summary>从单条服务指纹提取软件标识；抽出来便于单元测试驱动。</summary>
+    internal static SoftwareIdentity? ExtractIdentity(ServiceFingerprint fingerprint)
+    {
+        if (fingerprint is null)
+        {
+            return null;
+        }
+
+        return fingerprint.Protocol switch
+        {
+            "SSH" => VersionNormalizer.FromSshBanner(fingerprint.RawBanner)
+                ?? VersionNormalizer.FromSshSummary(fingerprint.Detail),
+            // HTTP 的 Product 保留原始 Server 头（如 nginx/1.24.0），从中取版本；
+            // 没有 Server 头时其次重新解析 Detail 摘要。
+            "HTTP" => VersionNormalizer.FromHttpServerHeader(fingerprint.Product)
+                ?? VersionNormalizer.FromHttpSummary(fingerprint.Detail),
+            _ => null
+        };
     }
 }
