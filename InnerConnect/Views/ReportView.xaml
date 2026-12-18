@@ -56,7 +56,8 @@
                                     <Button Content="{DynamicResource L.Report.Btn.SelectAll}" Command="{Binding SelectAllSnapshotsCommand}"/>
                                     <Button Content="{DynamicResource L.Report.Btn.ClearSelection}" Command="{Binding ClearSnapshotSelectionCommand}"/>
                                     <Button Content="{DynamicResource L.Report.Btn.DeleteSelected}" Command="{Binding DeleteSelectedSnapshotsCommand}"
-                                            Style="{StaticResource DangerButton}" Margin="0"/>
+                                            Style="{StaticResource DangerButton}" Margin="0"
+                                            ToolTip="{DynamicResource L.Report.Btn.DeleteSelectedTip}"/>
                                 </StackPanel>
                             </Grid>
 
@@ -68,11 +69,15 @@
                                           IsReadOnly="False" CanUserAddRows="False" CanUserDeleteRows="False"
                                           Visibility="{Binding HasSnapshots, Converter={StaticResource BoolToVisibility}}">
                                     <DataGrid.Columns>
-                                        <DataGridCheckBoxColumn Header="{DynamicResource L.Report.Column.Include}" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
-                                                                Width="52"/>
-                                        <DataGridTextColumn Header="{DynamicResource L.Report.Column.CapturedAt}" Binding="{Binding CapturedAtText}" Width="135" IsReadOnly="True"/>
-                                        <DataGridTextColumn Header="{DynamicResource L.Report.Column.Kind}" Binding="{Binding KindText}" Width="105" IsReadOnly="True"/>
-                                        <DataGridTextColumn Header="{DynamicResource L.Report.Column.Title}" Binding="{Binding Title}" Width="210" IsReadOnly="True">
+                                        <DataGridCheckBoxColumn x:Name="DgSnapshotsCol1" Header="{DynamicResource L.Report.Column.Include}" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
+                                                                Width="52"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                        <DataGridTextColumn x:Name="DgSnapshotsCol2" Header="{DynamicResource L.Report.Column.CapturedAt}" Binding="{Binding CapturedAtText}" Width="135" IsReadOnly="True"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                        <DataGridTextColumn x:Name="DgSnapshotsCol3" Header="{DynamicResource L.Report.Column.Kind}" Binding="{Binding KindText}" Width="105" IsReadOnly="True"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                        <DataGridTextColumn x:Name="DgSnapshotsCol4" Header="{DynamicResource L.Report.Column.Title}" Binding="{Binding Title}" Width="210" IsReadOnly="True"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -80,7 +85,8 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="{DynamicResource L.Report.Column.Scope}" Binding="{Binding ScopeSummary}" Width="260" IsReadOnly="True">
+                                        <DataGridTextColumn x:Name="DgSnapshotsCol5" Header="{DynamicResource L.Report.Column.Scope}" Binding="{Binding ScopeSummary}" Width="260" IsReadOnly="True"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -88,7 +94,8 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="{DynamicResource L.Report.Column.RiskSummary}" Binding="{Binding RiskSummary}" Width="*" IsReadOnly="True">
+                                        <DataGridTextColumn x:Name="DgSnapshotsCol6" Header="{DynamicResource L.Report.Column.RiskSummary}" Binding="{Binding RiskSummary}" Width="*" IsReadOnly="True"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -216,8 +223,10 @@
                                         ToolTip="{DynamicResource L.Report.Btn.ExternalOpenTip}"/>
                                 <Button Content="{DynamicResource L.Report.Btn.OpenFolder}" Command="{Binding OpenFolderCommand}"/>
                                 <Button Content="{DynamicResource L.Report.Btn.DeleteRecord}" Command="{Binding DeleteCommand}"
-                                        Style="{StaticResource DangerButton}"/>
-                                <Button Content="{DynamicResource L.Report.Btn.ClearHistory}" Command="{Binding ClearAllCommand}" Margin="0"/>
+                                        Style="{StaticResource DangerButton}"
+                                        ToolTip="{DynamicResource L.Report.Btn.DeleteRecordTip}"/>
+                                <Button Content="{DynamicResource L.Report.Btn.ClearHistory}" Command="{Binding ClearAllCommand}" Margin="0"
+                                        ToolTip="{DynamicResource L.Report.Btn.ClearHistoryTip}"/>
                             </StackPanel>
 
                             <TextBlock Grid.Column="3" Text="{Binding HistorySummaryText}"
@@ -233,9 +242,12 @@
                                   MouseDoubleClick="DgHistory_MouseDoubleClick"
                                   Visibility="{Binding HasEntries, Converter={StaticResource BoolToVisibility}}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{DynamicResource L.Report.Column.ScannedAt}" Binding="{Binding ScannedAtText}" Width="150"/>
-                                <DataGridTextColumn Header="{DynamicResource L.Report.Column.ScanType}" Binding="{Binding ScanType, Converter={StaticResource ScanTypeDisplay}}" Width="110"/>
-                                <DataGridTextColumn Header="{DynamicResource L.Report.Column.Target}" Binding="{Binding TargetSummary}" Width="200">
+                                <DataGridTextColumn x:Name="DgHistoryCol1" Header="{DynamicResource L.Report.Column.ScannedAt}" Binding="{Binding ScannedAtText}" Width="150"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgHistoryCol2" Header="{DynamicResource L.Report.Column.ScanType}" Binding="{Binding ScanType, Converter={StaticResource ScanTypeDisplay}}" Width="110"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgHistoryCol3" Header="{DynamicResource L.Report.Column.Target}" Binding="{Binding TargetSummary}" Width="200"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -243,7 +255,8 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="{DynamicResource L.Report.Column.Severity}" Binding="{Binding SeveritySummary}" Width="220">
+                                <DataGridTextColumn x:Name="DgHistoryCol4" Header="{DynamicResource L.Report.Column.Severity}" Binding="{Binding SeveritySummary}" Width="220"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -251,8 +264,10 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="{DynamicResource L.Report.Column.Uncertain}" Binding="{Binding UncertainCount}" Width="70"/>
-                                <DataGridTextColumn Header="{DynamicResource L.Report.Column.VulnDb}" Binding="{Binding VulnDatabaseInfoText}" Width="180">
+                                <DataGridTextColumn x:Name="DgHistoryCol5" Header="{DynamicResource L.Report.Column.Uncertain}" Binding="{Binding UncertainCount}" Width="70"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgHistoryCol6" Header="{DynamicResource L.Report.Column.VulnDb}" Binding="{Binding VulnDatabaseInfoText}" Width="180"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -268,9 +283,13 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="{DynamicResource L.Report.Column.ReportFile}" Binding="{Binding ReportStateText}" Width="80">
+                                <DataGridTextColumn x:Name="DgHistoryCol7" Header="{DynamicResource L.Report.Column.ReportFile}" Binding="{Binding ReportStateText}" Width="80"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding HasReport}" Value="False">
                                                     <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
@@ -279,7 +298,8 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="{DynamicResource L.Report.Column.Note}" Binding="{Binding ReportPath}" Width="*">
+                                <DataGridTextColumn x:Name="DgHistoryCol8" Header="{DynamicResource L.Report.Column.Note}" Binding="{Binding ReportPath}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -301,9 +321,16 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- 选中记录的报告路径 -->
+                    <!--
+                        选中记录的报告路径。
+
+                        用 NullToVisibility 而不是 BoolToVisibility：
+                        SelectedEntry 是对象（可为 null），不是 bool。
+                        套 bool 转换器的话 `value is true` 恒为 false，
+                        这一栏会永远折叠，用户选了记录也看不到是哪一个。
+                    -->
                     <Border Grid.Row="2" Style="{StaticResource DenseCard}" Margin="0,10,0,0"
-                            Visibility="{Binding SelectedEntry, Converter={StaticResource BoolToVisibility}}">
+                            Visibility="{Binding SelectedEntry, Converter={StaticResource NullToVisibility}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{DynamicResource L.Report.Label.Report}" Style="{StaticResource HintText}" VerticalAlignment="Center"
                                        Margin="0,0,8,0"/>

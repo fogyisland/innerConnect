@@ -1,6 +1,7 @@
 <UserControl x:Class="InnerConnect.Views.VulnDatabaseView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:InnerConnect.Core"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignHeight="700" d:DesignWidth="1200">
@@ -119,7 +120,8 @@
                     <Button Content="{DynamicResource L.VulnDb.Btn.Stop}" Command="{Binding StopSyncCommand}"
                             IsEnabled="{Binding IsSyncing}"/>
                     <Button Content="{DynamicResource L.VulnDb.Btn.AddEntry}" Command="{Binding AddEntryCommand}"/>
-                    <Button Content="{DynamicResource L.VulnDb.Btn.ClearAll}" Command="{Binding ClearAllCommand}" Style="{StaticResource DangerButton}"/>
+                    <Button Content="{DynamicResource L.VulnDb.Btn.ClearAll}" Command="{Binding ClearAllCommand}" Style="{StaticResource DangerButton}"
+                            ToolTip="{DynamicResource L.VulnDb.Btn.ClearAllTip}"/>
                     <Button Content="{DynamicResource L.VulnDb.Btn.Refresh}" Command="{Binding RefreshCommand}" Margin="0"/>
                 </StackPanel>
 
@@ -153,7 +155,9 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{DynamicResource L.VulnDb.Label.Search}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <TextBox Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                <TextBox Grid.Column="1" Style="{StaticResource SearchBox}"
+                         core:PlaceholderService.Placeholder="{DynamicResource L.VulnDb.SearchTip}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          ToolTip="{DynamicResource L.VulnDb.SearchTip}"/>
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="{Binding TotalCountText}" Style="{StaticResource HintText}"/>
@@ -166,8 +170,10 @@
                       SelectedItem="{Binding SelectedEntry}"
                       Visibility="{Binding HasEntries, Converter={StaticResource BoolToVisibility}}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.CveId}" Binding="{Binding CveId}" Width="150"/>
-                    <DataGridTemplateColumn Header="{DynamicResource L.VulnDb.Column.Severity}" Width="70">
+                    <DataGridTextColumn x:Name="DgVulnsCol1" Header="{DynamicResource L.VulnDb.Column.CveId}" Binding="{Binding CveId}" Width="150"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                    <DataGridTemplateColumn x:Name="DgVulnsCol2" Header="{DynamicResource L.VulnDb.Column.Severity}" Width="70"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding SeverityText}" FontWeight="SemiBold"
@@ -176,8 +182,10 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="CVSS" Binding="{Binding CvssText}" Width="56"/>
-                    <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.Product}" Binding="{Binding ProductText}" Width="170">
+                    <DataGridTextColumn Header="CVSS" Binding="{Binding CvssText}" Width="56"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                    <DataGridTextColumn x:Name="DgVulnsCol4" Header="{DynamicResource L.VulnDb.Column.Product}" Binding="{Binding ProductText}" Width="170"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -185,10 +193,15 @@
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.VersionRange}" Binding="{Binding VersionRangeText}" Width="150"/>
-                    <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.Published}" Binding="{Binding PublishedText}" Width="92"/>
-                    <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.Source}" Binding="{Binding SourceText}" Width="66"/>
-                    <DataGridTextColumn Header="{DynamicResource L.VulnDb.Column.Description}" Binding="{Binding Description}" Width="*">
+                    <DataGridTextColumn x:Name="DgVulnsCol5" Header="{DynamicResource L.VulnDb.Column.VersionRange}" Binding="{Binding VersionRangeText}" Width="150"
+                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                    <DataGridTextColumn x:Name="DgVulnsCol6" Header="{DynamicResource L.VulnDb.Column.Published}" Binding="{Binding PublishedText}" Width="92"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                    <DataGridTextColumn x:Name="DgVulnsCol7" Header="{DynamicResource L.VulnDb.Column.Source}" Binding="{Binding SourceText}" Width="66"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                    <DataGridTextColumn x:Name="DgVulnsCol8" Header="{DynamicResource L.VulnDb.Column.Description}" Binding="{Binding Description}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>

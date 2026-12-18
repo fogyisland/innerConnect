@@ -23,11 +23,11 @@ public partial class PortScanView : UserControl
         // 必须登记到 LocalizedColumns 由语言切换时统一重设。
         LocalizedColumns.Bind(DgPortResults, new[]
         {
-            new LocalizedColumns.Binding("L.Ports.Column.Host", 0),
-            new LocalizedColumns.Binding("L.Ports.Column.Port", 1),
-            new LocalizedColumns.Binding("L.Ports.Column.Service", 2),
-            new LocalizedColumns.Binding("L.Ports.Column.Status", 3),
-            new LocalizedColumns.Binding("L.Ports.Column.Action", 4)
+            new LocalizedColumns.Binding("L.Ports.Column.Host", ColHost),
+            new LocalizedColumns.Binding("L.Ports.Column.Port", ColPort),
+            new LocalizedColumns.Binding("L.Ports.Column.Service", ColService),
+            new LocalizedColumns.Binding("L.Ports.Column.Status", ColStatus),
+            new LocalizedColumns.Binding("L.Ports.Column.Action", ColAction)
         });
     }
 }

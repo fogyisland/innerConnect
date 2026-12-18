@@ -458,6 +458,8 @@ public sealed partial class SecurityAuditViewModel : ObservableObject
     /// </summary>
     private async Task RunAsync()
     {
+        // 状态栏显示「正在执行…」：AD 体检要跑很多次 LDAP 查询。
+        using Core.AppEvents.BusyScope _busy = Core.AppEvents.EnterBusy();
         if (!TryBuildOptions(out AuditLoginOptions options, out string validationError))
         {
             StatusMessage = validationError;

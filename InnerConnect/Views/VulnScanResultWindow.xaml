@@ -65,7 +65,8 @@
         <DataGrid x:Name="DgResults" Grid.Row="3" ItemsSource="{Binding Results}"
                   IsReadOnly="True">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{DynamicResource L.VulnScan.ColHost}" Binding="{Binding Host}" Width="120">
+                <DataGridTextColumn x:Name="DgResultsCol1" Header="{DynamicResource L.VulnScan.ColHost}" Binding="{Binding Host}" Width="120"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -73,8 +74,10 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="{DynamicResource L.VulnScan.ColCve}" Binding="{Binding CveId}" Width="150"/>
-                <DataGridTemplateColumn Header="{DynamicResource L.VulnScan.ColSeverity}" Width="70">
+                <DataGridTextColumn x:Name="DgResultsCol2" Header="{DynamicResource L.VulnScan.ColCve}" Binding="{Binding CveId}" Width="150"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTemplateColumn x:Name="DgResultsCol3" Header="{DynamicResource L.VulnScan.ColSeverity}" Width="70"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding SeverityText}" FontWeight="SemiBold"
@@ -83,8 +86,10 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="CVSS" Binding="{Binding CvssText}" Width="54"/>
-                <DataGridTextColumn Header="{DynamicResource L.VulnScan.ColSoftware}" Binding="{Binding SoftwareText}" Width="200">
+                <DataGridTextColumn Header="CVSS" Binding="{Binding CvssText}" Width="54"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="DgResultsCol5" Header="{DynamicResource L.VulnScan.ColSoftware}" Binding="{Binding SoftwareText}" Width="200"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -92,8 +97,10 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="{DynamicResource L.VulnScan.ColRange}" Binding="{Binding RangeText}" Width="150"/>
-                <DataGridTextColumn Header="{DynamicResource L.VulnScan.ColVerdict}" Binding="{Binding ReliabilityText}" Width="100">
+                <DataGridTextColumn x:Name="DgResultsCol6" Header="{DynamicResource L.VulnScan.ColRange}" Binding="{Binding RangeText}" Width="150"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="DgResultsCol7" Header="{DynamicResource L.VulnScan.ColVerdict}" Binding="{Binding ReliabilityText}" Width="100"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                             <Style.Triggers>
@@ -105,7 +112,8 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="{DynamicResource L.VulnScan.ColNote}" Binding="{Binding Note}" Width="*">
+                <DataGridTextColumn x:Name="DgResultsCol8" Header="{DynamicResource L.VulnScan.ColNote}" Binding="{Binding Note}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>

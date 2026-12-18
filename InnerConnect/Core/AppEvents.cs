@@ -36,6 +36,24 @@ public static class AppEvents
     /// <summary>新增了一条连接审计记录。</summary>
     public static event Action? ConnectionLogged;
 
+    /// <summary>全局忙碌状态变化（true 表示有耗时操作正在跑）。</summary>
+    public static event Action<bool>? BusyChanged;
+
+    private static int _busyCount;
+    private static readonly object BusyGate = new();
+
+    /// <summary>当前是否有耗时操作在跑。</summary>
+    public static bool IsBusy
+    {
+        get
+        {
+            lock (BusyGate)
+            {
+                return _busyCount > 0;
+            }
+        }
+    }
+
     public static void RaiseHostsChanged() => HostsChanged?.Invoke();
 
     public static void RaiseSettingsChanged() => SettingsChanged?.Invoke();
@@ -56,6 +74,67 @@ public static class AppEvents
     public static void RaiseConnectionLogged() => ConnectionLogged?.Invoke();
 
     public static void RaiseCommandLogged() => CommandLogged?.Invoke();
+
+    /// <summary>
+    /// 占用一个「忙碌」名额。
+    ///
+    /// ## 为什么状态栏需要这个
+    ///
+    /// 状态栏原来永远显示一个绿点加「就绪」——哪怕正在跑 AD 体检、
+    /// 生成 PDF、同步漏洞库。用户看到「就绪」会以为程序没反应，
+    /// 或者干脆以为卡死了。
+    ///
+    /// ## 为什么是计数而不是布尔
+    ///
+    /// 几个操作可能重叠（一边同步漏洞库一边生成报告）。
+    /// 用布尔的话，先结束的那个会把标志清掉，
+    /// 另一个还在跑，状态栏却又显示「就绪」了。
+    /// 计数保证只有全部结束才回到空闲。
+    /// </summary>
+    public static BusyScope EnterBusy()
+    {
+        lock (BusyGate)
+        {
+            _busyCount++;
+        }
+
+        BusyChanged?.Invoke(true);
+        return new BusyScope();
+    }
+
+    private static void ExitBusy()
+    {
+        bool idle;
+
+        lock (BusyGate)
+        {
+            if (_busyCount > 0)
+            {
+                _busyCount--;
+            }
+
+            idle = _busyCount == 0;
+        }
+
+        BusyChanged?.Invoke(idle);
+    }
+
+    /// <summary>占用一个忙碌名额的句柄：Dispose 时释放。</summary>
+    public sealed class BusyScope : IDisposable
+    {
+        private bool _disposed;
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            ExitBusy();
+        }
+    }
 }
 
 /// <summary>

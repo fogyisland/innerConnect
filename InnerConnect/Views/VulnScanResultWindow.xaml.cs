@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using InnerConnect.Models;
 using InnerConnect.Services;
 using Microsoft.Win32;
+using InnerConnect.Core;
 
 namespace InnerConnect.Views;
 
@@ -62,6 +63,21 @@ public partial class VulnScanResultWindow : Window
         IReadOnlyDictionary<string, HostInfo>? hosts = null)
     {
         InitializeComponent();
+
+        // 列头不在可视化树里，DynamicResource 对它们无效，
+        // 交给 LocalizedColumns 在语言切换时统一重设。
+        // 绑定按**列对象**而不是列序号：序号错位一格就会整体错位，
+        // 而且不会报任何错。
+        LocalizedColumns.Bind(DgResults, new[]
+        {
+            new LocalizedColumns.Binding("L.VulnScan.ColHost", DgResultsCol1),
+            new LocalizedColumns.Binding("L.VulnScan.ColCve", DgResultsCol2),
+            new LocalizedColumns.Binding("L.VulnScan.ColSeverity", DgResultsCol3),
+            new LocalizedColumns.Binding("L.VulnScan.ColSoftware", DgResultsCol5),
+            new LocalizedColumns.Binding("L.VulnScan.ColRange", DgResultsCol6),
+            new LocalizedColumns.Binding("L.VulnScan.ColVerdict", DgResultsCol7),
+            new LocalizedColumns.Binding("L.VulnScan.ColNote", DgResultsCol8),
+        });
         _all = matches;
         _scopeDescription = scopeDescription;
         _hosts = hosts is null

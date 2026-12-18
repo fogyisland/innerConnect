@@ -1,6 +1,10 @@
 ﻿using System;
 using System.Windows;
 using System.Windows.Input;
+
+// UseWindowsForms 会引入 System.Windows.Forms 的同名类型，
+// 这里显式消歧，避免 TextBox 变成歧义引用。
+using WpfTextBox = System.Windows.Controls.TextBox;
 using InnerConnect.Core;
 using InnerConnect.ViewModels;
 using InnerConnect.Views;
@@ -28,11 +32,86 @@ public partial class MainWindow : Window
 
         _screenLock = new ScreenLockController(this);
         MenuViewModel.LockRequested += OnLockRequested;
+        MenuViewModel.FocusSearchRequested += OnFocusSearchRequested;
+
+        // 状态栏的忙碌指示：跑耗时操作时不能还显示「就绪」，
+        // 否则用户会以为程序卡死了。
+        AppEvents.BusyChanged += OnBusyChanged;
 
         // 用户操作时刷新空闲计时
         PreviewMouseDown += (_, _) => _screenLock.NotifyActivity();
         PreviewKeyDown += (_, _) => _screenLock.NotifyActivity();
         PreviewMouseMove += (_, _) => _screenLock.NotifyActivity();
+    }
+
+    /// <summary>
+    /// 状态栏的忙碌指示。
+    ///
+    /// 早先这里永远是一个绿点加「就绪」：正在跑 AD 体检、生成 PDF、
+    /// 同步漏洞库时也是「就绪」，用户会以为程序没反应。
+    /// </summary>
+    private void OnBusyChanged(bool busy)
+    {
+        EllipseStatus.Fill = (System.Windows.Media.Brush)Application.Current.TryFindResource(
+            busy ? "BrushWarning" : "BrushSuccess");
+
+        TbStatus.Text = Core.LocalizationService.Get(
+            busy ? "L.Status.Busy" : "L.Status.Ready");
+
+        TbStatus.Foreground = (System.Windows.Media.Brush)Application.Current.TryFindResource(
+            busy ? "BrushWarningText" : "BrushTextSecondary");
+    }
+
+    /// <summary>
+    /// Ctrl+F：把焦点移到当前页的搜索框。
+    ///
+    /// 哪些输入框算搜索框由主题里的 SearchBox 样式统一打标记，
+    /// 这里只管在当前页里找第一个——不逐页绑定，也不会漏。
+    /// </summary>
+    private void OnFocusSearchRequested()
+    {
+        if (MainTabs.SelectedContent is not DependencyObject page)
+        {
+            return;
+        }
+
+        WpfTextBox? search = FindSearchBox(page);
+
+        if (search is null)
+        {
+            return;
+        }
+
+        search.Focus();
+        search.SelectAll();
+    }
+
+    /// <summary>在视觉树里找第一个被标记为搜索框的输入框。</summary>
+    private static WpfTextBox? FindSearchBox(DependencyObject root)
+    {
+        int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+
+        for (int i = 0; i < count; i++)
+        {
+            DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+
+            if (child is WpfTextBox textBox
+                && PlaceholderService.GetIsSearchBox(textBox)
+                && textBox.IsVisible
+                && textBox.IsEnabled)
+            {
+                return textBox;
+            }
+
+            WpfTextBox? nested = FindSearchBox(child);
+
+            if (nested is not null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -114,9 +193,10 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             MessageBox.Show(
-                $"无法打开浏览器：{exception.Message}\r\n\r\n"
-                + $"可以手动访问：{Core.ProductInfo.RepositoryUrl}",
-                "打开失败", MessageBoxButton.OK, MessageBoxImage.Information);
+                Core.LocalizationService.Format(
+                    "L.Main.OpenBrowserFailed", exception.Message, Core.ProductInfo.RepositoryUrl),
+                Core.LocalizationService.Get("L.Common.OpenFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         e.Handled = true;
@@ -149,12 +229,8 @@ public partial class MainWindow : Window
     private void OfferToConfigureLock()
     {
         MessageBoxResult choice = MessageBox.Show(
-            $"「锁定程序」需要先在设置里启用程序锁（设置一把启动密码）。\r\n\r\n"
-            + "启用后，锁定程序会立刻遮住界面，必须输入密码才能继续操作；\r\n"
-            + "下次启动程序时也需要输入这把密码。\r\n\r\n"
-            + "需要说明的是：这是界面门禁，不会加密数据库文件。\r\n\r\n"
-            + "现在去设置？",
-            "还没有启用程序锁",
+            Core.LocalizationService.Get("L.Main.LockNotConfiguredBody"),
+            Core.LocalizationService.Get("L.Main.LockNotConfiguredTitle"),
             MessageBoxButton.YesNo, MessageBoxImage.Information);
 
         if (choice != MessageBoxResult.Yes)
@@ -170,8 +246,9 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             MessageBox.Show(this,
-                $"无法打开设置窗口：{exception.Message}",
-                "打开失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Core.LocalizationService.Format("L.Main.OpenSettingsFailed", exception.Message),
+                Core.LocalizationService.Get("L.Common.OpenFailedTitle"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -372,6 +449,8 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         MenuViewModel.LockRequested -= OnLockRequested;
+        MenuViewModel.FocusSearchRequested -= OnFocusSearchRequested;
+        AppEvents.BusyChanged -= OnBusyChanged;
 
         // 窗口关闭时解除各 ViewModel 对静态事件的订阅，避免程序再次打开后重复响应。
         if (DataContext is MainViewModel main)

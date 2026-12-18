@@ -35,6 +35,14 @@ public static class GridFill
             return;
         }
 
+        // 复选框列不能当星号列：一个勾选框横跨整张表，右边空出一大片。
+        // 作者把复选框列放最后时，多半是想让它占固定宽度——
+        // 要填满剩余空间就把文本列挪到最后。
+        if (last is DataGridCheckBoxColumn)
+        {
+            return;
+        }
+
         last.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
     }
 

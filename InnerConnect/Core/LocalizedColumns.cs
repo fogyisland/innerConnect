@@ -23,17 +23,28 @@ namespace InnerConnect.Core;
 /// <code>
 /// LocalizedColumns.Bind(DgHosts, new[]
 /// {
-///     ("L.Scan.Column.Ip", 0),
-///     ("L.Scan.Column.Hostname", 1)
+///     ("L.Scan.Column.Ip", ColIp),
+///     ("L.Scan.Column.Hostname", ColHostname)
 /// });
 /// </code>
 ///
-/// 索引方式而不是按列名查找：列没有 Name 属性，按位置最直接。
+/// ## 为什么按列对象绑定，而不是按列序号
+///
+/// 早期版本用列序号（int）。这带来两个已经踩过的坑：
+///
+/// 1. **错位一格就全盘错位**。分组管理的主机表第 0 列是「勾选」模板列，
+///    序号从 1 才是 IP；照抄一份「从 0 开始」的序号表，列头会整体右移一格——
+///    表现是「IP 地址」顶在勾选框上、出现两个「备注」列，
+///    而且**不会报任何错**。端口扫描表也有同类错位。
+/// 2. **加一列就要重排所有序号**，漏改一处同样静默错位。
+///
+/// 改成按列对象绑定后，顺序与增删都不再影响结果：
+/// 列头挂在哪个对象上，就改哪个对象。
 /// </summary>
 public static class LocalizedColumns
 {
-    /// <summary>一个列头绑定：资源键 + 列索引。</summary>
-    public readonly record struct Binding(string ResourceKey, int ColumnIndex);
+    /// <summary>一个列头绑定：资源键 + 目标列。</summary>
+    public readonly record struct Binding(string ResourceKey, DataGridColumn Column);
 
     private static readonly List<TableBinding> Tables = new();
 
@@ -60,7 +71,7 @@ public static class LocalizedColumns
         Tables.RemoveAll(item => ReferenceEquals(item.Grid, grid));
         Tables.Add(new TableBinding { Grid = grid, Columns = list });
 
-        Apply(list, grid);
+        Apply(list);
     }
 
     /// <summary>
@@ -75,22 +86,21 @@ public static class LocalizedColumns
 
         foreach (TableBinding table in Tables.ToList())
         {
-            Apply(table.Columns, table.Grid);
+            Apply(table.Columns);
         }
     }
 
-    private static void Apply(IReadOnlyList<Binding> columns, DataGrid grid)
+    private static void Apply(IReadOnlyList<Binding> columns)
     {
         foreach (Binding column in columns)
         {
-            if (column.ColumnIndex < 0 || column.ColumnIndex >= grid.Columns.Count)
+            if (column.Column is null)
             {
-                // 列数变少时跳过即可，不该抛异常打断界面刷新。
+                // 视图还没建好（构造早期）就登记了，跳过即可。
                 continue;
             }
 
-            grid.Columns[column.ColumnIndex].Header =
-                LocalizationService.Get(column.ResourceKey);
+            column.Column.Header = LocalizationService.Get(column.ResourceKey);
         }
     }
 }

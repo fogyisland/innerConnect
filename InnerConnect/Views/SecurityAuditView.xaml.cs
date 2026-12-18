@@ -25,6 +25,57 @@ public partial class SecurityAuditView : UserControl
             new System.Action(() => GridFill.ApplyTo(this)));
 
         InitializeComponent();
+
+        // 列头不在可视化树里，DynamicResource 对它们无效，
+        // 交给 LocalizedColumns 在语言切换时统一重设。
+        // 绑定按**列对象**而不是列序号：序号错位一格就会整体错位，
+        // 而且不会报任何错。
+        LocalizedColumns.Bind(DgGrid1, new[]
+        {
+            new LocalizedColumns.Binding("L.AdAudit.Column.Severity", DgGrid1Col1),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Category", DgGrid1Col2),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Title", DgGrid1Col3),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Detail", DgGrid1Col4),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Recommendation", DgGrid1Col5),
+        });
+        LocalizedColumns.Bind(DgGrid2, new[]
+        {
+            new LocalizedColumns.Binding("L.AdAudit.Column.PolicyName", DgGrid2Col1),
+            new LocalizedColumns.Binding("L.AdAudit.Column.PolicyType", DgGrid2Col2),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Complexity", DgGrid2Col3),
+            new LocalizedColumns.Binding("L.AdAudit.Column.MinLength", DgGrid2Col4),
+            new LocalizedColumns.Binding("L.AdAudit.Column.HistoryLength", DgGrid2Col5),
+            new LocalizedColumns.Binding("L.AdAudit.Column.MaxAge", DgGrid2Col6),
+            new LocalizedColumns.Binding("L.AdAudit.Column.LockoutThreshold", DgGrid2Col7),
+            new LocalizedColumns.Binding("L.AdAudit.Column.LockoutDuration", DgGrid2Col8),
+        });
+        LocalizedColumns.Bind(DgGrid3, new[]
+        {
+            new LocalizedColumns.Binding("L.AdAudit.Column.Account", DgGrid3Col1),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Status", DgGrid3Col2),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Enabled", DgGrid3Col3),
+            new LocalizedColumns.Binding("L.AdAudit.Column.PasswordExpiry", DgGrid3Col4),
+            new LocalizedColumns.Binding("L.AdAudit.Column.EffectivePolicy", DgGrid3Col5),
+            new LocalizedColumns.Binding("L.AdAudit.Column.LockedOut", DgGrid3Col6),
+            new LocalizedColumns.Binding("L.AdAudit.Column.BadPasswordCount", DgGrid3Col7),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Risks", DgGrid3Col8),
+        });
+        LocalizedColumns.Bind(DgGrid4, new[]
+        {
+            new LocalizedColumns.Binding("L.AdAudit.Column.RuleId", DgGrid4Col1),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Requirement", DgGrid4Col2),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Verdict", DgGrid4Col3),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Evidence", DgGrid4Col4),
+        });
+        LocalizedColumns.Bind(DgGrid5, new[]
+        {
+            new LocalizedColumns.Binding("L.AdAudit.Column.Account", DgGrid5Col1),
+            new LocalizedColumns.Binding("L.AdAudit.Column.HashPrefix", DgGrid5Col2),
+            new LocalizedColumns.Binding("L.AdAudit.Column.IsCracked", DgGrid5Col3),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Length", DgGrid5Col4),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Strength", DgGrid5Col5),
+            new LocalizedColumns.Binding("L.AdAudit.Column.Pattern", DgGrid5Col6),
+        });
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }

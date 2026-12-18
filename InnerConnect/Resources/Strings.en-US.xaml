@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:s="clr-namespace:System;assembly=System.Runtime">
 
@@ -83,6 +83,7 @@
 
     <!-- ===================== Status bar ===================== -->
     <s:String x:Key="L.Status.Ready">Ready</s:String>
+    <s:String x:Key="L.Status.Busy">Working…</s:String>
     <s:String x:Key="L.Status.Assets">Assets</s:String>
     <s:String x:Key="L.Status.Online">Online</s:String>
     <s:String x:Key="L.Status.Risk">Risks</s:String>
@@ -304,6 +305,7 @@ Consider a smaller mask (e.g. /24 instead of /16), or fewer ports.</s:String>
     <s:String x:Key="L.Remote.RowSshTip">Opens an SSH terminal inside InnerConnect</s:String>
     <s:String x:Key="L.Remote.HostsFooter">Double-click a row to open Remote Desktop; "RDP / SSH" opens in-app, "External" launches the system tool.</s:String>
     <s:String x:Key="L.Remote.EmptyHosts">No hosts yet</s:String>
+    <s:String x:Key="L.Remote.EmptyHostsHint">Hosts come from the asset database. Add one in Groups Management or Terminal Scan, then you can connect right here.</s:String>
 
     <s:String x:Key="L.Remote.Btn.FullScreen">Full screen</s:String>
     <s:String x:Key="L.Remote.Btn.FullScreenTip">Toggle full screen for the remote view (Esc to exit)</s:String>
@@ -379,6 +381,12 @@ Consider a smaller mask (e.g. /24 instead of /16), or fewer ports.</s:String>
     <s:String x:Key="L.Groups.Btn.Delete">Delete</s:String>
     <s:String x:Key="L.Groups.Btn.Rdp">RDP</s:String>
     <s:String x:Key="L.Groups.Btn.Ssh">SSH</s:String>
+    <s:String x:Key="L.Groups.Btn.Telnet">Telnet</s:String>
+    <s:String x:Key="L.Groups.Btn.TelnetTip">Connect with the system telnet client (not enabled by default on Windows; set the path in Settings)</s:String>
+    <!-- Destructive actions: the button must say what it deletes, otherwise the user has to click first to find out -->
+    <s:String x:Key="L.Groups.Btn.DeleteHostTip">Delete the selected host record (this record only; audit logs and generated reports are kept)</s:String>
+    <s:String x:Key="L.Groups.Btn.DeleteGroupTip">Delete this group and all of its sub-groups; hosts in it are only unassigned, never deleted</s:String>
+    <s:String x:Key="L.Groups.Btn.DeleteCredentialTip">Delete this credential (its stored encrypted password is removed as well)</s:String>
     <s:String x:Key="L.Groups.Btn.LaunchTool">Launch tool</s:String>
     <s:String x:Key="L.Groups.Btn.Refresh">Refresh</s:String>
     <s:String x:Key="L.Groups.Btn.ScanHostVulns">Scan host</s:String>
@@ -390,6 +398,10 @@ Consider a smaller mask (e.g. /24 instead of /16), or fewer ports.</s:String>
     <s:String x:Key="L.Groups.Btn.Stop">Stop</s:String>
 
     <s:String x:Key="L.Groups.Filter.Search">Search</s:String>
+    <s:String x:Key="L.Groups.Filter.SearchHint">Search by IP, alias, host name or note</s:String>
+    <!-- Empty state: on a fresh install this table is empty; tell the user what to do next -->
+    <s:String x:Key="L.Groups.Empty">No hosts yet</s:String>
+    <s:String x:Key="L.Groups.EmptyHint">Discover hosts with Terminal Scan or Port Scan, or add one manually with "New server".</s:String>
     <s:String x:Key="L.Groups.Filter.System">System</s:String>
     <s:String x:Key="L.Groups.Filter.Expiry">Expiry</s:String>
     <s:String x:Key="L.Groups.Filter.PageSize">Per page</s:String>
@@ -919,6 +931,7 @@ Until the database is synced, any "no vulnerabilities found" conclusion is unrel
     <s:String x:Key="L.VulnDb.Btn.Stop">Stop</s:String>
     <s:String x:Key="L.VulnDb.Btn.AddEntry">Add entry manually</s:String>
     <s:String x:Key="L.VulnDb.Btn.ClearAll">Clear database</s:String>
+    <s:String x:Key="L.VulnDb.Btn.ClearAllTip">Clear the entire vulnerability database (hundreds of thousands of records are removed; you will have to sync again)</s:String>
     <s:String x:Key="L.VulnDb.Btn.Refresh">Refresh</s:String>
     <s:String x:Key="L.VulnDb.LastUpdateFormat">Last synced: {0}</s:String>
     <s:String x:Key="L.VulnDb.Label.Search">Search</s:String>
@@ -1010,6 +1023,7 @@ Every match result disappears; you will need to sync or import again.</s:String>
     <s:String x:Key="L.Report.Btn.SelectAll">Select all</s:String>
     <s:String x:Key="L.Report.Btn.ClearSelection">Clear selection</s:String>
     <s:String x:Key="L.Report.Btn.DeleteSelected">Delete selected</s:String>
+    <s:String x:Key="L.Report.Btn.DeleteSelectedTip">Delete the checked report snapshots (snapshots only, generated PDFs are kept)</s:String>
     <s:String x:Key="L.Report.Column.Include">Include</s:String>
     <s:String x:Key="L.Report.Column.CapturedAt">Captured</s:String>
     <s:String x:Key="L.Report.Column.Kind">Module</s:String>
@@ -1039,7 +1053,9 @@ Every match result disappears; you will need to sync or import again.</s:String>
     <s:String x:Key="L.Report.Btn.ExternalOpenTip">Open with the system default PDF program</s:String>
     <s:String x:Key="L.Report.Btn.OpenFolder">Open folder</s:String>
     <s:String x:Key="L.Report.Btn.DeleteRecord">Delete record</s:String>
+    <s:String x:Key="L.Report.Btn.DeleteRecordTip">Delete this history record (its PDF report file is deleted as well)</s:String>
     <s:String x:Key="L.Report.Btn.ClearHistory">Clear history</s:String>
+    <s:String x:Key="L.Report.Btn.ClearHistoryTip">Clear all history records (this cannot be undone)</s:String>
     <s:String x:Key="L.Report.Column.ScannedAt">Scanned at</s:String>
     <s:String x:Key="L.Report.Column.ScanType">Type</s:String>
     <s:String x:Key="L.Report.Column.Target">Target</s:String>
@@ -1631,6 +1647,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Settings.CustomTools.ColEnabled">Enabled</s:String>
     <s:String x:Key="L.Settings.CustomTools.Add">Add tool</s:String>
     <s:String x:Key="L.Settings.CustomTools.Remove">Remove tool</s:String>
+    <s:String x:Key="L.Settings.CustomTools.RemoveTip">Remove the selected custom tool</s:String>
     <s:String x:Key="L.Settings.CustomTools.DefaultName">Custom tool {0}</s:String>
     <s:String x:Key="L.Settings.McpStatus.Running">Running: {0} ({1} MCP tools exposed)</s:String>
     <s:String x:Key="L.Settings.McpStatus.Failed">Failed to start: {0}</s:String>
@@ -1663,6 +1680,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Audit.From">From</s:String>
     <s:String x:Key="L.Audit.To">To</s:String>
     <s:String x:Key="L.Audit.Search">Search</s:String>
+    <s:String x:Key="L.Audit.SearchTip">Search by command keyword</s:String>
     <s:String x:Key="L.Audit.TabCommands">SSH command audit</s:String>
     <s:String x:Key="L.Audit.TabConnections">Remote connection audit</s:String>
     <s:String x:Key="L.Audit.ColId">No.</s:String>
@@ -1686,6 +1704,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Audit.Refresh">Refresh</s:String>
     <s:String x:Key="L.Audit.ExportCsv">Export CSV</s:String>
     <s:String x:Key="L.Audit.ClearOld">Clear older than 30 days</s:String>
+    <s:String x:Key="L.Audit.ClearOldTip">Delete command audit records older than 30 days (connection audits are kept)</s:String>
     <s:String x:Key="L.Audit.Status.CommandsReady">Command audit ready.</s:String>
     <s:String x:Key="L.Audit.Status.ConnectionsReady">Connection audit ready.</s:String>
     <s:String x:Key="L.Audit.Status.CommandCount">{0} command records.</s:String>
@@ -3008,6 +3027,11 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.Groups.Err.NotFound">The group does not exist; it may have been deleted.</s:String>
     <s:String x:Key="L.Db.Err.UnsupportedField">Unsupported field: {0}</s:String>
     <s:String x:Key="L.Main.RepositoryTooltip">Click to open the project repository in your browser</s:String>
+    <!-- Main window prompts: these used to be hard-coded Chinese, which leaked into the English UI -->
+    <s:String x:Key="L.Main.OpenBrowserFailed" xml:space="preserve">Could not open the browser: {0}&#x0a;&#x0a;Open it manually: {1}</s:String>
+    <s:String x:Key="L.Main.OpenSettingsFailed">Could not open the settings window: {0}</s:String>
+    <s:String x:Key="L.Main.LockNotConfiguredTitle">The application lock is not enabled yet</s:String>
+    <s:String x:Key="L.Main.LockNotConfiguredBody" xml:space="preserve">"Lock the program" requires you to enable the application lock in Settings first (set a startup password).&#x0a;&#x0a;Once enabled, locking immediately covers the interface and you must enter the password to continue; the same password is required at the next startup.&#x0a;&#x0a;Please note: this is an interface gate, it does not encrypt the database file.&#x0a;&#x0a;Open Settings now?</s:String>
     <!-- Service fingerprint display text (stored values and vulnerability-matching input stay untouched; mapped only for display) -->
     <s:String x:Key="L.Fingerprint.Product.Rdp">Remote Desktop Services</s:String>
     <s:String x:Key="L.Fingerprint.Product.Smb">SMB file sharing</s:String>

@@ -277,6 +277,8 @@ public sealed class PortScanViewModel : ObservableObject
 
     private async Task ScanAsync()
     {
+        // 状态栏显示「正在执行…」：大范围端口扫描要跑很久。
+        using Core.AppEvents.BusyScope _busy = Core.AppEvents.EnterBusy();
         List<string> hosts;
         List<int> ports;
         try

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Threading;
 using InnerConnect.Core;
 using InnerConnect.Models;
 using InnerConnect.Services;
@@ -27,6 +28,9 @@ public partial class HostDetailWindow : Window
 {
     private readonly HostInfo _host;
     private readonly IReadOnlyList<ServiceFingerprint> _fingerprints;
+
+    /// <summary>「已复制」提示的还原计时器。</summary>
+    private DispatcherTimer? _copyHintTimer;
 
     /// <summary>用户是否在详情窗口里点了「编辑」，由调用方决定后续处理。</summary>
     public bool EditRequested { get; private set; }
@@ -368,7 +372,7 @@ public partial class HostDetailWindow : Window
         try
         {
             WpfClipboard.SetText(_host.IpAddress);
-            BtnCopyIp.Content = Core.LocalizationService.Get("L.HostDetail.Copied");
+            ShowCopiedHint();
         }
         catch (Exception exception)
         {
@@ -378,6 +382,44 @@ public partial class HostDetailWindow : Window
                 Core.LocalizationService.Get("L.HostDetail.CopyIp"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
+    }
+
+    /// <summary>
+    /// 复制成功后把按钮文字改成「已复制」，一小段时间后自动改回去。
+    ///
+    /// 早先只改不还原，窗口开着的时候按钮就一直显示「已复制」，
+    /// 用户不知道它还是不是「复制 IP」按钮了。
+    /// </summary>
+    private void ShowCopiedHint()
+    {
+        BtnCopyIp.Content = Core.LocalizationService.Get("L.HostDetail.Copied");
+
+        if (_copyHintTimer is not null)
+        {
+            _copyHintTimer.Stop();
+        }
+
+        _copyHintTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1.5)
+        };
+
+        _copyHintTimer.Tick += OnCopyHintTimerTick;
+        _copyHintTimer.Start();
+    }
+
+    private void OnCopyHintTimerTick(object? sender, EventArgs e)
+    {
+        if (_copyHintTimer is null)
+        {
+            return;
+        }
+
+        _copyHintTimer.Stop();
+        _copyHintTimer.Tick -= OnCopyHintTimerTick;
+        _copyHintTimer = null;
+
+        BtnCopyIp.Content = Core.LocalizationService.Get("L.HostDetail.CopyIp");
     }
 
     private void BtnConnectRdp_Click(object sender, RoutedEventArgs e)

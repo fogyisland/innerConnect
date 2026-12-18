@@ -213,10 +213,11 @@
                     </Border>
 
                     <Grid Grid.Row="1">
-                        <DataGrid ItemsSource="{Binding Findings}"
+                        <DataGrid x:Name="DgGrid1" ItemsSource="{Binding Findings}"
                                   Visibility="{Binding Findings.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Severity}" Binding="{Binding SeverityText}" Width="70">
+                                <DataGridTextColumn x:Name="DgGrid1Col1" Header="{DynamicResource L.AdAudit.Column.Severity}" Binding="{Binding SeverityText}" Width="70"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <!--
@@ -241,8 +242,10 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Category}" Binding="{Binding Category}" Width="90"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Title}" Binding="{Binding Title}" Width="300">
+                                <DataGridTextColumn x:Name="DgGrid1Col2" Header="{DynamicResource L.AdAudit.Column.Category}" Binding="{Binding Category}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid1Col3" Header="{DynamicResource L.AdAudit.Column.Title}" Binding="{Binding Title}" Width="300"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -255,17 +258,25 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Detail}" Binding="{Binding Detail}" Width="270">
+                                <DataGridTextColumn x:Name="DgGrid1Col4" Header="{DynamicResource L.AdAudit.Column.Detail}" Binding="{Binding Detail}" Width="270"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
                                             <Setter Property="TextWrapping" Value="Wrap"/>
                                             <Setter Property="ToolTip" Value="{Binding Detail}"/>
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Recommendation}" Binding="{Binding Recommendation}" Width="*">
+                                <DataGridTextColumn x:Name="DgGrid1Col5" Header="{DynamicResource L.AdAudit.Column.Recommendation}" Binding="{Binding Recommendation}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
                                             <Setter Property="TextWrapping" Value="Wrap"/>
                                             <Setter Property="ToolTip" Value="{Binding Recommendation}"/>
                                         </Style>
@@ -302,17 +313,26 @@
                     </StackPanel>
 
                     <Grid Grid.Row="1">
-                        <DataGrid ItemsSource="{Binding Policies}"
+                        <DataGrid x:Name="DgGrid2" ItemsSource="{Binding Policies}"
                                   Visibility="{Binding Policies.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.PolicyName}" Binding="{Binding Name}" Width="180"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.PolicyType}" Binding="{Binding TypeText}" Width="105"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Complexity}" Binding="{Binding ComplexityText}" Width="75"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.MinLength}" Binding="{Binding MinLengthText}" Width="90"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.HistoryLength}" Binding="{Binding HistoryLengthText}" Width="90"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.MaxAge}" Binding="{Binding MaxAgeText}" Width="100"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.LockoutThreshold}" Binding="{Binding LockoutThresholdText}" Width="90"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.LockoutDuration}" Binding="{Binding LockoutDurationText}" Width="*"/>
+                                <DataGridTextColumn x:Name="DgGrid2Col1" Header="{DynamicResource L.AdAudit.Column.PolicyName}" Binding="{Binding Name}" Width="180"
+                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid2Col2" Header="{DynamicResource L.AdAudit.Column.PolicyType}" Binding="{Binding TypeText}" Width="105"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid2Col3" Header="{DynamicResource L.AdAudit.Column.Complexity}" Binding="{Binding ComplexityText}" Width="75"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid2Col4" Header="{DynamicResource L.AdAudit.Column.MinLength}" Binding="{Binding MinLengthText}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid2Col5" Header="{DynamicResource L.AdAudit.Column.HistoryLength}" Binding="{Binding HistoryLengthText}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid2Col6" Header="{DynamicResource L.AdAudit.Column.MaxAge}" Binding="{Binding MaxAgeText}" Width="100"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid2Col7" Header="{DynamicResource L.AdAudit.Column.LockoutThreshold}" Binding="{Binding LockoutThresholdText}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid2Col8" Header="{DynamicResource L.AdAudit.Column.LockoutDuration}" Binding="{Binding LockoutDurationText}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -352,19 +372,27 @@
                                Margin="2,0,0,8" TextWrapping="Wrap"/>
 
                     <Grid Grid.Row="2">
-                        <DataGrid ItemsSource="{Binding Accounts}"
+                        <DataGrid x:Name="DgGrid3" ItemsSource="{Binding Accounts}"
                                   Visibility="{Binding Accounts.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Account}" Binding="{Binding Account}" Width="150"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Status}" Binding="{Binding StatusText}" Width="80"/>
-                                <DataGridCheckBoxColumn Header="{DynamicResource L.AdAudit.Column.Enabled}" Binding="{Binding Enabled}"
-                                                        Width="55" IsReadOnly="True"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.PasswordExpiry}" Binding="{Binding PasswordExpiryText}" Width="120"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.EffectivePolicy}" Binding="{Binding EffectivePolicy}" Width="140"/>
-                                <DataGridCheckBoxColumn Header="{DynamicResource L.AdAudit.Column.LockedOut}" Binding="{Binding LockedOut}"
-                                                        Width="65" IsReadOnly="True"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.BadPasswordCount}" Binding="{Binding BadPasswordCount}" Width="90"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Risks}" Binding="{Binding RiskText}" Width="*">
+                                <DataGridTextColumn x:Name="DgGrid3Col1" Header="{DynamicResource L.AdAudit.Column.Account}" Binding="{Binding Account}" Width="150"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid3Col2" Header="{DynamicResource L.AdAudit.Column.Status}" Binding="{Binding StatusText}" Width="80"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridCheckBoxColumn x:Name="DgGrid3Col3" Header="{DynamicResource L.AdAudit.Column.Enabled}" Binding="{Binding Enabled}"
+                                                        Width="55" IsReadOnly="True"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid3Col4" Header="{DynamicResource L.AdAudit.Column.PasswordExpiry}" Binding="{Binding PasswordExpiryText}" Width="120"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid3Col5" Header="{DynamicResource L.AdAudit.Column.EffectivePolicy}" Binding="{Binding EffectivePolicy}" Width="140"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridCheckBoxColumn x:Name="DgGrid3Col6" Header="{DynamicResource L.AdAudit.Column.LockedOut}" Binding="{Binding LockedOut}"
+                                                        Width="65" IsReadOnly="True"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid3Col7" Header="{DynamicResource L.AdAudit.Column.BadPasswordCount}" Binding="{Binding BadPasswordCount}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid3Col8" Header="{DynamicResource L.AdAudit.Column.Risks}" Binding="{Binding RiskText}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -411,11 +439,13 @@
                                Visibility="{Binding PolicyGapSummary, Converter={StaticResource StringLengthToVisibility}}"/>
 
                     <Grid Grid.Row="2">
-                        <DataGrid ItemsSource="{Binding PolicyGaps}"
+                        <DataGrid x:Name="DgGrid4" ItemsSource="{Binding PolicyGaps}"
                                   Visibility="{Binding PolicyGaps.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.RuleId}" Binding="{Binding Id}" Width="80"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Requirement}" Binding="{Binding Requirement}" Width="240">
+                                <DataGridTextColumn x:Name="DgGrid4Col1" Header="{DynamicResource L.AdAudit.Column.RuleId}" Binding="{Binding Id}" Width="80"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid4Col2" Header="{DynamicResource L.AdAudit.Column.Requirement}" Binding="{Binding Requirement}" Width="240"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -423,7 +453,8 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Verdict}" Binding="{Binding StatusText}" Width="80">
+                                <DataGridTextColumn x:Name="DgGrid4Col3" Header="{DynamicResource L.AdAudit.Column.Verdict}" Binding="{Binding StatusText}" Width="80"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Style.Triggers>
@@ -440,9 +471,13 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Evidence}" Binding="{Binding Evidence}" Width="*">
+                                <DataGridTextColumn x:Name="DgGrid4Col4" Header="{DynamicResource L.AdAudit.Column.Evidence}" Binding="{Binding Evidence}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
                                             <Setter Property="TextWrapping" Value="Wrap"/>
                                             <Setter Property="ToolTip" Value="{Binding Evidence}"/>
                                         </Style>
@@ -547,18 +582,27 @@
                                Visibility="{Binding OfflineSummary, Converter={StaticResource StringLengthToVisibility}}"/>
 
                     <Grid Grid.Row="2">
-                        <DataGrid ItemsSource="{Binding OfflineEntries}"
+                        <DataGrid x:Name="DgGrid5" ItemsSource="{Binding OfflineEntries}"
                                   Visibility="{Binding OfflineEntries.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Account}" Binding="{Binding Account}" Width="170"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.HashPrefix}" Binding="{Binding HashPrefix}" Width="120"/>
-                                <DataGridCheckBoxColumn Header="{DynamicResource L.AdAudit.Column.IsCracked}" Binding="{Binding IsCracked}"
-                                                        Width="70" IsReadOnly="True"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Length}" Binding="{Binding PasswordLength}" Width="70"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Strength}" Binding="{Binding SeverityText}" Width="90"/>
-                                <DataGridTextColumn Header="{DynamicResource L.AdAudit.Column.Pattern}" Binding="{Binding Pattern}" Width="*">
+                                <DataGridTextColumn x:Name="DgGrid5Col1" Header="{DynamicResource L.AdAudit.Column.Account}" Binding="{Binding Account}" Width="170"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid5Col2" Header="{DynamicResource L.AdAudit.Column.HashPrefix}" Binding="{Binding HashPrefix}" Width="120"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridCheckBoxColumn x:Name="DgGrid5Col3" Header="{DynamicResource L.AdAudit.Column.IsCracked}" Binding="{Binding IsCracked}"
+                                                        Width="70" IsReadOnly="True"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid5Col4" Header="{DynamicResource L.AdAudit.Column.Length}" Binding="{Binding PasswordLength}" Width="70"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid5Col5" Header="{DynamicResource L.AdAudit.Column.Strength}" Binding="{Binding SeverityText}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                <DataGridTextColumn x:Name="DgGrid5Col6" Header="{DynamicResource L.AdAudit.Column.Pattern}" Binding="{Binding Pattern}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
                                             <Setter Property="TextWrapping" Value="Wrap"/>
                                             <Setter Property="ToolTip" Value="{Binding Pattern}"/>
                                         </Style>

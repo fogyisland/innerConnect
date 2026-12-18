@@ -924,6 +924,110 @@ ssh-rsa（SHA-1）主机密钥，OpenSSH 8.8 之后默认不再接受，直接�
 证书导入有两个入口（网关设置窗口、连接窗口），**共用 `CertificateImportHelper`**，
 不要各写一遍。
 
+### 13.30 表格列头：按列对象绑定，不要按列序号
+
+`DataGridColumn` 不在可视化树里，`{DynamicResource}` 对列头无效——
+切换语言后列头仍是旧语言。解决办法是把列头登记到 `LocalizedColumns`，
+由它在语言切换时统一重设。
+
+**登记必须按列对象（`DataGridColumn`），不能按列序号（int）。**
+
+序号绑定的坑已经踩过一次：分组页主机表的第 0 列是勾选框，
+序号表却从 IP 开始写，于是**整张表的列头右移一格**——
+「IP 地址」顶在勾选框上、同时出现两个「备注」列，
+而且**不会报任何错**。端口扫描页也有一模一样的错位。
+
+改成按列对象绑定后，加列、换序都不会再错位。
+
+XAML 里给列起名字（`x:Name="ColIp"`），代码里：
+
+```csharp
+LocalizedColumns.Bind(DgHosts, new[]
+{
+    new LocalizedColumns.Binding("L.Groups.Column.Ip", ColIp),
+    ...
+});
+```
+
+新增表格时用 `tools/add_localized_columns.py` 生成登记代码，
+它直接从 XAML 读出每列的资源键与位置，序号错不了。
+
+> 脚本只在「视图的 .xaml.cs 里还没有 `LocalizedColumns.Bind`」时生效；
+> 已经手工维护过的四个视图（分组 / 终端扫描 / 端口扫描 / 远程连接）不在脚本范围内。
+
+### 13.31 列头与单元格的长文本：截断 + 悬停显示全文
+
+DataGrid 的列头与单元格默认都是**直接裁掉**超出部分的内容。
+英文的 "Service fingerprint" 在 180px 的列里会被截成 "Service fingerpr"，
+用户根本看不出那一列是什么；安全检测页的「证据」「处置建议」是整句话，
+被裁掉等于没显示。
+
+两条约定：
+
+- **列头**用主题里的 `ColumnHeaderText` 模板（`HeaderTemplate="{StaticResource ColumnHeaderText}"`）。
+  **不要**图省事在 `GridColumnHeader` 样式上全局设 `ContentTemplate`——
+  分组页勾选列的表头是一个 `CheckBox`，全局套模板会把它变成 TextBlock，
+  显示成 `System.Windows.Controls.CheckBox Content: IsChecked:False`，
+  「全选」功能直接消失。
+- **单元格**用 `GridCellText` 样式（`ElementStyle="{StaticResource GridCellText}"`）。
+  它绑定的是 TextBlock 自己的 `Text`，所以每一列不必各写一遍绑定路径。
+
+> 截断只影响显示，`TextBlock.Text` 里仍是完整内容——提示框因此可以直接绑自己。
+
+### 13.32 搜索框：统一用 SearchBox 样式，别再手搓
+
+六个列表页都有搜索框。统一用主题里的 `SearchBox` 样式：
+
+```xml
+<TextBox Style="{StaticResource SearchBox}"
+         core:PlaceholderService.Placeholder="{DynamicResource L.Groups.Filter.SearchHint}"
+         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+```
+
+- WPF 的 `TextBox` 在 .NET 8 上**没有** `PlaceholderText` 属性，
+  占位提示是本项目自己的附加属性 `PlaceholderService.Placeholder`。
+- 样式里带矢量放大镜图标（不要再用 🔍 emoji：Windows 上会渲染成彩色字形，
+  且不同系统显示不一致）。
+- 样式同时置 `PlaceholderService.IsSearchBox = True`，
+  主窗口的 **Ctrl+F** 就是靠这个标记在当前页里找搜索框的——
+  新增搜索框只要用这个样式，就自动支持 Ctrl+F，不用另行登记。
+
+### 13.33 状态栏的忙碌指示
+
+状态栏原来永远显示绿点加「就绪」——跑 AD 体检、生成 PDF、同步漏洞库时也是「就绪」，
+用户会以为程序卡死了。
+
+耗时操作开头占一个忙碌名额：
+
+```csharp
+using Core.AppEvents.BusyScope _busy = Core.AppEvents.EnterBusy();
+```
+
+`AppEvents` 内部是**计数**不是布尔：几个操作可能重叠，
+用布尔的话先结束的那个会把标志清掉，另一个还在跑，状态栏却又显示「就绪」。
+
+### 13.34 全屏折叠标签栏依赖模板里的 `HeaderPanel` 命名
+
+全屏远程桌面靠 `MainTabs.Template.FindName("HeaderPanel", MainTabs)`
+折叠标签栏。`Themes/Controls.xaml` 的自定义 TabControl 模板里，
+页签容器**必须**起名 `HeaderPanel`；没起名时 `FindName` 返回 null，
+折叠全屏会**静默跳过**——标签栏留在全屏画面上方，
+而全屏的整个目的就是「只剩远程画面」。
+
+改动 TabControl 模板时别把这个名字弄丢。
+
+### 13.35 空状态、长窗口与危险操作
+
+- **两张主机表（分组页 / 远程连接页）必须有空状态**。
+  只留一张空表格时，新装程序的用户看到的是一块带边框的空白，
+  分不清是「没有数据」还是「界面坏了」。
+  空状态要说清楚下一步做什么。
+- **窗口内容可能超屏时要能滚，操作按钮固定在底部**。
+  主机详情窗口原来 `SizeToContent="Height"` + 六张卡片直排且没有滚动容器，
+  屏高不够时底部的「编辑 / 关闭」被顶出窗口——既关不掉窗口也点不到按钮。
+- **危险操作按钮要有 ToolTip，说明「删了什么」**。
+  按钮上只有「删除」两个字，用户只能先删了再说。
+
 ## 待实现
 
 RDP 网关与证书导入已实现，设计与踩过的坑见 `docs/待实现-RDP网关与证书导入.md`

@@ -99,15 +99,25 @@
         </Border>
 
         <Grid Grid.Row="2">
-        <DataGrid ItemsSource="{Binding Findings}"
+        <DataGrid x:Name="DgGrid1" ItemsSource="{Binding Findings}"
                   Visibility="{Binding Findings.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Severity}" Binding="{Binding SeverityText}" Width="70"/>
-                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Module}" Binding="{Binding ModuleText}" Width="90"/>
-                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Target}" Binding="{Binding Target}" Width="140"/>
-                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Item}" Binding="{Binding Item}" Width="280"/>
-                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Evidence}" Binding="{Binding Evidence}" Width="280"/>
-                <DataGridTextColumn Header="{DynamicResource L.Security.Column.Recommendation}" Binding="{Binding Recommendation}" Width="*"/>
+                <DataGridTextColumn x:Name="DgGrid1Col1" Header="{DynamicResource L.Security.Column.Severity}" Binding="{Binding SeverityText}" Width="70"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="DgGrid1Col2" Header="{DynamicResource L.Security.Column.Module}" Binding="{Binding ModuleText}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="DgGrid1Col3" Header="{DynamicResource L.Security.Column.Target}" Binding="{Binding Target}" Width="140"
+                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="DgGrid1Col4" Header="{DynamicResource L.Security.Column.Item}" Binding="{Binding Item}" Width="280"
+                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="DgGrid1Col5" Header="{DynamicResource L.Security.Column.Evidence}" Binding="{Binding Evidence}" Width="280"
+                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="DgGrid1Col6" Header="{DynamicResource L.Security.Column.Recommendation}" Binding="{Binding Recommendation}" Width="*"
+                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
             </DataGrid.Columns>
         </DataGrid>
         <StackPanel Style="{StaticResource EmptyState}"

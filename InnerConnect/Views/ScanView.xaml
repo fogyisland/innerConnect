@@ -53,13 +53,20 @@
         <DataGrid ItemsSource="{Binding Hosts}"
                   Visibility="{Binding Hosts.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}" x:Name="DgScanResults">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.Ip}" Binding="{Binding IpAddress}" Width="130"/>
-                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.Hostname}" Binding="{Binding Hostname}" Width="150"/>
-                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.Status}" Binding="{Binding StatusText}" Width="80"/>
-                <DataGridCheckBoxColumn Header="22/SSH" Binding="{Binding IsPort22Open}" Width="70" IsReadOnly="True"/>
-                <DataGridCheckBoxColumn Header="3389/RDP" Binding="{Binding IsPort3389Open}" Width="80" IsReadOnly="True"/>
-                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.SystemType}" Binding="{Binding SystemType, Converter={StaticResource SystemTypeDisplay}}" Width="90"/>
-                <DataGridTextColumn Header="{DynamicResource L.Scan.Column.Fingerprint}" Binding="{Binding FingerprintText}" Width="200">
+                <DataGridTextColumn x:Name="ColIp" Header="{DynamicResource L.Scan.Column.Ip}" Binding="{Binding IpAddress}" Width="130"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="ColHostname" Header="{DynamicResource L.Scan.Column.Hostname}" Binding="{Binding Hostname}" Width="150"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="ColStatus" Header="{DynamicResource L.Scan.Column.Status}" Binding="{Binding StatusText}" Width="80"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridCheckBoxColumn Header="22/SSH" Binding="{Binding IsPort22Open}" Width="70" IsReadOnly="True"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridCheckBoxColumn Header="3389/RDP" Binding="{Binding IsPort3389Open}" Width="80" IsReadOnly="True"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="ColSystemType" Header="{DynamicResource L.Scan.Column.SystemType}" Binding="{Binding SystemType, Converter={StaticResource SystemTypeDisplay}}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="ColFingerprint" Header="{DynamicResource L.Scan.Column.Fingerprint}" Binding="{Binding FingerprintText}" Width="200"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -75,7 +82,8 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTemplateColumn Header="{DynamicResource L.Scan.Column.Connect}" Width="*">
+                <DataGridTemplateColumn x:Name="ColConnect" Header="{DynamicResource L.Scan.Column.Connect}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                     <DataGridTemplateColumn.MinWidth>130</DataGridTemplateColumn.MinWidth>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>

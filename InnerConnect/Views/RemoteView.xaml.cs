@@ -21,15 +21,15 @@ public partial class RemoteView : UserControl
         // LocalizedColumns 在语言切换时统一重设。
         LocalizedColumns.Bind(DgRemoteHosts, new[]
         {
-            new LocalizedColumns.Binding("L.Remote.Column.Group", 0),
-            new LocalizedColumns.Binding("L.Remote.Column.Ip", 1),
-            new LocalizedColumns.Binding("L.Remote.Column.Alias", 2),
-            new LocalizedColumns.Binding("L.Remote.Column.Hostname", 3),
-            new LocalizedColumns.Binding("L.Remote.Column.System", 4),
-            new LocalizedColumns.Binding("L.Remote.Column.Mac", 5),
-            new LocalizedColumns.Binding("L.Remote.Column.Status", 6),
-            new LocalizedColumns.Binding("L.Remote.Column.Expiry", 7),
-            new LocalizedColumns.Binding("L.Remote.Column.Connect", 8)
+            new LocalizedColumns.Binding("L.Remote.Column.Group", ColGroup),
+            new LocalizedColumns.Binding("L.Remote.Column.Ip", ColIp),
+            new LocalizedColumns.Binding("L.Remote.Column.Alias", ColAlias),
+            new LocalizedColumns.Binding("L.Remote.Column.Hostname", ColHostname),
+            new LocalizedColumns.Binding("L.Remote.Column.System", ColSystem),
+            new LocalizedColumns.Binding("L.Remote.Column.Mac", ColMac),
+            new LocalizedColumns.Binding("L.Remote.Column.Status", ColStatus),
+            new LocalizedColumns.Binding("L.Remote.Column.Expiry", ColExpiry),
+            new LocalizedColumns.Binding("L.Remote.Column.Connect", ColConnect)
         });
 
         // WPF 的 DataGridColumn.Width 写 Width="*" 会被解析成 Auto，
@@ -184,6 +184,21 @@ public partial class RemoteView : UserControl
 
         _isDisplayOnly = true;
 
+        // 先把当前值记下来，退出时原样恢复。
+        // 早先退出时写死 new Thickness(16) / (10) / (0,0,0,10)，
+        // 与主题里的 PageMargin(16) / DenseCard(Padding 12,10, Margin 0,0,0,12)
+        // 差着几个像素，来回进出一次全屏界面就一直对不齐，
+        // 而且绕过了主题令牌，主题一改这里就跟不上了。
+        _savedRootLayoutMargin = RootLayout.Margin;
+        _savedRdpTabRootMargin = RdpTabRoot.Margin;
+        _savedSessionAreaPadding = SessionAreaCard.Padding;
+        _savedSessionAreaMargin = SessionAreaCard.Margin;
+        _savedSessionAreaBorderThickness = SessionAreaCard.BorderThickness;
+        _savedSessionAreaCornerRadius = SessionAreaCard.CornerRadius;
+        _savedDisplayBorderMargin = RdpDisplayBorder.Margin;
+        _savedDisplayBorderCornerRadius = RdpDisplayBorder.CornerRadius;
+        _savedOuterGridMargin = (RdpSessionListArea.Parent as Grid)?.Margin;
+
         // 1. 隐藏画面之外的界面（底部工具条含全屏/断开/关闭，全屏时也要隐藏）
         RdpSessionListArea.Visibility = Visibility.Collapsed;
         RdpActionBar.Visibility = Visibility.Collapsed;
@@ -210,6 +225,17 @@ public partial class RemoteView : UserControl
         }
     }
 
+    /// <summary>退出全屏前记下的界面尺寸，退出时原样恢复。</summary>
+    private Thickness _savedRootLayoutMargin;
+    private Thickness _savedRdpTabRootMargin;
+    private Thickness _savedSessionAreaPadding;
+    private Thickness _savedSessionAreaMargin;
+    private Thickness _savedSessionAreaBorderThickness;
+    private CornerRadius _savedSessionAreaCornerRadius;
+    private Thickness _savedDisplayBorderMargin;
+    private CornerRadius _savedDisplayBorderCornerRadius;
+    private Thickness? _savedOuterGridMargin;
+
     /// <summary>退出全屏，恢复所有界面元素。</summary>
     public void ExitDisplayOnlyMode()
     {
@@ -224,21 +250,22 @@ public partial class RemoteView : UserControl
         RdpActionBar.Visibility = Visibility.Visible;
         HideInnerTabHeaders(false);
 
-        // 恢复边距
-        RootLayout.Margin = new Thickness(16);
-        RdpTabRoot.Margin = new Thickness(0, 8, 0, 0);
+        // 恢复边距：原样还原进入全屏前记下的值，
+        // 不写死数字，否则与主题令牌差几个像素，来回一次就永久对不齐。
+        RootLayout.Margin = _savedRootLayoutMargin;
+        RdpTabRoot.Margin = _savedRdpTabRootMargin;
 
-        SessionAreaCard.Padding = new Thickness(10);
-        SessionAreaCard.Margin = new Thickness(0, 0, 0, 10);
-        SessionAreaCard.BorderThickness = new Thickness(1);
-        SessionAreaCard.CornerRadius = new CornerRadius(8);
+        SessionAreaCard.Padding = _savedSessionAreaPadding;
+        SessionAreaCard.Margin = _savedSessionAreaMargin;
+        SessionAreaCard.BorderThickness = _savedSessionAreaBorderThickness;
+        SessionAreaCard.CornerRadius = _savedSessionAreaCornerRadius;
 
-        RdpDisplayBorder.Margin = new Thickness(0);
-        RdpDisplayBorder.CornerRadius = new CornerRadius(6);
+        RdpDisplayBorder.Margin = _savedDisplayBorderMargin;
+        RdpDisplayBorder.CornerRadius = _savedDisplayBorderCornerRadius;
 
-        if (RdpSessionListArea.Parent is Grid outerGrid)
+        if (RdpSessionListArea.Parent is Grid outerGrid && _savedOuterGridMargin is Thickness savedMargin)
         {
-            outerGrid.Margin = new Thickness(0);
+            outerGrid.Margin = savedMargin;
         }
     }
 

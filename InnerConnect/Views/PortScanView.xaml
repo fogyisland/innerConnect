@@ -109,11 +109,16 @@
         <DataGrid ItemsSource="{Binding Results}"
                   Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}" x:Name="DgPortResults">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{DynamicResource L.Ports.Column.Host}" Binding="{Binding IpAddress}" Width="190"/>
-                <DataGridTextColumn Header="{DynamicResource L.Ports.Column.Port}" Binding="{Binding Port}" Width="90"/>
-                <DataGridTextColumn Header="{DynamicResource L.Ports.Column.Service}" Binding="{Binding Service}" Width="100"/>
-                <DataGridTextColumn Header="{DynamicResource L.Ports.Column.Status}" Binding="{Binding Status}" Width="90"/>
-                <DataGridTemplateColumn Header="{DynamicResource L.Ports.Column.Action}" Width="*">
+                <DataGridTextColumn x:Name="ColHost" Header="{DynamicResource L.Ports.Column.Host}" Binding="{Binding IpAddress}" Width="190"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="ColPort" Header="{DynamicResource L.Ports.Column.Port}" Binding="{Binding Port}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="ColService" Header="{DynamicResource L.Ports.Column.Service}" Binding="{Binding Service}" Width="100"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTextColumn x:Name="ColStatus" Header="{DynamicResource L.Ports.Column.Status}" Binding="{Binding Status}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                <DataGridTemplateColumn x:Name="ColAction" Header="{DynamicResource L.Ports.Column.Action}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                     <DataGridTemplateColumn.MinWidth>80</DataGridTemplateColumn.MinWidth>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>

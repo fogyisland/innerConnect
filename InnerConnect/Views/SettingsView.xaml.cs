@@ -21,6 +21,18 @@ public partial class SettingsView : UserControl
 
         InitializeComponent();
 
+        // 列头不在可视化树里，DynamicResource 对它们无效，
+        // 交给 LocalizedColumns 在语言切换时统一重设。
+        // 绑定按**列对象**而不是列序号：序号错位一格就会整体错位，
+        // 而且不会报任何错。
+        LocalizedColumns.Bind(DgGrid1, new[]
+        {
+            new LocalizedColumns.Binding("L.Settings.CustomTools.ColName", DgGrid1Col1),
+            new LocalizedColumns.Binding("L.Settings.CustomTools.ColCommand", DgGrid1Col2),
+            new LocalizedColumns.Binding("L.Settings.CustomTools.ColEnabled", DgGrid1Col3),
+            new LocalizedColumns.Binding("L.Settings.CustomTools.ColArguments", DgGrid1Col4),
+        });
+
         SettingsViewModel viewModel = new();
         DataContext = viewModel;
         viewModel.CloseRequested += saved =>

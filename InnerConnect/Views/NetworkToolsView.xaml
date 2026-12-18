@@ -49,13 +49,15 @@
         </Border>
 
         <Grid Grid.Row="1">
-            <DataGrid ItemsSource="{Binding Results}"
+            <DataGrid x:Name="DgGrid1" ItemsSource="{Binding Results}"
                       Visibility="{Binding Results.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="{DynamicResource L.NetTools.Column.Category}" Binding="{Binding Category}" Width="120"/>
+                    <DataGridTextColumn x:Name="DgGrid1Col1" Header="{DynamicResource L.NetTools.Column.Category}" Binding="{Binding Category}" Width="120"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
                     <!-- 固定宽度列在长记录（如带优先级的 MX 主机名）上仍可能截断，
                          加 ToolTip 让用户还能看到完整内容 -->
-                    <DataGridTextColumn Header="{DynamicResource L.NetTools.Column.Value}" Binding="{Binding Value}" Width="360">
+                    <DataGridTextColumn x:Name="DgGrid1Col2" Header="{DynamicResource L.NetTools.Column.Value}" Binding="{Binding Value}" Width="360"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -64,9 +66,13 @@
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
                     <!-- 说明列要能换行：超时、过滤说明等内容较长，不换行会被裁掉看不全 -->
-                    <DataGridTextColumn Header="{DynamicResource L.NetTools.Column.Detail}" Binding="{Binding Detail}" Width="*">
+                    <DataGridTextColumn x:Name="DgGrid1Col3" Header="{DynamicResource L.NetTools.Column.Detail}" Binding="{Binding Detail}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
                                 <Setter Property="TextWrapping" Value="Wrap"/>
                                 <Setter Property="Margin" Value="0,4"/>
                             </Style>

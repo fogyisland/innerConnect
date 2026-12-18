@@ -1,6 +1,7 @@
 <UserControl x:Class="InnerConnect.Views.RemoteView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:InnerConnect.Core"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:InnerConnect.Views"
@@ -84,7 +85,9 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{DynamicResource L.Remote.Label.Keyword}" Style="{StaticResource HintText}" VerticalAlignment="Center"
                                Margin="0,0,8,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="1" Style="{StaticResource SearchBox}"
+                             core:PlaceholderService.Placeholder="{DynamicResource L.Remote.SearchTip}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,0"/>
                     <Button Grid.Column="2" Content="{DynamicResource L.Remote.Btn.Refresh}" Command="{Binding RefreshCommand}"/>
                 </Grid>
             </StackPanel>
@@ -148,7 +151,8 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource L.Remote.Label.Keyword}" Style="{StaticResource HintText}" VerticalAlignment="Center"
                                                Margin="0,0,8,0"/>
-                                    <TextBox x:Name="TbRemoteSearch" Grid.Column="1"
+                                    <TextBox x:Name="TbRemoteSearch" Grid.Column="1" Style="{StaticResource SearchBox}"
+                                             core:PlaceholderService.Placeholder="{DynamicResource L.Remote.SearchTip}"
                                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="{DynamicResource L.Remote.SearchTip}"/>
                                     <TextBlock Grid.Column="2" Text="{Binding HostCountText}" Style="{StaticResource HintText}"
@@ -157,16 +161,26 @@
                                 </Grid>
                             </Border>
 
-                            <DataGrid x:Name="DgRemoteHosts" Grid.Row="1" ItemsSource="{Binding Hosts}"
+                            <Grid Grid.Row="1">
+                            <DataGrid x:Name="DgRemoteHosts" ItemsSource="{Binding Hosts}"
                                       SelectedItem="{Binding SelectedHost}"
                                       MouseDoubleClick="DgRemoteHosts_MouseDoubleClick">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Group}" Binding="{Binding GroupName}" Width="100"/>
-                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Ip}" Binding="{Binding IpAddress}" Width="130"/>
-                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Alias}" Binding="{Binding Alias}" Width="100"/>
-                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Hostname}" Binding="{Binding Hostname}" Width="140"/>
-                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.System}" Binding="{Binding SystemType, Converter={StaticResource SystemTypeDisplay}}" Width="80"/>
-                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Mac}" Binding="{Binding MacDisplay}" Width="190">
+                                    <DataGridTextColumn x:Name="ColGroup" Header="{DynamicResource L.Remote.Column.Group}" Binding="{Binding GroupName}" Width="100"
+                                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                    <DataGridTextColumn x:Name="ColIp" Header="{DynamicResource L.Remote.Column.Ip}" Binding="{Binding IpAddress}" Width="130"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                    <DataGridTextColumn x:Name="ColAlias" Header="{DynamicResource L.Remote.Column.Alias}" Binding="{Binding Alias}" Width="100"
+                                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                    <DataGridTextColumn x:Name="ColHostname" Header="{DynamicResource L.Remote.Column.Hostname}" Binding="{Binding Hostname}" Width="140"
+                                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                    <DataGridTextColumn x:Name="ColSystem" Header="{DynamicResource L.Remote.Column.System}" Binding="{Binding SystemType, Converter={StaticResource SystemTypeDisplay}}" Width="80"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                    <DataGridTextColumn x:Name="ColMac" Header="{DynamicResource L.Remote.Column.Mac}" Binding="{Binding MacDisplay}" Width="190"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -181,9 +195,12 @@
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Status}" Binding="{Binding StatusText}" Width="75"/>
-                                    <DataGridTextColumn Header="{DynamicResource L.Remote.Column.Expiry}" Binding="{Binding ExpiryDisplay}" Width="100"/>
-                                    <DataGridTemplateColumn Header="{DynamicResource L.Remote.Column.Connect}" Width="*" MinWidth="230">
+                                    <DataGridTextColumn x:Name="ColStatus" Header="{DynamicResource L.Remote.Column.Status}" Binding="{Binding StatusText}" Width="75"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                    <DataGridTextColumn x:Name="ColExpiry" Header="{DynamicResource L.Remote.Column.Expiry}" Binding="{Binding ExpiryDisplay}" Width="100"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                                    <DataGridTemplateColumn x:Name="ColConnect" Header="{DynamicResource L.Remote.Column.Connect}" Width="*" MinWidth="230"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">
@@ -209,6 +226,16 @@
                                     </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
+
+                            <!-- 空状态：主机表为空时告诉用户去哪里加主机 -->
+                            <StackPanel Style="{StaticResource EmptyState}"
+                                        Visibility="{Binding Hosts.Count, Converter={StaticResource CountToVisibility}}">
+                                <TextBlock Style="{StaticResource EmptyStateIcon}"/>
+                                <TextBlock Text="{DynamicResource L.Remote.EmptyHosts}" Style="{StaticResource HintText}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource L.Remote.EmptyHostsHint}" Style="{StaticResource HintText}"
+                                           HorizontalAlignment="Center" Margin="0,4,0,0" MaxWidth="380" TextAlignment="Center"/>
+                            </StackPanel>
+                            </Grid>
 
                             <TextBlock Grid.Row="2" Style="{StaticResource HintText}" Margin="2,6,0,0"
                                        Text="{DynamicResource L.Remote.HostsFooter}"

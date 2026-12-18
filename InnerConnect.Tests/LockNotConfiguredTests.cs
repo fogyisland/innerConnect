@@ -56,16 +56,29 @@ public sealed class LockNotConfiguredTests
     /// 提示必须如实声明这只是界面门禁，不加密数据库。
     ///
     /// 夸大锁的作用会让人把敏感数据放在一个「感觉被保护了」的地方。
+    ///
+    /// 文案已抽进资源字典（英文界面下要能显示英文），
+    /// 因此这里断言「代码引用了这个键」+「两个语言包里都写清了不加密」，
+    /// 而不是断言源码里有这句话。
     /// </summary>
     [Fact]
     public void 锁定提示如实说明不加密数据库()
     {
         string source = ReadSource(Path.Combine("InnerConnect", "MainWindow.xaml.cs"));
 
-        // 实现里的措辞是「不会加密数据库文件」，断言按实际文案来，
-        // 不要为了让测试过而把一句通顺的话改拧。
-        Assert.Contains("不", source, StringComparison.Ordinal);
-        Assert.Contains("加密数据库文件", source, StringComparison.Ordinal);
+        Assert.Contains("L.Main.LockNotConfiguredBody", source, StringComparison.Ordinal);
+
+        // 键必须真的存在于两个语言包，且都点明「不加密数据库」这件事。
+        // 中文说「不加密数据库」，英文说「does not encrypt the database」——
+        // 两种语言各按各的说法断言，不要拿中文去套英文包。
+        string chinese = ReadSource(Path.Combine("InnerConnect", "Resources", "Strings.zh-CN.xaml"));
+        string english = ReadSource(Path.Combine("InnerConnect", "Resources", "Strings.en-US.xaml"));
+
+        Assert.Contains("L.Main.LockNotConfiguredBody", chinese, StringComparison.Ordinal);
+        Assert.Contains("加密数据库", chinese, StringComparison.Ordinal);
+
+        Assert.Contains("L.Main.LockNotConfiguredBody", english, StringComparison.Ordinal);
+        Assert.Contains("encrypt the database", english, StringComparison.Ordinal);
     }
 
     /// <summary>

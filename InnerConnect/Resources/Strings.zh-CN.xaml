@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:s="clr-namespace:System;assembly=System.Runtime">
 
@@ -82,6 +82,7 @@
 
     <!-- ===================== 状态栏 ===================== -->
     <s:String x:Key="L.Status.Ready">就绪</s:String>
+    <s:String x:Key="L.Status.Busy">正在执行…</s:String>
     <s:String x:Key="L.Status.Assets">资产</s:String>
     <s:String x:Key="L.Status.Online">在线</s:String>
     <s:String x:Key="L.Status.Risk">风险</s:String>
@@ -303,6 +304,7 @@
     <s:String x:Key="L.Remote.RowSshTip">在程序内打开 SSH 终端</s:String>
     <s:String x:Key="L.Remote.HostsFooter">双击主机行 = 打开远程桌面；点「RDP / SSH」在程序内打开，点「外部」调用系统工具。</s:String>
     <s:String x:Key="L.Remote.EmptyHosts">还没有主机</s:String>
+    <s:String x:Key="L.Remote.EmptyHostsHint">主机来自资产库。到「分组管理」或「终端扫描」里添加主机后，这里就能直接连接。</s:String>
 
     <s:String x:Key="L.Remote.Btn.FullScreen">全屏</s:String>
     <s:String x:Key="L.Remote.Btn.FullScreenTip">切换远程画面全屏（Esc 退出）</s:String>
@@ -378,6 +380,12 @@
     <s:String x:Key="L.Groups.Btn.Delete">删除</s:String>
     <s:String x:Key="L.Groups.Btn.Rdp">RDP 连接</s:String>
     <s:String x:Key="L.Groups.Btn.Ssh">SSH 连接</s:String>
+    <s:String x:Key="L.Groups.Btn.Telnet">Telnet 连接</s:String>
+    <s:String x:Key="L.Groups.Btn.TelnetTip">用系统的 telnet 客户端连接（Windows 默认未启用，可在设置里指定路径）</s:String>
+    <!-- 危险操作的说明：按钮上写不清「删了什么」，用户只能先删了再说 -->
+    <s:String x:Key="L.Groups.Btn.DeleteHostTip">删除选中的主机记录（只删这一条，不影响审计日志与已生成的报告）</s:String>
+    <s:String x:Key="L.Groups.Btn.DeleteGroupTip">删除分组及其所有子分组；分组下的主机只解除归属，不会被删除</s:String>
+    <s:String x:Key="L.Groups.Btn.DeleteCredentialTip">删除这条凭据（已保存的加密口令一并清除）</s:String>
     <s:String x:Key="L.Groups.Btn.LaunchTool">启动工具</s:String>
     <s:String x:Key="L.Groups.Btn.Refresh">刷新</s:String>
     <s:String x:Key="L.Groups.Btn.ScanHostVulns">扫描漏洞</s:String>
@@ -389,6 +397,10 @@
     <s:String x:Key="L.Groups.Btn.Stop">停止</s:String>
 
     <s:String x:Key="L.Groups.Filter.Search">搜索</s:String>
+    <s:String x:Key="L.Groups.Filter.SearchHint">按 IP / 别名 / 主机名 / 备注 搜索</s:String>
+    <!-- 空状态：新装程序时这张表是空的，必须告诉用户下一步做什么 -->
+    <s:String x:Key="L.Groups.Empty">没有主机</s:String>
+    <s:String x:Key="L.Groups.EmptyHint">先在「终端扫描」或「端口扫描」里发现主机，也可以点「新增服务器」手工添加。</s:String>
     <s:String x:Key="L.Groups.Filter.System">系统</s:String>
     <s:String x:Key="L.Groups.Filter.Expiry">过期</s:String>
     <s:String x:Key="L.Groups.Filter.PageSize">每页</s:String>
@@ -918,6 +930,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.VulnDb.Btn.Stop">停止</s:String>
     <s:String x:Key="L.VulnDb.Btn.AddEntry">手动添加漏洞</s:String>
     <s:String x:Key="L.VulnDb.Btn.ClearAll">清空漏洞库</s:String>
+    <s:String x:Key="L.VulnDb.Btn.ClearAllTip">清空整个漏洞库（数十万条记录会被删除，之后需要重新同步）</s:String>
     <s:String x:Key="L.VulnDb.Btn.Refresh">刷新</s:String>
     <s:String x:Key="L.VulnDb.LastUpdateFormat">上次同步：{0}</s:String>
     <s:String x:Key="L.VulnDb.Label.Search">搜索</s:String>
@@ -1009,6 +1022,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Report.Btn.SelectAll">全选</s:String>
     <s:String x:Key="L.Report.Btn.ClearSelection">取消全选</s:String>
     <s:String x:Key="L.Report.Btn.DeleteSelected">删除选中</s:String>
+    <s:String x:Key="L.Report.Btn.DeleteSelectedTip">删除勾选的报告快照（只删快照，不影响已生成的 PDF）</s:String>
     <s:String x:Key="L.Report.Column.Include">纳入</s:String>
     <s:String x:Key="L.Report.Column.CapturedAt">采集时间</s:String>
     <s:String x:Key="L.Report.Column.Kind">模块类型</s:String>
@@ -1038,7 +1052,9 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Report.Btn.ExternalOpenTip">用系统默认 PDF 程序打开</s:String>
     <s:String x:Key="L.Report.Btn.OpenFolder">打开目录</s:String>
     <s:String x:Key="L.Report.Btn.DeleteRecord">删除记录</s:String>
+    <s:String x:Key="L.Report.Btn.DeleteRecordTip">删除这条历史记录（对应的 PDF 报告文件也会一并删除）</s:String>
     <s:String x:Key="L.Report.Btn.ClearHistory">清空历史</s:String>
+    <s:String x:Key="L.Report.Btn.ClearHistoryTip">清空全部历史记录（不可撤销）</s:String>
     <s:String x:Key="L.Report.Column.ScannedAt">扫描时间</s:String>
     <s:String x:Key="L.Report.Column.ScanType">类型</s:String>
     <s:String x:Key="L.Report.Column.Target">目标</s:String>
@@ -1630,6 +1646,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Settings.CustomTools.ColEnabled">启用</s:String>
     <s:String x:Key="L.Settings.CustomTools.Add">新增工具</s:String>
     <s:String x:Key="L.Settings.CustomTools.Remove">删除工具</s:String>
+    <s:String x:Key="L.Settings.CustomTools.RemoveTip">删除选中的自定义工具</s:String>
     <s:String x:Key="L.Settings.CustomTools.DefaultName">自定义工具{0}</s:String>
     <s:String x:Key="L.Settings.McpStatus.Running">运行中：{0}（已暴露 {1} 个 MCP 工具）</s:String>
     <s:String x:Key="L.Settings.McpStatus.Failed">启动失败：{0}</s:String>
@@ -1662,6 +1679,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Audit.From">起始</s:String>
     <s:String x:Key="L.Audit.To">结束</s:String>
     <s:String x:Key="L.Audit.Search">查询</s:String>
+    <s:String x:Key="L.Audit.SearchTip">按命令关键字查询</s:String>
     <s:String x:Key="L.Audit.TabCommands">SSH 命令审计</s:String>
     <s:String x:Key="L.Audit.TabConnections">远程连接审计</s:String>
     <s:String x:Key="L.Audit.ColId">序号</s:String>
@@ -1685,6 +1703,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Audit.Refresh">刷新</s:String>
     <s:String x:Key="L.Audit.ExportCsv">导出 CSV</s:String>
     <s:String x:Key="L.Audit.ClearOld">清理 30 天前</s:String>
+    <s:String x:Key="L.Audit.ClearOldTip">删除 30 天前的命令审计记录（连接审计不受影响）</s:String>
     <s:String x:Key="L.Audit.Status.CommandsReady">命令审计已就绪。</s:String>
     <s:String x:Key="L.Audit.Status.ConnectionsReady">连接审计已就绪。</s:String>
     <s:String x:Key="L.Audit.Status.CommandCount">共 {0} 条命令记录。</s:String>
@@ -3007,6 +3026,11 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.Groups.Err.NotFound">分组不存在，可能已被删除。</s:String>
     <s:String x:Key="L.Db.Err.UnsupportedField">不支持的字段：{0}</s:String>
     <s:String x:Key="L.Main.RepositoryTooltip">点击在浏览器打开项目仓库</s:String>
+    <!-- 主窗口里的提示语：以前直接写死中文，英文界面下会露出中文 -->
+    <s:String x:Key="L.Main.OpenBrowserFailed" xml:space="preserve">无法打开浏览器：{0}&#x0a;&#x0a;可以手动访问：{1}</s:String>
+    <s:String x:Key="L.Main.OpenSettingsFailed">无法打开设置窗口：{0}</s:String>
+    <s:String x:Key="L.Main.LockNotConfiguredTitle">还没有启用程序锁</s:String>
+    <s:String x:Key="L.Main.LockNotConfiguredBody" xml:space="preserve">「锁定程序」需要先在设置里启用程序锁（设置一把启动密码）。&#x0a;&#x0a;启用后，锁定程序会立刻遮住界面，必须输入密码才能继续操作；下次启动程序时也需要输入这把密码。&#x0a;&#x0a;需要说明的是：这是界面门禁，不会加密数据库文件。&#x0a;&#x0a;现在去设置？</s:String>
     <!-- 服务指纹展示文案（落库原值与漏洞比对输入不动，只在显示层映射） -->
     <s:String x:Key="L.Fingerprint.Product.Rdp">远程桌面服务</s:String>
     <s:String x:Key="L.Fingerprint.Product.Smb">SMB 文件共享</s:String>

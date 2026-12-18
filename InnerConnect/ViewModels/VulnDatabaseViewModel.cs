@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -257,6 +257,8 @@ public sealed class VulnDatabaseViewModel : ObservableObject
 
     private async Task SyncAsync()
     {
+        // 状态栏显示「正在执行…」：漏洞库同步要下载并解析整个 feed。
+        using Core.AppEvents.BusyScope _busy = Core.AppEvents.EnterBusy();
         if (IsSyncing)
         {
             return;

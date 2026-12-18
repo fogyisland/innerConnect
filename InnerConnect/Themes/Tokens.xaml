@@ -11,6 +11,8 @@
     <converters:IndexToVisibilityConverter x:Key="IndexToVisibility"/>
     <converters:IndentToMarginConverter x:Key="IndentToMargin"/>
     <converters:ResourceKeyToBrushConverter x:Key="ResourceKeyToBrush"/>
+    <!-- 有值显示 / null 折叠。判断「选中没选中」要用它，不能套 bool 转换器。 -->
+    <converters:NullToVisibilityConverter x:Key="NullToVisibility"/>
     <!-- 落库的中文业务数据（扫描类型 / 系统类型）显示时映射成当前语言，
          筛选与写回仍按原值。 -->
     <converters:ScanTypeDisplayConverter x:Key="ScanTypeDisplay"/>

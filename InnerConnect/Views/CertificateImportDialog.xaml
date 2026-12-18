@@ -17,7 +17,7 @@
         </Grid.RowDefinitions>
 
         <!-- 说明 -->
-        <Border Background="{StaticResource BrushSelected}" CornerRadius="6" Padding="10" Margin="0,0,0,12">
+        <Border Style="{StaticResource InfoNotice}">
             <StackPanel>
                 <TextBlock Text="{DynamicResource L.CertImport.Intro1}"
                            FontSize="12" Foreground="{StaticResource BrushPrimary}" TextWrapping="Wrap"/>

@@ -18,5 +18,16 @@ public partial class NetworkToolsView : UserControl
             System.Windows.Threading.DispatcherPriority.ContextIdle,
             new System.Action(() => GridFill.ApplyTo(this)));
         InitializeComponent();
+
+        // 列头不在可视化树里，DynamicResource 对它们无效，
+        // 交给 LocalizedColumns 在语言切换时统一重设。
+        // 绑定按**列对象**而不是列序号：序号错位一格就会整体错位，
+        // 而且不会报任何错。
+        LocalizedColumns.Bind(DgGrid1, new[]
+        {
+            new LocalizedColumns.Binding("L.NetTools.Column.Category", DgGrid1Col1),
+            new LocalizedColumns.Binding("L.NetTools.Column.Value", DgGrid1Col2),
+            new LocalizedColumns.Binding("L.NetTools.Column.Detail", DgGrid1Col3),
+        });
     }
 }

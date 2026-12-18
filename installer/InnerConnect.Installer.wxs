@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ============================================================================
+  InnerConnect - MSI installer authoring (WiX v6, v4 schema).
+
+  Why this file looks the way it does
+  ...................................
+  * Per-user install.  InnerConnect writes its settings (config\settings.ini),
+    its asset database (data\innerconnect.db), the report snapshots, the
+    password dictionaries and the WebView2 profile NEXT TO THE EXECUTABLE
+    (AppDomain.CurrentDomain.BaseDirectory).  A machine-wide install under
+    C:\Program Files would therefore be read-only for non-administrators and
+    the product would silently fail to persist anything.  The package is
+    consequently scoped per user and installs into
+    %LOCALAPPDATA%\Programs\InnerConnect.
+
+  * English-only installer UI.  Language="1033" and every string authored
+    below is English.
+
+  * Codepage="936" (GBK).  The installer UI is English, but the payload
+    contains the user manual whose file names are Chinese
+    (docs\使用说明.md and friends).  Windows Installer stores file names in
+    the package code page, so with 1252 the Chinese characters are silently
+    dropped and the application can no longer find its own help documents
+    (HelpWindow resolves them by their Chinese base name).  936 keeps those
+    names intact; all installer strings are pure ASCII and therefore
+    identical in both code pages.
+
+  * The payload is harvested from a pristine `dotnet publish` output.  The
+    driver script (build-msi.ps1) prunes every piece of runtime data
+    (data\, reports\, help\, dictionaries\, *.WebView2*, *.db, *.log, ...)
+    before harvesting, so the MSI can never carry an asset inventory or an
+    audit log.
+
+  * The UI is authored here instead of using the WixUI_* styles because the
+    styles shipped with WiX v6 embed a placeholder "Lorem ipsum" licence
+    agreement dialog that cannot be overridden (the library symbols are
+    global scope).  A custom, self-contained, licence-free UI is authored
+    below instead.
+  ============================================================================
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <!--
+    $(ProductVersion)  - product version, injected by build-msi.ps1
+                         (kept in sync with <Version> in InnerConnect.csproj)
+    $(PayloadDir)      - absolute path of the pruned publish output that is
+                         harvested into the payload component group
+    $(IconFile)        - absolute path of the application icon
+  -->
+  <Package Name="InnerConnect"
+           Manufacturer="InnerConnect Project"
+           Version="$(ProductVersion)"
+           UpgradeCode="{9B4F2C74-4D2E-4B8E-9E1C-6C4F0A9D5B31}"
+           Scope="perUser"
+           Language="1033"
+           Codepage="936"
+           InstallerVersion="500"
+           Compressed="yes">
+
+    <!-- Upgrade support: a newer build silently replaces an older one. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of InnerConnect is already installed. Uninstall the newer version before installing this one." />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- ================= Add/Remove Programs (ARP) entries ================= -->
+    <Icon Id="AppIcon" SourceFile="$(IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/fogyisland/innerConnect" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/fogyisland/innerConnect" />
+    <Property Id="ARPCOMMENTS" Value="InnerConnect - internal network asset discovery and security audit tool." />
+
+    <!-- ====================== Per-user installation ======================= -->
+    <!-- Scope="perUser" above is what makes Windows Installer treat the
+         package as a per-user package: the package is flagged per-user
+         ("LUA") in its Summary Information, so no elevation is required.
+         ALLUSERS=2 states the same intent inside the package itself
+         ("per-user, never per-machine") and MSIINSTALLPERUSER=1 forces the
+         per-user scope even for administrators.  A machine-wide install
+         under C:\Program Files would be read-only for a normal user and
+         the product could not persist its settings or its database. -->
+    <Property Id="ALLUSERS" Value="2" />
+    <Property Id="MSIINSTALLPERUSER" Value="1" />
+
+    <!-- ========================== Directory layout ======================== -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="InnerConnect" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- Per-user Start Menu / Desktop folders. -->
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+
+    <!-- ============================== Feature ============================= -->
+    <Feature Id="InnerConnectApplication"
+             Title="InnerConnect"
+             Level="1"
+             AllowAbsent="no"
+             Display="expand"
+             Description="InnerConnect - internal network asset discovery and security audit tool.">
+      <ComponentGroupRef Id="PayloadFiles" />
+      <ComponentGroupRef Id="ShortcutComponents" />
+      <ComponentGroupRef Id="DesktopShortcutComponents" />
+    </Feature>
+
+    <!-- ======================== Installer UI (English) ==================== -->
+    <UI Id="InnerConnectUI">
+
+      <!-- Dialog sequence.  The three "Show" entries before ExecuteAction
+           are the pages the user walks through, the OnExit entries are the
+           end-of-run pages (finished / cancelled / fatal error). -->
+      <InstallUISequence>
+        <Show Dialog="InnerConnectWelcomeDlg" Sequence="1296" Condition="NOT Installed" />
+        <Show Dialog="InnerConnectOptionsDlg" Sequence="1297" Condition="NOT Installed" />
+        <Show Dialog="InnerConnectVerifyReadyDlg" Sequence="1298" Condition="NOT Installed" />
+        <Show Dialog="InnerConnectProgressDlg" Sequence="1299" />
+        <Show Dialog="InnerConnectExitDlg" OnExit="success" />
+        <Show Dialog="InnerConnectUserExitDlg" OnExit="cancel" />
+        <Show Dialog="InnerConnectFatalErrorDlg" OnExit="error" />
+      </InstallUISequence>
+
+      <!-- Dialog transitions. -->
+      <Publish Dialog="InnerConnectWelcomeDlg" Control="Next" Event="NewDialog" Value="InnerConnectOptionsDlg" Order="1" />
+      <Publish Dialog="InnerConnectWelcomeDlg" Control="Cancel" Event="SpawnDialog" Value="InnerConnectCancelDlg" Order="2" />
+
+      <Publish Dialog="InnerConnectOptionsDlg" Control="Next" Event="NewDialog" Value="InnerConnectVerifyReadyDlg" Order="1" />
+      <Publish Dialog="InnerConnectOptionsDlg" Control="Back" Event="NewDialog" Value="InnerConnectWelcomeDlg" Order="2" />
+      <Publish Dialog="InnerConnectOptionsDlg" Control="Cancel" Event="SpawnDialog" Value="InnerConnectCancelDlg" Order="3" />
+
+      <Publish Dialog="InnerConnectVerifyReadyDlg" Control="Install" Event="EndDialog" Value="Return" Order="1" />
+      <Publish Dialog="InnerConnectVerifyReadyDlg" Control="Back" Event="NewDialog" Value="InnerConnectOptionsDlg" Order="2" />
+      <Publish Dialog="InnerConnectVerifyReadyDlg" Control="Cancel" Event="SpawnDialog" Value="InnerConnectCancelDlg" Order="3" />
+
+      <Publish Dialog="InnerConnectProgressDlg" Control="Cancel" Event="SpawnDialog" Value="InnerConnectCancelDlg" Order="1" />
+
+      <Publish Dialog="InnerConnectCancelDlg" Control="Yes" Event="EndDialog" Value="Exit" Order="1" />
+      <Publish Dialog="InnerConnectCancelDlg" Control="No" Event="EndDialog" Value="Return" Order="2" />
+
+      <Publish Dialog="InnerConnectExitDlg" Control="Finish" Event="EndDialog" Value="Return" Order="1" />
+      <Publish Dialog="InnerConnectUserExitDlg" Control="Finish" Event="EndDialog" Value="Exit" Order="1" />
+      <Publish Dialog="InnerConnectFatalErrorDlg" Control="Finish" Event="EndDialog" Value="Exit" Order="1" />
+
+      <!-- ==================================================================
+           Welcome
+           ================================================================== -->
+      <Dialog Id="InnerConnectWelcomeDlg" Width="370" Height="270" Title="InnerConnect Setup">
+        <Control Id="WelcomeTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="Welcome to the InnerConnect Setup Wizard" />
+        <Control Id="WelcomeDescription" Type="Text" X="25" Y="70" Width="320" Height="90" Transparent="yes" NoPrefix="yes" Text="This installer will install InnerConnect on your computer.&#x0D;&#x0A;&#x0D;&#x0A;InnerConnect stores its settings, its asset database and its reports next to the executable, inside your own user profile, so no administrator privileges are required.&#x0D;&#x0A;&#x0D;&#x0A;Click Next to continue, or Cancel to abort the installation." />
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Next" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Text="Cancel" />
+      </Dialog>
+
+      <!-- ==================================================================
+           Options (install folder + optional desktop shortcut)
+           ================================================================== -->
+      <Dialog Id="InnerConnectOptionsDlg" Width="370" Height="270" Title="InnerConnect Setup">
+        <Control Id="OptionsTitle" Type="Text" X="15" Y="6" Width="330" Height="15" Transparent="yes" NoPrefix="yes" Text="Setup Options" />
+        <Control Id="OptionsDescription" Type="Text" X="25" Y="30" Width="320" Height="30" Transparent="yes" NoPrefix="yes" Text="InnerConnect will be installed in the following folder:" />
+        <Control Id="InstallFolder" Type="Text" X="25" Y="62" Width="320" Height="30" Transparent="yes" NoPrefix="yes" Text="[INSTALLFOLDER]" />
+        <Control Id="DesktopShortcut" Type="CheckBox" X="25" Y="110" Width="320" Height="18" Property="DESKTOPSHORTCUT" Text="Create a desktop shortcut" />
+        <Control Id="OptionsNote" Type="Text" X="25" Y="140" Width="320" Height="40" Transparent="yes" NoPrefix="yes" Text="The asset database, the settings and the reports are created in the installation folder and stay readable by your user only." />
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Next" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="&amp;Back" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Text="Cancel" />
+      </Dialog>
+
+      <!-- ==================================================================
+           Ready to install
+           ================================================================== -->
+      <Dialog Id="InnerConnectVerifyReadyDlg" Width="370" Height="270" Title="InnerConnect Setup">
+        <Control Id="ReadyTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="Ready to install InnerConnect" />
+        <Control Id="ReadyDescription" Type="Text" X="25" Y="70" Width="320" Height="60" Transparent="yes" NoPrefix="yes" Text="Click Install to begin the installation.&#x0D;&#x0A;&#x0D;&#x0A;Click Back to review your choices, or Cancel to exit the Setup Wizard." />
+        <Control Id="Install" Type="PushButton" X="212" Y="243" Width="80" Height="17" Default="yes" Text="&amp;Install" />
+        <Control Id="Back" Type="PushButton" X="156" Y="243" Width="56" Height="17" Text="&amp;Back" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Text="Cancel" />
+      </Dialog>
+
+      <!-- ==================================================================
+           Progress
+           ================================================================== -->
+      <Dialog Id="InnerConnectProgressDlg" Width="370" Height="270" Title="InnerConnect Setup">
+        <Control Id="ProgressTitle" Type="Text" X="15" Y="15" Width="330" Height="15" Transparent="yes" NoPrefix="yes" Text="Installing InnerConnect" />
+        <Control Id="ProgressText" Type="Text" X="20" Y="65" Width="330" Height="35" Transparent="yes" NoPrefix="yes" Text="Please wait while the Setup Wizard installs InnerConnect." />
+        <Control Id="StatusLabel" Type="Text" X="20" Y="100" Width="50" Height="10" Transparent="yes" NoPrefix="yes" Text="Status:" />
+        <Control Id="ActionText" Type="Text" X="70" Y="100" Width="285" Height="10" Transparent="yes" NoPrefix="yes" Text=" " />
+        <Control Id="ProgressBar" Type="ProgressBar" X="20" Y="115" Width="330" Height="10" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Text="Cancel" />
+      </Dialog>
+
+      <!-- ==================================================================
+           Finish
+           ================================================================== -->
+      <Dialog Id="InnerConnectExitDlg" Width="370" Height="270" Title="InnerConnect Setup">
+        <Control Id="ExitTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="Installation completed successfully" />
+        <Control Id="ExitDescription" Type="Text" X="25" Y="70" Width="320" Height="40" Transparent="yes" NoPrefix="yes" Text="InnerConnect has been installed. Click Finish to close the Setup Wizard." />
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Finish" />
+      </Dialog>
+
+      <!-- ==================================================================
+           Cancel / user exit / fatal error
+           ================================================================== -->
+      <Dialog Id="InnerConnectCancelDlg" Width="260" Height="85" Title="InnerConnect Setup">
+        <Control Id="CancelText" Type="Text" X="48" Y="15" Width="194" Height="30" Text="Are you sure you want to cancel the InnerConnect installation?" />
+        <Control Id="Yes" Type="PushButton" X="72" Y="57" Width="56" Height="17" Text="&amp;Yes" />
+        <Control Id="No" Type="PushButton" X="132" Y="57" Width="56" Height="17" Default="yes" Text="&amp;No" />
+      </Dialog>
+
+      <Dialog Id="InnerConnectUserExitDlg" Width="370" Height="270" Title="InnerConnect Setup">
+        <Control Id="UserExitTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="InnerConnect Setup Wizard was interrupted" />
+        <Control Id="UserExitDescription" Type="Text" X="25" Y="70" Width="320" Height="60" Transparent="yes" NoPrefix="yes" Text="Your system has not been modified. To install InnerConnect at a later time, run this installer again." />
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Finish" />
+      </Dialog>
+
+      <Dialog Id="InnerConnectFatalErrorDlg" Width="370" Height="270" Title="InnerConnect Setup">
+        <Control Id="FatalTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="InnerConnect Setup Wizard ended prematurely" />
+        <Control Id="FatalDescription" Type="Text" X="25" Y="70" Width="320" Height="60" Transparent="yes" NoPrefix="yes" Text="The InnerConnect Setup Wizard ended prematurely because of an error. Your system has not been modified. To install InnerConnect at a later time, run this installer again." />
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Finish" />
+      </Dialog>
+
+    </UI>
+  </Package>
+
+  <!-- ====================== Payload / shortcuts ========================== -->
+  <Fragment>
+
+    <!-- The pruned publish output.  Every file becomes its own component so
+         that Windows Installer can replace single files on upgrade. -->
+    <ComponentGroup Id="PayloadFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(PayloadDir)\**" />
+    </ComponentGroup>
+
+    <!-- Start Menu shortcut (per user: the package is scoped per user, so the
+         shortcut is written below HKCU). -->
+    <ComponentGroup Id="ShortcutComponents" Directory="ProgramMenuFolder">
+      <Component Id="StartMenuShortcutComponent" Guid="{4C3A1B22-6F0B-4E3C-9E3B-1E9F5A7C2D10}">
+        <Shortcut Id="StartMenuShortcut"
+                  Name="InnerConnect"
+                  Icon="AppIcon"
+                  Target="[INSTALLFOLDER]InnerConnect.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Advertise="no"
+                  Description="InnerConnect - internal network asset discovery and security audit tool." />
+        <RegistryValue Root="HKCU"
+                       Key="Software\InnerConnect"
+                       Name="InstallFolder"
+                       Type="string"
+                       Value="[INSTALLFOLDER]"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Optional desktop shortcut.  The check box on the options dialog sets
+         the DESKTOPSHORTCUT property during the UI phase, so the component
+         condition below is evaluated with the value the user chose (and
+         stays false for a silent install). -->
+    <ComponentGroup Id="DesktopShortcutComponents" Directory="DesktopFolder">
+      <Component Id="DesktopShortcutComponent" Guid="{7E5D2C08-3A16-4B77-8B2E-5D0C9A4F1B62}" Condition="DESKTOPSHORTCUT = &quot;1&quot;">
+        <Shortcut Id="DesktopShortcut"
+                  Name="InnerConnect"
+                  Icon="AppIcon"
+                  Target="[INSTALLFOLDER]InnerConnect.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Advertise="no"
+                  Description="InnerConnect - internal network asset discovery and security audit tool." />
+        <RegistryValue Root="HKCU"
+                       Key="Software\InnerConnect"
+                       Name="DesktopShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+  </Fragment>
+
+</Wix>

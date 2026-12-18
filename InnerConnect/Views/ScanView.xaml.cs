@@ -25,12 +25,12 @@ public partial class ScanView : UserControl
         // 注意：22/SSH 与 3389/RDP 是端口号，不是文案，不参与本地化。
         LocalizedColumns.Bind(DgScanResults, new[]
         {
-            new LocalizedColumns.Binding("L.Scan.Column.Ip", 0),
-            new LocalizedColumns.Binding("L.Scan.Column.Hostname", 1),
-            new LocalizedColumns.Binding("L.Scan.Column.Status", 2),
-            new LocalizedColumns.Binding("L.Scan.Column.SystemType", 4),
-            new LocalizedColumns.Binding("L.Scan.Column.Fingerprint", 5),
-            new LocalizedColumns.Binding("L.Scan.Column.Connect", 7)
+            new LocalizedColumns.Binding("L.Scan.Column.Ip", ColIp),
+            new LocalizedColumns.Binding("L.Scan.Column.Hostname", ColHostname),
+            new LocalizedColumns.Binding("L.Scan.Column.Status", ColStatus),
+            new LocalizedColumns.Binding("L.Scan.Column.SystemType", ColSystemType),
+            new LocalizedColumns.Binding("L.Scan.Column.Fingerprint", ColFingerprint),
+            new LocalizedColumns.Binding("L.Scan.Column.Connect", ColConnect)
         });
     }
 }

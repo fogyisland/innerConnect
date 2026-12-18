@@ -35,6 +35,15 @@
         <KeyBinding Key="D9" Modifiers="Control" Command="{Binding Menu.ShowNetworkToolsCommand}"/>
         <KeyBinding Key="V" Modifiers="Control+Shift" Command="{Binding Menu.ShowVulnDatabaseCommand}"/>
         <KeyBinding Key="P" Modifiers="Control+Shift" Command="{Binding Menu.ShowPasswordAuditCommand}"/>
+        <!--
+            Ctrl+F 定位到当前页的搜索框。
+
+            六个列表页都有搜索框，但每个页面的框位置不同，
+            逐页绑定快捷键既啰嗦又容易漏。这里的做法是：
+            主题里的 SearchBox 样式给输入框打上标记，
+            主窗口按标记在当前页里找，找不到就什么都不做。
+        -->
+        <KeyBinding Key="F" Modifiers="Control" Command="{Binding Menu.FocusSearchCommand}"/>
     </Window.InputBindings>
 
     <Grid>
@@ -272,8 +281,8 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="7" Height="7" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                    <TextBlock Text="{DynamicResource L.Status.Ready}" FontSize="12" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
+                    <Ellipse x:Name="EllipseStatus" Width="7" Height="7" Fill="{StaticResource BrushSuccess}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock x:Name="TbStatus" Text="{DynamicResource L.Status.Ready}" FontSize="12" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!--

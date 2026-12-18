@@ -42,7 +42,18 @@ public sealed class MenuViewModel : ObservableObject
         OpenNtdsGuideCommand = new RelayCommand(_ => OpenHelp(1));
         OpenDonationCommand = new RelayCommand(_ => OpenDonation());
         AboutCommand = new RelayCommand(_ => ShowAbout());
+        FocusSearchCommand = new RelayCommand(_ => FocusSearchRequested?.Invoke());
     }
+
+    /// <summary>
+    /// 请求把焦点移到当前页的搜索框（Ctrl+F），由主窗口处理。
+    ///
+    /// 做成事件而不是直接操作界面：ViewModel 不该认识控件。
+    /// </summary>
+    public static event Action? FocusSearchRequested;
+
+    /// <summary>定位到当前页的搜索框（Ctrl+F）。</summary>
+    public ICommand FocusSearchCommand { get; }
 
     public ICommand ImportCommand { get; }
 

@@ -753,6 +753,8 @@ public sealed class PasswordAuditViewModel : ObservableObject
 
     private async Task StartAsync()
     {
+        // 状态栏显示「正在执行…」：口令审计可能跑很久。
+        using Core.AppEvents.BusyScope _busy = Core.AppEvents.EnterBusy();
         if (!CanStart)
         {
             StatusMessage = Core.LocalizationService.Get("L.PasswordAudit.Status.NeedPrepare");

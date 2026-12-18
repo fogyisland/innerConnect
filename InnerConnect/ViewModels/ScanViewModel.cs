@@ -131,6 +131,8 @@ public sealed class ScanViewModel : ObservableObject
 
     private async Task ScanAsync()
     {
+        // 状态栏显示「正在执行…」：扫描时界面没有别的反馈。
+        using Core.AppEvents.BusyScope _busy = Core.AppEvents.EnterBusy();
         if (SelectedAdapter is null)
         {
             StatusMessage = Core.LocalizationService.Get("L.Scan.Status.PickAdapter");

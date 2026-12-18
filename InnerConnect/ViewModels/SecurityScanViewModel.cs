@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -377,6 +377,8 @@ public sealed class SecurityScanViewModel : ObservableObject
 
     private async Task RunAsync()
     {
+        // 状态栏显示「正在执行…」：一轮安全检测要跑很久。
+        using Core.AppEvents.BusyScope _busy = Core.AppEvents.EnterBusy();
         // 复用共享解析器：与“导入 CSV”保持同一套规则，避免同一份输入在两条路径下解析结果不同。
         List<string> targets = TargetListParser.ParseInputText(TargetsInput);
 

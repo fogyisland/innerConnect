@@ -24,18 +24,32 @@ public partial class GroupsView : UserControl
 
         // 列头不在可视化树里，DynamicResource 对它们无效，交给
         // LocalizedColumns 在语言切换时统一重设。
+        //
+        // 按**列对象**绑定而不是列序号：序号一旦错位一格，列头会整体错位
+        // （曾经出现过「IP 地址」顶在勾选框上、同时有两个「备注」列），
+        // 而且不会报任何错。按对象绑定后加列、换序都不会再错。
         LocalizedColumns.Bind(DgHosts, new[]
         {
-            new LocalizedColumns.Binding("L.Groups.Column.Ip", 0),
-            new LocalizedColumns.Binding("L.Groups.Column.Alias", 1),
-            new LocalizedColumns.Binding("L.Groups.Column.Hostname", 2),
-            new LocalizedColumns.Binding("L.Groups.Column.System", 3),
-            new LocalizedColumns.Binding("L.Groups.Column.Fingerprint", 4),
-            new LocalizedColumns.Binding("L.Groups.Column.Mac", 5),
-            new LocalizedColumns.Binding("L.Groups.Column.Group", 6),
-            new LocalizedColumns.Binding("L.Groups.Column.Expiry", 7),
-            new LocalizedColumns.Binding("L.Groups.Column.Status", 8),
-            new LocalizedColumns.Binding("L.Groups.Column.Note", 9)
+            new LocalizedColumns.Binding("L.Groups.Column.Ip", ColIp),
+            new LocalizedColumns.Binding("L.Groups.Column.Alias", ColAlias),
+            new LocalizedColumns.Binding("L.Groups.Column.Hostname", ColHostname),
+            new LocalizedColumns.Binding("L.Groups.Column.System", ColSystem),
+            new LocalizedColumns.Binding("L.Groups.Column.Fingerprint", ColFingerprint),
+            new LocalizedColumns.Binding("L.Groups.Column.Mac", ColMac),
+            new LocalizedColumns.Binding("L.Groups.Column.Group", ColGroup),
+            new LocalizedColumns.Binding("L.Groups.Column.Expiry", ColExpiry),
+            new LocalizedColumns.Binding("L.Groups.Column.Status", ColStatus),
+            new LocalizedColumns.Binding("L.Groups.Column.Note", ColNote)
+        });
+
+        // 凭据抽屉里的那张表是另一张表，列头也要跟着语言走。
+        LocalizedColumns.Bind(DgCredentials, new[]
+        {
+            new LocalizedColumns.Binding("L.Groups.CredColumn.Name", ColCredName),
+            new LocalizedColumns.Binding("L.Groups.CredColumn.Protocol", ColCredProtocol),
+            new LocalizedColumns.Binding("L.Groups.CredColumn.UserName", ColCredUserName),
+            new LocalizedColumns.Binding("L.Groups.CredColumn.Domain", ColCredDomain),
+            new LocalizedColumns.Binding("L.Groups.Column.Note", ColCredNote)
         });
         // 右键菜单经常在未选中行时触发，这里先确保右键点中的行成为当前选中项，
         // 否则“加入分组/移出分组”会作用到上一次选中的主机。

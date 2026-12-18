@@ -507,6 +507,8 @@ public sealed class ReportViewModel : ObservableObject
 
     private void Generate()
     {
+        // 状态栏显示「正在执行…」：生成 PDF 要跑一会儿。
+        using Core.AppEvents.BusyScope _busy = Core.AppEvents.EnterBusy();
         (ReportInputData input, string archiveScope) = CollectSelectedInputData();
         bool hasAnyData = input.AdAudit is not null
             || input.Accounts.Count > 0

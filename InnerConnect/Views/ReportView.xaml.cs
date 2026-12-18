@@ -19,6 +19,31 @@ public partial class ReportView : UserControl
             new System.Action(() => GridFill.ApplyTo(this)));
 
         InitializeComponent();
+
+        // 列头不在可视化树里，DynamicResource 对它们无效，
+        // 交给 LocalizedColumns 在语言切换时统一重设。
+        // 绑定按**列对象**而不是列序号：序号错位一格就会整体错位，
+        // 而且不会报任何错。
+        LocalizedColumns.Bind(DgSnapshots, new[]
+        {
+            new LocalizedColumns.Binding("L.Report.Column.Include", DgSnapshotsCol1),
+            new LocalizedColumns.Binding("L.Report.Column.CapturedAt", DgSnapshotsCol2),
+            new LocalizedColumns.Binding("L.Report.Column.Kind", DgSnapshotsCol3),
+            new LocalizedColumns.Binding("L.Report.Column.Title", DgSnapshotsCol4),
+            new LocalizedColumns.Binding("L.Report.Column.Scope", DgSnapshotsCol5),
+            new LocalizedColumns.Binding("L.Report.Column.RiskSummary", DgSnapshotsCol6),
+        });
+        LocalizedColumns.Bind(DgHistory, new[]
+        {
+            new LocalizedColumns.Binding("L.Report.Column.ScannedAt", DgHistoryCol1),
+            new LocalizedColumns.Binding("L.Report.Column.ScanType", DgHistoryCol2),
+            new LocalizedColumns.Binding("L.Report.Column.Target", DgHistoryCol3),
+            new LocalizedColumns.Binding("L.Report.Column.Severity", DgHistoryCol4),
+            new LocalizedColumns.Binding("L.Report.Column.Uncertain", DgHistoryCol5),
+            new LocalizedColumns.Binding("L.Report.Column.VulnDb", DgHistoryCol6),
+            new LocalizedColumns.Binding("L.Report.Column.ReportFile", DgHistoryCol7),
+            new LocalizedColumns.Binding("L.Report.Column.Note", DgHistoryCol8),
+        });
     }
 
     /// <summary>

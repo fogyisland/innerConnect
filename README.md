@@ -65,6 +65,24 @@ powershell -ExecutionPolicy Bypass -File .\publish-release.ps1
 powershell -ExecutionPolicy Bypass -File .\publish-release.ps1 -VerifyOnly .\artifacts\publish\1.0.0-win-x64
 ```
 
+### 安装包（MSI）
+
+除了免安装的压缩包，还能生成 **WiX v6 的 MSI 安装包**（安装界面为英文）：
+
+```powershell
+# 需要 wix 6.x：dotnet tool install --global wix --version 6.0.2
+powershell -ExecutionPolicy Bypass -File .\installer\build-msi.ps1
+```
+
+产物：`artifacts\InnerConnect-<版本>-win-x64.msi`。
+安装到**当前用户**目录 `%LOCALAPPDATA%\Programs\InnerConnect`——
+本程序把配置、资产库、报告都写在**程序目录**下，
+装到 `C:\Program Files` 的话普通用户根本写不进去。
+
+安装包同样遵守「发布包不得含当前数据」的纪律：打包前会剔除
+`data\`、`reports\`、`help\`、字典与浏览器数据，只保留漏洞库种子。
+细节见 [`installer/README.md`](installer/README.md)。
+
 > **发布包里不能有当前的数据。**
 >
 > 程序运行后会在程序目录留下资产库数据库、审计日志、正式 PDF 报告、口令字典、

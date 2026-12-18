@@ -1,6 +1,7 @@
 <UserControl x:Class="InnerConnect.Views.AuditView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:InnerConnect.Core"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignHeight="560" d:DesignWidth="1100">
@@ -32,7 +33,9 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{DynamicResource L.Audit.Keyword}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBox x:Name="TbKeyword" Grid.Column="1" Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,12,0"/>
+                    <TextBox x:Name="TbKeyword" Grid.Column="1" Style="{StaticResource SearchBox}"
+                             core:PlaceholderService.Placeholder="{DynamicResource L.Audit.SearchTip}"
+                             Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,12,0"/>
                     <TextBlock Grid.Column="2" Text="{DynamicResource L.Audit.From}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <DatePicker x:Name="DpFrom" Grid.Column="3" SelectedDate="{Binding From}" Margin="0,0,12,0"/>
                     <TextBlock Grid.Column="4" Text="{DynamicResource L.Audit.To}" Style="{StaticResource HintText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -50,22 +53,32 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                                         <Grid>
-                        <DataGrid ItemsSource="{Binding Logs}"
+                        <DataGrid x:Name="DgGrid1" ItemsSource="{Binding Logs}"
                   Visibility="{Binding Logs.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColId}" Binding="{Binding Id}" Width="70"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColHost}" Binding="{Binding Host}" Width="150"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColUserName}" Binding="{Binding UserName}" Width="120"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColCommand}" Binding="{Binding Command}" Width="90">
+                            <DataGridTextColumn x:Name="DgGrid1Col1" Header="{DynamicResource L.Audit.ColId}" Binding="{Binding Id}" Width="70"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                            <DataGridTextColumn x:Name="DgGrid1Col2" Header="{DynamicResource L.Audit.ColHost}" Binding="{Binding Host}" Width="150"
+                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                            <DataGridTextColumn x:Name="DgGrid1Col3" Header="{DynamicResource L.Audit.ColUserName}" Binding="{Binding UserName}" Width="120"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                            <DataGridTextColumn x:Name="DgGrid1Col4" Header="{DynamicResource L.Audit.ColCommand}" Binding="{Binding Command}" Width="90"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
                                         <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColExecutedAt}" Binding="{Binding ExecutedAt}" Width="180"/>
+                            <DataGridTextColumn x:Name="DgGrid1Col5" Header="{DynamicResource L.Audit.ColExecutedAt}" Binding="{Binding ExecutedAt}" Width="180"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
                             <!-- 状态是落库原值，显示走映射。 -->
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColStatus}" Binding="{Binding StatusText}" Width="*"/>
+                            <DataGridTextColumn x:Name="DgGrid1Col6" Header="{DynamicResource L.Audit.ColStatus}" Binding="{Binding StatusText}" Width="*"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                         <StackPanel Style="{StaticResource EmptyState}"
@@ -79,7 +92,8 @@
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
                         <Button x:Name="BtnSearchCommands" Content="{DynamicResource L.Audit.Refresh}" Command="{Binding SearchCommand}"/>
                         <Button Content="{DynamicResource L.Audit.ExportCsv}" Command="{Binding ExportCommand}"/>
-                        <Button Content="{DynamicResource L.Audit.ClearOld}" Command="{Binding DeleteOldCommand}" Style="{StaticResource DangerButton}"/>
+                        <Button Content="{DynamicResource L.Audit.ClearOld}" Command="{Binding DeleteOldCommand}" Style="{StaticResource DangerButton}"
+                                ToolTip="{DynamicResource L.Audit.ClearOldTip}"/>
                         <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
                                    Foreground="{StaticResource BrushTextSecondary}" FontSize="12" Margin="10,0,0,0"/>
                     </StackPanel>
@@ -93,19 +107,31 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                                         <Grid>
-                        <DataGrid ItemsSource="{Binding Connections}"
+                        <DataGrid x:Name="DgGrid2" ItemsSource="{Binding Connections}"
                   Visibility="{Binding Connections.Count, Converter={StaticResource CountToVisibility}, ConverterParameter=HasItems}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColId}" Binding="{Binding Id}" Width="70"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColConnectedAt}" Binding="{Binding ConnectedAtText}" Width="170"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColProtocol}" Binding="{Binding ProtocolText}" Width="85"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColTarget}" Binding="{Binding TargetText}" Width="175"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColOperator}" Binding="{Binding Operator}" Width="160"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColTargetAccount}" Binding="{Binding UserName}" Width="130"/>
+                            <DataGridTextColumn x:Name="DgGrid2Col1" Header="{DynamicResource L.Audit.ColId}" Binding="{Binding Id}" Width="70"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                            <DataGridTextColumn x:Name="DgGrid2Col2" Header="{DynamicResource L.Audit.ColConnectedAt}" Binding="{Binding ConnectedAtText}" Width="170"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                            <DataGridTextColumn x:Name="DgGrid2Col3" Header="{DynamicResource L.Audit.ColProtocol}" Binding="{Binding ProtocolText}" Width="85"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                            <DataGridTextColumn x:Name="DgGrid2Col4" Header="{DynamicResource L.Audit.ColTarget}" Binding="{Binding TargetText}" Width="175"
+                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                            <DataGridTextColumn x:Name="DgGrid2Col5" Header="{DynamicResource L.Audit.ColOperator}" Binding="{Binding Operator}" Width="160"
+                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                            <DataGridTextColumn x:Name="DgGrid2Col6" Header="{DynamicResource L.Audit.ColTargetAccount}" Binding="{Binding UserName}" Width="130"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
                             <!-- 方式与结果是落库原值，显示走映射。 -->
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColMode}" Binding="{Binding ModeText}" Width="110"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColResult}" Binding="{Binding ResultText}" Width="100"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Audit.ColNote}" Binding="{Binding Note}" Width="*"/>
+                            <DataGridTextColumn x:Name="DgGrid2Col7" Header="{DynamicResource L.Audit.ColMode}" Binding="{Binding ModeText}" Width="110"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                            <DataGridTextColumn x:Name="DgGrid2Col8" Header="{DynamicResource L.Audit.ColResult}" Binding="{Binding ResultText}" Width="100"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
+                            <DataGridTextColumn x:Name="DgGrid2Col9" Header="{DynamicResource L.Audit.ColNote}" Binding="{Binding Note}" Width="*"
+                                        ElementStyle="{StaticResource GridCellText}"
+                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                         <StackPanel Style="{StaticResource EmptyState}"
@@ -119,7 +145,8 @@
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
                         <Button x:Name="BtnSearchConnections" Content="{DynamicResource L.Audit.Refresh}" Command="{Binding SearchConnectionsCommand}"/>
                         <Button Content="{DynamicResource L.Audit.ExportCsv}" Command="{Binding ExportConnectionsCommand}"/>
-                        <Button Content="{DynamicResource L.Audit.ClearOld}" Command="{Binding DeleteOldConnectionsCommand}" Style="{StaticResource DangerButton}"/>
+                        <Button Content="{DynamicResource L.Audit.ClearOld}" Command="{Binding DeleteOldConnectionsCommand}" Style="{StaticResource DangerButton}"
+                                ToolTip="{DynamicResource L.Audit.ClearOldTip}"/>
                         <TextBlock Text="{Binding ConnectionStatus}" VerticalAlignment="Center"
                                    Foreground="{StaticResource BrushTextSecondary}" FontSize="12" Margin="10,0,0,0"/>
                     </StackPanel>
