@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+English UI strings for the InnerConnect installer.
+  Every string the wizard shows lives here; the authoring refers to them
+  with [!StringId].  Localizable="yes" is required: without it the entry
+  never reaches the language file and [!StringId] resolves to an empty
+  string.
+-->
+<WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="en-US">
+
+  <String Id="WelcomeTitle" Value="Welcome to the InnerConnect Setup Wizard" Localizable="yes" />
+  <String Id="WelcomeDescription" Value="This installer will install InnerConnect on your computer.&#x0D;&#x0A;&#x0D;&#x0A;Click Next to continue, or Cancel to abort the installation." Localizable="yes" />
+  <String Id="OptionsTitle" Value="Setup Options" Localizable="yes" />
+  <String Id="OptionsDescription" Value="Who should be able to use InnerConnect?" Localizable="yes" />
+  <String Id="ScopeJustMe" Value="Just me (recommended)" Localizable="yes" />
+  <String Id="ScopeEveryone" Value="Everyone on this computer" Localizable="yes" />
+  <String Id="ScopeNote" Value="&quot;Everyone&quot; installs under Program Files and needs administrator rights. Your asset database, settings and reports are always kept in your own user profile." Localizable="yes" />
+  <String Id="DesktopShortcut" Value="Create a desktop shortcut" Localizable="yes" />
+  <String Id="ReadyTitle" Value="Ready to install InnerConnect" Localizable="yes" />
+  <String Id="ReadyDescription" Value="Click Install to begin the installation.&#x0D;&#x0A;&#x0D;&#x0A;Click Cancel to exit the Setup Wizard." Localizable="yes" />
+  <String Id="ExitTitle" Value="Installation completed successfully" Localizable="yes" />
+  <String Id="ExitDescription" Value="InnerConnect has been installed. Click Finish to close the Setup Wizard.&#x0D;&#x0A;&#x0D;&#x0A;Your asset database, settings and reports are created in your own user profile." Localizable="yes" />
+  <String Id="UserExitTitle" Value="InnerConnect Setup Wizard was interrupted" Localizable="yes" />
+  <String Id="UserExitDescription" Value="Your system has not been modified. To install InnerConnect at a later time, run this installer again." Localizable="yes" />
+  <String Id="FatalTitle" Value="InnerConnect Setup Wizard ended prematurely" Localizable="yes" />
+  <String Id="FatalDescription" Value="The InnerConnect Setup Wizard ended prematurely because of an error. Your system has not been modified. To install InnerConnect at a later time, run this installer again." Localizable="yes" />
+  <String Id="CancelText" Value="Are you sure you want to cancel the InnerConnect installation?" Localizable="yes" />
+  <String Id="ProductDescription" Value="InnerConnect - internal network asset discovery and security audit tool." Localizable="yes" />
+  <String Id="DialogTitle" Value="InnerConnect Setup" Localizable="yes" />
+  <String Id="BtnNext" Value="&amp;Next" Localizable="yes" />
+  <String Id="BtnCancel" Value="Cancel" Localizable="yes" />
+  <String Id="BtnBack" Value="&amp;Back" Localizable="yes" />
+  <String Id="BtnInstall" Value="&amp;Install" Localizable="yes" />
+  <String Id="BtnFinish" Value="&amp;Finish" Localizable="yes" />
+  <String Id="BtnYes" Value="&amp;Yes" Localizable="yes" />
+  <String Id="BtnNo" Value="&amp;No" Localizable="yes" />
+
+  <String Id="MaintenanceTitle" Value="InnerConnect is already installed" Localizable="yes" />
+  <String Id="MaintenanceDescription" Value="Choose what to do with the existing installation." Localizable="yes" />
+  <String Id="RepairOption" Value="Repair (reinstall the files)" Localizable="yes" />
+  <String Id="UninstallOption" Value="Uninstall InnerConnect" Localizable="yes" />
+  <String Id="UninstallConfirm" Value="InnerConnect will be removed. Click Next to continue." Localizable="yes" />
+</WixLocalization>

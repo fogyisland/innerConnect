@@ -142,7 +142,7 @@ public sealed class ReportSnapshotStore
     public ReportSnapshotStore(string? directory = null)
     {
         _directory = string.IsNullOrWhiteSpace(directory)
-            ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "report-snapshots")
+            ? Core.AppPaths.DataFolder + System.IO.Path.DirectorySeparatorChar + "report-snapshots"
             : directory;
     }
 

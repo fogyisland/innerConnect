@@ -67,17 +67,30 @@ powershell -ExecutionPolicy Bypass -File .\publish-release.ps1 -VerifyOnly .\art
 
 ### 安装包（MSI）
 
-除了免安装的压缩包，还能生成 **WiX v6 的 MSI 安装包**（安装界面为英文）：
+除了免安装的压缩包，还能生成 **WiX v6 的 MSI 安装包**（安装向导有**中文版和英文版**两个包）：
 
 ```powershell
 # 需要 wix 6.x：dotnet tool install --global wix --version 6.0.2
 powershell -ExecutionPolicy Bypass -File .\installer\build-msi.ps1
 ```
 
-产物：`artifacts\InnerConnect-<版本>-win-x64.msi`。
-安装到**当前用户**目录 `%LOCALAPPDATA%\Programs\InnerConnect`——
-本程序把配置、资产库、报告都写在**程序目录**下，
-装到 `C:\Program Files` 的话普通用户根本写不进去。
+产物：
+
+| 文件 | 安装向导语言 |
+|---|---|
+| `artifacts\InnerConnect-<版本>-win-x64.msi` | 英文 |
+| `artifacts\InnerConnect-<版本>-win-x64-zh-CN.msi` | 中文 |
+
+安装向导里可以选择：
+
+- **仅当前用户**（默认）：装到 `%LOCALAPPDATA%\Programs\InnerConnect`，**不需要管理员权限**。
+- **这台电脑上的所有用户**：装到 `%Program Files\InnerConnect`，会弹 UAC。
+- **创建桌面快捷方式**：勾选即可。
+
+已经装过的话，首屏会变成「修复 / 卸载」。
+
+本程序把配置、资产库、报告都写在**程序目录**下；装到 `Program Files` 时普通用户写不进去，
+所以数据会改放 `%LOCALAPPDATA%\InnerConnect`——**程序共用、数据各人一份**。
 
 安装包同样遵守「发布包不得含当前数据」的纪律：打包前会剔除
 `data\`、`reports\`、`help\`、字典与浏览器数据，只保留漏洞库种子。

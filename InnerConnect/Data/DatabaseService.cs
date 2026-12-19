@@ -51,21 +51,23 @@ public sealed partial class DatabaseService
     /// </summary>
     internal DatabaseService(string? explicitDatabasePath)
     {
-        // 数据库放在程序目录下的 data 子目录，便于随程序整体拷贝与备份。
-        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        // 数据库放在数据根目录下的 data 子目录，便于随程序整体拷贝与备份。
+        // 数据根目录通常是程序目录；装在 Program Files 下（普通用户写不了）
+        // 时改放 %LOCALAPPDATA%\InnerConnect，详见 Core.AppPaths。
+        string baseDir = Core.AppPaths.DataRoot;
         string folder = explicitDatabasePath is null
-            ? System.IO.Path.Combine(baseDir, "data")
+            ? Core.AppPaths.DataFolder
             : System.IO.Path.GetDirectoryName(explicitDatabasePath)!;
         System.IO.Directory.CreateDirectory(folder);
 
         _databasePath = explicitDatabasePath ?? System.IO.Path.Combine(folder, DatabaseFileName);
 
-        // **数据只存在程序目录下，不做旧库迁移、不碰用户目录。**
+        // **数据只存在数据根目录下，不做旧库迁移、不碰用户目录。**
         //
-        // 程序目录下的 data\innerconnect.db：有就用，没有就建。
+        // 数据根目录下的 data\innerconnect.db：有就用，没有就建。
         // 旧版本曾把库放在 %LocalAppData%\InnerConnect，那份文件本程序不再读取、
         // 不再搬运、也不删除——它是用户目录里的东西，程序不该去动。
-        // 想用旧数据的话，自己把文件复制到程序目录的 data\ 下即可。
+        // 想用旧数据的话，自己把文件复制到数据根目录的 data\ 下即可。
 
         // Default Timeout 让并发写入等待而不是立刻抛 “database is locked”。
         _connectionString = $"Data Source={_databasePath};Default Timeout=15";

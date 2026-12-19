@@ -1,7 +1,8 @@
 # InnerConnect MSI installer (WiX v6)
 
-Builds a Windows Installer package for InnerConnect from a **pristine
-`dotnet publish` output**.  The installer UI is **English only**.
+Builds Windows Installer packages for InnerConnect from a **pristine
+`dotnet publish` output**.  **Two packages are produced — one with an
+English wizard and one with a Chinese wizard.**
 
 ---
 
@@ -18,8 +19,14 @@ powershell -ExecutionPolicy Bypass -File .\installer\build-msi.ps1 -SkipPublish
 powershell -ExecutionPolicy Bypass -File .\installer\build-msi.ps1 -PublishDir artifacts\publish\1.0.1-win-x64
 ```
 
-Result: `artifacts\InnerConnect-<version>-win-x64.msi`
-(`<version>` is read from `<Version>` in `InnerConnect\InnerConnect.csproj`).
+Result:
+
+| File | Wizard language |
+|---|---|
+| `artifacts\InnerConnect-<version>-win-x64.msi` | English |
+| `artifacts\InnerConnect-<version>-win-x64-zh-CN.msi` | Chinese |
+
+(`<version>` is read from `<Version>` in `InnerConnect\InnerConnect.csproj`.)
 
 在仓库根目录执行上面的命令即可。产物位于
 `artifacts\InnerConnect-<版本>-win-x64.msi`，版本号与
@@ -55,12 +62,95 @@ and the .NET 8 SDK.
 
 ## What gets installed / 安装内容
 
+The wizard's **Setup Options** page offers two choices:
+
+| Choice | Install location | Elevation |
+|---|---|---|
+| **Just me** (default) | `%LOCALAPPDATA%\Programs\InnerConnect` | not required |
+| **Everyone on this computer** | `%Program Files\InnerConnect` | UAC prompt |
+
 | Item | Location |
 |---|---|
-| Application | `%LOCALAPPDATA%\Programs\InnerConnect` (per user) |
-| Start Menu shortcut | `InnerConnect` (per user, `HKCU`) |
-| Desktop shortcut | optional, controlled by the check box on the *Setup Options* dialog |
-| Add/Remove Programs | `InnerConnect` 1.0.1, publisher `InnerConnect Project`, help link <https://github.com/fogyisland/innerConnect> |
+| Application | the folder chosen above |
+| Start Menu shortcut | the user's own Start Menu (*just me*) or the shared one (*everyone*) |
+| Desktop shortcut | optional, controlled by the check box on the *Setup Options* page |
+| Add/Remove Programs | `InnerConnect`, publisher `InnerConnect Project`, help link <https://github.com/fogyisland/innerConnect> |
+
+### The data always lives in the user's own profile
+
+InnerConnect keeps its settings, asset database, reports and word lists in a
+**writable** folder: next to the executable when that is possible, otherwise in
+`%LOCALAPPDATA%\InnerConnect`.  A machine-wide install under `Program Files`
+would otherwise be read-only for a normal user, and the product could not
+persist anything.
+
+The *program* is shared in the "everyone" case; the *data* is per user.  See
+`Core\AppPaths.cs`.
+
+### Already installed? / 已经装过了？
+
+If InnerConnect is already on the machine, the first page becomes a
+**maintenance page** instead of the welcome page:
+
+- **Repair** — revalidates and reinstalls the program files (`REINSTALL`/`REINSTALLMODE`).
+- **Uninstall** — removes the installation (`REMOVE=ALL`).
+
+Detection is by the install marker in the registry
+(`HKCU\Software\InnerConnect\InstallFolder` and the `HKLM` counterpart).
+
+## Two things that are easy to get wrong
+
+**1. The dialog chain must use `EndDialog Value="Return"`, not `NewDialog`.**
+A `Show` action is one sequence step and its dialog blocks the sequence.
+A chain built with `NewDialog` does **not** advance the sequence - the whole
+chain is still the *first* `Show` action.  So the moment the chain ended with
+`EndDialog Return`, the sequence moved on to the *next* `Show` action and
+re-opened a dialog the user had already been through: the wizard looped
+forever and the install finally died with status 1602 ("user cancelled").
+
+Forward navigation therefore uses `EndDialog Value="Return"`; `NewDialog` is
+only used for the "Cancel" confirmation.
+
+**2. The `ProductCode` must be derived from the version, not random.**
+WiX generates a random `ProductCode` by default.  Re-building the *same*
+version then produces a different `ProductCode`, so `MajorUpgrade` treats the
+previous build as an old version to remove.  If that old build was installed
+somewhere else (per user vs. per machine) the removal fails and the install
+dies with 1715 ("cannot install this upgrade program").  Deriving the
+`ProductCode` from the version makes a same-version reinstall a *maintenance
+operation* and leaves only real version bumps as upgrades.
+
+`build-msi.ps1` computes it:
+
+```powershell
+$md5 = [System.Security.Cryptography.MD5]::Create()
+$hash = $md5.ComputeHash([System.Text.Encoding]::UTF8.GetBytes("InnerConnect|$version"))
+$productCode = '{' + ([guid]::new($hash)).ToString().ToUpper() + '}'
+```
+
+## How the two languages are built / 两种语言怎么来的
+
+The wizard text lives in `Strings.en-US.wxl` / `Strings.zh-CN.wxl` - one
+`<String>` per visible sentence, so translators only ever touch those two
+files.
+
+WiX's own `[!StringId]` mechanism does **not** work on WiX v6: the control
+text and the window title both come out **empty**, which leaves the wizard
+with no title at all.  So `tools\apply_strings.py` substitutes the strings
+into the `.wxs` before compiling:
+
+```powershell
+python installer\tools\apply_strings.py \
+    installer\InnerConnect.Installer.wxs \
+    installer\Strings.zh-CN.wxl \
+    build\InnerConnect.Installer.zh-CN.wxs
+```
+
+`Codepage="936"` (GBK) is deliberate.  The UI strings are pure ASCII, but the
+payload contains the user manual whose file names are Chinese
+(`docs\使用说明.md`).  Windows Installer stores file names in the package
+code page, so with 1252 the Chinese characters are silently dropped and the
+application can no longer find its own help documents.
 
 The application writes its settings, its SQLite asset database, its reports
 and its password dictionaries **next to the executable**, therefore the

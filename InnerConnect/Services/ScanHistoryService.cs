@@ -37,9 +37,8 @@ public sealed class ScanHistoryService
     /// <summary>手动在「安全报告」页生成的报告。</summary>
     public const string TypeManualReport = "安全评估报告";
 
-    /// <summary>报告默认目录：程序目录下的 reports。</summary>
-    public static string DefaultReportFolder =>
-        Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "reports");
+    /// <summary>报告默认目录：数据根目录下的 reports。</summary>
+    public static string DefaultReportFolder => Core.AppPaths.ReportsFolder;
 
     /// <summary>
     /// 归档一次安全检测：仅基于当次检测结果生成专项 PDF（不混入其他模块旧数据），并持久化快照供综合汇编。

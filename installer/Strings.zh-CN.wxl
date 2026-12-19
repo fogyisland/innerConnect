@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  简体中文的安装界面文案。
+
+  安装向导上的每一句提示都放在这里；英文版见 Strings.en-US.wxl。
+  Every string the wizard shows lives here; the authoring refers to them
+  with [!StringId].  Localizable="yes" is required: without it the entry
+  never reaches the language file and [!StringId] resolves to an empty
+  string.
+-->
+<WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="zh-CN">
+
+  <String Id="WelcomeTitle" Value="欢迎使用 InnerConnect 安装向导" Localizable="yes" />
+  <String Id="WelcomeDescription" Value="本安装程序将把 InnerConnect 安装到这台电脑上。&#x0D;&#x0A;&#x0D;&#x0A;点「下一步」继续，点「取消」放弃安装。" Localizable="yes" />
+  <String Id="OptionsTitle" Value="安装选项" Localizable="yes" />
+  <String Id="OptionsDescription" Value="谁可以使用 InnerConnect？" Localizable="yes" />
+  <String Id="ScopeJustMe" Value="仅当前用户（推荐）" Localizable="yes" />
+  <String Id="ScopeEveryone" Value="这台电脑上的所有用户" Localizable="yes" />
+  <String Id="ScopeNote" Value="选择「所有用户」会安装到 Program Files，需要管理员权限。资产库、设置与报告始终保存在你自己的用户目录里。" Localizable="yes" />
+  <String Id="DesktopShortcut" Value="创建桌面快捷方式" Localizable="yes" />
+  <String Id="ReadyTitle" Value="可以开始安装 InnerConnect" Localizable="yes" />
+  <String Id="ReadyDescription" Value="点「安装」开始安装。&#x0D;&#x0A;&#x0D;&#x0A;点「取消」退出安装向导。" Localizable="yes" />
+  <String Id="ExitTitle" Value="安装完成" Localizable="yes" />
+  <String Id="ExitDescription" Value="InnerConnect 已安装完成。点「完成」关闭安装向导。&#x0D;&#x0A;&#x0D;&#x0A;资产库、设置与报告已在你自己的用户目录下建立。" Localizable="yes" />
+  <String Id="UserExitTitle" Value="InnerConnect 安装向导已中断" Localizable="yes" />
+  <String Id="UserExitDescription" Value="你的系统没有被改动。想稍后再装，请重新运行本安装程序。" Localizable="yes" />
+  <String Id="FatalTitle" Value="InnerConnect 安装向导意外终止" Localizable="yes" />
+  <String Id="FatalDescription" Value="InnerConnect 安装向导因错误提前结束。你的系统没有被改动。想稍后再装，请重新运行本安装程序。" Localizable="yes" />
+  <String Id="CancelText" Value="确定要取消 InnerConnect 的安装吗？" Localizable="yes" />
+  <String Id="ProductDescription" Value="InnerConnect —— 内网资产发现、远程连接与安全体检工具。" Localizable="yes" />
+  <String Id="DialogTitle" Value="InnerConnect 安装向导" Localizable="yes" />
+  <String Id="BtnNext" Value="&amp;下一步" Localizable="yes" />
+  <String Id="BtnCancel" Value="取消" Localizable="yes" />
+  <String Id="BtnBack" Value="&amp;上一步" Localizable="yes" />
+  <String Id="BtnInstall" Value="&amp;安装" Localizable="yes" />
+  <String Id="BtnFinish" Value="&amp;完成" Localizable="yes" />
+  <String Id="BtnYes" Value="&amp;是" Localizable="yes" />
+  <String Id="BtnNo" Value="&amp;否" Localizable="yes" />
+
+  <String Id="MaintenanceTitle" Value="InnerConnect 已经安装过了" Localizable="yes" />
+  <String Id="MaintenanceDescription" Value="请选择要对现有安装做什么。" Localizable="yes" />
+  <String Id="RepairOption" Value="修复（重新安装程序文件）" Localizable="yes" />
+  <String Id="UninstallOption" Value="卸载 InnerConnect" Localizable="yes" />
+  <String Id="UninstallConfirm" Value="InnerConnect 将被卸载。点「下一步」继续。" Localizable="yes" />
+</WixLocalization>

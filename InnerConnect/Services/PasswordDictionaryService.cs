@@ -74,9 +74,8 @@ public sealed class PasswordDictionaryService
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("InnerConnect/1.0");
     }
 
-    /// <summary>默认的本地字典目录：程序目录\dictionaries。</summary>
-    public static string DefaultFolder =>
-        Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dictionaries");
+    /// <summary>默认的本地字典目录：数据根目录\dictionaries。</summary>
+    public static string DefaultFolder => Core.AppPaths.DictionariesFolder;
 
     /// <summary>
     /// 解析字典目录。设置里留空时回落到默认目录。

@@ -132,7 +132,8 @@ public sealed class FreshDatabaseTests
         }
 
         // 数据路径必须来自程序目录。
-        Assert.Contains("AppDomain.CurrentDomain.BaseDirectory", dataService, StringComparison.Ordinal);
+        Assert.Contains("Core.AppPaths.DataRoot", dataService, StringComparison.Ordinal);
+        Assert.DoesNotContain("AppDomain.CurrentDomain.BaseDirectory", dataService, StringComparison.Ordinal);
     }
 
     private static string FindRepoFile(string relativePath)

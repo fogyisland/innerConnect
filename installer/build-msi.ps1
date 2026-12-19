@@ -330,17 +330,23 @@ if ($leftovers.Count -gt 0) {
 }
 Write-Host '  安装负载不含任何运行数据' -ForegroundColor Green
 
+
 # ===== 4. 编译 MSI =====
-Write-Step "编译 MSI：$msiPath"
+#
+# 每种语言各出一个安装包。
+#
+# 安装向导的文案写在 Strings.*.wxl 里（单一来源），
+# 构建前先用 tools\apply_strings.py 把文案替换进 .wxs。
+#
+# 为什么不用 WiX 的 [!StringId] 机制：那套写法在 WiX v6 上解析出来是**空串**
+# （控件文字、窗口标题全部变空），安装向导直接没有标题。
+# 自己在构建前替换最稳。
 $wix = Resolve-WixCommand
 Write-Host "  WiX：$wix"
 
-if (Test-Path $msiPath) {
-    Remove-Item $msiPath -Force
-}
 New-Item -ItemType Directory -Path $outputRootFull -Force | Out-Null
 
-# 绝对路径用 / 分隔，避免预处理器与 glob 把反斜杠当转义
+# 路径转斜杠 / 指向预处理变量，避免被当成 glob 展开
 $payloadDirForWix = $payloadDir.Replace('\', '/')
 $iconFile = Join-Path $repoRoot 'InnerConnect\Assets\app.ico'
 if (-not (Test-Path $iconFile)) {
@@ -348,27 +354,87 @@ if (-not (Test-Path $iconFile)) {
 }
 $iconFileForWix = $iconFile.Replace('\', '/')
 
-$wixArgs = @(
-    'build',
-    '-arch', 'x64',
-    '-d', "ProductVersion=$version",
-    '-d', "PayloadDir=$payloadDirForWix",
-    '-d', "IconFile=$iconFileForWix",
-    '-o', $msiPath,
-    (Join-Path $installerDir 'InnerConnect.Installer.wxs')
+# ProductCode 必须固定：按版本号推出来。
+#
+# 随机 GUID 的话，同一个版本重新构建出来的安装包 ProductCode 会变，
+# MajorUpgrade 会把「上一个自己」当成旧版本卸载——而那个旧版本可能装在
+# 另一个位置（每用户 / 全机器），卸载失败，安装就以 1715 收场
+# （"无法安装此升级程序"）。
+# 固定之后：同版本重装是「维护」（修复 / 卸载），跨版本才是「升级」。
+$md5 = [System.Security.Cryptography.MD5]::Create()
+$hash = $md5.ComputeHash([System.Text.Encoding]::UTF8.GetBytes("InnerConnect|$version"))
+$productCode = '{' + ([guid]::new($hash)).ToString().ToUpper() + '}'
+Write-Host "  ProductCode: $productCode"
+
+
+# 语言列表：文件名 = LCID（安装包名里带语言后缀）
+$languages = @(
+    @{ Name = 'en-US'; Lcid = 1033; Suffix = '' },
+    @{ Name = 'zh-CN'; Lcid = 2052; Suffix = '-zh-CN' }
 )
-& $wix @wixArgs
-if ($LASTEXITCODE -ne 0) {
-    Fail "WiX 编译失败（退出码 $LASTEXITCODE）。"
-}
-if (-not (Test-Path $msiPath)) {
-    Fail "WiX 没有生成 MSI：$msiPath"
+
+$wxsTemplate = Join-Path $installerDir 'InnerConnect.Installer.wxs'
+
+foreach ($language in $languages) {
+    $stringsFile = Join-Path $installerDir ("Strings.{0}.wxl" -f $language.Name)
+    if (-not (Test-Path $stringsFile)) {
+        Fail "缺少语言文件：$stringsFile"
+    }
+
+    $target = Join-Path $outputRootFull ("InnerConnect-{0}-{1}{2}.msi" -f $version, $Runtime, $language.Suffix)
+    if (Test-Path $target) {
+        # 上一轮的安装进程可能还占着这个文件，删不掉就重试几次。
+        for ($attempt = 1; $attempt -le 10; $attempt++) {
+            try {
+                Remove-Item $target -Force -ErrorAction Stop
+                break
+            }
+            catch {
+                if ($attempt -ge 10) { throw }
+                Start-Sleep -Seconds 2
+            }
+        }
+    }
+
+    # 用该语言的文案生成一份 .wxs
+    $generated = Join-Path $StagingDir ("InnerConnect.Installer.{0}.wxs" -f $language.Name)
+    & python (Join-Path $installerDir 'tools\apply_strings.py') $wxsTemplate $stringsFile $generated
+    if ($LASTEXITCODE -ne 0) {
+        Fail "生成 $($language.Name) 的 .wxs 失败（退出码 $LASTEXITCODE）"
+    }
+
+    Write-Step "编译 MSI（$($language.Name)）"
+    Write-Host "  WiX：$wix"
+
+    $wixArgs = @(
+        'build',
+        '-arch', 'x64',
+        '-d', "ProductVersion=$version",
+        '-d', "PayloadDir=$payloadDirForWix",
+        '-d', "IconFile=$iconFileForWix",
+        '-d', "PackageLanguage=$($language.Lcid)",
+        '-d', "ProductCode=$productCode",
+        '-o', $target,
+        $generated
+    )
+    & $wix @wixArgs
+    if ($LASTEXITCODE -ne 0) {
+        Fail "WiX 编译失败（退出码 $LASTEXITCODE）"
+    }
+    if (-not (Test-Path $target)) {
+        Fail "WiX 没有生成 MSI：$target"
+    }
+
+    $msiInfo = Get-Item $target
+    Write-Host ''
+    Write-Host "MSI 生成成功：$target" -ForegroundColor Green
+    Write-Host ("  大小：{0:N2} MB" -f ($msiInfo.Length / 1MB))
+
+    if ($language.Suffix -eq '') {
+        $msiPath = $target
+    }
 }
 
-$msiInfo = Get-Item $msiPath
-Write-Host ''
-Write-Host "MSI 生成成功：$msiPath" -ForegroundColor Green
-Write-Host ("  大小：{0:N2} MB" -f ($msiInfo.Length / 1MB))
 
 # ===== 5. 验证：管理安装解包并核对文件清单 =====
 if (-not $SkipInstallTest) {
@@ -380,10 +446,39 @@ if (-not $SkipInstallTest) {
     New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
 
     $logFile = Join-Path $StagingDir 'msiexec-admin.log'
-    $process = Start-Process -FilePath 'msiexec.exe' `
-        -ArgumentList @('/a', "`"$msiPath`"", '/qn', "TARGETDIR=`"$extractDir`"", '/l*v', "`"$logFile`"") `
-        -Wait -PassThru
-    if ($process.ExitCode -ne 0) {
+
+    # 1618 = "另一个安装正在进行中"。
+    #
+    # 上一轮安装被中断（例如用户在提权弹窗上点了取消）时，Windows Installer
+    # 服务会把互斥体按住不放，之后所有 msiexec 调用都返回 1618。
+    # 这种情况**不是这个安装包的问题**，重试几次通常不会好转，
+    # 只能重启或结束掉那个挂起的安装。
+    #
+    # 所以这里把 1618 当成「验证跳过」而不是「构建失败」：
+    # 包已经编译出来了，内容检查也已经过了；只是这一次的
+    # 解包验证做不成。不该因此把整个发布卡住。
+    $exitCode = 1618
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $process = Start-Process -FilePath 'msiexec.exe' `
+            -ArgumentList @('/a', "`"$msiPath`"", '/qn', "TARGETDIR=`"$extractDir`"", '/l*v', "`"$logFile`"") `
+            -Wait -PassThru
+        $exitCode = $process.ExitCode
+
+        if ($exitCode -ne 1618) {
+            break
+        }
+
+        Write-Host "  Windows Installer 正忙（1618），重试 $attempt/3 …" -ForegroundColor Yellow
+        Start-Sleep -Seconds 10
+    }
+
+    if ($exitCode -eq 1618) {
+        Write-Host '  跳过解包验证：Windows Installer 被上一次中断的安装占用（1618）。' -ForegroundColor Yellow
+        Write-Host '  安装包本身已编译并通过内容检查；重启后再跑一次即可补上这项验证。' -ForegroundColor Yellow
+        return
+    }
+
+    if ($exitCode -ne 0) {
         if (Test-Path $logFile) {
             Get-Content $logFile -Tail 40 | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
         }

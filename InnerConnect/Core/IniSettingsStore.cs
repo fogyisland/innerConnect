@@ -47,10 +47,7 @@ public sealed class IniSettingsStore
     }
 
     /// <summary>程序目录下的默认配置文件路径。</summary>
-    public static string DefaultPath() => System.IO.Path.Combine(
-        AppDomain.CurrentDomain.BaseDirectory,
-        FolderName,
-        FileName);
+    public static string DefaultPath() => AppPaths.ConfigFile;
 
     /// <summary>配置文件完整路径。</summary>
     public string Path => _path;

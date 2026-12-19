@@ -1028,6 +1028,80 @@ using Core.AppEvents.BusyScope _busy = Core.AppEvents.EnterBusy();
 - **危险操作按钮要有 ToolTip，说明「删了什么」**。
   按钮上只有「删除」两个字，用户只能先删了再说。
 
+### 13.36 数据目录：程序目录可写就用程序目录，否则用用户目录
+
+程序把配置、资产库、审计日志、报告、口令字典都放在**程序目录**下——
+好处是「整个文件夹拷走就是完整备份」。
+
+但**「为所有用户安装」会把程序装进 `C:\Program Files`**，普通用户在那里没有写权限：
+配置与数据库存不下去，程序要么起不来，要么每次都像丢了设置。
+
+所以规则统一在 `Core/AppPaths.cs`：
+
+| 情况 | 数据根目录 |
+|---|---|
+| 程序目录可写（免安装、每用户安装） | 程序目录（保持旧行为：文件夹即备份） |
+| 程序目录不可写（装在 Program Files 下） | `%LOCALAPPDATA%\InnerConnect`，**每用户一份** |
+
+**只读的程序内容**（内置终端资源 `Assets\terminal`、文档 `docs`、漏洞库种子）
+始终从程序目录取，不跟着数据根目录跑——否则「免安装文件夹整体拷贝」就失效了。
+
+判断「能不能写」要**真的落一个临时文件再删掉**：
+只看目录存在、或用属性判断权限，在「装了但没写权限」「ACL 拒绝」「只读卷」
+几种情况下都会判错。
+
+> 新增数据目录时，**不要**再直接用 `AppDomain.CurrentDomain.BaseDirectory`，
+> 一律走 `AppPaths`——否则装成全机器版时那个目录会写不进去。
+
+### 13.37 MSI 安装包：几个会让「装不上」的地方
+
+安装包在 `installer/`（WiX v6）。这一节记的都是实测踩过的坑。
+
+**一、对话框链必须用 `EndDialog Value="Return"`，不能用 `NewDialog`。**
+
+`Show` 动作是一个序列步骤，**它的对话框会挡住序列**。
+用 `NewDialog` 串起来的对话框链**不会推进序列**——整条链仍然算第一个 `Show` 动作。
+于是链条一结束（`EndDialog Return`），序列就走到**下一个 `Show` 动作**，
+把用户刚走过的对话框又弹一遍：向导无限循环，最后以 1602（用户取消）收场。
+
+所以：向前一律 `EndDialog Value="Return"`；`NewDialog` 只用在「取消确认」上。
+
+**二、`ProductCode` 必须由版本号推出来，不能用随机 GUID。**
+
+WiX 默认生成随机 `ProductCode`。同一个版本重新构建出来的包 `ProductCode` 就变了，
+`MajorUpgrade` 会把「上一个自己」当成旧版本卸载——而那个旧版本可能装在另一个位置
+（每用户 / 全机器），卸载失败，安装以 1715（"无法安装此升级程序"）收场。
+
+按版本推出来之后：同版本重装是「维护」（修复 / 卸载），跨版本才是「升级」。
+
+**三、WiX v6 的 `[!StringId]` 机制解析出空串。**
+
+`.wxl` 里的字符串 + 控件里写 `[!Id]`，在 WiX v6 上控件文字与窗口标题**全变空**——
+安装向导连标题都没有。现在改成构建前用 `installer/tools/apply_strings.py`
+把文案替换进 `.wxs`，文案仍然只放在 `.wxl` 里（翻译只动那两个文件）。
+
+**四、标准目录在双用途包里一律解析成「全用户」位置。**
+
+`ProgramMenuFolder` / `DesktopFolder` 在双用途包里指向
+`C:\ProgramData\…` 与 `C:\Users\Public\Desktop`。
+「仅当前用户」那一路要自己写显式路径（`%AppData%\Microsoft\Windows\Start Menu\Programs`），
+否则普通用户没有写权限，**装不上**。
+
+**五、CheckBox 必须写 `CheckBoxValue`。**
+
+MSI 的 CheckBox 勾选时把 `Property` 设成**控件的 Value**；
+不给 `CheckBoxValue` 那个值是空的，`DESKTOPSHORTCUT = "1"` 永远不成立，
+桌面快捷方式就永远不生成。
+
+**六、「已经装过了」的入口要自己做。**
+
+MSI 自带的维护模式要靠内置界面才触发；本项目自带界面，所以用注册表里的安装标记判断，
+首屏换成「修复 / 卸载」：修复走标准的 `REINSTALL`/`REINSTALLMODE`，
+卸载走 `REMOVE=ALL`（功能项被移除，等于卸载），不需要任何自定义动作。
+
+> 已经装过再跑一次安装包，MSI 会以 1302 拒绝，除非给出 `REINSTALL`——
+> 所以「已安装」这件事本身就要触发 `REINSTALL`，不只是点了「修复」才触发。
+
 ## 待实现
 
 RDP 网关与证书导入已实现，设计与踩过的坑见 `docs/待实现-RDP网关与证书导入.md`

@@ -168,7 +168,7 @@ public partial class HelpWindow : Window
         {
             await HelpBrowser.EnsureCoreWebView2Async();
 
-            string helpFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, HelpFolderName);
+            string helpFolder = Core.AppPaths.HelpFolder;
             Directory.CreateDirectory(helpFolder);
 
             // 样式表必须先落盘，否则页面会没有样式。
@@ -279,7 +279,7 @@ public partial class HelpWindow : Window
             return;
         }
 
-        string helpFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, HelpFolderName);
+        string helpFolder = Core.AppPaths.HelpFolder;
         Directory.CreateDirectory(helpFolder);
 
         string sourcePath = ResolveSourcePath(

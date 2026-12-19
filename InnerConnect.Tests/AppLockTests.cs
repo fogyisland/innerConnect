@@ -93,8 +93,16 @@ public sealed class AppLockTests
         string source = File.ReadAllText(FindRepoFile(
             Path.Combine("InnerConnect", "Data", "DatabaseService.cs")));
 
-        Assert.Contains("AppDomain.CurrentDomain.BaseDirectory", source, StringComparison.Ordinal);
-        Assert.Contains("\"data\"", source, StringComparison.Ordinal);
+        // 数据根目录由 Core\AppPaths 决定：程序目录可写时就是程序目录，
+        // 装在 Program Files 下（普通用户写不了）时改放用户目录。
+        Assert.Contains("Core.AppPaths.DataRoot", source, StringComparison.Ordinal);
+        Assert.Contains("Core.AppPaths.DataFolder", source, StringComparison.Ordinal);
+
+        string paths = File.ReadAllText(FindRepoFile(
+            Path.Combine("InnerConnect", "Core", "AppPaths.cs")));
+
+        Assert.Contains("IsDirectoryWritable(ProgramRoot)", paths, StringComparison.Ordinal);
+        Assert.Contains("LocalApplicationData", paths, StringComparison.Ordinal);
     }
 
     // ---------- 辅助 ----------
