@@ -3132,6 +3132,7 @@ MAC 地址只能从本机 ARP 表读取，需要满足：
     <s:String x:Key="L.AssetScan.Timeout">扫描超过 {0} 秒仍未完成，已中止。</s:String>
     <s:String x:Key="L.AssetScan.NoResult">扫描没有返回任何结果。</s:String>
     <s:String x:Key="L.AssetScan.Unreachable">两种远程方式都试过了，都没能连上目标机器。常见原因：防火墙挡了远程管理，或目标机没有开启 PowerShell 远程。下面是具体原因：</s:String>
+    <s:String x:Key="L.Maintenance.DeleteData">卸载时同时删除数据（资产库、审计日志、报告）</s:String>
     <s:String x:Key="L.Menu.Credentials">凭据管理</s:String>
     <s:String x:Key="L.Menu.GatewaySettings">RDP 网关设置</s:String>
     <s:String x:Key="L.Gateway.Title">RDP 网关设置</s:String>

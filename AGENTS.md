@@ -1210,6 +1210,74 @@ DLU（安装程序单位）在 96 DPI 下约等于 1 个逻辑像素，实测行
 > `PrintWindow` 抓不到按钮，而且会把静态文字画偏——**量尺寸要用
 > `GetWindowRect`，别信截图**。
 
+### 13.41 卸载不掉：属性表里写死 ALLUSERS=1 的后果
+
+「在系统里点卸载，卸载不掉」的真正原因，和 UI 无关：
+
+```
+Note: 1: 1730
+产品: InnerConnect -- 错误 1730。请 Administrator 移除此产品，
+或与 Administrator 身份登录的用户数据以删除此产品。
+```
+
+**1730 = 这个产品被当成「全机器安装」，卸载要管理员权限。**
+普通用户点卸载 → 弹提权 → 取消 → 「卸载不掉」。
+
+**根因：`ALLUSERS=1` 被写进了安装包的 Property 表。**
+
+WiX 的 `<Package>` **不写 `Scope` 时默认是 `perMachine`**，于是它往属性表里
+写一行 `ALLUSERS=1`。MSI 读的是**缓存下来的安装包**里的这个属性，
+所以即使这次装的是「仅当前用户」（文件进了 `%LOCALAPPDATA%\Programs`），
+产品仍然被当成全机器产品：
+
+- ARP（应用列表）条目写进 **HKLM** 而不是 HKCU；
+- 卸载时要求管理员权限（1730）；
+- 升级时也会去动别处的同名产品，报 1715。
+
+**三种写法的差别（实测）：**
+
+| 写法 | 属性表里的 ALLUSERS | 卸载要管理员吗 |
+|---|---|---|
+| 不写 `Scope` | `ALLUSERS=1` | **要**（连 per-user 安装也要） |
+| `Scope="perMachine"` | `ALLUSERS=1` | 要 |
+| `Scope="perUser"` | **不写这一行**（也不写 `MSIINSTALLPERUSER`） | 不要 ✓ |
+
+`Scope="perUser"` 正是双作用域包需要的：**属性表里没有 ALLUSERS，
+MSI 才会在运行时按实际作用域决定**，而我们的 SetProperty
+（排在 `CostFinalize` 之前）把作用域钉死成用户选的那个。
+
+> WiX 不让手工声明 `ALLUSERS`（保留属性，重复声明直接报 WIX0091），
+> `Value=""` 也不行（WIX0006）。所以只能靠 `Scope="perUser"`。
+
+### 13.42 卸载时的数据残留
+
+MSI 只会删自己装过的文件。程序运行时才产生的
+`data\` / `config\` / `reports\` / `help\` / `dictionaries\` 它不认得，
+卸载后会留在原地（每用户安装留在程序目录里，全机器安装留在
+`%LOCALAPPDATA%\InnerConnect`）。
+
+这些是用户自己的资产库、审计日志和报告，**默认不能删**——
+静默删掉等于丢数据，而且「卸载后重装、配置还在」本来就是这个应用的设计
+（见 13.36）。
+
+所以做成维护页上的一个显式勾选框（`DELETEREDATA`，默认不勾），
+勾上以后由一个延迟执行的自定义动作在 `RemoveFiles` 之后清理：
+
+```xml
+<CustomAction Id="RemoveLeftoverData" Directory="INSTALLFOLDER"
+              ExeCommand='cmd.exe /c rmdir /s /q "[INSTALLFOLDER]\data" &amp; ...'
+              Execute="deferred" Impersonate="no" Return="ignore" />
+```
+
+两个细节：
+
+- 条件写 `REMOVE = "ALL" AND DELETEREDATA = "1"`。
+  **升级时**旧版本也是这么被删的（`REMOVE=ALL`），但那时 `DELETEREDATA`
+  是空的（属性在各自版本的包里，而且 Secure，命令行改不了），所以升级
+  不会误删数据。
+- `Impersonate="no"`（SYSTEM 身份）才删得掉当前用户的文件；
+  `Return="ignore"` 保证删不掉也不让卸载失败。
+
 ## 待实现
 
 RDP 网关与证书导入已实现，设计与踩过的坑见 `docs/待实现-RDP网关与证书导入.md`

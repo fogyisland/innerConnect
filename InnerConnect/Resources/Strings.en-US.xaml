@@ -3133,6 +3133,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.AssetScan.Timeout">The scan did not finish within {0} seconds and was stopped.</s:String>
     <s:String x:Key="L.AssetScan.NoResult">The scan returned no result.</s:String>
     <s:String x:Key="L.AssetScan.Unreachable">Both remote methods were tried and neither could reach the machine. Common causes: the firewall blocks remote management, or PowerShell remoting is not enabled on the target. Details below:</s:String>
+    <s:String x:Key="L.Maintenance.DeleteData">Also delete my data when uninstalling (asset library, audit logs, reports)</s:String>
     <s:String x:Key="L.Menu.Credentials">Credentials</s:String>
     <s:String x:Key="L.Menu.GatewaySettings">RDP gateway settings</s:String>
     <s:String x:Key="L.Gateway.Title">RDP gateway settings</s:String>

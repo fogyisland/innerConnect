@@ -11,10 +11,19 @@
     does not allow one product to be installed twice under different scopes
     (error 1638).
 
-    The package therefore has **no Scope attribute**: a dual-purpose package
-    can be installed per-user or per-machine.  `Scope="perUser"` would pin
-    every install to the user profile, and the "for everyone" option would
-    silently do nothing.
+    The package is authored with `Scope="perUser"`, which makes WiX write
+    **no ALLUSERS property at all**.  That is exactly what a dual-scope
+    package needs, and the reason is easy to get wrong:
+
+      - If ALLUSERS=1 is baked into the Property table (which is what WiX
+        does when `Scope` is omitted - perMachine is its default), MSI
+        treats the package as per-machine **even for a per-user install**:
+        the ARP entry lands in HKLM, and the uninstall then demands
+        administrator rights (error 1730).  A normal user simply cannot
+        uninstall it.
+      - With no ALLUSERS in the Property table, MSI decides the scope at
+        run time, and our SetProperty action (scheduled before
+        CostFinalize) pins it to whatever the user picked.
 
   * **The scope must be chosen BEFORE CostFinalize.**
 
@@ -82,6 +91,7 @@
            Version="$(ProductVersion)"
            ProductCode="$(ProductCode)"
            UpgradeCode="{9B4F2C74-4D2E-4B8E-9E1C-6C4F0A9D5B31}"
+           Scope="perUser"
            Language="$(PackageLanguage)"
            Codepage="936"
            InstallerVersion="500"
@@ -200,12 +210,54 @@
          （单选组的默认选中项是最后一个，所以「修复」在界面上排在下面。） -->
     <Property Id="MAINTENANCEACTION" Value="1" Secure="yes" />
 
+    <!--
+        卸载时是否连用户数据一起删。
+
+        默认 0（保留）：资产库、审计日志、报告是用户自己的东西，
+        静默删掉等于丢数据；而且「卸载后重装、配置还在」本来就是这个应用的设计
+        （见 Core/AppPaths.cs：整个文件夹拷走就是完整备份）。
+
+        想彻底清干净就在维护页勾上这个框。
+    -->
+    <Property Id="DELETEREDATA" Value="0" Secure="yes" />
+
     <!-- 许可协议必须由用户在界面上勾选接受。
 
          Secure="yes" 表示命令行传不进来：脚本化安装拿不到这个值，
          也就没法替用户"同意"。界面上的复选框照样能写它。
     -->
     <Property Id="EULAACCEPTED" Secure="yes" />
+
+    <!--
+        卸载时删除数据（可选）。
+
+        MSI 只会删自己装过的文件；程序运行时才产生的
+        data\ / config\ / reports\ / help\ / dictionaries\ 这些目录它不认得，
+        卸载后会留在原地。
+
+        所以在安装序列末尾（RemoveFiles 之后）挂一个动作清掉它们：
+
+          - [INSTALLFOLDER] 下的运行时目录（每用户安装的数据根就在这儿）
+          - [LocalAppDataFolder]\InnerConnect（全机器安装的数据根）
+
+        条件里的 REMOVE="ALL" 表示「这次是卸载」。
+        **升级时**旧版本也是这么被删的，但那时候 DELETEREDATA 是空的
+        （属性在各自版本的包里，而且 Secure，命令行改不了），
+        所以升级不会误删数据。
+
+        动作做成延迟执行 + 不模拟用户（SYSTEM 身份），否则删不掉
+        当前用户的文件。返回值一律 ignore：删不掉也不能让卸载失败。
+    -->
+    <CustomAction Id="RemoveLeftoverData"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand='cmd.exe /c rmdir /s /q "[INSTALLFOLDER]\data" &amp; rmdir /s /q "[INSTALLFOLDER]\config" &amp; rmdir /s /q "[INSTALLFOLDER]\reports" &amp; rmdir /s /q "[INSTALLFOLDER]\help" &amp; rmdir /s /q "[INSTALLFOLDER]\dictionaries" &amp; rmdir /s /q "[INSTALLFOLDER]\InnerConnect.exe.WebView2" &amp; rmdir /s /q "[LocalAppDataFolder]\InnerConnect"'
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="RemoveLeftoverData" After="RemoveFiles" Condition="REMOVE = &quot;ALL&quot; AND DELETEREDATA = &quot;1&quot;" />
+    </InstallExecuteSequence>
 
     <!-- ==================================================================
          安装作用域：仅当前用户 / 为所有用户
@@ -485,7 +537,14 @@
           </RadioButtonGroup>
         </Control>
 
-        <Control Id="MaintenanceNote" Type="Text" X="24" Y="260" Width="721" Height="150" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgNote}[!MaintenanceNote]" />
+        <!--
+            只有选「卸载」时这个框才有意义（修复不会动数据）。
+            默认不勾：数据是用户自己的东西，不该静默删掉。
+        -->
+        <Control Id="DeleteData" Type="CheckBox" X="30" Y="248" Width="721" Height="24"
+                 Property="DELETEREDATA" CheckBoxValue="1" Text="[!Maintenance.DeleteData]" />
+
+        <Control Id="MaintenanceNote" Type="Text" X="24" Y="284" Width="721" Height="120" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgNote}[!MaintenanceNote]" />
 
         <Control Id="Next" Type="PushButton" X="625" Y="530" Width="56" Height="24" Default="yes" Text="[!BtnNext]" />
         <Control Id="Cancel" Type="PushButton" X="689" Y="530" Width="56" Height="24" Text="[!BtnCancel]" />
