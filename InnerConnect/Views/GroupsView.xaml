@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:core="clr-namespace:InnerConnect.Core"
+             xmlns:views="clr-namespace:InnerConnect.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignHeight="620" d:DesignWidth="1200">
@@ -372,72 +373,30 @@
             <TextBlock Grid.Row="6" Text="{Binding StatusMessage}" Style="{StaticResource StatusText}" Margin="2,8,0,0"/>
         </Grid>
 
-        <!-- 凭据管理抽屉 -->
+        <!--
+            凭据管理抽屉。
+
+            面板内容抽到 CredentialsPanel 控件了：「工具 → 凭据管理」的窗口
+            用的是同一个控件，数据源也是同一份（CredentialsViewModel.Shared），
+            两处不会各写一套。
+        -->
         <Grid Grid.Column="0" Grid.ColumnSpan="2" Panel.ZIndex="10"
               Visibility="{Binding IsCredentialPanelVisible, Converter={StaticResource BoolToVisibility}}">
             <Border Background="{StaticResource BrushOverlay}" MouseLeftButtonDown="CredentialOverlay_Click"/>
-            <Border Background="{StaticResource BrushCard}" CornerRadius="8" Width="560"
+            <Border Background="{StaticResource BrushCard}" CornerRadius="8" Width="600"
                     HorizontalAlignment="Right" Margin="0,0,20,0" Padding="16"
                     BorderBrush="{StaticResource BrushBorder}" BorderThickness="1">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{DynamicResource L.Groups.Credentials.Title}" Style="{StaticResource SectionTitle}"/>
-                        <TextBlock Text="{DynamicResource L.Groups.Credentials.Subtitle}" Style="{StaticResource HintText}"
-                                   VerticalAlignment="Center" Margin="10,1,0,0"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,10">
-                        <Button Content="{DynamicResource L.Groups.Btn.AddCredential}" Command="{Binding AddCredentialCommand}" Style="{StaticResource PrimaryButton}"/>
-                        <Button Content="{DynamicResource L.Groups.Btn.Edit}" Command="{Binding EditCredentialCommand}"/>
-                        <Button Content="{DynamicResource L.Groups.Btn.Delete}" Command="{Binding DeleteCredentialCommand}" Style="{StaticResource DangerButton}"
-                                ToolTip="{DynamicResource L.Groups.Btn.DeleteCredentialTip}"/>
-                        <Button Content="{DynamicResource L.Groups.Btn.Close}" Command="{Binding HideCredentialPanelCommand}" Margin="0"/>
-                    </StackPanel>
-                    <DataGrid x:Name="DgCredentials" Grid.Row="2" ItemsSource="{Binding Credentials}" SelectedItem="{Binding SelectedCredential}">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn x:Name="ColCredName" Header="{DynamicResource L.Groups.CredColumn.Name}" Binding="{Binding Name}" Width="130"
-                                                ElementStyle="{StaticResource GridCellText}"
-                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
-                            <DataGridTextColumn x:Name="ColCredProtocol" Header="{DynamicResource L.Groups.CredColumn.Protocol}" Binding="{Binding Protocol}" Width="70"
-                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
-                            <DataGridTextColumn x:Name="ColCredUserName" Header="{DynamicResource L.Groups.CredColumn.UserName}" Binding="{Binding UserName}" Width="110"
-                                                ElementStyle="{StaticResource GridCellText}"
-                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
-                            <DataGridTextColumn x:Name="ColCredDomain" Header="{DynamicResource L.Groups.CredColumn.Domain}" Binding="{Binding Domain}" Width="90"
-                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
-                            <DataGridTextColumn Header="{DynamicResource L.Groups.CredColumn.Password}" Width="120"
-                                        HeaderTemplate="{StaticResource ColumnHeaderText}">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <!--
-                                            列表默认不解密密码（见 CredentialService.GetAll），
-                                            因此这里不能用 HasPassword / IsPasswordUnavailable 判断，
-                                            否则所有条目都会显示成"（空）"。统一用 StatusHint：
-                                            无密码 / 已保存 / 需重新录入（仅在已解密后才会出现）。
-                                        -->
-                                        <Setter Property="Text" Value="{Binding StatusHint}"/>
-                                        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsPasswordUnavailable}" Value="True">
-                                                <Setter Property="Foreground" Value="{StaticResource BrushDanger}"/>
-                                                <Setter Property="FontWeight" Value="SemiBold"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn x:Name="ColCredNote" Header="{DynamicResource L.Groups.Column.Note}" Binding="{Binding Note}" Width="*"
-                                                ElementStyle="{StaticResource GridCellText}"
-                                        HeaderTemplate="{StaticResource ColumnHeaderText}"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                    <TextBlock Grid.Row="3" Style="{StaticResource HintText}" Margin="0,10,0,0"
-                               Text="{DynamicResource L.Groups.CredFooter}"/>
+
+                    <views:CredentialsPanel x:Name="CredentialsPanelHost" DataContext="{Binding Credentials}"/>
+
+                    <Button Grid.Row="1" Content="{DynamicResource L.Groups.Btn.Close}"
+                            Command="{Binding HideCredentialPanelCommand}"
+                            HorizontalAlignment="Right" Margin="0,12,0,0"/>
                 </Grid>
             </Border>
         </Grid>

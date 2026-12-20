@@ -47,10 +47,6 @@ public sealed partial class GroupsViewModel : ObservableObject
 
     private readonly ObservableCollection<HostGroup> _filteredGroups = new();
 
-    private readonly ObservableCollection<CredentialEntry> _credentials = new();
-
-    private CredentialEntry? _selectedCredential;
-
     private bool _isCredentialPanelVisible;
 
     private string _groupFilter = string.Empty;
@@ -151,15 +147,11 @@ public sealed partial class GroupsViewModel : ObservableObject
         ToggleAliveCommand = new RelayCommand(_ => ToggleAlive());
         WakeOnLanCommand = new RelayCommand(_ => WakeOnLan(), _ => SelectedHost is not null);
         ShowHostDetailCommand = new RelayCommand(parameter => ShowHostDetail(parameter as HostInfo), _ => SelectedHost is not null);
-        AddCredentialCommand = new RelayCommand(_ => AddCredential());
-        EditCredentialCommand = new RelayCommand(_ => EditCredential(), _ => SelectedCredential is not null);
-        DeleteCredentialCommand = new RelayCommand(_ => DeleteCredential(), _ => SelectedCredential is not null);
         ShowCredentialPanelCommand = new RelayCommand(_ => IsCredentialPanelVisible = true);
         HideCredentialPanelCommand = new RelayCommand(_ => IsCredentialPanelVisible = false);
         InitializeAssetCommands();
         InitializeVulnCommands();
         InitializePowerCommands();
-        LoadCredentials();
 
         AppEvents.HostsChanged += OnHostsChanged;
         AppEvents.SettingsChanged += OnSettingsChanged;

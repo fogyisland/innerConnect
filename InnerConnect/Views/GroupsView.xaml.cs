@@ -42,15 +42,10 @@ public partial class GroupsView : UserControl
             new LocalizedColumns.Binding("L.Groups.Column.Note", ColNote)
         });
 
-        // 凭据抽屉里的那张表是另一张表，列头也要跟着语言走。
-        LocalizedColumns.Bind(DgCredentials, new[]
-        {
-            new LocalizedColumns.Binding("L.Groups.CredColumn.Name", ColCredName),
-            new LocalizedColumns.Binding("L.Groups.CredColumn.Protocol", ColCredProtocol),
-            new LocalizedColumns.Binding("L.Groups.CredColumn.UserName", ColCredUserName),
-            new LocalizedColumns.Binding("L.Groups.CredColumn.Domain", ColCredDomain),
-            new LocalizedColumns.Binding("L.Groups.Column.Note", ColCredNote)
-        });
+        // 凭据表格的列头登记搬到了 CredentialsPanel 里——
+        // 凭据表现在是共享控件（分组页抽屉与「工具 → 凭据管理」窗口共用），
+        // 列头登记要跟着控件走。
+
         // 右键菜单经常在未选中行时触发，这里先确保右键点中的行成为当前选中项，
         // 否则“加入分组/移出分组”会作用到上一次选中的主机。
         DgHosts.PreviewMouseRightButtonDown += OnGridPreviewRightButtonDown;

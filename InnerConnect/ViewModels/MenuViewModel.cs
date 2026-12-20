@@ -23,6 +23,7 @@ public sealed class MenuViewModel : ObservableObject
         ExitCommand = new RelayCommand(_ => Application.Current.Shutdown());
         OpenSettingsCommand = new RelayCommand(_ => OpenSettings());
         OpenGatewaySettingsCommand = new RelayCommand(_ => OpenGatewaySettings());
+        OpenCredentialsCommand = new RelayCommand(_ => OpenCredentials());
         LockCommand = new RelayCommand(_ => RequestLock());
         RefreshAllCommand = new RelayCommand(_ => RefreshAll());
         ShowDashboardCommand = new RelayCommand(_ => AppEvents.RaiseTabRequested(TabIndexes.Dashboard));
@@ -69,6 +70,14 @@ public sealed class MenuViewModel : ObservableObject
 
     /// <summary>打开 RDP 网关设置：管理可复用的命名网关（共享资源，主机不绑定）。</summary>
     public ICommand OpenGatewaySettingsCommand { get; }
+
+    /// <summary>
+    /// 打开凭据管理窗口。
+    ///
+    /// 内容与分组管理页右侧的凭据抽屉是同一套（同一个面板控件 + 同一份数据），
+    /// 不是另写一份。
+    /// </summary>
+    public ICommand OpenCredentialsCommand { get; }
 
     public ICommand LockCommand { get; }
 
@@ -261,6 +270,18 @@ public sealed class MenuViewModel : ObservableObject
     private static void OpenGatewaySettings()
     {
         GatewaySettingsWindow window = new() { Owner = Application.Current.MainWindow };
+        window.ShowDialog();
+    }
+
+    /// <summary>
+    /// 打开凭据管理窗口。
+    ///
+    /// 与分组管理页的凭据抽屉共用同一个面板控件和同一份数据
+    /// （CredentialsViewModel.Shared），所以两处看到的内容永远一致。
+    /// </summary>
+    private static void OpenCredentials()
+    {
+        CredentialsWindow window = new() { Owner = Application.Current.MainWindow };
         window.ShowDialog();
     }
 

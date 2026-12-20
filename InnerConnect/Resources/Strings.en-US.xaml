@@ -3133,6 +3133,7 @@ Only the records are deleted; the generated PDF files are kept.</s:String>
     <s:String x:Key="L.AssetScan.Timeout">The scan did not finish within {0} seconds and was stopped.</s:String>
     <s:String x:Key="L.AssetScan.NoResult">The scan returned no result.</s:String>
     <s:String x:Key="L.AssetScan.Unreachable">Both remote methods were tried and neither could reach the machine. Common causes: the firewall blocks remote management, or PowerShell remoting is not enabled on the target. Details below:</s:String>
+    <s:String x:Key="L.Menu.Credentials">Credentials</s:String>
     <s:String x:Key="L.Menu.GatewaySettings">RDP gateway settings</s:String>
     <s:String x:Key="L.Gateway.Title">RDP gateway settings</s:String>
     <s:String x:Key="L.Gateway.Hint">A gateway is a shared resource: the same gateway may sit in front of dozens of machines. Set it up once here and pick it whenever you connect. Hosts are not bound to a gateway — you choose one at connection time, and by default no gateway is used.</s:String>

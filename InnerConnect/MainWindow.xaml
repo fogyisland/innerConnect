@@ -93,6 +93,7 @@
                         <MenuItem Header="{DynamicResource L.Menu.RefreshAll}" Command="{Binding Menu.RefreshAllCommand}" InputGestureText="F5"/>
                     </MenuItem>
                     <MenuItem Header="{DynamicResource L.Menu.Tools}">
+                        <MenuItem Header="{DynamicResource L.Menu.Credentials}" Command="{Binding Menu.OpenCredentialsCommand}"/>
                         <MenuItem Header="{DynamicResource L.Menu.Settings}" Command="{Binding Menu.OpenSettingsCommand}" InputGestureText="Ctrl+,"/>
                         <MenuItem Header="{DynamicResource L.Menu.GatewaySettings}" Command="{Binding Menu.OpenGatewaySettingsCommand}"/>
                         <Separator/>
