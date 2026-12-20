@@ -535,6 +535,22 @@ if (-not $SkipInstallTest) {
     Write-Host '  解包内容包含全部必需文件，且不含运行数据' -ForegroundColor Green
 }
 
+# ===== 6. 生成 .sha256 校验文件 =====
+#
+# 每个安装包旁边放一个同名 .sha256，格式是 GNU coreutils 那一套：
+#     <64 位小写哈希>  <文件名>
+# 发行说明里让用户用 Get-FileHash 核对，格式不一致就没法对。
+#
+# 放在脚本里生成，而不是每次手工算——手工的那几次已经漏过一次，
+# 线上出现过哈希与文件对不上的情况。
+Write-Step '生成 SHA256 校验文件'
+foreach ($msi in Get-ChildItem $outputRootFull -Filter '*.msi' -File -ErrorAction SilentlyContinue) {
+    $hash = (Get-FileHash $msi.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    $sidecar = "$($msi.FullName).sha256"
+    [System.IO.File]::WriteAllText($sidecar, "$hash  $($msi.Name)`n", (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host ("  {0}  {1}" -f $hash.Substring(0, 16), $msi.Name)
+}
+
 Write-Host ''
 Write-Host '完成。' -ForegroundColor Green
 Write-Host "  MSI：$msiPath"
