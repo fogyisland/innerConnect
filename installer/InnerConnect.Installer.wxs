@@ -5,25 +5,37 @@
 
   Why this file looks the way it does
   ...................................
-  * Dual-purpose package: the user picks "everyone" or "just me" on the
-    options page.  ALLUSERS=1 installs under %ProgramFiles%\InnerConnect
-    (machine-wide, elevated), ALLUSERS empty installs under
-    %LOCALAPPDATA%\Programs\InnerConnect (per user, no elevation).
-    <SetDirectory> redirects INSTALLFOLDER to the right place.
+  * **Per-user install only.**  The package is scoped per user
+    (Scope="perUser"): it installs into %LOCALAPPDATA%\Programs\InnerConnect
+    and never needs administrator rights.
 
-  * The program keeps its settings, asset database, reports and word lists
-    in a WRITABLE folder (Core\AppPaths): next to the executable when that
-    is possible, otherwise under %LOCALAPPDATA%\InnerConnect.  A machine
-    wide install therefore works for a normal user as well - the program is
-    shared, the data is per user.
+    An earlier version offered "just me" vs. "everyone on this computer".
+    That was wrong on two counts:
 
-  * English-only installer UI.  Language="1033" and every string authored
-    below is English.
+      1. The program keeps its settings, its asset database, its audit
+         logs and its reports in a folder **of its own**, so a shared
+         installation under Program Files is not a shared installation at
+         all - every user would end up with their own data anyway.  The
+         only thing "everyone" buys is a program folder that nobody may
+         modify, which is the part the data does *not* live in.
+      2. Making the package dual-purpose is what breaks installation.
+         Windows Installer then resolves the standard directories
+         (ProgramMenuFolder, DesktopFolder) to their **all-users**
+         locations - C:\ProgramData\... and C:\Users\Public\Desktop -
+         and a normal user cannot write there.  The install dies with
+         "there is a problem with this installation package".
 
-  * Codepage="936" (GBK).  The installer UI is English, but the payload
+    One scope, one location, no elevation, no shared folders: the
+    installer cannot get into a state where it fails for lack of rights.
+
+  * English and Chinese wizards.  The text lives in Strings.en-US.wxl /
+    Strings.zh-CN.wxl and is substituted into the .wxs by
+    tools/apply_strings.py before compiling (see below).
+
+  * Codepage="936" (GBK).  The wizard UI is ASCII, but the payload
     contains the user manual whose file names are Chinese
-    (docs\使用说明.md and friends).  Windows Installer stores file names in
-    the package code page, so with 1252 the Chinese characters are silently
+    (docs\使用说明.md).  Windows Installer stores file names in the
+    package code page, so with 1252 the Chinese characters are silently
     dropped and the application can no longer find its own help documents
     (HelpWindow resolves them by their Chinese base name).  936 keeps those
     names intact; all installer strings are pure ASCII and therefore
@@ -41,39 +53,28 @@
   <!--
     $(ProductVersion)  - product version, injected by build-msi.ps1
                          (kept in sync with <Version> in InnerConnect.csproj)
+    $(ProductCode)     - stable product code, derived from the version
     $(PayloadDir)      - absolute path of the pruned publish output that is
                          harvested into the payload component group
     $(IconFile)        - absolute path of the application icon
-    $(PackageLanguage)  - LCID of the installer UI language (1033 / 2052)
   -->
   <Package Name="InnerConnect"
            Manufacturer="InnerConnect Project"
            Version="$(ProductVersion)"
            ProductCode="$(ProductCode)"
            UpgradeCode="{9B4F2C74-4D2E-4B8E-9E1C-6C4F0A9D5B31}"
+           Scope="perUser"
            Language="$(PackageLanguage)"
            Codepage="936"
            InstallerVersion="500"
            Compressed="yes">
+
     <!-- Upgrade support: a newer build silently replaces an older one. -->
     <MajorUpgrade AllowSameVersionUpgrades="yes"
                   Schedule="afterInstallInitialize"
                   DowngradeErrorMessage="A newer version of InnerConnect is already installed. Uninstall the newer version before installing this one." />
 
     <MediaTemplate EmbedCab="yes" />
-
-    <!--
-        ==================== Installer languages ====================
-
-        The wizard text lives in .wxl files (one per culture); the
-        authoring refers to them with [!StringId].
-
-        The driver script builds one package per culture - the English
-        one and the Chinese one - so a user gets the installer in their
-        own language no matter what their system locale is.  The culture
-        is selected at build time through -culture / -loc, and
-        $(PackageLanguage) is the matching LCID.
-    -->
 
     <!-- ================= Add/Remove Programs (ARP) entries ================= -->
     <Icon Id="AppIcon" SourceFile="$(IconFile)" />
@@ -82,70 +83,6 @@
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/fogyisland/innerConnect" />
     <Property Id="ARPCOMMENTS" Value="InnerConnect - internal network asset discovery and security audit tool." />
 
-    <!-- ==================================================================
-         Scope: "just me" or "for everyone"
-         ==================================================================
-         The package is left **dual purpose** (no Scope attribute): the
-         summary information then allows both, and ALLUSERS decides.
-
-           ALLUSERS = "2"  -> just me,   %LOCALAPPDATA%\Programs\InnerConnect
-                                (no elevation, per user only)
-           ALLUSERS = "1"  -> everyone,  %ProgramFiles%\InnerConnect
-                                (elevated, machine wide)
-
-         ALLUSERS is a reserved Windows Installer property - WiX refuses
-         to let it be *declared*, and the radio button writes it
-         directly.  To keep the radio's own property separate (and its
-         value intact across the elevation) the choice is kept in
-         INSTALLSCOPE and translated into ALLUSERS by two SetProperty
-         actions.
-
-         ## Why the translation is not a single action
-
-         An unset ALLUSERS means "per machine" for a user who happens to
-         be an administrator - which would pop a UAC prompt nobody asked
-         for.  So ALLUSERS is forced to 2 (per user only) up front, and
-         only changed to 1 when the user actually picks "everyone".
-
-         The "everyone" branch has to run **after** the options page
-         (the user has to be able to change their mind) but **before**
-         ExecuteAction (that is when Windows Installer decides whether
-         to elevate).  Hence two actions with different schedules:
-
-           - just me:    before CostFinalize, in both sequences
-                          (the UI instance sets the early default so the
-                          radio shows "just me" selected)
-           - everyone:   before ExecuteAction, in the UI sequence only
-                          (so the elevation decision sees it; the value
-                          is then handed to the elevated session)
-
-         Note: MSI resolves ProgramMenuFolder and DesktopFolder to the
-         *user's* folders for a per-user install and to the *shared* ones
-         for a machine-wide install - one directory id covers both scopes.
-    -->
-    <Property Id="INSTALLSCOPE" Value="2" Secure="yes" />
-
-    <!-- 默认为空 = 修复；勾选卸载框才变成卸载 -->
-    <Property Id="MAINTENANCEACTION" Value="1" Secure="yes" />
-
-    <!-- 桌面快捷方式：属性留空 → MSI 勾上它并写入 "1"；用户取消勾选就写成空 -->
-    <Property Id="DESKTOPSHORTCUT" Secure="yes" />
-
-
-    <SetProperty Id="ALLUSERS"
-                 Action="SetAllUsersPerUser"
-                 Value="2"
-                 Before="CostFinalize"
-                 Sequence="both"
-                 Condition="INSTALLSCOPE = &quot;2&quot;" />
-
-    <SetProperty Id="ALLUSERS"
-                 Action="SetAllUsersPerMachine"
-                 Value="1"
-                 Before="ExecuteAction"
-                 Sequence="ui"
-                 Condition="INSTALLSCOPE = &quot;1&quot;" />
-
     <!-- ========================== Directory layout ======================== -->
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">
@@ -153,42 +90,18 @@
       </Directory>
     </StandardDirectory>
 
+    <!-- Start Menu / Desktop.
+
+         Scope="perUser" means these resolve to the **current user's** own
+         folders: %AppData%\Microsoft\Windows\Start Menu\Programs and the
+         user's Desktop.  Nothing outside the user's profile is written, so
+         the install never needs administrator rights and cannot fail for
+         lack of them.
+    -->
     <StandardDirectory Id="ProgramFiles64Folder" />
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
 
-    <!--
-        Redirect the install folder for the machine-wide scope.
-
-        <SetDirectory> is the supported way to point an existing directory
-        somewhere else: the components below keep their Directory attribute
-        and the installer resolves it at run time.  Doing it here (instead
-        of duplicating every component) keeps the payload table small and
-        means there is exactly one copy of the files.
-    -->
-    <SetDirectory Id="INSTALLFOLDER"
-                 Value="[ProgramFiles64Folder]InnerConnect"
-                 Condition="ALLUSERS = &quot;1&quot;" />
-
-    <!--
-        Start Menu / Desktop.
-
-        ## 为什么不用现成的标准目录
-
-        MSI 的 ProgramMenuFolder / DesktopFolder 会**跟着包的「双用途」属性走**：
-        双用途包（既能每人装、又能全机器装）一律解析成**全用户**的位置——
-        开始菜单是 C:\ProgramData\…，桌面是 C:\Users\Public\Desktop。
-
-        对「为所有用户安装」这是对的；对「仅当前用户」有两个问题：
-
-          1. 普通用户没有 C:\ProgramData 的写权限 → **装不上**；
-          2. 桌面快捷方式落在公共桌面，别人也看得见，却只有装了的人能运行。
-
-        所以「仅当前用户」这一路的开始菜单改用**显式路径**：
-        %AppData%\Microsoft\Windows\Start Menu\Programs。
-
-        桌面快捷方式两种情况都放在共享桌面（DesktopFolder）：
-        公共桌面对普通用户是可写的，而且它会显示在每个人的桌面上，
-        比「只有装了的人能看到」更符合直觉。
-    -->
     <!-- ==================================================================
          已经装过了？—— 修复 / 卸载
          ==================================================================
@@ -200,16 +113,15 @@
            - 没装过 → 首屏是「下一步」。
 
          修复走标准的 REINSTALL 属性（重新校验并重装文件）。
-         卸载靠**把功能项的条件置假**：功能项在已安装状态下条件为假，
-         MSI 就会把它移除——等于卸载，不用任何自定义动作。
+         卸载走 REMOVE=ALL（功能项被移除，等于卸载）。
 
          ## ProductCode 必须固定
 
          ProductCode 由版本号推出来（构建脚本算），不是随机 GUID。
          随机 GUID 的话，同一个版本重新构建出来的安装包 ProductCode 变了，
          MajorUpgrade 会把「上一个自己」当成旧版本卸载——而那个旧版本
-         可能装在另一个位置（每用户 / 全机器），卸载失败，
-         安装就以 1715（"无法安装此升级程序"）收场。
+         可能装在另一个位置，卸载失败，安装就以 1715
+         （"无法安装此升级程序"）收场。
          固定之后：同版本重装是「维护」，跨版本才是「升级」。
     -->
     <Property Id="ALREADYINSTALLED_USER">
@@ -220,26 +132,17 @@
                       Type="raw" />
     </Property>
 
-    <Property Id="ALREADYINSTALLED_MACHINE">
-      <RegistrySearch Id="SearchMachineInstallMarker"
-                      Root="HKLM"
-                      Key="Software\InnerConnect"
-                      Name="InstallFolder"
-                      Type="raw" />
-    </Property>
-
     <SetProperty Id="ALREADYINSTALLED"
                  Value="1"
                  Before="CostFinalize"
                  Sequence="first"
-                 Condition="ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE" />
+                 Condition="ALREADYINSTALLED_USER" />
 
-    <!--
-        修复：让 MSI 校验并重装文件。
+    <!-- 修复：让 MSI 校验并重装文件。
 
-        已经装过再跑一次安装包，MSI 会以 1302（"该产品已安装"）拒绝，
-        除非给出 REINSTALL。所以「已安装」这件事本身就要触发 REINSTALL，
-        不只是点了「修复」才触发——没点修复时用户可能只是想重装一遍。
+         已经装过再跑一次安装包，MSI 会以 1302（"该产品已安装"）拒绝，
+         除非给出 REINSTALL。所以「已安装」这件事本身就要触发 REINSTALL，
+         不只是点了「修复」才触发——没点修复时用户可能只是想重装一遍。
     -->
     <SetProperty Id="REINSTALL" Value="ALL" Before="CostFinalize" Sequence="both" Condition="ALREADYINSTALLED = &quot;1&quot; AND MAINTENANCEACTION = &quot;1&quot;" />
     <SetProperty Id="REINSTALLMODE" Value="v" Before="CostFinalize" Sequence="both" Condition="ALREADYINSTALLED = &quot;1&quot; AND MAINTENANCEACTION = &quot;1&quot;" />
@@ -247,19 +150,50 @@
     <!-- 卸载：REMOVE=ALL 让 MSI 移除全部功能项（等于卸载，且不重新装） -->
     <SetProperty Id="REMOVE" Value="ALL" Before="CostFinalize" Sequence="both" Condition="MAINTENANCEACTION = &quot;2&quot;" />
 
-    <StandardDirectory Id="ProgramMenuFolder" />
-    <StandardDirectory Id="DesktopFolder" />
+    <!-- 维护页的动作：1 = 修复，2 = 卸载。默认 1。
+         （单选组的默认选中项是最后一个，所以「修复」在界面上排在下面。） -->
+    <Property Id="MAINTENANCEACTION" Value="1" Secure="yes" />
 
-    <!-- 当前用户的开始菜单：%AppData%\Microsoft\Windows\Start Menu\Programs -->
-    <StandardDirectory Id="AppDataFolder">
-      <Directory Id="UserStartMenuRoot" Name="Microsoft">
-        <Directory Id="UserStartMenuApps" Name="Windows">
-          <Directory Id="UserStartMenu" Name="Start Menu">
-            <Directory Id="UserStartMenuPrograms" Name="Programs" />
-          </Directory>
-        </Directory>
-      </Directory>
-    </StandardDirectory>
+    <!-- ==================================================================
+         安装作用域：仅当前用户 / 为所有用户
+         ==================================================================
+         两个作用域装的是**同一套程序**（同一个 ProductCode），
+         所以它们不可能并存——Windows Installer 也不允许把同一个产品
+         在同一台机器上装成两种作用域（会报 1638）。
+
+         因此：
+           - 没装过时 -> 这里选作用域，决定装到用户目录还是 Program Files；
+           - 已经装过 -> 不再让用户选作用域，直接进「修复 / 卸载」。
+
+         ALLUSERS 是 Windows Installer 的保留属性，WiX 不让声明它，
+         所以用 INSTALLSCOPE 存用户的选择，再翻译成 ALLUSERS。
+
+         ## 单选组的顺序不能随便写
+
+         MSI 的单选组**默认选中最后一个**单选项。所以「仅当前用户（推荐）」
+         必须排在最后，默认才落在它上面——否则默认会变成「为所有用户」，
+         装进 Program Files，普通用户没写权限就直接装不上。
+    -->
+    <Property Id="INSTALLSCOPE" Value="2" Secure="yes" />
+
+    <SetProperty Id="ALLUSERS"
+                 Action="SetAllUsersPerUser"
+                 Value="2"
+                 Before="CostFinalize"
+                 Sequence="both"
+                 Condition="INSTALLSCOPE = &quot;2&quot;" />
+
+    <SetProperty Id="ALLUSERS"
+                 Action="SetAllUsersPerMachine"
+                 Value="1"
+                 Before="CostFinalize"
+                 Sequence="both"
+                 Condition="INSTALLSCOPE = &quot;1&quot;" />
+
+    <!-- 安装目录随作用域走：仅当前用户装到用户目录，为所有用户装到 Program Files。 -->
+    <SetDirectory Id="INSTALLFOLDER"
+                 Value="[ProgramFiles64Folder]InnerConnect"
+                 Condition="ALLUSERS = &quot;1&quot;" />
 
     <!-- ============================== Feature ============================= -->
     <Feature Id="InnerConnectApplication"
@@ -270,12 +204,10 @@
              Description="[!ProductDescription]">
       <ComponentGroupRef Id="PayloadFiles" />
       <ComponentGroupRef Id="ShortcutComponents" />
-      <ComponentGroupRef Id="CommonShortcutComponents" />
       <ComponentGroupRef Id="DesktopShortcutComponents" />
-      <ComponentGroupRef Id="CommonDesktopShortcutComponents" />
     </Feature>
 
-    <!-- ======================== Installer UI (English) ==================== -->
+    <!-- ======================== Installer UI (English / Chinese) ========= -->
     <UI Id="InnerConnectUI">
 
       <!--
@@ -283,38 +215,24 @@
 
           ## The rule that cost the first release its install
 
-          A `Show` action is ONE sequence step, and its dialog BLOCKS the
-          sequence until it is closed.  A dialog chain built with
-          `NewDialog` does not advance the sequence either - the whole
-          chain is still the *first* Show action.
+          A `Show` action is ONE sequence step, and its dialog blocks the
+          sequence.  A dialog chain built with `NewDialog` does **not**
+          advance the sequence - the whole chain is still the *first*
+          `Show` action.  So the moment the chain ended with
+          `EndDialog Return`, the sequence moved on to the *next* `Show`
+          action, which re-opened a dialog the user had already been
+          through: the wizard looped forever and the install finally died
+          with status 1602 ("user cancelled").
 
-          The first release mixed the two: forward navigation used
-          `NewDialog`, and the ready page's Install button used
-          `EndDialog Return`.  The moment the chain ended, the sequence
-          moved on to the NEXT Show action, which re-opened a dialog the
-          user had already been through.  The wizard looped forever and
-          the install finally died with status 1602 ("user cancelled").
-
-          Therefore: **forward navigation uses `EndDialog Value="Return"`**
-          and the sequence shows each dialog in turn, one step per dialog.
-
-          ## Why there is no progress page
-
-          A progress page would have to be shown between the ready page
-          and ExecuteAction - but a Show action there blocks the
-          sequence, so ExecuteAction would never run (verified: the
-          progress page comes up, the install never starts).  Spawning it
-          with NewDialog instead leaves the ready page's action open, so
-          the sequence stalls there too.
-
-          The copy is a few seconds' worth of files, so the ready page is
-          simply replaced by the "completed successfully" page.
+          Forward navigation therefore uses `EndDialog Value="Return"`;
+          `NewDialog` is only used for the "Cancel" confirmation.
       -->
       <InstallUISequence>
         <!--
-            首屏二选一：没装过走「下一步」，装过了走「修复 / 卸载」。
-            两条路径的条件互补，所以任何时候只会弹一个。
-            序号要错开：同一个序号挂两个 Show 动作会被 ICE 判为警告。
+            First page, one of two: not installed yet -> welcome,
+            already installed -> maintenance.  The conditions are
+            complementary and the sequence numbers differ (two `Show`
+            actions with the same number is an ICE warning).
         -->
         <Show Dialog="InnerConnectMaintenanceDlg" Sequence="1295" Condition="ALREADYINSTALLED = &quot;1&quot;" />
         <Show Dialog="InnerConnectWelcomeDlg" Sequence="1296" Condition="NOT ALREADYINSTALLED = &quot;1&quot;" />
@@ -356,23 +274,16 @@
       </Dialog>
 
       <!-- ==================================================================
-           Maintenance (already installed)
+           Maintenance (already installed): repair or uninstall
            ================================================================== -->
       <Dialog Id="InnerConnectMaintenanceDlg" Width="370" Height="270" Title="[!DialogTitle]">
         <Control Id="MaintenanceTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="[!MaintenanceTitle]" />
         <Control Id="MaintenanceDescription" Type="Text" X="25" Y="60" Width="320" Height="45" Transparent="yes" NoPrefix="yes" Text="[!MaintenanceDescription]" />
 
         <!--
-            默认动作是「修复」；要卸载得显式勾。
-
-            同样不用单选组：MSI 会默认选中最后一个单选项，
-            那样「卸载」就成了默认动作——太危险。
-        -->
-        <!--
-            默认动作是「修复」，所以「修复」必须放最后（MSI 默认选中最后一项）。
-
-            用单选组而不是复选框：复选框的默认值不可控，
-            万一默认变成卸载，后果比装不上严重得多。
+            默认动作是「修复」，所以「修复」必须排在最后（MSI 的单选组
+            默认选中最后一项）。用单选组而不是复选框：复选框的默认值
+            不可控，万一默认变成卸载，后果比装不上严重得多。
         -->
         <Control Id="MaintenanceGroup" Type="RadioButtonGroup" Property="MAINTENANCEACTION" X="32" Y="112" Width="310" Height="40">
           <RadioButtonGroup>
@@ -386,57 +297,35 @@
       </Dialog>
 
       <!-- ==================================================================
-           Options: who installs it + desktop shortcut
+           Options: desktop shortcut
            ================================================================== -->
       <Dialog Id="InnerConnectOptionsDlg" Width="370" Height="270" Title="[!DialogTitle]">
         <Control Id="OptionsTitle" Type="Text" X="15" Y="6" Width="330" Height="15" Transparent="yes" NoPrefix="yes" Text="[!OptionsTitle]" />
         <Control Id="OptionsDescription" Type="Text" X="25" Y="30" Width="320" Height="18" Transparent="yes" NoPrefix="yes" Text="[!OptionsDescription]" />
 
         <!--
-            The radio pair drives the INSTALLSCOPE property.
-
-            "Just me"  -> INSTALLSCOPE = "2" (per user only, no elevation)
-            "Everyone" -> INSTALLSCOPE = "1" (machine wide, UAC prompt)
-
-            WiX v4+ has no "RadioButton" control type: the group is a
-            Control of Type "RadioButtonGroup" and the individual options
-            are <RadioButton> children of it.  The recommended option comes
-            first, so "Just me" is what the group starts on.
+            作用域选择。「仅当前用户（推荐）」排在**最后**——
+            MSI 的单选组默认选中最后一项，顺序反了默认就会装进
+            Program Files，普通用户没写权限就直接装不上。
         -->
-        <!--
-            用复选框而不是单选组。
-
-            MSI 的单选组默认选中的是**最后一个**单选项，
-            于是「仅当前用户」写在前面反而会被默认选成「所有用户」——
-            实测装到了 Program Files，而且普通用户根本没写权限，直接装不上。
-
-            复选框没有这个坑：属性为空就是没勾选，语义唯一。
-        -->
-        <!--
-            单选组的默认选中项是**最后一个**（实测）。
-
-            所以顺序必须是：先「所有用户」，后「仅当前用户（推荐）」——
-            默认落在「仅当前用户」，装到用户目录，不需要管理员权限。
-            顺序换回来就会默认装到 Program Files，普通用户直接装不上。
-        -->
-        <Control Id="ScopeGroup" Type="RadioButtonGroup" Property="INSTALLSCOPE" X="32" Y="52" Width="310" Height="40">
+        <Control Id="ScopeGroup" Type="RadioButtonGroup" Property="INSTALLSCOPE" X="25" Y="58" Width="320" Height="40">
           <RadioButtonGroup>
-            <RadioButton Value="1" Text="[!ScopeEveryone]" X="8" Y="0" Width="300" Height="17" />
-            <RadioButton Value="2" Text="[!ScopeJustMe]" X="8" Y="20" Width="300" Height="17" />
+            <RadioButton Value="1" Text="[!ScopeEveryone]" X="8" Y="0" Width="310" Height="17" />
+            <RadioButton Value="2" Text="[!ScopeJustMe]" X="8" Y="20" Width="310" Height="17" />
           </RadioButtonGroup>
         </Control>
-
-        <Control Id="ScopeNote" Type="Text" X="32" Y="94" Width="310" Height="32" Transparent="yes" NoPrefix="yes" Text="[!ScopeNote]" />
 
         <!--
             勾选框要写 CheckBoxValue。
 
             MSI 的 CheckBox 控件在勾选时把 Property 设成**控件的 Value**；
-            不给 CheckBoxValue 的话那个值是空的，条件
+            不给 CheckBoxValue 那个值是空的，条件
             DESKTOPSHORTCUT = "1" 永远不成立，桌面快捷方式就永远不生成。
         -->
-        <Control Id="DesktopShortcut" Type="CheckBox" X="32" Y="134" Width="310" Height="18"
+        <Control Id="DesktopShortcut" Type="CheckBox" X="25" Y="108" Width="320" Height="18"
                  Property="DESKTOPSHORTCUT" CheckBoxValue="1" Text="[!DesktopShortcut]" />
+
+        <Control Id="OptionsNote" Type="Text" X="25" Y="138" Width="320" Height="40" Transparent="yes" NoPrefix="yes" Text="[!ScopeNote]" />
 
         <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="[!BtnNext]" />
         <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Text="[!BtnCancel]" />
@@ -457,7 +346,7 @@
            ================================================================== -->
       <Dialog Id="InnerConnectExitDlg" Width="370" Height="270" Title="[!DialogTitle]">
         <Control Id="ExitTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="[!ExitTitle]" />
-        <Control Id="ExitDescription" Type="Text" X="25" Y="70" Width="320" Height="60" Transparent="yes" NoPrefix="yes" Text="[!ExitDescription]" />
+        <Control Id="ExitDescription" Type="Text" X="25" Y="70" Width="320" Height="40" Transparent="yes" NoPrefix="yes" Text="[!ExitDescription]" />
         <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="[!BtnFinish]" />
       </Dialog>
 
@@ -494,52 +383,22 @@
       <Files Include="$(PayloadDir)\**" />
     </ComponentGroup>
 
-    <!-- Start Menu shortcut.
+    <!-- Start Menu shortcut + the install marker.
 
-         The per-user scope uses the explicit user folder (the shared one
-         is not writable by a normal user); the machine-wide scope uses
-         the shared Start Menu.
-
-         is essential: without it the component counts as
-         machine-wide, and Windows Installer installs it as the SYSTEM
-         account - the shortcut then lands in the shared Start Menu and
-         the registry marker goes to SYSTEM's hive, so the installer can
-         no longer tell that the product is installed.
+         The marker (HKCU\Software\InnerConnect\InstallFolder) is also how
+         the installer knows that InnerConnect is already installed, which
+         is what turns the first page into the repair/uninstall page.
     -->
-    <!--
-        开始菜单快捷方式**只给「为所有用户安装」**建。
-
-        MSI 的「开始菜单」标准目录在双用途包里解析成**共享**位置
-        （C:\ProgramData\Microsoft\Windows\Start Menu\Programs），
-        普通用户在那里没有写权限——写了整个安装就失败。
-
-        「仅当前用户」这一路改为：
-          - 安装标记写进 HKCU（用户自己的注册表，一定写得进去）
-          - 桌面快捷方式写公共桌面（普通用户可写）
-          - 不建开始菜单条目
-        少一个开始菜单条目，比装不上强得多。
-    -->
-    <ComponentGroup Id="ShortcutComponents" Directory="UserStartMenuPrograms">
-      <Component Id="InstallMarkerComponent" Guid="{4C3A1B22-6F0B-4E3C-9E3B-1E9F5A7C2D10}" Condition="NOT ALLUSERS = &quot;1&quot;">
-        <RegistryValue Root="HKCU"
-                       Key="Software\InnerConnect"
-                       Name="InstallFolder"
-                       Type="string"
-                       Value="[INSTALLFOLDER]"
-                       KeyPath="yes" />
-      </Component>
-    </ComponentGroup>
-
-    <ComponentGroup Id="CommonShortcutComponents" Directory="ProgramMenuFolder">
-      <Component Id="CommonStartMenuShortcutComponent" Guid="{4C3A1B22-6F0B-4E3C-9E3B-1E9F5A7C2D11}" Condition="ALLUSERS = &quot;1&quot;">
-        <Shortcut Id="CommonStartMenuShortcut"
+    <ComponentGroup Id="ShortcutComponents" Directory="ProgramMenuFolder">
+      <Component Id="StartMenuShortcutComponent" Guid="{4C3A1B22-6F0B-4E3C-9E3B-1E9F5A7C2D10}">
+        <Shortcut Id="StartMenuShortcut"
                   Name="InnerConnect"
                   Icon="AppIcon"
                   Target="[INSTALLFOLDER]InnerConnect.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Advertise="no"
                   Description="[!ProductDescription]" />
-        <RegistryValue Root="HKLM"
+        <RegistryValue Root="HKCU"
                        Key="Software\InnerConnect"
                        Name="InstallFolder"
                        Type="string"
@@ -552,12 +411,9 @@
          the DESKTOPSHORTCUT property during the UI phase, so the component
          condition below is evaluated with the value the user chose (and
          stays false for a silent install unless the property is passed on
-         the command line).
-
-         Per-user installs put it on the user's own desktop (read from the
-         registry); machine-wide installs use the shared desktop. -->
+         the command line). -->
     <ComponentGroup Id="DesktopShortcutComponents" Directory="DesktopFolder">
-      <Component Id="DesktopShortcutComponent" Guid="{7E5D2C08-3A16-4B77-8B2E-5D0C9A4F1B62}" Condition="DESKTOPSHORTCUT = &quot;1&quot; AND NOT ALLUSERS = &quot;1&quot;">
+      <Component Id="DesktopShortcutComponent" Guid="{7E5D2C08-3A16-4B77-8B2E-5D0C9A4F1B62}" Condition="DESKTOPSHORTCUT = &quot;1&quot;">
         <Shortcut Id="DesktopShortcut"
                   Name="InnerConnect"
                   Icon="AppIcon"
@@ -566,25 +422,6 @@
                   Advertise="no"
                   Description="[!ProductDescription]" />
         <RegistryValue Root="HKCU"
-                       Key="Software\InnerConnect"
-                       Name="DesktopShortcut"
-                       Type="integer"
-                       Value="1"
-                       KeyPath="yes" />
-      </Component>
-    </ComponentGroup>
-
-    <!-- Machine wide install: the shortcut goes to the shared desktop. -->
-    <ComponentGroup Id="CommonDesktopShortcutComponents" Directory="DesktopFolder">
-      <Component Id="CommonDesktopShortcutComponent" Guid="{7E5D2C08-3A16-4B77-8B2E-5D0C9A4F1B63}" Condition="DESKTOPSHORTCUT = &quot;1&quot; AND ALLUSERS = &quot;1&quot;">
-        <Shortcut Id="CommonDesktopShortcut"
-                  Name="InnerConnect"
-                  Icon="AppIcon"
-                  Target="[INSTALLFOLDER]InnerConnect.exe"
-                  WorkingDirectory="INSTALLFOLDER"
-                  Advertise="no"
-                  Description="[!ProductDescription]" />
-        <RegistryValue Root="HKLM"
                        Key="Software\InnerConnect"
                        Name="DesktopShortcut"
                        Type="integer"
