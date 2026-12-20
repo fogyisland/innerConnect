@@ -40,4 +40,8 @@ English UI strings for the InnerConnect installer.
   <String Id="RepairOption" Value="Repair (reinstall the files)" Localizable="yes" />
   <String Id="UninstallOption" Value="Uninstall InnerConnect" Localizable="yes" />
   <String Id="UninstallConfirm" Value="InnerConnect will be removed. Click Next to continue." Localizable="yes" />
+  <String Id="ScopeEveryone" Value="Install for everyone on this computer (Program Files, requires administrator rights)" Localizable="yes" />
+  <String Id="ScopeNote" Value="Leave it unchecked to install for the current user only - no administrator rights needed. Your asset database, settings and reports always stay in your own user profile." Localizable="yes" />
+  <String Id="RepairOption" Value="InnerConnect is already installed. What should be done?" Localizable="yes" />
+  <String Id="UninstallOption" Value="Uninstall InnerConnect (instead of repairing the installation)" Localizable="yes" />
 </WixLocalization>

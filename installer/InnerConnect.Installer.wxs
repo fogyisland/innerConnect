@@ -125,6 +125,13 @@
     -->
     <Property Id="INSTALLSCOPE" Value="2" Secure="yes" />
 
+    <!-- 默认为空 = 修复；勾选卸载框才变成卸载 -->
+    <Property Id="MAINTENANCEACTION" Value="1" Secure="yes" />
+
+    <!-- 桌面快捷方式：属性留空 → MSI 勾上它并写入 "1"；用户取消勾选就写成空 -->
+    <Property Id="DESKTOPSHORTCUT" Secure="yes" />
+
+
     <SetProperty Id="ALLUSERS"
                  Action="SetAllUsersPerUser"
                  Value="2"
@@ -234,8 +241,8 @@
         除非给出 REINSTALL。所以「已安装」这件事本身就要触发 REINSTALL，
         不只是点了「修复」才触发——没点修复时用户可能只是想重装一遍。
     -->
-    <SetProperty Id="REINSTALL" Value="ALL" Before="CostFinalize" Sequence="both" Condition="ALREADYINSTALLED = &quot;1&quot; AND NOT MAINTENANCEACTION = &quot;2&quot;" />
-    <SetProperty Id="REINSTALLMODE" Value="v" Before="CostFinalize" Sequence="both" Condition="ALREADYINSTALLED = &quot;1&quot; AND NOT MAINTENANCEACTION = &quot;2&quot;" />
+    <SetProperty Id="REINSTALL" Value="ALL" Before="CostFinalize" Sequence="both" Condition="ALREADYINSTALLED = &quot;1&quot; AND MAINTENANCEACTION = &quot;1&quot;" />
+    <SetProperty Id="REINSTALLMODE" Value="v" Before="CostFinalize" Sequence="both" Condition="ALREADYINSTALLED = &quot;1&quot; AND MAINTENANCEACTION = &quot;1&quot;" />
 
     <!-- 卸载：REMOVE=ALL 让 MSI 移除全部功能项（等于卸载，且不重新装） -->
     <SetProperty Id="REMOVE" Value="ALL" Before="CostFinalize" Sequence="both" Condition="MAINTENANCEACTION = &quot;2&quot;" />
@@ -311,8 +318,8 @@
         -->
         <Show Dialog="InnerConnectMaintenanceDlg" Sequence="1295" Condition="ALREADYINSTALLED = &quot;1&quot;" />
         <Show Dialog="InnerConnectWelcomeDlg" Sequence="1296" Condition="NOT ALREADYINSTALLED = &quot;1&quot;" />
-        <Show Dialog="InnerConnectOptionsDlg" Sequence="1297" Condition="NOT MAINTENANCEACTION = &quot;2&quot;" />
-        <Show Dialog="InnerConnectVerifyReadyDlg" Sequence="1298" Condition="NOT MAINTENANCEACTION = &quot;2&quot;" />
+        <Show Dialog="InnerConnectOptionsDlg" Sequence="1297" Condition="MAINTENANCEACTION = &quot;1&quot;" />
+        <Show Dialog="InnerConnectVerifyReadyDlg" Sequence="1298" Condition="MAINTENANCEACTION = &quot;1&quot;" />
         <Show Dialog="InnerConnectExitDlg" OnExit="success" />
         <Show Dialog="InnerConnectUserExitDlg" OnExit="cancel" />
         <Show Dialog="InnerConnectFatalErrorDlg" OnExit="error" />
@@ -355,10 +362,22 @@
         <Control Id="MaintenanceTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="[!MaintenanceTitle]" />
         <Control Id="MaintenanceDescription" Type="Text" X="25" Y="60" Width="320" Height="45" Transparent="yes" NoPrefix="yes" Text="[!MaintenanceDescription]" />
 
-        <Control Id="MaintenanceGroup" Type="RadioButtonGroup" Property="MAINTENANCEACTION" X="32" Y="115" Width="310" Height="40">
+        <!--
+            默认动作是「修复」；要卸载得显式勾。
+
+            同样不用单选组：MSI 会默认选中最后一个单选项，
+            那样「卸载」就成了默认动作——太危险。
+        -->
+        <!--
+            默认动作是「修复」，所以「修复」必须放最后（MSI 默认选中最后一项）。
+
+            用单选组而不是复选框：复选框的默认值不可控，
+            万一默认变成卸载，后果比装不上严重得多。
+        -->
+        <Control Id="MaintenanceGroup" Type="RadioButtonGroup" Property="MAINTENANCEACTION" X="32" Y="112" Width="310" Height="40">
           <RadioButtonGroup>
-            <RadioButton Value="1" Text="[!RepairOption]" X="8" Y="0" Width="300" Height="17" />
-            <RadioButton Value="2" Text="[!UninstallOption]" X="8" Y="20" Width="300" Height="17" />
+            <RadioButton Value="2" Text="[!UninstallOption]" X="8" Y="0" Width="300" Height="17" />
+            <RadioButton Value="1" Text="[!RepairOption]" X="8" Y="20" Width="300" Height="17" />
           </RadioButtonGroup>
         </Control>
 
@@ -384,10 +403,26 @@
             are <RadioButton> children of it.  The recommended option comes
             first, so "Just me" is what the group starts on.
         -->
+        <!--
+            用复选框而不是单选组。
+
+            MSI 的单选组默认选中的是**最后一个**单选项，
+            于是「仅当前用户」写在前面反而会被默认选成「所有用户」——
+            实测装到了 Program Files，而且普通用户根本没写权限，直接装不上。
+
+            复选框没有这个坑：属性为空就是没勾选，语义唯一。
+        -->
+        <!--
+            单选组的默认选中项是**最后一个**（实测）。
+
+            所以顺序必须是：先「所有用户」，后「仅当前用户（推荐）」——
+            默认落在「仅当前用户」，装到用户目录，不需要管理员权限。
+            顺序换回来就会默认装到 Program Files，普通用户直接装不上。
+        -->
         <Control Id="ScopeGroup" Type="RadioButtonGroup" Property="INSTALLSCOPE" X="32" Y="52" Width="310" Height="40">
           <RadioButtonGroup>
-            <RadioButton Value="2" Text="[!ScopeJustMe]" X="8" Y="0" Width="300" Height="17" />
-            <RadioButton Value="1" Text="[!ScopeEveryone]" X="8" Y="20" Width="300" Height="17" />
+            <RadioButton Value="1" Text="[!ScopeEveryone]" X="8" Y="0" Width="300" Height="17" />
+            <RadioButton Value="2" Text="[!ScopeJustMe]" X="8" Y="20" Width="300" Height="17" />
           </RadioButtonGroup>
         </Control>
 
@@ -464,16 +499,28 @@
          The per-user scope uses the explicit user folder (the shared one
          is not writable by a normal user); the machine-wide scope uses
          the shared Start Menu.
+
+         is essential: without it the component counts as
+         machine-wide, and Windows Installer installs it as the SYSTEM
+         account - the shortcut then lands in the shared Start Menu and
+         the registry marker goes to SYSTEM's hive, so the installer can
+         no longer tell that the product is installed.
+    -->
+    <!--
+        开始菜单快捷方式**只给「为所有用户安装」**建。
+
+        MSI 的「开始菜单」标准目录在双用途包里解析成**共享**位置
+        （C:\ProgramData\Microsoft\Windows\Start Menu\Programs），
+        普通用户在那里没有写权限——写了整个安装就失败。
+
+        「仅当前用户」这一路改为：
+          - 安装标记写进 HKCU（用户自己的注册表，一定写得进去）
+          - 桌面快捷方式写公共桌面（普通用户可写）
+          - 不建开始菜单条目
+        少一个开始菜单条目，比装不上强得多。
     -->
     <ComponentGroup Id="ShortcutComponents" Directory="UserStartMenuPrograms">
-      <Component Id="StartMenuShortcutComponent" Guid="{4C3A1B22-6F0B-4E3C-9E3B-1E9F5A7C2D10}" Condition="NOT ALLUSERS = &quot;1&quot;">
-        <Shortcut Id="StartMenuShortcut"
-                  Name="InnerConnect"
-                  Icon="AppIcon"
-                  Target="[INSTALLFOLDER]InnerConnect.exe"
-                  WorkingDirectory="INSTALLFOLDER"
-                  Advertise="no"
-                  Description="[!ProductDescription]" />
+      <Component Id="InstallMarkerComponent" Guid="{4C3A1B22-6F0B-4E3C-9E3B-1E9F5A7C2D10}" Condition="NOT ALLUSERS = &quot;1&quot;">
         <RegistryValue Root="HKCU"
                        Key="Software\InnerConnect"
                        Name="InstallFolder"

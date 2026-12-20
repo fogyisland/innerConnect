@@ -42,4 +42,8 @@
   <String Id="RepairOption" Value="修复（重新安装程序文件）" Localizable="yes" />
   <String Id="UninstallOption" Value="卸载 InnerConnect" Localizable="yes" />
   <String Id="UninstallConfirm" Value="InnerConnect 将被卸载。点「下一步」继续。" Localizable="yes" />
+  <String Id="ScopeEveryone" Value="为这台电脑上的所有用户安装（装到 Program Files，需要管理员权限）" Localizable="yes" />
+  <String Id="ScopeNote" Value="不勾选则只装给当前用户，不需要管理员权限。资产库、设置与报告始终保存在你自己的用户目录里。" Localizable="yes" />
+  <String Id="RepairOption" Value="InnerConnect 已经安装过了，要做什么？" Localizable="yes" />
+  <String Id="UninstallOption" Value="卸载 InnerConnect（而不是修复这次安装）" Localizable="yes" />
 </WixLocalization>
