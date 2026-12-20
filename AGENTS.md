@@ -1358,6 +1358,42 @@ WiX v6 既没有 `Scope="perUserOrMachine"`（v7 才有），
 > `ALREADYINSTALLED_*` 就为空了，卸载时那个 REINSTALL 条件不成立，
 > 卸载才是真的卸载。
 
+### 13.41d 卸载显示成功、文件却一个没少：`another client exists`
+
+现象：卸载退出码 0、事件日志写「成功完成删除」、ARP 条目也没了，
+**但程序目录里的文件一个都没删**。卸载日志里是：
+
+```
+Disallowing uninstallation of component: {BF172196-…} since another client exists
+```
+
+原因不在安装包，在**注册表**。Windows Installer 给每个组件在
+**共享组件表**里记一份「谁在用」：
+
+```
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\<SID>\Components\<哈希>
+    命名值 = 打包后的产品码        值 = 文件路径
+```
+
+同一个命名值出现一次 = 一个「客户端」。旧安装（哪怕已经卸载、
+`Products` 里的注册都删了）在这张表里的引用**还在**，
+MSI 就会认为「还有别的客户端在用这个文件」，于是拒绝删除。
+
+组件 GUID 是 WiX **按文件路径**生成的（载荷一样 GUID 就一样），
+所以同一台机器上装过两版 InnerConnect，旧版的引用会挡住新版的卸载。
+
+**清理时必须多删一张表**：`UserData\<SID>\Components\<哈希>` 里
+指向 InnerConnect 安装目录的那几条引用（删掉命名值；整条空了就把键删掉）。
+
+> 只删 `UserData\<SID>\Products` 是不够的——本项目就踩过：
+> 头几轮清理脚本删了 ARP、MSI 产品注册、UserData\Products、缓存包，
+> 文件还是删不掉，直到补上共享组件表这一项（一次清掉 330 处引用）。
+
+`cleanup-test-installs.ps1` 现在有六步，第 3 步就是干这个的。
+
+> 反过来找也很方便：按**文件路径**反查共享组件表，
+> 指向 `…\Programs\InnerConnect\` 的条目就是我们的。
+
 ### 13.42 卸载时的数据残留
 
 MSI 只会删自己装过的文件。程序运行时才产生的
