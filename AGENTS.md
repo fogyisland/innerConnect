@@ -1249,6 +1249,66 @@ MSI 才会在运行时按实际作用域决定**，而我们的 SetProperty
 > WiX 不让手工声明 `ALLUSERS`（保留属性，重复声明直接报 WIX0091），
 > `Value=""` 也不行（WIX0006）。所以只能靠 `Scope="perUser"`。
 
+### 13.41b 双作用域包的标准写法：ALLUSERS=2 + MSIINSTALLPERUSER=1
+
+`Scope="perUser"` 只是让 WiX 不再写 `ALLUSERS`，属性表里空着的话，
+**MSI 会按「当前用户有没有管理员权限」自己决定**——管理员跑安装向导，
+即使选了「仅当前用户」也会装成全机器 ✗。
+
+微软文档（ALLUSERS / MSIINSTALLPERUSER / Single Package Authoring）给的
+标准写法是：
+
+| 位置 | 值 | 含义 |
+|---|---|---|
+| Property 表 | `ALLUSERS=2` | 让 MSI 把作用域的决定权交给 `MSIINSTALLPERUSER` |
+| Property 表 | `MSIINSTALLPERUSER=1` | 默认按用户安装 |
+| 运行时（选「为所有用户」） | `ALLUSERS=1` | per-machine 上下文（此时 `ALLUSERS != 2`，`MSIINSTALLPERUSER` 被忽略） |
+
+几条必须记住的规则：
+
+- 「If the value of the ALLUSERS property does not equal 2, the value of the
+  MSIINSTALLPERUSER property is ignored.」——所以 `ALLUSERS` 要保持 2，
+  不能设成 1 再指望 `MSIINSTALLPERUSER` 生效。
+- 「Windows Installer always resets the value of ALLUSERS to 1 when it installs
+  in the per-machine context and resets the value of ALLUSERS to an empty
+  string when it installs in the per-user context.」——所以运行中看到
+  `ALLUSERS` 变成 1 或空是**正常**的，不是出错。
+- `ALLUSERS=2` 时 MSI 会「重置 ALLUSERS 和安装上下文，取决于用户权限和
+  Windows 版本」——这就是为什么 `MSIINSTALLPERUSER=1` 必须和 `ALLUSERS=2`
+  配对使用。
+
+### 13.41c 卸载时 REINSTALL 会把「卸载」变成「重装」
+
+这一条比 13.41 更隐蔽，也是「在系统里点卸载，卸载不掉」的**直接**原因：
+
+```xml
+<SetProperty Id="REINSTALL" Value="ALL"
+             Condition="(ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE) AND MAINTENANCEACTION = &quot;1&quot;" />
+```
+
+从「应用和功能」卸载（或 `msiexec /x`）时**界面不会出现**，
+`MAINTENANCEACTION` 停在默认值 1（=修复），条件照样成立，
+`REINSTALL=ALL` 就被设上了——MSI 于是**把产品重新装了一遍**：
+
+- 事件日志写「成功完成删除」（ID 1034，状态 0），文件和注册项却都还在；
+- 反复卸载多少次都没用。
+
+条件里必须加上 `AND NOT REMOVE = "ALL"`：
+
+- 维护页选了「卸载」→ `REMOVE=ALL` 由我们自己的 `SetREMOVE` 设；
+- 从应用列表卸载 → `REMOVE=ALL` 由 MSI 自己设。
+
+两种情况都看 `REMOVE`，而不是只看 `MAINTENANCEACTION`。
+
+**连带后果**：残留的旧产品会把新安装也堵死——
+同一个 UpgradeCode 下，旧的（per-machine）和新的（per-user）作用域冲突，
+安装直接报 1638，旧产品还删不掉。
+
+> 清理这类残留有个取巧的办法：**先把安装标记删掉**
+> （`HKCU\Software\InnerConnect` / `HKLM\SOFTWARE\InnerConnect`），
+> `ALREADYINSTALLED_*` 就为空了，卸载时那个 REINSTALL 条件不成立，
+> 卸载才是真的卸载。
+
 ### 13.42 卸载时的数据残留
 
 MSI 只会删自己装过的文件。程序运行时才产生的

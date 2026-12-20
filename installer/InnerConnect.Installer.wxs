@@ -184,19 +184,36 @@
          已经装过再跑一次安装包，MSI 会以 1302（"该产品已安装"）拒绝，
          除非给出 REINSTALL。所以「已安装」这件事本身就要触发 REINSTALL，
          不只是点了「修复」才触发——没点修复时用户可能只是想重装一遍。
+
+         ## 但**卸载时绝对不能**设 REINSTALL
+
+         条件里必须带上 `NOT REMOVE = "ALL"`。
+
+         从「应用和功能」卸载（或 msiexec /x）时，界面不会出现，
+         MAINTENANCEACTION 保持默认值 1（=修复），于是这个动作照样把
+         REINSTALL=ALL 设上了——MSI 于是**把产品重新装了一遍**，
+         日志里还写着「成功完成删除」，文件、注册项却都还在。
+
+         这就是「在系统里点卸载，卸载不掉」的真正原因：
+         MSI 根本没在删，它在重装。
+
+         REMOVE=ALL 在两种情况下来自不同的地方，但结果一样：
+           - 维护页选了「卸载」-> 我们自己的 SetREMOVE 设的；
+           - 从应用列表卸载   -> MSI 自己设的。
+         所以判断条件要跟着 REMOVE 走，而不是只看 MAINTENANCEACTION。
     -->
     <SetProperty Id="REINSTALL"
                  Action="SetREINSTALL"
                  Value="ALL"
                  Before="CostFinalize"
                  Sequence="both"
-                 Condition="(ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE) AND MAINTENANCEACTION = &quot;1&quot;" />
+                 Condition="(ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE) AND MAINTENANCEACTION = &quot;1&quot; AND NOT REMOVE = &quot;ALL&quot;" />
     <SetProperty Id="REINSTALLMODE"
                  Action="SetREINSTALLMODE"
                  Value="v"
                  Before="CostFinalize"
                  Sequence="both"
-                 Condition="(ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE) AND MAINTENANCEACTION = &quot;1&quot;" />
+                 Condition="(ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE) AND MAINTENANCEACTION = &quot;1&quot; AND NOT REMOVE = &quot;ALL&quot;" />
 
     <!-- 卸载：REMOVE=ALL 让 MSI 移除全部功能项（等于卸载，且不重新装） -->
     <SetProperty Id="REMOVE"
@@ -299,6 +316,22 @@
          一定看得到；而合并出来的属性要靠另一个 SetProperty 来写，
          两个「排在 CostFinalize 之前」的动作谁先谁后并不确定。
     -->
+    <!--
+        双作用域包的标准写法（微软文档 "Single Package Authoring"）：
+
+          属性表：ALLUSERS=2 + MSIINSTALLPERUSER=1
+            -> 默认「仅当前用户」：注册在 HKCU，卸载不需要管理员权限；
+          选「为所有用户」：把 ALLUSERS 设成 1
+            -> per-machine 上下文（此时 ALLUSERS != 2，MSIINSTALLPERUSER 被忽略）。
+
+        属性表里**不能**有 ALLUSERS=1：MSI 读的是缓存下来的安装包，
+        那里写着 1 就会一律当 per-machine，卸载要管理员权限（错误 1730）。
+        WiX 只有在 Scope="perUser" 时才不写 ALLUSERS，这时才能自己声明 ALLUSERS=2。
+    -->
+    <Property Id="ALLUSERS" Value="2" />
+
+    <Property Id="MSIINSTALLPERUSER" Value="1" />
+
     <Property Id="INSTALLSCOPE" Value="2" />
 
     <SetProperty Id="ALLUSERS"
