@@ -8,36 +8,53 @@
   with [!StringId].  Localizable="yes" is required: without it the entry
   never reaches the language file and [!StringId] resolves to an empty
   string.
+
+  NOTE: the Windows Installer text control does NOT word-wrap.  A line that
+  is too long simply runs past the dialog and gets cut off, so every
+  paragraph here is hard-wrapped (see the generator script).
 -->
 <WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="zh-CN">
   <String Id="BtnCancel" Value="取消" Localizable="yes" />
   <String Id="BtnFinish" Value="&amp;完成" Localizable="yes" />
   <String Id="BtnInstall" Value="&amp;安装" Localizable="yes" />
   <String Id="BtnNext" Value="&amp;下一步" Localizable="yes" />
-  <String Id="BtnNo" Value="&amp;否" Localizable="yes" />
-  <String Id="BtnYes" Value="&amp;是" Localizable="yes" />
+  <String Id="BtnNo" Value="&amp;返回" Localizable="yes" />
+  <String Id="BtnYes" Value="&amp;取消安装" Localizable="yes" />
   <String Id="CancelText" Value="确定要取消 InnerConnect 的安装吗？" Localizable="yes" />
   <String Id="DesktopShortcut" Value="创建桌面快捷方式" Localizable="yes" />
   <String Id="DialogTitle" Value="InnerConnect 安装向导" Localizable="yes" />
-  <String Id="ExitDescription" Value="InnerConnect 已安装完成。点「完成」关闭安装向导。" Localizable="yes" />
+  <String Id="DlgFont" Value="Microsoft YaHei UI" Localizable="yes" />
+  <String Id="ExitDescription" Value="InnerConnect 已经可以使用了：从开始菜单或桌面快捷方式启动即可。&#x0A;资产库、设置与报告已建立，首次使用请看帮助里的「快速上手」。" Localizable="yes" />
   <String Id="ExitTitle" Value="安装完成" Localizable="yes" />
-  <String Id="FatalDescription" Value="InnerConnect 安装向导因错误提前结束。你的系统没有被改动。想稍后再装，请重新运行本安装程序。" Localizable="yes" />
-  <String Id="FatalTitle" Value="InnerConnect 安装向导意外终止" Localizable="yes" />
-  <String Id="MaintenanceDescription" Value="请选择要对现有安装做什么。" Localizable="yes" />
+  <String Id="FatalDescription" Value="InnerConnect 安装向导因错误提前结束。你的系统没有被改动，想稍后再装请重新运行本安装程序。" Localizable="yes" />
+  <String Id="FatalTitle" Value="安装向导意外终止" Localizable="yes" />
+  <String Id="LicenseAccept" Value="我已阅读并接受本许可协议的条款" Localizable="yes" />
+  <String Id="LicenseHint" Value="勾选后即可继续；点「取消」放弃安装。" Localizable="yes" />
+  <String Id="LicenseText" Value="InnerConnect —— 内网资产与安全工具&#x0A;许可协议&#x0A;&#x0A;一、授权使用。免费供您在自有组织内使用，用于发现与管理您拥有或已获书面授权的网络资产。&#x0A;二、授权范围。仅扫描、审计并连接已获所有者书面许可的系统；未经许可使用的责任由操作者自行承担。&#x0A;三、免责声明。按「现状」提供，不含任何明示或默示的担保；品质与性能风险由您自行承担。&#x0A;四、责任限制。因使用本软件产生的任何索赔与损害，作者与版权所有者均不承担责任。&#x0A;五、数据与隐私。资产清单、审计日志与报告均留在本机；除您主动下载的漏洞库数据外，不上传任何内容。&#x0A;六、保密。报告可能包含被评估系统的敏感信息，保管与分发由您负责。&#x0A;七、终止。违反条款即自动终止，须停止使用并删除全部副本。&#x0A;&#x0A;点击「下一步」即表示您已阅读、理解并接受上述条款。" Localizable="yes" />
+  <String Id="LicenseTitle" Value="许可协议" Localizable="yes" />
+  <String Id="MaintenanceBody" Value="这台电脑上已经安装过 InnerConnect。请选择对现有安装要做什么。" Localizable="yes" />
+  <String Id="MaintenanceNote" Value="修复会重装程序文件并重建快捷方式，设置与数据保持不变；卸载会移除程序、快捷方式与安装标记，但数据文件保留在&#x0A;原处。" Localizable="yes" />
   <String Id="MaintenanceTitle" Value="InnerConnect 已经安装过了" Localizable="yes" />
-  <String Id="OptionsDescription" Value="谁可以使用 InnerConnect？" Localizable="yes" />
+  <String Id="OptionsSubtitle" Value="请选择这台电脑上的谁可以使用 InnerConnect。" Localizable="yes" />
   <String Id="OptionsTitle" Value="安装选项" Localizable="yes" />
   <String Id="ProductDescription" Value="InnerConnect —— 内网资产发现、远程连接与安全体检工具。" Localizable="yes" />
-  <String Id="ReadyDescription" Value="点「安装」开始安装。&#x0D;&#x0A;&#x0D;&#x0A;点「取消」退出安装向导。" Localizable="yes" />
-  <String Id="ReadyTitle" Value="可以开始安装 InnerConnect" Localizable="yes" />
-  <String Id="RepairOption" Value="修复这次安装（重新校验并重装程序文件）" Localizable="yes" />
-  <String Id="ScopeEveryone" Value="为这台电脑上的所有用户安装（装到 Program Files，需要管理员权限）" Localizable="yes" />
+  <String Id="ReadyBody" Value="程序文件会被复制到下面的目录，并为当前账户创建快捷方式。除此之外不会改动本机的任何东西。" Localizable="yes" />
+  <String Id="ReadyNote" Value="点「安装」开始。安装大约需要一两分钟，程序不会自动启动。" Localizable="yes" />
+  <String Id="ReadyPathLabel" Value="安装目录：" Localizable="yes" />
+  <String Id="ReadyTitle" Value="可以开始安装" Localizable="yes" />
+  <String Id="RepairOption" Value="修复现有安装 —— 保留数据" Localizable="yes" />
+  <String Id="ScopeEveryone" Value="为这台电脑上的所有用户安装（需要管理员权限）" Localizable="yes" />
   <String Id="ScopeJustMe" Value="仅安装给当前用户（不需要管理员权限）" Localizable="yes" />
-  <String Id="ScopeNote" Value="InnerConnect 把设置、资产库、审计日志与报告都放在自己的程序目录下——整个目录拷走就是完整备份。" Localizable="yes" />
-  <String Id="UninstallOption" Value="卸载 InnerConnect" Localizable="yes" />
+  <String Id="ScopeNote" Value="两种方式装的是同一套程序。InnerConnect 把设置、资产库、审计日志与报告都放在自己的程序目录下，整个目录拷走就&#x0A;是完整备份。&#x0A;全机器安装时程序目录不可写，数据会改放 %LOCALAPPDATA%\InnerConnect，按用户各存一份：程序共用，数据各人一份&#x0A;。" Localizable="yes" />
+  <String Id="ScopePathEveryone" Value="所有用户：" Localizable="yes" />
+  <String Id="ScopePathJustMe" Value="当前用户：" Localizable="yes" />
+  <String Id="UninstallOption" Value="卸载 InnerConnect —— 移除程序" Localizable="yes" />
   <String Id="UserExitDescription" Value="你的系统没有被改动。想稍后再装，请重新运行本安装程序。" Localizable="yes" />
-  <String Id="UserExitTitle" Value="InnerConnect 安装向导已中断" Localizable="yes" />
-  <String Id="WelcomeDescription" Value="本安装程序将把 InnerConnect 安装到这台电脑上。&#x0D;&#x0A;&#x0D;&#x0A;点「下一步」继续，点「取消」放弃安装。" Localizable="yes" />
-  <String Id="WelcomeTitle" Value="欢迎使用 InnerConnect 安装向导" Localizable="yes" />
+  <String Id="UserExitTitle" Value="安装向导已中断" Localizable="yes" />
+  <String Id="WelcomeBody" Value="InnerConnect 用于发现内网资产、远程连接，并检查它们的安全状况。" Localizable="yes" />
+  <String Id="WelcomeFeatures" Value="·  扫描网段，建立主机、系统与开放端口的清单&#x0A;·  直接在工具内打开 RDP 与 SSH 会话&#x0A;·  检查暴露的服务、弱证书与缺失补丁&#x0A;·  生成可交付审计方的正式 PDF 评估报告" Localizable="yes" />
+  <String Id="WelcomeNote" Value="整个过程约需一分钟。资产清单、审计日志与报告全部留在本机。" Localizable="yes" />
+  <String Id="WelcomeSubtitle" Value="安装向导 - 版本 [ProductVersion]" Localizable="yes" />
+  <String Id="WelcomeTitle" Value="InnerConnect" Localizable="yes" />
 
 </WixLocalization>

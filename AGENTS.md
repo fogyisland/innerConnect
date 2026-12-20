@@ -1102,6 +1102,114 @@ MSI 自带的维护模式要靠内置界面才触发；本项目自带界面，�
 > 已经装过再跑一次安装包，MSI 会以 1302 拒绝，除非给出 `REINSTALL`——
 > 所以「已安装」这件事本身就要触发 `REINSTALL`，不只是点了「修复」才触发。
 
+### 13.38 安装作用域：必须在 CostFinalize 之前定下来
+
+「仅当前用户 / 为所有用户」这个选择，以前两个选项装出来是**同一个目录**——
+用户以为选了没用。根因有三层，缺一不可。
+
+**一、`Scope="perUser"` 的包根本不能装成全机器版。**
+
+包改成**双用途包**（不写 `Scope` 属性），MSI 才允许 per-user / per-machine 两种作用域。
+
+**二、作用域要在 `CostFinalize` 之前定下来。**
+
+`CostFinalize`（序列 1000）是客户端结算成本、**解析目录**、决定安装模式
+（per-user 还是 per-machine，也就是注册表写哪个 hive、快捷方式落哪）的时刻。
+用户在那之后选什么都不算了。
+
+所以「安装选项」页排在**序列 950**，而不是原来的 1297。
+而且 MSI 把 `Before="CostFinalize"` 的动作排在 **994~999**，
+所以对话框还要排在这些动作**之前**（950 < 994）✓。
+
+**三、`SetDirectory` 用不了，只能用 `SetProperty`。**
+
+WiX v6 的 `<SetDirectory>` **没有** `Before`/`After`/`Sequence` 属性，
+只能待在默认序列 1500——那已经是 `CostFinalize` 之后，目录早定死了。
+
+`<SetProperty>` 是 type 51 动作，可以排在 `CostFinalize` 之前；
+把 `INSTALLFOLDER` 设成绝对路径，正是 Windows Installer 换安装目录的做法：
+
+```xml
+<SetProperty Id="INSTALLFOLDER" Action="SetInstallFolderMachine"
+             Value="[ProgramFiles64Folder]InnerConnect"
+             Before="CostFinalize" Sequence="both"
+             Condition="INSTALLSCOPE = &quot;1&quot;" />
+```
+
+条件里用 `INSTALLSCOPE`（用户的选择）而不是 `ALLUSERS`：
+两者由同批动作设置，谁先谁后不确定。
+
+**四、已经装过的时候不要碰 `ALLUSERS`。**
+
+修复一台按「为所有用户」装好的机器时，`ALLUSERS` 必须保持 1。
+条件里加上 `NOT (ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE)`。
+
+**五、安装标记要写两处。**
+
+per-user 装到 `HKCU\Software\InnerConnect`，per-machine 装到 `HKLM\Software\InnerConnect`，
+两处都搜——只看一处的话，管理员装了全机器版之后，
+另一个用户再跑安装包会当成没装过，然后撞上 1638。
+
+两个搜索**刻意分成两个属性**：合成一个的话，
+一个搜索失败会把另一个找到的值清掉。
+
+### 13.39 安装向导的界面：三个反直觉的地方
+
+**一、文字样式的语法是 `{&样式名}`，不是 `[样式名]`。**
+
+官方文档写的是「prefix with {style} or {&style}」，实测**只有带 & 的那种**被认出来：
+
+| 写法 | 结果 |
+|---|---|
+| `Text="AAA"` | 默认字体 |
+| `Text="[DlgBody]AAA"` | 方括号被当成**属性引用**，属性不存在就替换成空串——样式等于没写 |
+| `Text="{DlgBody}AAA"` | 花括号原样显示 |
+| `Text="{&DlgBody}AAA"` | **正确**：前缀去掉，字号/字体/粗细都生效 |
+
+`.wxs` 里 `&` 要写成 `&amp;`。
+`apply_strings.py` 的正则因此要匹配 `\{&amp;xxx\}`。
+
+`DefaultUIFont` 属性指向一个样式名后，**没有**样式前缀的控件
+（按钮、单选框、复选框）也会用它——整个界面的字体才统一。
+
+另外 WiX v6 的 `<TextStyle>` **不接受** `Color` 属性（v3 有）。
+
+**二、Text 控件不会自动折行。**
+
+一行放不下，文字直接画到控件外面，被对话框右边缘切掉（不是折行）。
+所以每段正文都必须**手工排版换行**。
+文案由脚本按控件宽度自动折行（`installer/tools/apply_strings.py` 的同款算法），
+改文案后跑一遍宽度检查。
+
+**三、WiX v6 的 `<Control>` 没有 `Condition` 属性。**
+
+想按条件显示/隐藏控件，只能改用别的方式
+（本项目用两个控件分别写两条作用域的安装路径，靠并排摆放区分）。
+
+### 13.40 对话框尺寸与行高（实测）
+
+对话框统一 **769 x 577**（4:3，约 800 物理像素高，横向宽于高）。
+
+DLU（安装程序单位）在 96 DPI 下约等于 1 个逻辑像素，实测行高：
+
+| 字号 | 行高 | 用途 |
+|---|---|---|
+| 16 号 | 40 DLU | 页面标题 |
+| 12 号 | 30 DLU | 分节小标题 |
+| 11 号 | 28 DLU | 正文 |
+| 10 号 | 25 DLU | 说明、许可证 |
+
+控件高度 = 行数 × 行高 **+ 一行留白**，否则最后一行贴着控件下边缘，
+看起来就像被裁掉了。
+
+半角字符宽度：16 号 10.8 px、12 号 8.1 px、11 号 7.4 px、10 号 6.7 px；
+全角字符约为半角的 2.35 倍。
+
+> 排查用的两个小知识：
+> MSI 的安装向导对话框的窗口类名是 **`MsiDialogNoCloseClass`**（不是 `#32770`）；
+> `PrintWindow` 抓不到按钮，而且会把静态文字画偏——**量尺寸要用
+> `GetWindowRect`，别信截图**。
+
 ## 待实现
 
 RDP 网关与证书导入已实现，设计与踩过的坑见 `docs/待实现-RDP网关与证书导入.md`

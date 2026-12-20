@@ -5,28 +5,47 @@
 
   Why this file looks the way it does
   ...................................
-  * **Per-user install only.**  The package is scoped per user
-    (Scope="perUser"): it installs into %LOCALAPPDATA%\Programs\InnerConnect
-    and never needs administrator rights.
+  * **Dual-scope package.**  The user picks "for the current user" or "for
+    everyone on this computer" on the options page.  Both install the *same*
+    program (same ProductCode), so they can never coexist - Windows Installer
+    does not allow one product to be installed twice under different scopes
+    (error 1638).
 
-    An earlier version offered "just me" vs. "everyone on this computer".
-    That was wrong on two counts:
+    The package therefore has **no Scope attribute**: a dual-purpose package
+    can be installed per-user or per-machine.  `Scope="perUser"` would pin
+    every install to the user profile, and the "for everyone" option would
+    silently do nothing.
 
-      1. The program keeps its settings, its asset database, its audit
-         logs and its reports in a folder **of its own**, so a shared
-         installation under Program Files is not a shared installation at
-         all - every user would end up with their own data anyway.  The
-         only thing "everyone" buys is a program folder that nobody may
-         modify, which is the part the data does *not* live in.
-      2. Making the package dual-purpose is what breaks installation.
-         Windows Installer then resolves the standard directories
-         (ProgramMenuFolder, DesktopFolder) to their **all-users**
-         locations - C:\ProgramData\... and C:\Users\Public\Desktop -
-         and a normal user cannot write there.  The install dies with
-         "there is a problem with this installation package".
+  * **The scope must be chosen BEFORE CostFinalize.**
 
-    One scope, one location, no elevation, no shared folders: the
-    installer cannot get into a state where it fails for lack of rights.
+    CostFinalize (sequence 1000) is where the client settles the install
+    cost, resolves the target directories and decides the install mode
+    (per-user vs per-machine, i.e. which registry hive and which shortcut
+    folders are used).  Everything the user chooses afterwards is ignored.
+
+    That is why the options page sits at sequence 950 - before CostFinalize -
+    and not after it.  An earlier version showed it at 1297, so the choice
+    arrived too late: both options produced the same install path.
+
+  * **ALLUSERS and INSTALLFOLDER are set with SetProperty actions.**
+
+    `SetDirectory` cannot be used here: WiX v6 gives it no Before/After/Sequence
+    attributes, so it always runs at its default sequence (1500) - *after*
+    CostFinalize, when the target path is already fixed.  A SetProperty
+    action (a type 51 custom action) can be scheduled before CostFinalize in
+    both the UI and the execute sequence, and setting the INSTALLFOLDER
+    property to an absolute path is exactly how Windows Installer moves the
+    install directory.
+
+  * **The install marker lives in two places.**  A per-user install writes
+    HKCU\Software\InnerConnect, a per-machine install writes
+    HKLM\Software\InnerConnect.  Both are searched, so the wizard notices an
+    existing installation no matter which scope was used, and for which user.
+
+    The two searches deliberately stay in two separate properties.  A single
+    property would mean a failed search clearing the value found by the
+    other one, and the "already installed" flag would then depend on the
+    order AppSearch happens to run them in.
 
   * English and Chinese wizards.  The text lives in Strings.en-US.wxl /
     Strings.zh-CN.wxl and is substituted into the .wxs by
@@ -63,7 +82,6 @@
            Version="$(ProductVersion)"
            ProductCode="$(ProductCode)"
            UpgradeCode="{9B4F2C74-4D2E-4B8E-9E1C-6C4F0A9D5B31}"
-           Scope="perUser"
            Language="$(PackageLanguage)"
            Codepage="936"
            InstallerVersion="500"
@@ -84,19 +102,26 @@
     <Property Id="ARPCOMMENTS" Value="InnerConnect - internal network asset discovery and security audit tool." />
 
     <!-- ========================== Directory layout ======================== -->
+    <!--
+        The default target is the per-user program folder.  The "for
+        everyone" option moves it to Program Files with a SetProperty action
+        (see below) - the Directory table itself cannot express "one of
+        these two, depending on a property".
+    -->
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">
         <Directory Id="INSTALLFOLDER" Name="InnerConnect" />
       </Directory>
     </StandardDirectory>
 
-    <!-- Start Menu / Desktop.
+    <!--
+        Start Menu / Desktop.
 
-         Scope="perUser" means these resolve to the **current user's** own
-         folders: %AppData%\Microsoft\Windows\Start Menu\Programs and the
-         user's Desktop.  Nothing outside the user's profile is written, so
-         the install never needs administrator rights and cannot fail for
-         lack of them.
+        These resolve to the *current user's* folders for a per-user install
+        (%AppData%\Microsoft\Windows\Start Menu\Programs, the user's
+        desktop) and to the machine-wide ones for a per-machine install
+        (C:\ProgramData\..., C:\Users\Public\Desktop).  Which one it is
+        follows ALLUSERS, so the same authoring serves both scopes.
     -->
     <StandardDirectory Id="ProgramFiles64Folder" />
     <StandardDirectory Id="ProgramMenuFolder" />
@@ -115,12 +140,16 @@
          修复走标准的 REINSTALL 属性（重新校验并重装文件）。
          卸载走 REMOVE=ALL（功能项被移除，等于卸载）。
 
+         标记分两处：per-user 装在 HKCU，per-machine 装在 HKLM。
+         两个都要查——只看一个的话，管理员装了全机器版之后，
+         另一个用户再跑安装包就会当成没装过，然后撞上 1638。
+
          ## ProductCode 必须固定
 
          ProductCode 由版本号推出来（构建脚本算），不是随机 GUID。
          随机 GUID 的话，同一个版本重新构建出来的安装包 ProductCode 变了，
-         MajorUpgrade 会把「上一个自己」当成旧版本卸载——而那个旧版本
-         可能装在另一个位置，卸载失败，安装就以 1715
+         MajorUpgrade 会把「上一个自己」当成旧版本卸载——而那个旧版本可能
+         装在另一个位置，卸载失败，安装就以 1715
          （"无法安装此升级程序"）收场。
          固定之后：同版本重装是「维护」，跨版本才是「升级」。
     -->
@@ -132,11 +161,13 @@
                       Type="raw" />
     </Property>
 
-    <SetProperty Id="ALREADYINSTALLED"
-                 Value="1"
-                 Before="CostFinalize"
-                 Sequence="first"
-                 Condition="ALREADYINSTALLED_USER" />
+    <Property Id="ALREADYINSTALLED_MACHINE">
+      <RegistrySearch Id="SearchMachineInstallMarker"
+                      Root="HKLM"
+                      Key="Software\InnerConnect"
+                      Name="InstallFolder"
+                      Type="raw" />
+    </Property>
 
     <!-- 修复：让 MSI 校验并重装文件。
 
@@ -144,15 +175,37 @@
          除非给出 REINSTALL。所以「已安装」这件事本身就要触发 REINSTALL，
          不只是点了「修复」才触发——没点修复时用户可能只是想重装一遍。
     -->
-    <SetProperty Id="REINSTALL" Value="ALL" Before="CostFinalize" Sequence="both" Condition="ALREADYINSTALLED = &quot;1&quot; AND MAINTENANCEACTION = &quot;1&quot;" />
-    <SetProperty Id="REINSTALLMODE" Value="v" Before="CostFinalize" Sequence="both" Condition="ALREADYINSTALLED = &quot;1&quot; AND MAINTENANCEACTION = &quot;1&quot;" />
+    <SetProperty Id="REINSTALL"
+                 Action="SetREINSTALL"
+                 Value="ALL"
+                 Before="CostFinalize"
+                 Sequence="both"
+                 Condition="(ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE) AND MAINTENANCEACTION = &quot;1&quot;" />
+    <SetProperty Id="REINSTALLMODE"
+                 Action="SetREINSTALLMODE"
+                 Value="v"
+                 Before="CostFinalize"
+                 Sequence="both"
+                 Condition="(ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE) AND MAINTENANCEACTION = &quot;1&quot;" />
 
     <!-- 卸载：REMOVE=ALL 让 MSI 移除全部功能项（等于卸载，且不重新装） -->
-    <SetProperty Id="REMOVE" Value="ALL" Before="CostFinalize" Sequence="both" Condition="MAINTENANCEACTION = &quot;2&quot;" />
+    <SetProperty Id="REMOVE"
+                 Action="SetREMOVE"
+                 Value="ALL"
+                 Before="CostFinalize"
+                 Sequence="both"
+                 Condition="MAINTENANCEACTION = &quot;2&quot;" />
 
     <!-- 维护页的动作：1 = 修复，2 = 卸载。默认 1。
          （单选组的默认选中项是最后一个，所以「修复」在界面上排在下面。） -->
     <Property Id="MAINTENANCEACTION" Value="1" Secure="yes" />
+
+    <!-- 许可协议必须由用户在界面上勾选接受。
+
+         Secure="yes" 表示命令行传不进来：脚本化安装拿不到这个值，
+         也就没法替用户"同意"。界面上的复选框照样能写它。
+    -->
+    <Property Id="EULAACCEPTED" Secure="yes" />
 
     <!-- ==================================================================
          安装作用域：仅当前用户 / 为所有用户
@@ -173,27 +226,70 @@
          MSI 的单选组**默认选中最后一个**单选项。所以「仅当前用户（推荐）」
          必须排在最后，默认才落在它上面——否则默认会变成「为所有用户」，
          装进 Program Files，普通用户没写权限就直接装不上。
-    -->
-    <Property Id="INSTALLSCOPE" Value="2" Secure="yes" />
 
-    <SetProperty Id="ALLUSERS"
-                 Action="SetAllUsersPerUser"
-                 Value="2"
-                 Before="CostFinalize"
-                 Sequence="both"
-                 Condition="INSTALLSCOPE = &quot;2&quot;" />
+         ## 这三个动作必须排在 CostFinalize 之前
+
+         作用域决定三件事：ALLUSERS（per-user / per-machine）、
+         INSTALLFOLDER（装到哪）、以及注册表标记写进哪个 hive。
+         CostFinalize 一过，客户端就把这些定死了，后面再改都没用。
+
+         所以「安装选项」页排在 950，SetProperty 也用
+         Before="CostFinalize" 排到 999。
+
+         ## 已经装过的时候不要碰 ALLUSERS
+
+         修复一台已经按「为所有用户」装好的机器时，ALLUSERS 必须保持
+         安装时的值（1）。如果这里按默认的 INSTALLSCOPE=2 把它改成 2，
+         MSI 会认为「同一个产品被换了安装范围」，直接报 1638。
+
+         条件里直接用两个搜索属性，而不是合并出来的 ALREADYINSTALLED：
+         搜索在 AppSearch（序列 400）就完成了，SetProperty（999）
+         一定看得到；而合并出来的属性要靠另一个 SetProperty 来写，
+         两个「排在 CostFinalize 之前」的动作谁先谁后并不确定。
+    -->
+    <Property Id="INSTALLSCOPE" Value="2" />
 
     <SetProperty Id="ALLUSERS"
                  Action="SetAllUsersPerMachine"
                  Value="1"
                  Before="CostFinalize"
                  Sequence="both"
-                 Condition="INSTALLSCOPE = &quot;1&quot;" />
+                 Condition="INSTALLSCOPE = &quot;1&quot; AND NOT (ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE)" />
 
-    <!-- 安装目录随作用域走：仅当前用户装到用户目录，为所有用户装到 Program Files。 -->
-    <SetDirectory Id="INSTALLFOLDER"
+    <SetProperty Id="ALLUSERS"
+                 Action="SetAllUsersPerUser"
+                 Value="2"
+                 Before="CostFinalize"
+                 Sequence="both"
+                 Condition="INSTALLSCOPE = &quot;2&quot; AND NOT (ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE)" />
+
+    <!-- 安装目录随作用域走：仅当前用户装到用户目录，为所有用户装到 Program Files。
+
+         这里用 SetProperty 而不是 SetDirectory：WiX v6 的 SetDirectory 没有
+         Before/After/Sequence，只能排在默认的 1500——那已经是 CostFinalize
+         之后，目录早就定死了。SetProperty 是 type 51 动作，可以排在
+         CostFinalize 之前；把 INSTALLFOLDER 设成绝对路径，正是 Windows
+         Installer 换安装目录的做法。
+    -->
+    <SetProperty Id="INSTALLFOLDER"
+                 Action="SetInstallFolderMachine"
                  Value="[ProgramFiles64Folder]InnerConnect"
-                 Condition="ALLUSERS = &quot;1&quot;" />
+                 Before="CostFinalize"
+                 Sequence="both"
+                 Condition="INSTALLSCOPE = &quot;1&quot; AND NOT (ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE)" />
+
+    <!--
+        DefaultUIFont 指向一个 TextStyle 名字：**没有**样式前缀的控件
+        （按钮、单选框、复选框）都用这个样式。
+
+        设了它，整个界面的字体才是一致的——否则按钮是系统 UI 字体、
+        正文是雅黑，两种字形放在一起会很难看。
+    -->
+    <Property Id="DefaultUIFont" Value="DlgBody" />
+
+    <!-- 桌面快捷方式默认勾上（大多数安装包都是这个默认）。
+         没有 Secure，命令行仍然可以传 DESKTOPSHORTCUT=0 取消。 -->
+    <Property Id="DESKTOPSHORTCUT" Value="1" />
 
     <!-- ============================== Feature ============================= -->
     <Feature Id="InnerConnectApplication"
@@ -211,6 +307,39 @@
     <UI Id="InnerConnectUI">
 
       <!--
+          文字样式。
+
+          MSI 对话框的默认字体是系统 UI 字体（小号），几行说明文字挤在
+          一起很难读。这里把文字分成四档，字号放大、字体统一：
+
+            DlgTitle     16 号 加粗  —— 页面标题
+            DlgSubtitle  12 号 加粗  —— 分节小标题
+            DlgBody      11 号 常规  —— 正文
+            DlgNote      10 号 常规  —— 补充说明
+
+          字体名（FaceName）也放在语言包里：Segoe UI 没有汉字字形，
+          中文会回退到宋体（衬线），和旁边的英文混在一起非常难看。
+          中文包用「Microsoft YaHei UI」（黑体，Windows 自带），
+          英文包保持 Segoe UI。
+
+          样式名写在文字前面（{&DlgTitle}文字），Windows Installer
+          认得这个约定：它会用 TextStyle 表里定义的字号渲染这段文字，
+          并把前缀本身去掉。
+
+          **必须带 &**（写成 {&DlgTitle}）：实测只有这一种形式会被认出来。
+          写成 [DlgTitle] 会被当成属性引用——属性不存在，替换成空串，
+          样式等于没写；写成 {DlgTitle} 则原样显示花括号。
+          .wxs 里 & 要转义成 &amp;。
+
+          注意：WiX v6 的 TextStyle **不接受** Color 属性（v3 有），
+          只认 FaceName / Size / Bold / Italic / Underline / Strike。
+      -->
+      <TextStyle Id="DlgTitle" FaceName="[!DlgFont]" Size="16" Bold="yes" Italic="no" Underline="no" Strike="no" />
+      <TextStyle Id="DlgSubtitle" FaceName="[!DlgFont]" Size="12" Bold="yes" Italic="no" Underline="no" Strike="no" />
+      <TextStyle Id="DlgBody" FaceName="[!DlgFont]" Size="11" Bold="no" Italic="no" Underline="no" Strike="no" />
+      <TextStyle Id="DlgNote" FaceName="[!DlgFont]" Size="10" Bold="no" Italic="no" Underline="no" Strike="no" />
+
+      <!--
           Dialog chain.
 
           ## The rule that cost the first release its install
@@ -226,6 +355,19 @@
 
           Forward navigation therefore uses `EndDialog Value="Return"`;
           `NewDialog` is only used for the "Cancel" confirmation.
+
+          ## 页面顺序
+
+          910 维护页   （已经装过：修复 / 卸载）
+          920 欢迎页
+          930 许可协议
+          950 安装选项   ← 作用域在这里定，必须早于 SetProperty（994）与
+                           CostFinalize（1000）
+          1000 CostFinalize（结算成本、解析目录、决定 per-user / per-machine）
+
+          「排在 CostFinalize 之前」还不够：MSI 把 Before="CostFinalize"
+          的动作排在 994~999，所以对话框必须排在它们**之前**，
+          用户的选择才写得到属性里。
       -->
       <InstallUISequence>
         <!--
@@ -234,9 +376,10 @@
             complementary and the sequence numbers differ (two `Show`
             actions with the same number is an ICE warning).
         -->
-        <Show Dialog="InnerConnectMaintenanceDlg" Sequence="1295" Condition="ALREADYINSTALLED = &quot;1&quot;" />
-        <Show Dialog="InnerConnectWelcomeDlg" Sequence="1296" Condition="NOT ALREADYINSTALLED = &quot;1&quot;" />
-        <Show Dialog="InnerConnectOptionsDlg" Sequence="1297" Condition="MAINTENANCEACTION = &quot;1&quot;" />
+        <Show Dialog="InnerConnectMaintenanceDlg" Sequence="910" Condition="ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE" />
+        <Show Dialog="InnerConnectWelcomeDlg" Sequence="920" Condition="NOT (ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE)" />
+        <Show Dialog="InnerConnectLicenseDlg" Sequence="930" Condition="NOT (ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE)" />
+        <Show Dialog="InnerConnectOptionsDlg" Sequence="950" Condition="NOT (ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE)" />
         <Show Dialog="InnerConnectVerifyReadyDlg" Sequence="1298" Condition="MAINTENANCEACTION = &quot;1&quot;" />
         <Show Dialog="InnerConnectExitDlg" OnExit="success" />
         <Show Dialog="InnerConnectUserExitDlg" OnExit="cancel" />
@@ -246,6 +389,14 @@
       <!-- Forward navigation: EndDialog / Return advances the sequence. -->
       <Publish Dialog="InnerConnectWelcomeDlg" Control="Next" Event="EndDialog" Value="Return" Order="1" />
       <Publish Dialog="InnerConnectWelcomeDlg" Control="Cancel" Event="SpawnDialog" Value="InnerConnectCancelDlg" Order="2" />
+
+      <!--
+          许可协议页的「下一步」必须先接受才能走。
+          条件不满足时点「下一步」没有反应——这是 MSI 的标准做法，
+          页面上有一行提示告诉用户要先勾上面的复选框。
+      -->
+      <Publish Dialog="InnerConnectLicenseDlg" Control="Next" Event="EndDialog" Value="Return" Order="1" Condition="EULAACCEPTED = &quot;1&quot;" />
+      <Publish Dialog="InnerConnectLicenseDlg" Control="Cancel" Event="SpawnDialog" Value="InnerConnectCancelDlg" Order="2" />
 
       <Publish Dialog="InnerConnectMaintenanceDlg" Control="Next" Event="EndDialog" Value="Return" Order="1" />
       <Publish Dialog="InnerConnectMaintenanceDlg" Control="Cancel" Event="SpawnDialog" Value="InnerConnectCancelDlg" Order="2" />
@@ -264,56 +415,112 @@
       <Publish Dialog="InnerConnectFatalErrorDlg" Control="Finish" Event="EndDialog" Value="Exit" Order="1" />
 
       <!-- ==================================================================
-           Welcome
+           欢迎页
+
+           版面：标题 / 副标题 / 分隔线 / 一句正文 / 四条要点 / 一句提示。
+           所有正文都是**手写换行**的——MSI 的 Text 控件不会自动折行，
+           一行放不下会被直接切掉。
            ================================================================== -->
-      <Dialog Id="InnerConnectWelcomeDlg" Width="370" Height="270" Title="[!DialogTitle]">
-        <Control Id="WelcomeTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="[!WelcomeTitle]" />
-        <Control Id="WelcomeDescription" Type="Text" X="25" Y="70" Width="320" Height="90" Transparent="yes" NoPrefix="yes" Text="[!WelcomeDescription]" />
-        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="[!BtnNext]" />
-        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Text="[!BtnCancel]" />
+      <Dialog Id="InnerConnectWelcomeDlg" Width="769" Height="577" Title="[!DialogTitle]">
+        <Control Id="WelcomeTitle" Type="Text" X="24" Y="40" Width="721" Height="40" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgTitle}[!WelcomeTitle]" />
+        <Control Id="WelcomeSubtitle" Type="Text" X="24" Y="86" Width="721" Height="30" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgSubtitle}[!WelcomeSubtitle]" />
+        <Control Id="WelcomeRule" Type="Line" X="24" Y="130" Width="721" Height="0" />
+
+        <Control Id="WelcomeBody" Type="Text" X="24" Y="146" Width="721" Height="56" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgBody}[!WelcomeBody]" />
+
+        <Control Id="WelcomeFeatures" Type="Text" X="24" Y="226" Width="721" Height="112" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgBody}[!WelcomeFeatures]" />
+
+        <Control Id="WelcomeNote" Type="Text" X="24" Y="362" Width="721" Height="50" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgNote}[!WelcomeNote]" />
+
+        <Control Id="Next" Type="PushButton" X="625" Y="530" Width="56" Height="24" Default="yes" Text="[!BtnNext]" />
+        <Control Id="Cancel" Type="PushButton" X="689" Y="530" Width="56" Height="24" Text="[!BtnCancel]" />
       </Dialog>
 
       <!-- ==================================================================
-           Maintenance (already installed): repair or uninstall
+           许可协议
+
+           协议正文放在 Text 控件里（不是属性）：Control 表的 Text 列
+           本身放得下一千多字，但 Text 控件**不能滚动**，所以正文必须
+           自己排好版——每行都不超过控件宽度，超出部分会被裁掉。
+
+           因此正文按固定宽度手写换行（中英文各排一遍），
+           不依赖控件自动折行。
            ================================================================== -->
-      <Dialog Id="InnerConnectMaintenanceDlg" Width="370" Height="270" Title="[!DialogTitle]">
-        <Control Id="MaintenanceTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="[!MaintenanceTitle]" />
-        <Control Id="MaintenanceDescription" Type="Text" X="25" Y="60" Width="320" Height="45" Transparent="yes" NoPrefix="yes" Text="[!MaintenanceDescription]" />
+      <Dialog Id="InnerConnectLicenseDlg" Width="769" Height="577" Title="[!DialogTitle]">
+        <Control Id="LicenseTitle" Type="Text" X="24" Y="40" Width="721" Height="40" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgTitle}[!LicenseTitle]" />
+        <Control Id="LicenseRule" Type="Line" X="24" Y="96" Width="721" Height="0" />
+
+        <Control Id="LicenseText" Type="Text" X="24" Y="112" Width="721" Height="340" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgNote}[!LicenseText]" />
+
+        <!--
+            「接受」用复选框而不是单选组：单选组的默认选中项是最后一个，
+            而许可协议**默认不能接受**。
+        -->
+        <Control Id="LicenseAccept" Type="CheckBox" X="24" Y="466" Width="721" Height="24"
+                 Property="EULAACCEPTED" CheckBoxValue="1" Text="[!LicenseAccept]" />
+        <Control Id="LicenseHint" Type="Text" X="24" Y="496" Width="721" Height="24" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgNote}[!LicenseHint]" />
+
+        <Control Id="Next" Type="PushButton" X="625" Y="530" Width="56" Height="24" Default="yes" Text="[!BtnNext]" />
+        <Control Id="Cancel" Type="PushButton" X="689" Y="530" Width="56" Height="24" Text="[!BtnCancel]" />
+      </Dialog>
+
+      <!-- ==================================================================
+           维护页（已经装过了）：修复 / 卸载
+           ================================================================== -->
+      <Dialog Id="InnerConnectMaintenanceDlg" Width="769" Height="577" Title="[!DialogTitle]">
+        <Control Id="MaintenanceTitle" Type="Text" X="24" Y="40" Width="721" Height="40" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgTitle}[!MaintenanceTitle]" />
+        <Control Id="MaintenanceRule" Type="Line" X="24" Y="96" Width="721" Height="0" />
+
+        <Control Id="MaintenanceBody" Type="Text" X="24" Y="110" Width="721" Height="56" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgBody}[!MaintenanceBody]" />
 
         <!--
             默认动作是「修复」，所以「修复」必须排在最后（MSI 的单选组
             默认选中最后一项）。用单选组而不是复选框：复选框的默认值
             不可控，万一默认变成卸载，后果比装不上严重得多。
         -->
-        <Control Id="MaintenanceGroup" Type="RadioButtonGroup" Property="MAINTENANCEACTION" X="32" Y="112" Width="310" Height="40">
+        <Control Id="MaintenanceGroup" Type="RadioButtonGroup" Property="MAINTENANCEACTION" X="30" Y="190" Width="430" Height="48">
           <RadioButtonGroup>
-            <RadioButton Value="2" Text="[!UninstallOption]" X="8" Y="0" Width="300" Height="17" />
-            <RadioButton Value="1" Text="[!RepairOption]" X="8" Y="20" Width="300" Height="17" />
+            <RadioButton Value="2" Text="[!UninstallOption]" X="8" Y="0" Width="418" Height="24" />
+            <RadioButton Value="1" Text="[!RepairOption]" X="8" Y="24" Width="418" Height="24" />
           </RadioButtonGroup>
         </Control>
 
-        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="[!BtnNext]" />
-        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Text="[!BtnCancel]" />
+        <Control Id="MaintenanceNote" Type="Text" X="24" Y="260" Width="721" Height="150" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgNote}[!MaintenanceNote]" />
+
+        <Control Id="Next" Type="PushButton" X="625" Y="530" Width="56" Height="24" Default="yes" Text="[!BtnNext]" />
+        <Control Id="Cancel" Type="PushButton" X="689" Y="530" Width="56" Height="24" Text="[!BtnCancel]" />
       </Dialog>
 
       <!-- ==================================================================
-           Options: desktop shortcut
+           安装选项：作用域 + 桌面快捷方式
+
+           这一页排在 CostFinalize 之前（序列 950）：在这里选的作用域
+           才会真的决定装到用户目录还是 Program Files。
+
+           两个作用域**各自把安装路径写在右边**——不然用户选了之后
+           不知道东西会装到哪去。
            ================================================================== -->
-      <Dialog Id="InnerConnectOptionsDlg" Width="370" Height="270" Title="[!DialogTitle]">
-        <Control Id="OptionsTitle" Type="Text" X="15" Y="6" Width="330" Height="15" Transparent="yes" NoPrefix="yes" Text="[!OptionsTitle]" />
-        <Control Id="OptionsDescription" Type="Text" X="25" Y="30" Width="320" Height="18" Transparent="yes" NoPrefix="yes" Text="[!OptionsDescription]" />
+      <Dialog Id="InnerConnectOptionsDlg" Width="769" Height="577" Title="[!DialogTitle]">
+        <Control Id="OptionsTitle" Type="Text" X="24" Y="40" Width="721" Height="40" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgTitle}[!OptionsTitle]" />
+        <Control Id="OptionsRule" Type="Line" X="24" Y="96" Width="721" Height="0" />
+
+        <Control Id="OptionsSubtitle" Type="Text" X="24" Y="110" Width="721" Height="30" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgSubtitle}[!OptionsSubtitle]" />
 
         <!--
             作用域选择。「仅当前用户（推荐）」排在**最后**——
             MSI 的单选组默认选中最后一项，顺序反了默认就会装进
             Program Files，普通用户没写权限就直接装不上。
         -->
-        <Control Id="ScopeGroup" Type="RadioButtonGroup" Property="INSTALLSCOPE" X="25" Y="58" Width="320" Height="40">
+        <Control Id="ScopeGroup" Type="RadioButtonGroup" Property="INSTALLSCOPE" X="30" Y="156" Width="380" Height="48">
           <RadioButtonGroup>
-            <RadioButton Value="1" Text="[!ScopeEveryone]" X="8" Y="0" Width="310" Height="17" />
-            <RadioButton Value="2" Text="[!ScopeJustMe]" X="8" Y="20" Width="310" Height="17" />
+            <RadioButton Value="1" Text="[!ScopeEveryone]" X="8" Y="0" Width="368" Height="24" />
+            <RadioButton Value="2" Text="[!ScopeJustMe]" X="8" Y="24" Width="368" Height="24" />
           </RadioButtonGroup>
         </Control>
+
+        <!-- 两个作用域各自会装到哪：直接用 MSI 的目录属性，路径永远是真的。 -->
+        <Control Id="ScopePathEveryone" Type="Text" X="420" Y="156" Width="325" Height="24" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgNote}[!ScopePathEveryone] [ProgramFiles64Folder]InnerConnect" />
+        <Control Id="ScopePathJustMe" Type="Text" X="420" Y="180" Width="325" Height="24" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgNote}[!ScopePathJustMe] [LocalAppDataFolder]Programs\InnerConnect" />
 
         <!--
             勾选框要写 CheckBoxValue。
@@ -322,53 +529,72 @@
             不给 CheckBoxValue 那个值是空的，条件
             DESKTOPSHORTCUT = "1" 永远不成立，桌面快捷方式就永远不生成。
         -->
-        <Control Id="DesktopShortcut" Type="CheckBox" X="25" Y="108" Width="320" Height="18"
+        <Control Id="DesktopShortcut" Type="CheckBox" X="30" Y="218" Width="430" Height="24"
                  Property="DESKTOPSHORTCUT" CheckBoxValue="1" Text="[!DesktopShortcut]" />
 
-        <Control Id="OptionsNote" Type="Text" X="25" Y="138" Width="320" Height="40" Transparent="yes" NoPrefix="yes" Text="[!ScopeNote]" />
+        <Control Id="OptionsNote" Type="Text" X="24" Y="266" Width="721" Height="200" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgNote}[!ScopeNote]" />
 
-        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="[!BtnNext]" />
-        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Text="[!BtnCancel]" />
+        <Control Id="Next" Type="PushButton" X="625" Y="530" Width="56" Height="24" Default="yes" Text="[!BtnNext]" />
+        <Control Id="Cancel" Type="PushButton" X="689" Y="530" Width="56" Height="24" Text="[!BtnCancel]" />
       </Dialog>
 
       <!-- ==================================================================
-           Ready to install
+           准备安装
+
+           目录一栏用 [INSTALLFOLDER]：CostFinalize 之后它已经是最终路径，
+           两个作用域装到不同目录，这里显示的就是用户要看到的那个。
            ================================================================== -->
-      <Dialog Id="InnerConnectVerifyReadyDlg" Width="370" Height="270" Title="[!DialogTitle]">
-        <Control Id="ReadyTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="[!ReadyTitle]" />
-        <Control Id="ReadyDescription" Type="Text" X="25" Y="70" Width="320" Height="60" Transparent="yes" NoPrefix="yes" Text="[!ReadyDescription]" />
-        <Control Id="Install" Type="PushButton" X="212" Y="243" Width="80" Height="17" Default="yes" Text="[!BtnInstall]" />
-        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Text="[!BtnCancel]" />
+      <Dialog Id="InnerConnectVerifyReadyDlg" Width="769" Height="577" Title="[!DialogTitle]">
+        <Control Id="ReadyTitle" Type="Text" X="24" Y="40" Width="721" Height="40" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgTitle}[!ReadyTitle]" />
+        <Control Id="ReadyRule" Type="Line" X="24" Y="96" Width="721" Height="0" />
+
+        <Control Id="ReadyBody" Type="Text" X="24" Y="110" Width="721" Height="56" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgBody}[!ReadyBody]" />
+
+        <Control Id="ReadyPath" Type="Text" X="24" Y="190" Width="721" Height="28" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgBody}[!ReadyPathLabel] [INSTALLFOLDER]" />
+
+        <Control Id="ReadyNote" Type="Text" X="24" Y="240" Width="721" Height="50" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgNote}[!ReadyNote]" />
+
+        <Control Id="Install" Type="PushButton" X="601" Y="530" Width="80" Height="24" Default="yes" Text="[!BtnInstall]" />
+        <Control Id="Cancel" Type="PushButton" X="689" Y="530" Width="56" Height="24" Text="[!BtnCancel]" />
       </Dialog>
 
       <!-- ==================================================================
-           Finish
+           完成
            ================================================================== -->
-      <Dialog Id="InnerConnectExitDlg" Width="370" Height="270" Title="[!DialogTitle]">
-        <Control Id="ExitTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="[!ExitTitle]" />
-        <Control Id="ExitDescription" Type="Text" X="25" Y="70" Width="320" Height="40" Transparent="yes" NoPrefix="yes" Text="[!ExitDescription]" />
-        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="[!BtnFinish]" />
+      <Dialog Id="InnerConnectExitDlg" Width="769" Height="577" Title="[!DialogTitle]">
+        <Control Id="ExitTitle" Type="Text" X="24" Y="40" Width="721" Height="40" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgTitle}[!ExitTitle]" />
+        <Control Id="ExitRule" Type="Line" X="24" Y="96" Width="721" Height="0" />
+
+        <Control Id="ExitBody" Type="Text" X="24" Y="110" Width="721" Height="112" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgBody}[!ExitDescription]" />
+
+        <Control Id="Finish" Type="PushButton" X="689" Y="530" Width="56" Height="24" Default="yes" Text="[!BtnFinish]" />
       </Dialog>
 
       <!-- ==================================================================
-           Cancel / user exit / fatal error
+           取消 / 用户退出 / 致命错误
            ================================================================== -->
-      <Dialog Id="InnerConnectCancelDlg" Width="260" Height="85" Title="[!DialogTitle]">
-        <Control Id="CancelText" Type="Text" X="48" Y="15" Width="194" Height="30" Text="[!CancelText]" />
-        <Control Id="Yes" Type="PushButton" X="72" Y="57" Width="56" Height="17" Text="[!BtnYes]" />
-        <Control Id="No" Type="PushButton" X="132" Y="57" Width="56" Height="17" Default="yes" Text="[!BtnNo]" />
+      <Dialog Id="InnerConnectCancelDlg" Width="769" Height="577" Title="[!DialogTitle]">
+        <Control Id="CancelText" Type="Text" X="24" Y="40" Width="721" Height="56" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgBody}[!CancelText]" />
+        <Control Id="Yes" Type="PushButton" X="501" Y="530" Width="110" Height="24" Text="[!BtnYes]" />
+        <Control Id="No" Type="PushButton" X="619" Y="530" Width="126" Height="24" Default="yes" Text="[!BtnNo]" />
       </Dialog>
 
-      <Dialog Id="InnerConnectUserExitDlg" Width="370" Height="270" Title="[!DialogTitle]">
-        <Control Id="UserExitTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="[!UserExitTitle]" />
-        <Control Id="UserExitDescription" Type="Text" X="25" Y="70" Width="320" Height="60" Transparent="yes" NoPrefix="yes" Text="[!UserExitDescription]" />
-        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Text="[!BtnFinish]" />
+      <Dialog Id="InnerConnectUserExitDlg" Width="769" Height="577" Title="[!DialogTitle]">
+        <Control Id="UserExitTitle" Type="Text" X="24" Y="40" Width="721" Height="40" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgTitle}[!UserExitTitle]" />
+        <Control Id="UserExitRule" Type="Line" X="24" Y="96" Width="721" Height="0" />
+
+        <Control Id="UserExitDescription" Type="Text" X="24" Y="110" Width="721" Height="84" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgBody}[!UserExitDescription]" />
+
+        <Control Id="Finish" Type="PushButton" X="689" Y="530" Width="56" Height="24" Default="yes" Text="[!BtnFinish]" />
       </Dialog>
 
-      <Dialog Id="InnerConnectFatalErrorDlg" Width="370" Height="270" Title="[!DialogTitle]">
-        <Control Id="FatalTitle" Type="Text" X="15" Y="15" Width="330" Height="30" Transparent="yes" NoPrefix="yes" Text="[!FatalTitle]" />
-        <Control Id="FatalDescription" Type="Text" X="25" Y="70" Width="320" Height="60" Transparent="yes" NoPrefix="yes" Text="[!FatalDescription]" />
-        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Text="[!BtnFinish]" />
+      <Dialog Id="InnerConnectFatalErrorDlg" Width="769" Height="577" Title="[!DialogTitle]">
+        <Control Id="FatalTitle" Type="Text" X="24" Y="40" Width="721" Height="40" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgTitle}[!FatalTitle]" />
+        <Control Id="FatalRule" Type="Line" X="24" Y="96" Width="721" Height="0" />
+
+        <Control Id="FatalDescription" Type="Text" X="24" Y="110" Width="721" Height="84" Transparent="yes" NoPrefix="yes" Text="{&amp;DlgBody}[!FatalDescription]" />
+
+        <Control Id="Finish" Type="PushButton" X="689" Y="530" Width="56" Height="24" Default="yes" Text="[!BtnFinish]" />
       </Dialog>
 
     </UI>
@@ -383,15 +609,27 @@
       <Files Include="$(PayloadDir)\**" />
     </ComponentGroup>
 
-    <!-- Start Menu shortcut + the install marker.
+    <!--
+        Start Menu shortcut + the install marker.
 
-         The marker (HKCU\Software\InnerConnect\InstallFolder) is also how
-         the installer knows that InnerConnect is already installed, which
-         is what turns the first page into the repair/uninstall page.
+        The marker (HKCU\Software\InnerConnect\InstallFolder for a per-user
+        install, HKLM\Software\InnerConnect\InstallFolder for a per-machine
+        one) is also how the installer knows that InnerConnect is already
+        installed, which is what turns the first page into the repair/uninstall
+        page.
+
+        A component needs a key path, and a shortcut cannot be one on its
+        own - so the marker doubles as the key path.  It has to live in the
+        hive that matches the install scope, hence one component per scope.
+
+        The per-user components test `ALLUSERS <> "1"` rather than
+        `ALLUSERS = "2"`: Windows Installer is free to normalise the
+        per-user value ("2") to an empty string, and `"" <> "1"` still
+        holds while `"" = "2"` would not.
     -->
     <ComponentGroup Id="ShortcutComponents" Directory="ProgramMenuFolder">
-      <Component Id="StartMenuShortcutComponent" Guid="{4C3A1B22-6F0B-4E3C-9E3B-1E9F5A7C2D10}">
-        <Shortcut Id="StartMenuShortcut"
+      <Component Id="StartMenuShortcutUserComponent" Guid="{4C3A1B22-6F0B-4E3C-9E3B-1E9F5A7C2D10}" Condition="ALLUSERS &lt;&gt; &quot;1&quot;">
+        <Shortcut Id="StartMenuShortcutUser"
                   Name="InnerConnect"
                   Icon="AppIcon"
                   Target="[INSTALLFOLDER]InnerConnect.exe"
@@ -399,6 +637,22 @@
                   Advertise="no"
                   Description="[!ProductDescription]" />
         <RegistryValue Root="HKCU"
+                       Key="Software\InnerConnect"
+                       Name="InstallFolder"
+                       Type="string"
+                       Value="[INSTALLFOLDER]"
+                       KeyPath="yes" />
+      </Component>
+
+      <Component Id="StartMenuShortcutMachineComponent" Guid="{4C3A1B22-6F0B-4E3C-9E3B-1E9F5A7C2D11}" Condition="ALLUSERS = &quot;1&quot;">
+        <Shortcut Id="StartMenuShortcutMachine"
+                  Name="InnerConnect"
+                  Icon="AppIcon"
+                  Target="[INSTALLFOLDER]InnerConnect.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Advertise="no"
+                  Description="[!ProductDescription]" />
+        <RegistryValue Root="HKLM"
                        Key="Software\InnerConnect"
                        Name="InstallFolder"
                        Type="string"
@@ -413,8 +667,8 @@
          stays false for a silent install unless the property is passed on
          the command line). -->
     <ComponentGroup Id="DesktopShortcutComponents" Directory="DesktopFolder">
-      <Component Id="DesktopShortcutComponent" Guid="{7E5D2C08-3A16-4B77-8B2E-5D0C9A4F1B62}" Condition="DESKTOPSHORTCUT = &quot;1&quot;">
-        <Shortcut Id="DesktopShortcut"
+      <Component Id="DesktopShortcutUserComponent" Guid="{7E5D2C08-3A16-4B77-8B2E-5D0C9A4F1B62}" Condition="ALLUSERS &lt;&gt; &quot;1&quot; AND DESKTOPSHORTCUT = &quot;1&quot;">
+        <Shortcut Id="DesktopShortcutUser"
                   Name="InnerConnect"
                   Icon="AppIcon"
                   Target="[INSTALLFOLDER]InnerConnect.exe"
@@ -422,6 +676,22 @@
                   Advertise="no"
                   Description="[!ProductDescription]" />
         <RegistryValue Root="HKCU"
+                       Key="Software\InnerConnect"
+                       Name="DesktopShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+
+      <Component Id="DesktopShortcutMachineComponent" Guid="{7E5D2C08-3A16-4B77-8B2E-5D0C9A4F1B63}" Condition="ALLUSERS = &quot;1&quot; AND DESKTOPSHORTCUT = &quot;1&quot;">
+        <Shortcut Id="DesktopShortcutMachine"
+                  Name="InnerConnect"
+                  Icon="AppIcon"
+                  Target="[INSTALLFOLDER]InnerConnect.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Advertise="no"
+                  Description="[!ProductDescription]" />
+        <RegistryValue Root="HKLM"
                        Key="Software\InnerConnect"
                        Name="DesktopShortcut"
                        Type="integer"

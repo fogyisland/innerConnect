@@ -6,36 +6,53 @@
   with [!StringId].  Localizable="yes" is required: without it the entry
   never reaches the language file and [!StringId] resolves to an empty
   string.
+
+  NOTE: the Windows Installer text control does NOT word-wrap.  A line that
+  is too long simply runs past the dialog and gets cut off, so every
+  paragraph here is hard-wrapped (see the generator script).
 -->
 <WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="en-US">
   <String Id="BtnCancel" Value="Cancel" Localizable="yes" />
   <String Id="BtnFinish" Value="&amp;Finish" Localizable="yes" />
   <String Id="BtnInstall" Value="&amp;Install" Localizable="yes" />
   <String Id="BtnNext" Value="&amp;Next" Localizable="yes" />
-  <String Id="BtnNo" Value="&amp;No" Localizable="yes" />
-  <String Id="BtnYes" Value="&amp;Yes" Localizable="yes" />
-  <String Id="CancelText" Value="Are you sure you want to cancel the InnerConnect installation?" Localizable="yes" />
+  <String Id="BtnNo" Value="&amp;Go back" Localizable="yes" />
+  <String Id="BtnYes" Value="&amp;Cancel install" Localizable="yes" />
+  <String Id="CancelText" Value="Cancel the InnerConnect installation?" Localizable="yes" />
   <String Id="DesktopShortcut" Value="Create a desktop shortcut" Localizable="yes" />
   <String Id="DialogTitle" Value="InnerConnect Setup" Localizable="yes" />
-  <String Id="ExitDescription" Value="InnerConnect has been installed. Click Finish to close the Setup Wizard." Localizable="yes" />
-  <String Id="ExitTitle" Value="Installation completed successfully" Localizable="yes" />
-  <String Id="FatalDescription" Value="The InnerConnect Setup Wizard ended prematurely because of an error. Your system has not been modified. To install InnerConnect at a later time, run this installer again." Localizable="yes" />
-  <String Id="FatalTitle" Value="InnerConnect Setup Wizard ended prematurely" Localizable="yes" />
-  <String Id="MaintenanceDescription" Value="Choose what to do with the existing installation." Localizable="yes" />
+  <String Id="DlgFont" Value="Segoe UI" Localizable="yes" />
+  <String Id="ExitDescription" Value="InnerConnect is ready to use. Start it from the Start menu or from the shortcut on your desktop.&#x0A;Your asset database, settings and reports have been created - see &quot;Getting Started&quot; in the help&#x0A;for the first steps." Localizable="yes" />
+  <String Id="ExitTitle" Value="Installation complete" Localizable="yes" />
+  <String Id="FatalDescription" Value="The InnerConnect setup wizard ended prematurely because of an error. Your system has not been&#x0A;modified. Run this installer again to install InnerConnect later." Localizable="yes" />
+  <String Id="FatalTitle" Value="Setup ended prematurely" Localizable="yes" />
+  <String Id="LicenseAccept" Value="I have read and accept the terms of the license agreement" Localizable="yes" />
+  <String Id="LicenseHint" Value="Tick the box to continue, or Cancel to abort the installation." Localizable="yes" />
+  <String Id="LicenseText" Value="InnerConnect - Inner Network Asset and Security Tool&#x0A;License Agreement&#x0A;&#x0A;1. Grant of use. Free for use inside your own organization, to discover and manage assets on networks you&#x0A;own or may assess.&#x0A;2. Authorization. Scan, audit and connect only to systems for which you hold the owner's written permission&#x0A;; you accept all liability for any unauthorized use.&#x0A;3. No warranty. Provided &quot;as is&quot;, without warranty of any kind; all risk as to quality and performance&#x0A;rests with you.&#x0A;4. Liability. The author and copyright holders are not liable for any claim or damage arising from the use&#x0A;of this software.&#x0A;5. Data and privacy. Inventory, logs and reports stay on this machine. Nothing is uploaded, except the&#x0A;vulnerability feed you download.&#x0A;6. Confidentiality. Reports may contain sensitive data; protecting and distributing them is your&#x0A;responsibility.&#x0A;7. Termination. This license ends automatically if you break its terms; you must then stop using the&#x0A;software and remove all copies of it.&#x0A;&#x0A;Clicking Next confirms that you have read and accepted these terms." Localizable="yes" />
+  <String Id="LicenseTitle" Value="License Agreement" Localizable="yes" />
+  <String Id="MaintenanceBody" Value="InnerConnect is already installed on this computer. Choose what to do with the existing&#x0A;installation." Localizable="yes" />
+  <String Id="MaintenanceNote" Value="Repair reinstalls the program files and recreates the shortcuts; your settings and data are left untouched.&#x0A;Uninstall removes the program, the shortcuts and the install marker, but keeps your data files in place." Localizable="yes" />
   <String Id="MaintenanceTitle" Value="InnerConnect is already installed" Localizable="yes" />
-  <String Id="OptionsDescription" Value="Who can use InnerConnect?" Localizable="yes" />
+  <String Id="OptionsSubtitle" Value="Choose who can use InnerConnect on this computer." Localizable="yes" />
   <String Id="OptionsTitle" Value="Setup Options" Localizable="yes" />
   <String Id="ProductDescription" Value="InnerConnect - internal network asset discovery and security audit tool." Localizable="yes" />
-  <String Id="ReadyDescription" Value="Click Install to begin the installation.&#x0D;&#x0A;&#x0D;&#x0A;Click Cancel to exit the Setup Wizard." Localizable="yes" />
-  <String Id="ReadyTitle" Value="Ready to install InnerConnect" Localizable="yes" />
-  <String Id="RepairOption" Value="Repair the installation (revalidate and reinstall the program files)" Localizable="yes" />
-  <String Id="ScopeEveryone" Value="Install for everyone on this computer (Program Files, requires administrator rights)" Localizable="yes" />
-  <String Id="ScopeJustMe" Value="Install for the current user only (no administrator rights needed)" Localizable="yes" />
-  <String Id="ScopeNote" Value="InnerConnect keeps its settings, its asset database, its audit logs and its reports in its own program folder - copying that folder is a complete backup." Localizable="yes" />
-  <String Id="UninstallOption" Value="Uninstall InnerConnect" Localizable="yes" />
-  <String Id="UserExitDescription" Value="Your system has not been modified. To install InnerConnect at a later time, run this installer again." Localizable="yes" />
-  <String Id="UserExitTitle" Value="InnerConnect Setup Wizard was interrupted" Localizable="yes" />
-  <String Id="WelcomeDescription" Value="This installer installs InnerConnect on this computer.&#x0D;&#x0A;&#x0D;&#x0A;Click Next to continue, or Cancel to abort the installation." Localizable="yes" />
-  <String Id="WelcomeTitle" Value="Welcome to the InnerConnect Setup Wizard" Localizable="yes" />
+  <String Id="ReadyBody" Value="The program files are copied into the folder below, and the shortcuts are created for your&#x0A;account. Nothing else on this computer is modified." Localizable="yes" />
+  <String Id="ReadyNote" Value="Click Install to begin. The installation takes a minute or two; the program is not started automatically." Localizable="yes" />
+  <String Id="ReadyPathLabel" Value="Install folder:" Localizable="yes" />
+  <String Id="ReadyTitle" Value="Ready to install" Localizable="yes" />
+  <String Id="RepairOption" Value="Repair the existing installation - keeps your data" Localizable="yes" />
+  <String Id="ScopeEveryone" Value="For everyone on this computer (admin rights needed)" Localizable="yes" />
+  <String Id="ScopeJustMe" Value="For the current user only (no admin rights needed)" Localizable="yes" />
+  <String Id="ScopeNote" Value="Either way it is the same program. InnerConnect keeps its settings, its asset database, its audit logs and&#x0A;its reports in its own program folder, so copying that folder is a complete backup.&#x0A;A machine-wide install cannot write to Program Files, so its data goes to %LOCALAPPDATA%\InnerConnect&#x0A;instead: the program is shared, the data is yours." Localizable="yes" />
+  <String Id="ScopePathEveryone" Value="Everyone:" Localizable="yes" />
+  <String Id="ScopePathJustMe" Value="Just me:" Localizable="yes" />
+  <String Id="UninstallOption" Value="Uninstall InnerConnect - removes the program" Localizable="yes" />
+  <String Id="UserExitDescription" Value="Your system has not been modified. Run this installer again to install InnerConnect later." Localizable="yes" />
+  <String Id="UserExitTitle" Value="Setup was interrupted" Localizable="yes" />
+  <String Id="WelcomeBody" Value="InnerConnect discovers the assets on your internal network, connects to them, and audits their&#x0A;security posture." Localizable="yes" />
+  <String Id="WelcomeFeatures" Value="·  Scan a subnet and build an inventory of hosts, systems and ports&#x0A;·  Open RDP and SSH sessions without leaving the tool&#x0A;·  Check exposed services, weak certificates, missing patches&#x0A;·  Produce a formal PDF assessment you can hand to an auditor" Localizable="yes" />
+  <String Id="WelcomeNote" Value="The wizard takes about a minute. Your inventory, audit logs and reports stay on this machine." Localizable="yes" />
+  <String Id="WelcomeSubtitle" Value="Setup wizard - version [ProductVersion]" Localizable="yes" />
+  <String Id="WelcomeTitle" Value="InnerConnect" Localizable="yes" />
 
 </WixLocalization>

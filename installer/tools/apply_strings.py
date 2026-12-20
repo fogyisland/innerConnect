@@ -76,15 +76,36 @@ def main() -> int:
     missing: list[str] = []
 
     def replace(match: "re.Match[str]") -> str:
-        attribute, key = match.group(1), match.group(2)
+        attribute, style, key, tail = match.group(1), match.group(2), match.group(3), match.group(4)
         if key not in strings:
             missing.append(key)
             return match.group(0)
 
-        return f'{attribute}="{escape(strings[key])}"'
+        # 尾巴（tail）原样保留：那里可能放着运行时要格式化的属性引用，
+        # 例如 Text="[DlgBody][!ReadyPathLabel] [INSTALLFOLDER]"。
+        return f'{attribute}="{style}{escape(strings[key])}{tail}"'
 
-    # Text="[!Id]" / Title="[!Id]" / Description="[!Id]"
-    text = re.sub(r'\b(Text|Title|Description)="\[!(\w+)\]"', replace, text)
+    # Text="[!Id]" / Title="[!Id]" / Description="[!Id]" / FaceName="[!Id]"
+    #
+    # 文字前面可以带一个**文字样式前缀**，那是 MSI 自带的 TextStyle
+    # 机制：Windows Installer 看到 {&DlgBody} 就用 TextStyle 表里定义的
+    # 字体/字号渲染这段文字，并把前缀去掉。
+    #
+    # **前缀必须带 &**（.wxs 里写成 {&amp;DlgBody}）：
+    # 写成 [DlgBody] 会被当成属性引用（属性不存在就替换成空串，样式等于
+    # 没写），写成 {DlgBody} 则原样显示花括号——这两种都实测过。
+    #
+    # 占位符后面还可以跟一小段尾巴（尾巴里的 [PROPERTY] 由
+    # Windows Installer 在运行时解析），例如：
+    #   Text="{&amp;DlgBody}[!ReadyPathLabel] [INSTALLFOLDER]"
+    #
+    # FaceName 也走同一套替换：字体名按语言不同（中文包用雅黑，
+    # 英文包用 Segoe UI），所以放在语言包里。
+    text = re.sub(
+        r'\b(Text|Title|Description|FaceName)="((?:\{&amp;[A-Za-z0-9_]+\})?)\[!(\w+)\]([^"]*)"',
+        replace,
+        text,
+    )
 
     if missing:
         print("语言文件缺少这些字符串：" + ", ".join(sorted(set(missing))))
