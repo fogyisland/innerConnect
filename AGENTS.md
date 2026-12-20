@@ -1243,39 +1243,88 @@ WiX 的 `<Package>` **不写 `Scope` 时默认是 `perMachine`**，于是它往�
 | `Scope="perUser"` | **不写这一行**（也不写 `MSIINSTALLPERUSER`） | 不要 ✓ |
 
 `Scope="perUser"` 正是双作用域包需要的：**属性表里没有 ALLUSERS，
-MSI 才会在运行时按实际作用域决定**，而我们的 SetProperty
-（排在 `CostFinalize` 之前）把作用域钉死成用户选的那个。
+MSI 才不会在运行时把它当全机器产品**（缓存下来的包里写着 `ALLUSERS=1`，
+MSI 读的是缓存副本，不是当前包）。
 
 > WiX 不让手工声明 `ALLUSERS`（保留属性，重复声明直接报 WIX0091），
 > `Value=""` 也不行（WIX0006）。所以只能靠 `Scope="perUser"`。
 
-### 13.41b 双作用域包的标准写法：ALLUSERS=2 + MSIINSTALLPERUSER=1
+### 13.41b 作用域到底怎么选：**per-user 什么都不设，per-machine 设 ALLUSERS=1**
 
-`Scope="perUser"` 只是让 WiX 不再写 `ALLUSERS`，属性表里空着的话，
-**MSI 会按「当前用户有没有管理员权限」自己决定**——管理员跑安装向导，
-即使选了「仅当前用户」也会装成全机器 ✗。
+这一节是**实测出来的**，和微软文档《Single Package Authoring》的推荐写法
+不一样——照文档写会装不上。
 
-微软文档（ALLUSERS / MSIINSTALLPERUSER / Single Package Authoring）给的
-标准写法是：
+#### 文档推荐的写法（在 WiX v6 上用不了）
 
-| 位置 | 值 | 含义 |
-|---|---|---|
-| Property 表 | `ALLUSERS=2` | 让 MSI 把作用域的决定权交给 `MSIINSTALLPERUSER` |
-| Property 表 | `MSIINSTALLPERUSER=1` | 默认按用户安装 |
-| 运行时（选「为所有用户」） | `ALLUSERS=1` | per-machine 上下文（此时 `ALLUSERS != 2`，`MSIINSTALLPERUSER` 被忽略） |
+文档说双用途包应该在 Property 表里写 `ALLUSERS=2` + `MSIINSTALLPERUSER=1`，
+运行时用 `MSIINSTALLPERUSER=1`（per-user）/ `""`（per-machine）来切换。
 
-几条必须记住的规则：
+**前提是包本身不能是「UAC 兼容包」。** 而 `Scope="perUser"` 恰好会把它变成
+UAC 兼容包——WiX 源码（`Compiler_Package.cs`）：
 
-- 「If the value of the ALLUSERS property does not equal 2, the value of the
-  MSIINSTALLPERUSER property is ignored.」——所以 `ALLUSERS` 要保持 2，
-  不能设成 1 再指望 `MSIINSTALLPERUSER` 生效。
-- 「Windows Installer always resets the value of ALLUSERS to 1 when it installs
-  in the per-machine context and resets the value of ALLUSERS to an empty
-  string when it installs in the per-user context.」——所以运行中看到
-  `ALLUSERS` 变成 1 或空是**正常**的，不是出错。
-- `ALLUSERS=2` 时 MSI 会「重置 ALLUSERS 和安装上下文，取决于用户权限和
-  Windows 版本」——这就是为什么 `MSIINSTALLPERUSER=1` 必须和 `ALLUSERS=2`
-  配对使用。
+```csharp
+case "perUser":
+    isPerMachine = false;
+    sourceBits |= 8;          // ← summary info 的 WordCount 第 3 位
+    break;
+```
+
+bit 8 = 「这个包不需要提权」。MSI 见到这一位就会说：
+
+```
+MSIINSTALLPERUSER property is not valid for UAC compliant package.
+Ignoring the MSIINSTALLPERUSER property.
+```
+
+于是只剩 `ALLUSERS=2` 生效，而 `ALLUSERS=2` 的语义是
+**「当前用户是管理员就装全机器」**——本机账户在 `BUILTIN\Administrators` 里
+（即使没提权，MSI 看的是组成员身份），于是 MSI 判成 per-machine，
+非提权用户直接报 **1925**：
+
+```
+Product: InnerConnect -- Error 1925. You do not have sufficient privileges to
+complete this installation for all users of the machine.
+```
+
+**报错码 1708 是假象**——MSI 失败之后去重新打开安装源才报 1708，
+真正的原因是 1925。排查时一定要往**前面**找第一条错误码。
+
+WiX v6 既没有 `Scope="perUserOrMachine"`（v7 才有），
+也没有能单独控制那个 bit 的 `Package/@InstallPrivileges`，
+所以文档那套在 v6 上走不通。
+
+#### 实际能用的写法
+
+微软文档 ALLUSERS 一节里还有一条被忽略的规则：
+
+> If the ALLUSERS property value is not set, the system uses the
+> **per-user** installation context.
+
+于是：
+
+| 场景 | 属性表 | 运行时 | 结果 |
+|---|---|---|---|
+| 装「仅当前用户」 | **不写 ALLUSERS** | 不设 | per-user ✓（管理员也一样） |
+| 装「为所有用户」 | 不写 ALLUSERS | `SetProperty ALLUSERS=1` | per-machine ✓（弹 UAC） |
+| 修复/卸载 per-machine 装好的机器 | 不写 ALLUSERS | `SetProperty ALLUSERS=1`（按 HKLM 标记判断） | 保持 per-machine，不报 1730 |
+
+也就是说：**per-user 分支一个属性都不用设**。
+
+> 实测：per-user 安装 → 文件进 `%LOCALAPPDATA%\Programs\InnerConnect`、
+> 产品注册落在**用户 SID** 下的 UserData、非提权安装成功；
+> per-user 安装 → 非提权卸载 → 退出码 0、文件真被删掉、**不报 1730**。
+
+#### 两个已知现象（不是 bug）
+
+1. **per-user 安装的「应用和功能」条目写在 HKLM**，不是 HKCU。
+   用一个最小包（只有一个文件、只有 HKCU）复现过——只要 `Scope="perUser"`
+   且 ALLUSERS 不设，MSI 就这么写。**不影响功能**：非提权卸载照样成功、
+> 不报 1730（产品本身注册在用户 SID 下，MSI 认得它是 per-user）。
+2. **per-user 安装的组件在卸载时可能不删**，日志里是
+   `Disallowing uninstallation of component: {…} since another client exists`。
+   原因是**机器上有别的旧安装注册了同样的组件 GUID**
+   （WiX 按文件路径生成 GUID，载荷一样 GUID 就一样）。
+   旧安装的注册清干净就不会有这问题——**不是安装包的问题**。
 
 ### 13.41c 卸载时 REINSTALL 会把「卸载」变成「重装」
 

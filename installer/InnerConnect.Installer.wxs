@@ -21,9 +21,13 @@
         the ARP entry lands in HKLM, and the uninstall then demands
         administrator rights (error 1730).  A normal user simply cannot
         uninstall it.
-      - With no ALLUSERS in the Property table, MSI decides the scope at
-        run time, and our SetProperty action (scheduled before
-        CostFinalize) pins it to whatever the user picked.
+      - With no ALLUSERS in the Property table, MSI installs **per-user**
+        (documented behaviour: "If the ALLUSERS property value is not set,
+        the system uses the per-user installation context"), and that holds
+        even when the person running the wizard is an administrator.  The
+        "for everyone" option sets ALLUSERS=1 with a SetProperty action
+        scheduled before CostFinalize, which is what switches MSI over to
+        the per-machine context.
 
   * **The scope must be chosen BEFORE CostFinalize.**
 
@@ -317,23 +321,79 @@
          两个「排在 CostFinalize 之前」的动作谁先谁后并不确定。
     -->
     <!--
-        双作用域包的标准写法（微软文档 "Single Package Authoring"）：
+        双作用域包：per-user / per-machine 怎么选。
 
-          属性表：ALLUSERS=2 + MSIINSTALLPERUSER=1
-            -> 默认「仅当前用户」：注册在 HKCU，卸载不需要管理员权限；
-          选「为所有用户」：把 ALLUSERS 设成 1
-            -> per-machine 上下文（此时 ALLUSERS != 2，MSIINSTALLPERUSER 被忽略）。
+        ## 结论（2026-12-20 实测出来的）
 
-        属性表里**不能**有 ALLUSERS=1：MSI 读的是缓存下来的安装包，
-        那里写着 1 就会一律当 per-machine，卸载要管理员权限（错误 1730）。
-        WiX 只有在 Scope="perUser" 时才不写 ALLUSERS，这时才能自己声明 ALLUSERS=2。
+        **per-user 分支什么都不要设。**
+
+        属性表里没有 ALLUSERS（Scope="perUser" 时 WiX 不写它）时，
+        MSI 用的是 **per-user 安装上下文**——微软文档 ALLUSERS 写得很明确：
+
+            If the ALLUSERS property value is not set, the system uses the
+            per-user installation context.
+
+        而且这条**不看当前用户是不是管理员**：管理员跑安装向导、
+        选了「仅当前用户」，装出来的仍然是 per-user ✓
+
+        per-machine 分支才把 ALLUSERS 设成 1，MSI 随后会弹 UAC 要管理员凭据。
+
+        ## 为什么**不能**按文档写 ALLUSERS=2 + MSIINSTALLPERUSER=1
+
+        那确实是文档给「双用途包」的推荐写法，但有个前提：
+        **包本身不能是 UAC 兼容包**。
+
+        我们用 Scope="perUser" 授权，WiX 会给 summary info 的 WordCount
+        打上 bit 8（WiX 源码 Compiler_Package.cs：sourceBits |= 8），
+        意思是「这个包不需要提权」——也就是所谓的 UAC 兼容包。
+        MSI 见到这个位就会忽略 MSIINSTALLPERUSER：
+
+            MSIINSTALLPERUSER property is not valid for UAC compliant package.
+            Ignoring the MSIINSTALLPERUSER property.
+
+        于是只剩 ALLUSERS=2 生效，而 ALLUSERS=2 的语义是
+        「**当前用户是管理员就装全机器**」——
+        本机的账户在 Administrators 组里（即使没提权），
+        于是 MSI 判成 per-machine，非提权用户直接报 **1925**
+        （You do not have sufficient privileges to complete this installation
+        for all users of the machine），安装以 1603 收场。
+
+        顺带说明：报出来的错误码 1708 是**假象**——
+        MSI 失败之后去重新打开安装源才报 1708，真正的原因是 1925。
+
+        WiX v7 的 Scope="perUserOrMachine" 才是文档说的那种写法
+        （既不写 ALLUSERS，也不打 bit 8）；WiX v6 还没有这个取值，
+        也没有能单独控制那个位的 Package/@InstallPrivileges 属性。
+        所以在 v6 上只能用「不设 = per-user，设 1 = per-machine」这写法。
+
+        ## 三个动作必须排在 CostFinalize 之前
+
+        作用域决定两件事：ALLUSERS（per-user / per-machine）、
+        以及 INSTALLFOLDER（装到哪）。CostFinalize 一过，
+        客户端就把这些定死了，后面再改都没用。
+
+        所以「安装选项」页排在 950，SetProperty 也用
+        Before="CostFinalize" 排到 999。
+
+        ## 已经装过的时候不要碰 ALLUSERS
+
+        修复一台已经按「为所有用户」装好的机器时，ALLUSERS 必须保持
+        安装时的值（1）。如果这里按默认的 INSTALLSCOPE=2 把它清掉，
+        MSI 会认为「同一个产品被换了安装范围」，直接报 1638。
+
+        条件里直接用两个搜索属性，而不是合并出来的 ALREADYINSTALLED：
+        搜索在 AppSearch（序列 400）就完成了，SetProperty（999）
+        一定看得到；而合并出来的属性要靠另一个 SetProperty 来写，
+        两个「排在 CostFinalize 之前」的动作谁先谁后并不确定。
     -->
-    <Property Id="ALLUSERS" Value="2" />
-
-    <Property Id="MSIINSTALLPERUSER" Value="1" />
-
     <Property Id="INSTALLSCOPE" Value="2" />
 
+    <!--
+        per-machine：把 ALLUSERS 设成 1。
+
+        条件里排除「已经装过」：修复 / 卸载时不能改安装范围，
+        否则 MSI 报 1638（同一个产品不能既 per-user 又 per-machine）。
+    -->
     <SetProperty Id="ALLUSERS"
                  Action="SetAllUsersPerMachine"
                  Value="1"
@@ -341,12 +401,22 @@
                  Sequence="both"
                  Condition="INSTALLSCOPE = &quot;1&quot; AND NOT (ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE)" />
 
+    <!--
+        已经按「为所有用户」装过的机器：修复 / 卸载时必须**保持** per-machine。
+
+        ALLUSERS 不设 = per-user，所以对这种机器必须显式写回 1，
+        否则 MSI 会以为这个产品是 per-user 装的，卸载时报 1730
+        （「请 Administrator 移除此产品」）。
+
+        用 HKLM 标记判断（per-user 装的是 HKCU 标记）：
+        只有 HKLM 标记存在时才是 per-machine。
+    -->
     <SetProperty Id="ALLUSERS"
-                 Action="SetAllUsersPerUser"
-                 Value="2"
+                 Action="SetAllUsersExistingMachine"
+                 Value="1"
                  Before="CostFinalize"
                  Sequence="both"
-                 Condition="INSTALLSCOPE = &quot;2&quot; AND NOT (ALREADYINSTALLED_USER OR ALREADYINSTALLED_MACHINE)" />
+                 Condition="ALREADYINSTALLED_MACHINE AND NOT ALREADYINSTALLED_USER" />
 
     <!-- 安装目录随作用域走：仅当前用户装到用户目录，为所有用户装到 Program Files。
 
