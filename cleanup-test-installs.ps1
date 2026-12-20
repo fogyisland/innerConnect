@@ -1,12 +1,13 @@
+﻿$ErrorActionPreference = 'Continue'
+
 # 清掉这台机器上残留的 InnerConnect 测试安装（需要管理员权限）
 #
 # 这些是我在验证安装包时留下的：都是「全机器安装」，
 # 注册在 HKLM，卸载要管理员权限。它们不是发布版。
 #
-# 用法：右键这个脚本 ->「使用 PowerShell 运行」，或者在管理员 PowerShell 里
-#       执行 .\cleanup-test-installs.ps1
-
-$ErrorActionPreference = 'Continue'
+# 用法：在**管理员** PowerShell 里执行
+#     .\cleanup-test-installs.ps1
+# （右键这个脚本 ->「使用 PowerShell 运行」也行，但要先选「以管理员身份运行」）
 
 # 我测试时用过的 ProductCode（都是同一个 UpgradeCode 的临时包）
 $testCodes = @(
@@ -21,41 +22,54 @@ $testCodes = @(
     '{3A4B5C6D-7E8F-9A0B-1C2D-3E4F5A6B7C8D}'
 )
 
-# 找出现在系统里还登记着的 InnerConnect（不只上面这几个）
-$registered = @()
-foreach ($hive in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
-                    'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')) {
-    Get-ChildItem $hive -ErrorAction SilentlyContinue | ForEach-Object {
-        $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
-        if ($p.DisplayName -like '*InnerConnect*' -and $registered -notcontains $p.PSChildName) {
-            $registered += $p.PSChildName
+$uninstallHives = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+    'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
+)
+
+function Get-RegisteredInnerConnect {
+    $found = New-Object System.Collections.ArrayList
+    foreach ($hive in $uninstallHives) {
+        Get-ChildItem $hive -ErrorAction SilentlyContinue | ForEach-Object {
+            $prop = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
+            if ($prop.DisplayName -like '*InnerConnect*') {
+                [void]$found.Add([pscustomobject]@{
+                    Code    = $prop.PSChildName
+                    Where   = $hive
+                    Install = $prop.InstallLocation
+                })
+            }
         }
     }
+    return $found
 }
 
-Write-Host "系统里登记着 $($registered.Count) 个 InnerConnect：" -ForegroundColor Cyan
-$registered | ForEach-Object { Write-Host "  $_" }
+$registered = Get-RegisteredInnerConnect
 
 if ($registered.Count -eq 0) {
-    Write-Host '没有需要清理的条目。' -ForegroundColor Green
+    Write-Host '系统里没有登记着 InnerConnect，不需要清理。' -ForegroundColor Green
     return
+}
+
+Write-Host ("系统里登记着 {0} 个 InnerConnect：" -f $registered.Count) -ForegroundColor Cyan
+foreach ($item in $registered) {
+    Write-Host ("  {0}  {1}" -f $item.Code, $item.Install)
 }
 
 Write-Host ''
 Write-Host '开始卸载（会弹一次提权，请点「是」）……' -ForegroundColor Yellow
-foreach ($code in $registered) {
-    $process = Start-Process msiexec -ArgumentList @('/x', $code, '/qn') -Wait -PassThru -ErrorAction SilentlyContinue
-    Write-Host ("  {0} -> 退出码 {1}" -f $code, $process.ExitCode)
+foreach ($item in $registered) {
+    $process = Start-Process msiexec -ArgumentList @('/x', $item.Code, '/qn') -Wait -PassThru -ErrorAction SilentlyContinue
+    Write-Host ("  {0} -> 退出码 {1}" -f $item.Code, $process.ExitCode)
 }
 
 Write-Host ''
-Write-Host '剩下的（如果还有，说明它确实是「为所有用户」装的那份）：' -ForegroundColor Cyan
-foreach ($hive in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
-                    'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')) {
-    Get-ChildItem $hive -ErrorAction SilentlyContinue | ForEach-Object {
-        $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
-        if ($p.DisplayName -like '*InnerConnect*') {
-            Write-Host ("  {0}  {1}  ({2})" -f $p.PSChildName, $p.InstallLocation, $hive.Split('\')[1])
-        }
+$left = Get-RegisteredInnerConnect
+if ($left.Count -eq 0) {
+    Write-Host '清理干净了。' -ForegroundColor Green
+} else {
+    Write-Host '还剩下这些（多半是「为所有用户」装的那份，需要管理员权限）：' -ForegroundColor Yellow
+    foreach ($item in $left) {
+        Write-Host ("  {0}  {1}  ({2})" -f $item.Code, $item.Install, $item.Where)
     }
 }
