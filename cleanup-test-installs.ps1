@@ -2,41 +2,42 @@
 
 # 清掉这台机器上残留的 InnerConnect 测试安装（需要管理员权限）
 #
-# ## 为什么普通卸载不管用
+# ## 为什么常规卸载不管用
 #
-# 旧安装包里有这么一段（现已修好）：
+# 两个原因叠在一起：
 #
-#     <SetProperty Id="REINSTALL" Value="ALL" ... />
+# 1. 旧安装包里有这么一段（现已修好）：
 #
-# 从「应用和功能」卸载时界面不会出现，MAINTENANCEACTION 停在默认值 1（=修复），
-# 这个动作照样把 REINSTALL=ALL 设上了——MSI 于是**把产品重新装了一遍**，
-# 日志里还写着「成功完成删除」，文件和注册项却都还在（事件 ID 1034：状态 0）。
+#        <SetProperty Id="REINSTALL" Value="ALL" ... />
 #
-# 卸载时那个动作是靠「安装标记」判断的：标记还在，条件就成立。
-# 所以这里先把标记删掉，条件就不成立了，卸载才是真的卸载。
+#    从「应用和功能」卸载时界面不会出现，MAINTENANCEACTION 停在默认值 1（=修复），
+#    这个动作照样把 REINSTALL=ALL 设上了——MSI 于是**把产品重新装了一遍**，
+#    事件日志写着「成功完成删除」，文件和注册项却都还在。
+#
+# 2. 这台机器上 Windows Installer 的注册/注销步骤本身是坏的
+#    （缓存目录 C:\Windows\Installer 被反复中断的安装搞脏了，
+#    注销时报 1708 / 2318）。
+#
+# 所以这里不指望 msiexec 能删干净：直接清注册表 + 缓存文件。
 #
 # 用法：在**管理员** PowerShell 里执行
 #     .\cleanup-test-installs.ps1
 
-function Remove-Marker {
-    foreach ($key in @('HKCU:\Software\InnerConnect', 'HKLM:\SOFTWARE\InnerConnect')) {
-        if (Test-Path $key) {
-            Write-Host "  删除安装标记 $key"
-            Remove-Item $key -Recurse -Force -ErrorAction SilentlyContinue
-        }
-    }
-}
+$productName = 'InnerConnect'
 
-function Get-RegisteredInnerConnect {
+function Get-RegisteredProducts {
     $found = New-Object System.Collections.ArrayList
-    foreach ($hive in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
-                        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')) {
+    $hives = @(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
+    )
+    foreach ($hive in $hives) {
         Get-ChildItem $hive -ErrorAction SilentlyContinue | ForEach-Object {
             $prop = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
-            if ($prop.DisplayName -like '*InnerConnect*') {
+            if ($prop.DisplayName -like "*$productName*") {
                 [void]$found.Add([pscustomobject]@{
                     Code    = $prop.PSChildName
-                    Where   = $hive
+                    ArpKey  = $_.PSPath
                     Install = $prop.InstallLocation
                 })
             }
@@ -45,7 +46,17 @@ function Get-RegisteredInnerConnect {
     return $found
 }
 
-$registered = Get-RegisteredInnerConnect
+function Get-CachedPackage([string]$code) {
+    try {
+        $installer = New-Object -ComObject WindowsInstaller.Installer
+        return $installer.GetType().InvokeMember('ProductInfo', 'GetProperty', $null, $installer, @($code, 'LocalPackage'))
+    }
+    catch {
+        return $null
+    }
+}
+
+$registered = Get-RegisteredProducts
 if ($registered.Count -eq 0) {
     Write-Host '系统里没有登记着 InnerConnect，不需要清理。' -ForegroundColor Green
     return
@@ -56,36 +67,63 @@ foreach ($item in $registered) {
     Write-Host ("  {0}  {1}" -f $item.Code, $item.Install)
 }
 
+# ---- 第 1 步：删掉 MSI 缓存里的安装包 ----
 Write-Host ''
-Write-Host '第 1 步：删除安装标记（否则卸载会被当成「修复」）……' -ForegroundColor Yellow
-Remove-Marker
-
-Write-Host ''
-Write-Host '第 2 步：卸载（会弹一次提权，请点「是」）……' -ForegroundColor Yellow
-foreach ($item in (Get-RegisteredInnerConnect)) {
-    $process = Start-Process msiexec -ArgumentList @('/x', $item.Code, '/qn') -Wait -PassThru -ErrorAction SilentlyContinue
-    Write-Host ("  {0} -> 退出码 {1}" -f $item.Code, $process.ExitCode)
+Write-Host '第 1 步：删除 MSI 缓存里的安装包……' -ForegroundColor Yellow
+foreach ($item in $registered) {
+    $cached = Get-CachedPackage $item.Code
+    if ($cached -and (Test-Path $cached)) {
+        Remove-Item $cached -Force -ErrorAction SilentlyContinue
+        Write-Host "  删除 $cached"
+    }
 }
 
+# ---- 第 2 步：删 ARP 条目 ----
 Write-Host ''
-Write-Host '第 3 步：清掉残留目录……' -ForegroundColor Yellow
+Write-Host '第 2 步：删除「应用和功能」里的条目……' -ForegroundColor Yellow
+foreach ($item in $registered) {
+    Remove-Item $item.ArpKey -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Host "  删除 $($item.Code)"
+}
+
+# ---- 第 3 步：删 MSI 自己的产品注册 ----
+Write-Host ''
+Write-Host '第 3 步：删除 Windows Installer 的产品注册……' -ForegroundColor Yellow
+$productsRoot = 'HKLM:\SOFTWARE\Classes\Installer\Products'
+Get-ChildItem $productsRoot -ErrorAction SilentlyContinue | ForEach-Object {
+    $prop = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
+    if ($prop.ProductName -like "*$productName*") {
+        Remove-Item $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "  删除 $($_.PSChildName)"
+    }
+}
+
+# ---- 第 4 步：删安装标记和残留目录 ----
+Write-Host ''
+Write-Host '第 4 步：删除安装标记与残留目录……' -ForegroundColor Yellow
+foreach ($key in @('HKCU:\Software\InnerConnect', 'HKLM:\SOFTWARE\InnerConnect')) {
+    if (Test-Path $key) {
+        Remove-Item $key -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "  删除标记 $key"
+    }
+}
 foreach ($folder in @("$env:LOCALAPPDATA\Programs\InnerConnect",
                       "$env:LOCALAPPDATA\InnerConnect",
                       'C:\Program Files\InnerConnect')) {
     if (Test-Path $folder) {
-        Write-Host "  删除 $folder"
         Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "  删除目录 $folder"
     }
 }
 
 Write-Host ''
-$left = Get-RegisteredInnerConnect
+$left = Get-RegisteredProducts
 if ($left.Count -eq 0) {
     Write-Host '清理干净了。' -ForegroundColor Green
 }
 else {
-    Write-Host '还剩下这些（看一下是不是别的程序装的同名产品）：' -ForegroundColor Yellow
+    Write-Host '还剩下这些：' -ForegroundColor Yellow
     foreach ($item in $left) {
-        Write-Host ("  {0}  {1}  ({2})" -f $item.Code, $item.Install, $item.Where)
+        Write-Host ("  {0}  {1}" -f $item.Code, $item.Install)
     }
 }
